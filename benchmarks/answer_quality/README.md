@@ -1,7 +1,7 @@
 # Bilingual answer-quality benchmark
 
 - **Dataset version:** `v1`
-- **Cases:** `benchmarks/answer_quality/v1/cases.jsonl`
+- **Cases:** `modules/answer_quality/src/answer_quality/data/v1/cases.jsonl`
 - **Languages:** Persian (`fa`) and English (`en`)
 - **Current scope:** deterministic dataset/schema validation only; this is not a model-quality score.
 
