@@ -2036,12 +2036,14 @@ def test_unsupported_task_blocked_retries_same_task_and_persists_real_explanatio
     assert "Do not select or start another task" in retry_text
     assert "include the exact command and error" in retry_text
     assert "git ls-files -- docs/ENGINEERING_LOG.md" in retry_text
-    assert 'type "docs\\\\ENGINEERING_LOG.md"' in retry_text
+    assert 'type "docs\\ENGINEERING_LOG.md"' in retry_text
     assert "Invalid switch" in retry_text
     diagnostic_path = state_root / "run-diagnostics" / "123.json"
     saved = json.loads(diagnostic_path.read_text(encoding="utf-8"))
     entries = saved["diagnostics"]
     assert [entry["category"] for entry in entries] == ["invalid_blocked_report", "task_blocked"]
+    assert "recoverable command syntax/usage error" in entries[0]["summary"]
+    assert "Invalid switch" in entries[0]["detail"]
     assert "Concrete blocker" in entries[-1]["detail"]
     assert "Concrete blocker" in entries[-1]["summary"]
     assert prompt.read_text(encoding="utf-8") == "Complete the selected task."
