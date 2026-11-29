@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCAN_ROOTS = ("app", "tests", "scripts")
 PREFIX_OWNERS = {
+    "ai_learning": "ai_learning",
     "autonomous_engineering": "autonomous_engineering",
     "ai_learning": "ai_learning",
     "learning": "learning",
