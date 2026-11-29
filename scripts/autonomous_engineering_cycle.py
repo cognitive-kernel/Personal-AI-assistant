@@ -908,7 +908,7 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                     "read a known file with type \"docs\\ENGINEERING_LOG.md\" or "
                     "git show HEAD:docs/ENGINEERING_LOG.md. Do not use dir with POSIX-style forward-slash "
                     "paths; an Invalid switch, command syntax, or option-parsing error is recoverable and "
-                    "must be corrected, not reported as unavailable shell access. Include the exact command "
+                    "must be corrected, not reported as unavailable shell access; include the exact command "
                     "and error, then report the corrected result.\n"
                 )
                 record(
