@@ -1,17 +1,13 @@
 """Local diagnostics and explicit controls for the Ollama-backed GitHub engineering agent."""
 from __future__ import annotations
 
-import json
 import logging
-import os
 import platform
-import re
 import shutil
 import subprocess
 import time
 import urllib.request  # compatibility alias used by existing diagnostics tests
 import uuid
-from pathlib import Path
 from typing import Any
 
 import psutil
