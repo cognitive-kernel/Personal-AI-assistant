@@ -12,10 +12,12 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 ConnectionFactory = Callable[[], object]
+PathProvider = Callable[[], str | os.PathLike[str]]
 
 _settings_factory: ConnectionFactory | None = None
 _learning_factory: ConnectionFactory | None = None
 _learning_path: Path | None = None
+_learning_path_provider: PathProvider | None = None
 
 def _default_path(env_name: str, filename: str) -> Path:
     configured = os.environ.get(env_name)
@@ -23,6 +25,7 @@ def _default_path(env_name: str, filename: str) -> Path:
         return Path(configured).expanduser().resolve()
     return (Path.home() / ".chat-module" / filename).resolve()
 
+@contextmanager
 def _connect(path: Path, *, audit: bool = False) -> Iterator[sqlite3.Connection]:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(path, timeout=30)
@@ -88,12 +91,13 @@ def _default_learning_connection():
 
 def configure(*, settings_connection_factory: ConnectionFactory | None = None,
               learning_connection_factory: ConnectionFactory | None = None,
-              learning_database_path: str | os.PathLike[str] | None = None) -> None:
+              learning_database_path: str | os.PathLike[str] | PathProvider | None = None) -> None:
     """Inject host-owned storage through callable ports; no host package is imported."""
-    global _settings_factory, _learning_factory, _learning_path
+    global _settings_factory, _learning_factory, _learning_path, _learning_path_provider
     _settings_factory = settings_connection_factory
     _learning_factory = learning_connection_factory
-    _learning_path = Path(learning_database_path).expanduser().resolve() if learning_database_path else None
+    _learning_path_provider = learning_database_path if callable(learning_database_path) else None
+    _learning_path = Path(learning_database_path).expanduser().resolve() if learning_database_path and not callable(learning_database_path) else None
 
 def settings_connection():
     return (_settings_factory or _default_settings_connection)()
@@ -101,9 +105,7 @@ def settings_connection():
 def learning_connection():
     return (_learning_factory or _default_learning_connection)()
 
-@property
-def _unused():
-    return None
-
 def learning_database_path() -> Path:
+    if _learning_path_provider is not None:
+        return Path(_learning_path_provider()).expanduser().resolve()
     return _learning_path or _default_path("CHAT_MODULE_AUDIT_DB_PATH", "chat-audit.sqlite3")
