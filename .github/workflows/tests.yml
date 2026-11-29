@@ -29,7 +29,7 @@ jobs:
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
       - name: Run module-owned standalone package tests
-        run: python -m pytest -vv app/modules/chat/tests
+        run: python -m pytest -vv app/modules/chat/tests app/modules/cloud_quota/tests
       - name: Verify generated learning artifacts
         run: python scripts/generate_learning_artifacts.py --check
       - name: Validate repository-local Markdown links
