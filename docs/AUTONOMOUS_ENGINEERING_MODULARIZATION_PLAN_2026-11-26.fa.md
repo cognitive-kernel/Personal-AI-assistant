@@ -100,7 +100,7 @@ A green CI run does not waive target-host acceptance. The completion gate for th
 - تاریخچه و اعتبارسنجی Run در `app/autonomous_engineering_run_history.py`
   و دریافت Log/حذف Run در `app/autonomous_engineering_run_operations.py`
   قرار دارند.
-- ماژول اصلی اکنون حدود 607 خط است (پیش از این اصلاح 607 خط)؛ با این حال
+- ماژول اصلی در مبنای این شاخه 607 خط بود و پس از انتقال cache progress به 590 خط رسیده است؛ با این حال
   هنوز status/readiness adapter، route handlers، setup/migration و cleanup
   orchestration و compatibility wrapperها را در خود دارد. بنابراین شرط
   «Facade صرفاً router composition و exportهای سازگاری» هنوز کامل نیست.
