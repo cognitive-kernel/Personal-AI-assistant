@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 DEFAULT_DATASET = Path(__file__).resolve().parents[1] / "benchmarks" / "v1" / "cases.jsonl"
 DATASET_VERSION = "v1"
