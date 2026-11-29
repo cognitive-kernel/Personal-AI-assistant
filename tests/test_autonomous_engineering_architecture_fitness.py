@@ -438,9 +438,10 @@ def test_migration_service_requires_pause_and_remote_idle_before_staging(monkeyp
     )
     assert result == {"staged": True, "activated": False}
     assert [entry[0] for entry in calls] == ["paths", "stage", "pause", "idle"]
-    assert calls[2][1][-6:] == [
-        "--repo", "owner/repository", "--json", "value"
-    ][-6:]
+    assert calls[2][1] == [
+        "gh", "variable", "get", "AUTONOMOUS_ENGINEERING_PAUSED",
+        "--repo", "owner/repository", "--json", "value",
+    ]
 
 
 def test_migration_service_fails_closed_when_pause_is_not_confirmed(monkeypatch):
