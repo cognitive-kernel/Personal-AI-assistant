@@ -384,17 +384,20 @@ function Write-AutonomousTaskOwnerRecord {
 
     $directory = Split-Path -Parent $Path
     $temporary = Join-Path $directory ("pending-manual-task-owner-" + [guid]::NewGuid().ToString("N") + ".tmp")
+    $backup = $temporary + ".bak"
     try {
         $json = $record | ConvertTo-Json -Depth 5 -Compress
         [System.IO.File]::WriteAllText($temporary, $json, [System.Text.UTF8Encoding]::new($false))
         if (Test-Path -LiteralPath $Path) {
-            [System.IO.File]::Replace($temporary, $Path, $null)
+            [System.IO.File]::Replace($temporary, $Path, $backup)
         } else {
             [System.IO.File]::Move($temporary, $Path)
         }
     } finally {
-        if (Test-Path -LiteralPath $temporary) {
-            Remove-Item -LiteralPath $temporary -Force
+        foreach ($candidate in @($temporary, $backup)) {
+            if (Test-Path -LiteralPath $candidate) {
+                Remove-Item -LiteralPath $candidate -Force
+            }
         }
     }
     return $record
