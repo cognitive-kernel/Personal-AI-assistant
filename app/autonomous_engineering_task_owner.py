@@ -202,6 +202,8 @@ def claim_pending_task_owner_unlocked(
                 "lease_expires_at": now + WORKFLOW_LEASE_SECONDS,
             })
         else:
+            if now < float(record["claimed_at"]) or now >= record["lease_expires_at"]:
+                raise RuntimeError("The current task lease has expired; this workflow attempt cannot renew it.")
             # Upgrade a legacy record without changing its original expiry.
             record["schema_version"] = SCHEMA_VERSION
             record["lease_epoch"] = record["lease_epoch"]
