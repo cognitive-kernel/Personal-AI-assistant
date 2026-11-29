@@ -61,8 +61,10 @@ def owner_for_path(path: Path) -> str:
         return parts[2]
     if len(parts) >= 2 and parts[0] == "app" and parts[1] == "ai_learning":
         return "ai_learning"
-    if len(parts) >= 2 and parts[0] == "app":
-        stem = path.stem
+    stem = path.stem
+    if parts and parts[0] == "tests" and stem.startswith("test_"):
+        stem = stem[5:]
+    if len(parts) >= 2 and parts[0] == "app" or (parts and parts[0] in {"tests", "scripts"}):
         for prefix, owner in PREFIX_OWNERS.items():
             if stem.startswith(prefix):
                 return owner
