@@ -312,14 +312,23 @@ def restore_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
     owner = _safe_owner(task, owner_raw)
     manifest = _json(manifest_raw, "archive_manifest_invalid")
 
-    # Restoring an archive never revives a historical worker lease. Expire only
-    # the active copy when the archived package still carries a live deadline.
+    # A legacy archive may still contain a live worker lease. Revoke it by
+    # advancing the fencing epoch and expiring the active restored copy. The
+    # immutable archive package remains byte-for-byte unchanged.
     restored_owner_raw = owner_raw
-    if float(owner["lease_expires_at"]) > time.time():
+    restore_now = time.time()
+    if float(owner["lease_expires_at"]) > restore_now:
+        from .autonomous_engineering_task_owner import MAX_FENCING_EPOCH
+
+        if restore_now < float(owner["claimed_at"]):
+            raise LifecycleConflict("System time is earlier than the archived task claim.", ["task_clock_invalid"])
+        if int(owner["lease_epoch"]) >= MAX_FENCING_EPOCH:
+            raise LifecycleConflict("Task fencing epoch is exhausted; archive restore is refused.", ["fencing_epoch_exhausted"])
+        next_epoch = int(owner["lease_epoch"]) + 1
         owner["schema_version"] = 2
-        owner["lease_epoch"] = int(owner["lease_epoch"])
-        owner["claim_count"] = int(owner["lease_epoch"])
-        owner["lease_expires_at"] = time.time()
+        owner["lease_epoch"] = next_epoch
+        owner["claim_count"] = next_epoch
+        owner["lease_expires_at"] = restore_now
         restored_owner_raw = _canonical(owner) + b"\n"
 
     active_task = _regular(state / TASK_FILE, MAX_TASK_BYTES)
