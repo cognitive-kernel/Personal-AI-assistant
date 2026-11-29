@@ -221,6 +221,131 @@ def test_checkpoint_watcher_real_process_stops_before_restore(
                 watcher.wait(timeout=5)
 
 
+
+def test_checkpoint_watcher_recovers_after_abrupt_process_kill_and_restores_same_patch(
+    monkeypatch: pytest.MonkeyPatch, checkpoint_workspace,
+):
+    import os
+    import subprocess
+    import sys
+    import sysconfig
+    import time
+
+    root = Path(__file__).resolve().parents[1]
+    repository, state, launcher, base_sha = checkpoint_workspace
+    tracked = repository / "app" / "tracked.py"
+    extra = repository / "app" / "second.py"
+    # Extend the disposable base with a second tracked file, then create the
+    # initial uncommitted work that the first watcher must persist.
+    tracked.write_bytes(b"value = 1\n")
+    extra.write_bytes(b"second = 0\n")
+    subprocess.run(["git", "add", "."], cwd=repository, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+         "-c", "commit.gpgSign=false", "commit", "--quiet", "-m", "second baseline"],
+        cwd=repository, check=True, capture_output=True,
+    )
+    base_sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=repository, text=True,
+    ).strip()
+    tracked.write_bytes(b"value = 2\n")
+
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    run_id = f"watcher-crash-restart-{os.getpid()}"
+    first = autonomous_engineering_cycle_checkpoints.start_checkpoint_watcher(
+        base_sha, run_id, 1,
+        os_module=os, subprocess_module=subprocess, sys_module=sys,
+        sysconfig_module=sysconfig, time_module=time, root=root,
+        checkpoint_script=launcher,
+        execution_state_directory_fn=lambda: state,
+        process_start_time_fn=process_start_time,
+        metadata_confirms_watcher_ready_fn=metadata_confirms_watcher_ready,
+        programdata=None,
+    )
+    assert first is not None
+    metadata_path = state / f"worktree-checkpoint-{run_id}-1.json"
+    patch_path = state / f"worktree-checkpoint-{run_id}-1.patch"
+    try:
+        first_metadata = checkpoint.read_metadata(run_id, 1)
+        assert first_metadata["watcher_ready"] is True
+        assert first_metadata["watcher_pid"] == first.pid
+        assert b"value = 2" in patch_path.read_bytes()
+
+        # Kill the watcher without its stop protocol. The OS must release its
+        # checkpoint-store lock while leaving patch and metadata intact.
+        first.kill()
+        first.wait(timeout=10)
+        assert first.poll() is not None
+        saved_patch = patch_path.read_bytes()
+        saved_metadata = metadata_path.read_bytes()
+        assert b"value = 2" in saved_patch
+
+        second = autonomous_engineering_cycle_checkpoints.start_checkpoint_watcher(
+            base_sha, run_id, 1,
+            os_module=os, subprocess_module=subprocess, sys_module=sys,
+            sysconfig_module=sysconfig, time_module=time, root=root,
+            checkpoint_script=launcher,
+            execution_state_directory_fn=lambda: state,
+            process_start_time_fn=process_start_time,
+            metadata_confirms_watcher_ready_fn=metadata_confirms_watcher_ready,
+            programdata=None,
+        )
+        assert second is not None
+        second_metadata = checkpoint.read_metadata(run_id, 1)
+        assert second_metadata["watcher_ready"] is True
+        assert second_metadata["watcher_pid"] == second.pid
+        assert second.pid != first.pid
+
+        extra.write_bytes(b"second = 1\n")
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            current_metadata = checkpoint.read_metadata(run_id, 1)
+            patch = patch_path.read_bytes()
+            if (
+                current_metadata["watcher_pid"] == second.pid
+                and b"second = 1" in patch
+            ):
+                break
+            time.sleep(0.25)
+        else:
+            pytest.fail("Restarted watcher did not persist the same task's post-restart work.")
+
+        final_metadata = checkpoint.read_metadata(run_id, 1)
+        final_patch = patch_path.read_bytes()
+        assert final_metadata["run_id"] == run_id
+        assert final_metadata["task"] == 1
+        assert final_metadata["watcher_pid"] == second.pid
+        assert b"value = 2" in final_patch
+        assert b"second = 1" in final_patch
+
+        checkpoint.stop_owned_watcher(final_metadata, script_path=launcher)
+        second.wait(timeout=10)
+        assert second.poll() is not None
+
+        # Simulate a lost worktree after process restart, then prove the
+        # durable checkpoint restores both pre- and post-restart task changes.
+        subprocess.run(
+            ["git", "reset", "--hard", base_sha],
+            cwd=repository, check=True, capture_output=True,
+        )
+        assert tracked.read_bytes() == b"value = 1\n"
+        assert extra.read_bytes() == b"second = 0\n"
+        assert checkpoint.restore(base_sha) is True
+        assert tracked.read_bytes() == b"value = 2\n"
+        assert extra.read_bytes() == b"second = 1\n"
+    finally:
+        if first.poll() is None:
+            first.kill()
+            first.wait(timeout=10)
+        if "second" in locals() and second is not None and second.poll() is None:
+            try:
+                metadata = checkpoint.read_metadata(run_id, 1)
+                checkpoint.stop_owned_watcher(metadata, script_path=launcher)
+            except Exception:
+                second.kill()
+                second.wait(timeout=10)
+
+
 def test_malformed_metadata_blocks_watcher_start_without_overwriting_files(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ):
