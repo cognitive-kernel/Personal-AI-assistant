@@ -45,8 +45,17 @@ def _seed_fenced_pending_state(state_dir: Path) -> dict:
         save_pending_pr_unlocked(pending, "owner/repository", state_dir)
     return pending
 
-def test_interrupted_post_merge_cleanup_resumes_idempotently(tmp_path: Path):
-    _seed_pending_state(tmp_path)
+def test_interrupted_post_merge_cleanup_resumes_legacy_pr_only_cleanup(tmp_path: Path):
+    pending = {
+        "number": 42,
+        "url": "https://github.com/owner/repository/pull/42",
+        "head_sha": "a" * 40,
+        "base_sha": "b" * 40,
+        "branch": "codex/local-engineering-5001-1-task-1",
+        "run_id": "5001",
+        "task": 1,
+    }
+    (tmp_path / "pending-autonomous-pr.json").write_text(json.dumps(pending), encoding="utf-8")
     marker = {
         "schema_version": 1,
         "operation": "clear_after_verified_post_merge",
@@ -60,9 +69,28 @@ def test_interrupted_post_merge_cleanup_resumes_idempotently(tmp_path: Path):
         assert recover_pending_state_cleanup_unlocked(tmp_path) is False
 
     assert not (tmp_path / "pending-autonomous-pr.json").exists()
-    assert not (tmp_path / "pending-manual-task.txt").exists()
-    assert not (tmp_path / "pending-manual-task-owner.json").exists()
     assert not (tmp_path / "pending-state-cleanup.json").exists()
+
+
+def test_legacy_cleanup_marker_cannot_delete_an_unfenced_task(tmp_path: Path):
+    _seed_pending_state(tmp_path)
+    marker = {
+        "schema_version": 1,
+        "operation": "clear_after_verified_post_merge",
+        "run_id": "5001",
+        "created_at": time.time(),
+    }
+    marker_path = tmp_path / "pending-state-cleanup.json"
+    marker_path.write_text(json.dumps(marker), encoding="utf-8")
+
+    with durable_state_lock(tmp_path):
+        with pytest.raises(RuntimeError, match="no task fencing proof"):
+            recover_pending_state_cleanup_unlocked(tmp_path)
+
+    assert (tmp_path / "pending-autonomous-pr.json").exists()
+    assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == "accepted task"
+    assert (tmp_path / "pending-manual-task-owner.json").exists()
+    assert marker_path.exists()
 
 
 def test_malformed_cleanup_marker_preserves_all_pending_state(tmp_path: Path):
