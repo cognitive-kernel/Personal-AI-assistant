@@ -166,7 +166,7 @@ _NoRedirectHandler = _services.NoRedirectHandler
 
 
 def _ollama_status(model: str) -> dict[str, Any]:
-    return _ollama_adapter.ollama_status(
+    return _ollama_adapter.collect_ollama_status(
         model,
         is_codex_context_variant=_is_codex_context_variant,
         allow_live_tool_probe=getattr(_STATUS_PROBE_CONTEXT, "allow_live_tool_probe", True),
