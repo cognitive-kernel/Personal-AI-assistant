@@ -90,3 +90,26 @@ def test_standalone_module_rejects_relative_import_escape(tmp_path: Path) -> Non
     assert count == 1
     assert len(violations) == 1
     assert "relative import escapes its package" in violations[0]
+
+
+def test_standalone_module_rejects_host_imports_from_its_own_tests(tmp_path: Path) -> None:
+    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
+    _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
+    _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from app.db import connect\n")
+    count, violations = scan_standalone_module_boundaries(tmp_path)
+    assert count == 1
+    assert len(violations) == 1
+    assert "standalone module test imports host/repository namespace 'app.db'" in violations[0]
+
+
+def test_standalone_module_rejects_sibling_imports_from_its_own_tests(tmp_path: Path) -> None:
+    for name in ("alpha", "beta"):
+        _write(tmp_path, f"modules/{name}/pyproject.toml", f"[project]\nname='{name}'\n")
+        _write(tmp_path, f"modules/{name}/README.md", f"# {name}\n")
+        _write(tmp_path, f"modules/{name}/src/{name}/__init__.py")
+    _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from beta import api\n")
+    count, violations = scan_standalone_module_boundaries(tmp_path)
+    assert count == 2
+    assert len(violations) == 1
+    assert "test in module 'alpha' imports package 'beta' owned by module 'beta'" in violations[0]

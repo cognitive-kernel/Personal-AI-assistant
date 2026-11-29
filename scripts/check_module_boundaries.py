@@ -168,6 +168,40 @@ def scan_standalone_module_boundaries(repository_root: Path) -> tuple[int, list[
                         owner = package_owners.get(root_name)
                         if owner and owner != module_dir.name:
                             violations.append(f"{source.relative_to(repository_root)}:{node.lineno}: module '{module_dir.name}' imports package '{root_name}' owned by module '{owner}'")
+    # Package tests must be portable too: they may import their own public
+    # package and test dependencies, but never the host application or a sibling.
+    for module_dir in module_dirs:
+        tests_root = module_dir / "tests"
+        if not tests_root.is_dir():
+            continue
+        for source in sorted(tests_root.rglob("*.py")):
+            try:
+                tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+            except (OSError, UnicodeError, SyntaxError) as exc:
+                violations.append(f"{source.relative_to(repository_root)}: cannot parse: {exc}")
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    targets = {alias.name for alias in node.names}
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    targets = {node.module or ""}
+                    if not node.module:
+                        targets.update(alias.name for alias in node.names if alias.name != "*")
+                else:
+                    continue
+                for target in targets:
+                    root_name = target.split(".", 1)[0]
+                    if root_name in {"app", "modules"}:
+                        violations.append(
+                            f"{source.relative_to(repository_root)}:{node.lineno}: "
+                            f"standalone module test imports host/repository namespace '{target}'"
+                        )
+                    owner = package_owners.get(root_name)
+                    if owner and owner != module_dir.name:
+                        violations.append(
+                            f"{source.relative_to(repository_root)}:{node.lineno}: "
+                            f"test in module '{module_dir.name}' imports package '{root_name}' owned by module '{owner}'"
+                        )
     return len(module_dirs), sorted(set(violations))
 
 
