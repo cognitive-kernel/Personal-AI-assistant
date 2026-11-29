@@ -12,8 +12,8 @@ from typing import Callable
 
 
 def native_state_enabled() -> bool:
-    """The service-free Python runtime is the only supported state backend."""
-    return True
+    """Return whether this process explicitly runs the service-free native backend."""
+    return os.getenv("AUTONOMOUS_ENGINEERING_STATE_BACKEND", "").strip().casefold() == "native"
 
 
 def _absolute(value: str) -> Path:
