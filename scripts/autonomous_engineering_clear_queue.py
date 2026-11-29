@@ -115,9 +115,8 @@ def clear_queue(state: Path, *, allow_active_lease_revocation: bool = False) -> 
     workflow after it has proved remote idleness and acquired the repository lock.
     """
     with durable_state_lock(state, timeout_seconds=2), checkpoint_store_lock(state, timeout_seconds=2):
-        _revoke_pending_task_lease_unlocked(
-            state, allow_active_lease_revocation=allow_active_lease_revocation,
-        )
+        # Validate every path before revoking a live owner lease or changing
+        # the active checkpoint pointer. This keeps failed preflight read-only.
         saved = sorted(path for path in state.iterdir() if path.name in _LEGACY or _SAVED.fullmatch(path.name))
         for marker in _MARKERS:
             path = state / marker
@@ -129,6 +128,9 @@ def clear_queue(state: Path, *, allow_active_lease_revocation: bool = False) -> 
             info = path.lstat()
             if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0):
                 raise RuntimeError("Queue state contains an unsafe file entry; nothing was removed.")
+        _revoke_pending_task_lease_unlocked(
+            state, allow_active_lease_revocation=allow_active_lease_revocation,
+        )
         if not saved and not has_index:
             return 0
         archive = Path(tempfile.mkdtemp(prefix="retired-engineering-queue-", dir=state))
