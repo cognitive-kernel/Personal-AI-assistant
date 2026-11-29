@@ -114,31 +114,7 @@ function Repair-AutonomousTaskOwnerRecord {
     )
 
     $existing = $null
-    try {
-        $existing = Get-AutonomousTaskOwnerRecord -Path $Path -Task $Task
-    } catch {
-        if ($_.Exception.Message -like "*digest does not match the durable task*") {
-            throw
-        }
-        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-            throw
-        }
-        $backupPath = "$Path.quarantine-$RunId-$RunAttempt-$([guid]::NewGuid().ToString('N')).json"
-        try {
-            Move-Item -LiteralPath $Path -Destination $backupPath -ErrorAction Stop
-        } catch {
-            throw "Stale task ownership metadata could not be quarantined; preserving the task. $($_.Exception.Message)"
-        }
-        try {
-            return Write-AutonomousTaskOwnerRecord -Path $Path -Task $Task -RunId $RunId -RunAttempt $RunAttempt -Source "recovery" -Existing $null
-        } catch {
-            if (-not (Test-Path -LiteralPath $Path) -and (Test-Path -LiteralPath $backupPath)) {
-                Move-Item -LiteralPath $backupPath -Destination $Path -ErrorAction SilentlyContinue
-            }
-            throw
-        }
-    }
-
+    $existing = Get-AutonomousTaskOwnerRecord -Path $Path -Task $Task
     return Write-AutonomousTaskOwnerRecord -Path $Path -Task $Task -RunId $RunId -RunAttempt $RunAttempt -Source $Source -Existing $existing
 }
 
