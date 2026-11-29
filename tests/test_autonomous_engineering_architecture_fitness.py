@@ -1,0 +1,216 @@
+"""Architecture fitness rules for the Autonomous Engineering backend.
+
+These tests inspect every app/autonomous_engineering*.py module and run clean
+import-order probes. They intentionally protect implementation ownership,
+not merely naming or source layout.
+"""
+from __future__ import annotations
+
+import ast
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _backend_trees():
+    app_dir = ROOT / "app"
+    return {
+        f"app.{path.stem}": (
+            path,
+            ast.parse(path.read_text(encoding="utf-8"), filename=str(path)),
+        )
+        for path in sorted(app_dir.glob("autonomous_engineering*.py"))
+    }
+
+
+def _top_level_bindings(tree: ast.Module):
+    for statement in tree.body:
+        if isinstance(statement, ast.AnnAssign) and isinstance(statement.target, ast.Name):
+            yield statement.target.id, statement.value
+        elif isinstance(statement, ast.Assign):
+            for target in statement.targets:
+                if isinstance(target, ast.Name):
+                    yield target.id, statement.value
+
+
+def _call_name(node: ast.AST) -> str:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        prefix = _call_name(node.value)
+        return f"{prefix}.{node.attr}" if prefix else node.attr
+    return ""
+
+
+def _has_call(value: ast.AST | None, expected_name: str) -> bool:
+    return value is not None and any(
+        isinstance(node, ast.Call)
+        and _call_name(node.func).split(".")[-1] == expected_name
+        for node in ast.walk(value)
+    )
+
+
+def _initializer_matches(value: ast.AST | None, kind: str) -> bool:
+    if kind == "dict":
+        return isinstance(value, ast.Dict)
+    constructors = {
+        "lock": "Lock",
+        "local": "local",
+        "executor": "ThreadPoolExecutor",
+        "semaphore": "BoundedSemaphore",
+    }
+    return _has_call(value, constructors[kind])
+
+
+def test_mutable_singletons_have_exactly_one_declared_owner():
+    trees = _backend_trees()
+    expected_owners = {
+        "CONTROL_LOCK": ("app.autonomous_engineering_control", "lock"),
+        "_SETUP_LOCK": ("app.autonomous_engineering_broker_setup", "lock"),
+        "_STATUS_PROBE_CONTEXT": ("app.autonomous_engineering_status_service", "local"),
+        "_STATUS_EXECUTOR": ("app.autonomous_engineering_status_service", "executor"),
+        "_STATUS_EXECUTOR_SLOTS": ("app.autonomous_engineering_status_service", "semaphore"),
+        "_DIAGNOSTICS_CACHE": ("app.autonomous_engineering_run_history", "dict"),
+        "_DIAGNOSTICS_CACHE_LOCK": ("app.autonomous_engineering_run_history", "lock"),
+        "_TOOL_PROBE_CACHE": ("app.autonomous_engineering_services", "dict"),
+        "_RUN_PROGRESS_CACHE": ("app.autonomous_engineering_progress_service", "dict"),
+        "_RUN_PROGRESS_CACHE_LOCK": ("app.autonomous_engineering_progress_service", "lock"),
+        "_LOCK": ("app.autonomous_engineering_model_pull", "lock"),
+        "_JOBS": ("app.autonomous_engineering_model_pull", "dict"),
+    }
+
+    for symbol, (expected_module, kind) in expected_owners.items():
+        initializers = [
+            (module, symbol_name)
+            for module, (_path, tree) in trees.items()
+            for symbol_name, value in _top_level_bindings(tree)
+            if symbol_name == symbol and _initializer_matches(value, kind)
+        ]
+        assert initializers == [(expected_module, symbol)], (
+            f"{symbol} must be constructed once by {expected_module}; "
+            f"found {initializers!r}"
+        )
+
+
+def test_router_facade_does_not_construct_shared_runtime_state():
+    facade_path = ROOT / "app" / "autonomous_engineering.py"
+    tree = ast.parse(facade_path.read_text(encoding="utf-8"), filename=str(facade_path))
+    forbidden = []
+    for symbol, value in _top_level_bindings(tree):
+        if symbol.endswith("_CACHE") and isinstance(value, ast.Dict):
+            forbidden.append((symbol, "mutable cache literal"))
+        if any(
+            isinstance(node, ast.Call)
+            and _call_name(node.func).split(".")[-1]
+            in {"Lock", "RLock", "BoundedSemaphore", "ThreadPoolExecutor", "local"}
+            for node in ast.walk(value) if value is not None
+        ):
+            forbidden.append((symbol, "runtime singleton constructor"))
+    assert not forbidden, (
+        "The FastAPI facade may expose compatibility aliases, but cannot own "
+        f"mutable runtime state: {forbidden!r}"
+    )
+
+
+def test_state_lock_implementations_have_one_authoritative_module():
+    roots = (ROOT / "app", ROOT / "scripts")
+    expected = {
+        "execution_state_directory": "app.autonomous_engineering_state",
+        "durable_state_lock": "app.autonomous_engineering_state",
+        "repository_execution_lock": "app.autonomous_engineering_execution_lock",
+        "checkpoint_store_lock": "app.autonomous_engineering_checkpoint_lock",
+        "dispatch_admission_lock": "app.autonomous_engineering_dispatch_lock",
+    }
+    definitions = {}
+    for directory in roots:
+        package = "app" if directory.name == "app" else "scripts"
+        for path in directory.glob("autonomous_engineering*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            module = f"{package}.{path.stem}"
+            for node in tree.body:
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    definitions.setdefault(node.name, []).append(module)
+
+    for function, expected_module in expected.items():
+        assert definitions.get(function) == [expected_module], (
+            f"{function} must be implemented only in {expected_module}; "
+            f"found {definitions.get(function)!r}"
+        )
+
+
+def test_dispatch_and_run_application_services_own_their_orchestration():
+    trees = _backend_trees()
+    expected = {
+        "dispatch_with_admission": "app.autonomous_engineering_control",
+        "dispatch_locked": "app.autonomous_engineering_control",
+        "clear_queue": "app.autonomous_engineering_control",
+        "cancel_locked": "app.autonomous_engineering_control",
+        "set_pause": "app.autonomous_engineering_control",
+        "workflow_runs": "app.autonomous_engineering_run_history",
+        "verified_workflow_run": "app.autonomous_engineering_run_history",
+        "cached_run_diagnostics": "app.autonomous_engineering_run_history",
+        "run_logs": "app.autonomous_engineering_run_operations",
+        "delete_run": "app.autonomous_engineering_run_operations",
+    }
+    definitions = {}
+    for module, (_path, tree) in trees.items():
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                definitions.setdefault(node.name, []).append(module)
+
+    for function, expected_module in expected.items():
+        assert definitions.get(function) == [expected_module], (
+            f"{function} must have one implementation in {expected_module}; "
+            f"found {definitions.get(function)!r}"
+        )
+
+    facade = trees["app.autonomous_engineering"][1]
+    facade_functions = {
+        node.name: node for node in facade.body if isinstance(node, ast.FunctionDef)
+    }
+    compatibility_wrappers = (
+        "_dispatch_with_admission",
+        "_dispatch_autonomous_engineering_locked",
+        "_set_autonomous_engineering_pause",
+        "_cancel_autonomous_engineering_locked",
+        "_workflow_runs",
+        "_verified_workflow_run",
+        "_cached_run_diagnostics",
+        "_read_run_diagnostics",
+        "_workflow_failure_summary",
+        "_sanitize_workflow_log",
+        "clear_autonomous_engineering_queue",
+        "autonomous_engineering_run_logs",
+        "delete_autonomous_engineering_run",
+    )
+    for name in compatibility_wrappers:
+        function = facade_functions[name]
+        assert len(function.body) == 1 and isinstance(function.body[0], ast.Return), (
+            f"Facade function {name} must remain a one-call compatibility adapter"
+        )
+
+
+def test_every_backend_module_imports_in_forward_and_reverse_orders():
+    modules = sorted(path.stem for path in (ROOT / "app").glob("autonomous_engineering*.py"))
+    assert modules, "No Autonomous Engineering backend modules were discovered"
+    script = (
+        "import importlib, sys\n"
+        "names = sys.argv[1].split(',')\n"
+        "for name in names:\n"
+        "    importlib.import_module('app.' + name)\n"
+    )
+    for ordered_modules in (modules, list(reversed(modules))):
+        completed = subprocess.run(
+            [sys.executable, "-c", script, ",".join(ordered_modules)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        assert completed.returncode == 0, (
+            "Fresh-process backend import order failed: "
+            + completed.stderr[-6000:]
+        )
