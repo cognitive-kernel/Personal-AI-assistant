@@ -17,6 +17,7 @@ test = ["pytest>=8,<10"]
 
 [project.scripts]
 ollama-context = "ollama_context.cli:_main"
+ollama-temporary-context = "ollama_context.lifecycle:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
