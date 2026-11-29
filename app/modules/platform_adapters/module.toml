@@ -1,0 +1,15 @@
+[module]
+name = "platform-adapters"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "platform_module"
+standalone = true
+package = "portable-platform-adapters"
+
+[dependencies]
+external = []
+optional = ["psutil>=5.9 (enhanced CPU/memory information)"]
+
+[capabilities]
+items = ["Windows PowerShell executable discovery", "Cross-platform CPU/memory/GPU discovery", "Runtime resource budget calculation"]
