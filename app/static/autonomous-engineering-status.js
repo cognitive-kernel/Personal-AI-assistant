@@ -260,6 +260,12 @@
         : "حساب Runner جداگانه و هنگام اجرای Workflow بررسی می‌شود.";
       const nativeWorkflowBlocked = checks.native_runner_workflow_compatible === false;
       labels.runner.textContent = stateText(checks.runner_running);
+      const startRunnerButton = $("start-native-runner");
+      if (startRunnerButton) {
+        const localOwnership = data.runner?.local_ownership;
+        startRunnerButton.hidden = !nativeState || checks.runner_running === true || localOwnership !== "not_found";
+        startRunnerButton.disabled = startRunnerButton.hidden;
+      }
       if (nativeWorkflowBlocked) {
         const ownership = data.runner?.local_ownership;
         const descriptions = {
