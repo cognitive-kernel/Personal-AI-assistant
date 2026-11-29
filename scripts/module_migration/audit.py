@@ -133,10 +133,22 @@ def main():
             visitor.visit(tree)
             source_module = module_name(rel)
             for item in visitor.imports:
-                target_owner = owner_for_import(item["name"].lstrip("."))
+                imported = item["name"]
+                resolved = imported
+                if imported.startswith("."):
+                    package_parts = list(rel.with_suffix("").parts[:-1])
+                    if rel.name == "__init__.py":
+                        package_parts = list(rel.parent.parts)
+                    level = len(imported) - len(imported.lstrip("."))
+                    ascend = max(level - 1, 0)
+                    package_parts = package_parts[: max(0, len(package_parts) - ascend)]
+                    suffix = imported[level:]
+                    resolved = ".".join(package_parts + ([suffix] if suffix else []))
+                target_owner = owner_for_import(resolved)
                 edges.append({
                     "source": rel.as_posix(), "source_owner": owner,
-                    "target": item["name"], "target_owner": target_owner,
+                    "target": imported, "resolved_target": resolved,
+                    "target_owner": target_owner,
                     "line": item["line"], "kind": item["kind"],
                 })
             if visitor.dynamic:
