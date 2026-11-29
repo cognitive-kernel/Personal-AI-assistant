@@ -172,7 +172,7 @@ def list_pending(state: Path) -> list[dict[str, Any]]:
         blockers.append("active_task_lease")
     blockers = sorted(set(blockers))
     return [{
-        "task_id": _digest(task + b"\\0" + owner_raw),
+        "task_id": _digest(task + b"\0" + owner_raw),
         "revision": _revision(task, owner_raw, blockers),
         "status": "pending",
         "created_at": owner.get("created_at"),
@@ -319,7 +319,7 @@ def restore_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
         owner["lease_epoch"] = int(owner["lease_epoch"])
         owner["claim_count"] = int(owner["lease_epoch"])
         owner["lease_expires_at"] = time.time()
-        restored_owner_raw = _canonical(owner) + b"\\n"
+        restored_owner_raw = _canonical(owner) + b"\n"
 
     active_task = _regular(state / TASK_FILE, MAX_TASK_BYTES)
     active_owner = _regular(state / OWNER_FILE, 64 * 1024)
