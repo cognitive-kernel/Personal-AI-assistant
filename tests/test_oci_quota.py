@@ -4,9 +4,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app import oci_quota_client
-from app.oci_quota import OciQuotaError, parse_limits_json
-from app.oci_quota_client import OciQuotaClientError, fetch_service_limits
+from oci_quota import client as oci_quota_client
+from oci_quota import OciQuotaError, parse_limits_json
+from oci_quota.client import OciQuotaClientError, fetch_service_limits
 
 
 REGION = "us-ashburn-1"

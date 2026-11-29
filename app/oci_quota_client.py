@@ -1,97 +1,90 @@
-"""Explicitly opted-in, read-only OCI service-limit query using the official CLI.
+"""Explicitly opt-in, read-only client for the official Kaggle quota command.
 
-The client never provisions instances, accepts trial credits as free capacity, or
-authorizes remote execution. It reads only the Compute service-limit listing.
+This client only queries the current account's quota. It never submits a
+kernel, creates accounts, changes settings, or stores credentials or output.
 """
 from __future__ import annotations
 
 import os
-import re
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .oci_quota import OciQuotaError, OciQuotaSnapshot, parse_limits_json
+from .quota import KaggleQuotaError, KaggleQuotaSnapshot, parse_quota_csv
 
 
-class OciQuotaClientError(RuntimeError):
-    """Raised when an explicitly requested read-only OCI query cannot complete."""
+class KaggleQuotaClientError(RuntimeError):
+    """Raised when an explicitly requested quota check cannot be completed."""
 
 
-_ALLOWED_ENVIRONMENT = ("PATH", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "SYSTEMROOT", "TEMP", "TMP")
-_REGION = re.compile(r"^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$")
-_PROFILE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
-_OCID = re.compile(r"^ocid1\.(?:tenancy|compartment)\.[A-Za-z0-9-]+\.[A-Za-z0-9._-]+$")
+_ALLOWED_ENVIRONMENT = (
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "XDG_CONFIG_HOME",
+    "KAGGLE_API_TOKEN",
+    "KAGGLE_USERNAME",
+    "KAGGLE_KEY",
+    "KAGGLE_CONFIG_DIR",
+    "SYSTEMROOT",
+    "TEMP",
+    "TMP",
+)
 
 
-def _environment() -> dict[str, str]:
-    return {key: os.environ[key] for key in _ALLOWED_ENVIRONMENT if key in os.environ}
+def _credential_environment() -> dict[str, str]:
+    """Pass only CLI path/home and Kaggle credential configuration to the child."""
+    return {
+        key: os.environ[key]
+        for key in _ALLOWED_ENVIRONMENT
+        if key in os.environ
+    }
 
 
-def fetch_service_limits(
+def fetch_quota_snapshot(
     *,
     executable_path: str | Path,
-    config_file: str | Path,
-    profile: str,
-    region: str,
-    compartment_id: str,
     enabled: bool,
     user_consent: bool,
-    timeout_seconds: int = 15,
-) -> OciQuotaSnapshot:
-    """Query service limits only when feature enablement and explicit consent are true."""
+    timeout_seconds: int = 10,
+) -> KaggleQuotaSnapshot:
+    """Fetch quota only when both feature enablement and explicit user consent are true."""
     if enabled is not True or user_consent is not True:
-        raise OciQuotaClientError("OCI quota access is disabled until explicitly enabled with user consent.")
+        raise KaggleQuotaClientError(
+            "Kaggle quota access is disabled until the user explicitly enables it and consents."
+        )
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 30:
         raise ValueError("timeout_seconds must be an integer from 1 to 30.")
     executable = Path(executable_path).expanduser()
-    config = Path(config_file).expanduser()
     if not executable.is_absolute() or not executable.is_file():
-        raise OciQuotaClientError("A valid absolute OCI CLI executable path is required.")
-    if not config.is_absolute() or not config.is_file():
-        raise OciQuotaClientError("A valid absolute OCI config file path is required.")
-    if not isinstance(profile, str) or not _PROFILE.fullmatch(profile):
-        raise ValueError("profile contains unsupported characters.")
-    if not isinstance(region, str) or not _REGION.fullmatch(region):
-        raise ValueError("region contains unsupported characters.")
-    if not isinstance(compartment_id, str) or not _OCID.fullmatch(compartment_id):
-        raise ValueError("compartment_id must be a valid OCI tenancy/compartment OCID.")
+        raise KaggleQuotaClientError("A valid absolute path to the Kaggle CLI executable is required.")
 
-    command = [
-        str(executable),
-        "--config-file", str(config),
-        "--profile", profile,
-        "--region", region,
-        "limits", "value", "list",
-        "--compartment-id", compartment_id,
-        "--service-name", "compute",
-        "--all",
-        "--output", "json",
-    ]
     try:
         result = subprocess.run(
-            command,
+            [str(executable), "quota", "--csv"],
             shell=False,
             capture_output=True,
             text=True,
             timeout=timeout_seconds,
             check=False,
-            env=_environment(),
+            env=_credential_environment(),
         )
     except subprocess.TimeoutExpired as exc:
-        raise OciQuotaClientError("OCI service-limit request timed out.") from exc
+        raise KaggleQuotaClientError("Kaggle quota request timed out.") from exc
     except OSError as exc:
-        raise OciQuotaClientError("OCI CLI could not be started.") from exc
+        raise KaggleQuotaClientError("Kaggle CLI could not be started.") from exc
+
     if result.returncode != 0:
-        # CLI errors can reveal account configuration; do not propagate stderr.
-        raise OciQuotaClientError(
-            f"OCI service-limit command failed with exit code {result.returncode}."
+        # Do not propagate stderr: CLI errors may include account or environment details.
+        raise KaggleQuotaClientError(
+            f"Kaggle quota command failed with exit code {result.returncode}."
         )
     try:
-        return parse_limits_json(
+        return parse_quota_csv(
             result.stdout,
             observed_at=datetime.now(timezone.utc),
-            region=region,
         )
-    except OciQuotaError as exc:
-        raise OciQuotaClientError("OCI CLI returned invalid service-limit data.") from exc
+    except KaggleQuotaError as exc:
+        raise KaggleQuotaClientError("Kaggle CLI returned invalid quota data.") from exc
