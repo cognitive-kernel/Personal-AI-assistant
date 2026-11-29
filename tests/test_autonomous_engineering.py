@@ -3407,3 +3407,36 @@ def test_settings_reject_malformed_rollback_snapshot_before_any_write():
         )
     assert error.value.status_code == 502
     assert [command[:3] for command in calls] == [["gh", "variable", "list"]]
+
+
+def test_progress_cache_keeps_fresh_local_state_and_separates_rerun_attempts(monkeypatch):
+    calls = []
+    monkeypatch.setattr(agent, "_RUN_PROGRESS_CACHE", {})
+    monkeypatch.setattr(agent.shutil, "which", lambda _: "gh")
+
+    def jobs(command, **kwargs):
+        calls.append(command[-1])
+        data = {"jobs": [{"name": "codex", "status": "in_progress"}]}
+        return subprocess.CompletedProcess(command, 0, json.dumps(data), "")
+
+    monkeypatch.setattr(agent, "_run", jobs)
+    for attempt, percent in ((1, 10), (1, 35), (2, 5)):
+        current = {"run_id": "12345", "run_attempt": attempt, "percent": percent}
+        assert agent._enrich_progress_from_github(current)["percent"] == percent
+    assert len(calls) == 2
+    assert "/attempts/1/jobs?" in calls[0] and "/attempts/2/jobs?" in calls[1]
+
+
+@pytest.mark.parametrize(("codex", "phase"), [
+    ({"conclusion": "skipped"}, "skipped"),
+    ({"conclusion": "success", "steps": [
+        {"name": "Clear saved Engineering tasks from the active queue", "conclusion": "success"},
+        {"name": "Execute one isolated task, validate, and publish for owner review", "conclusion": "skipped"},
+    ]}, "queue_cleared"),
+])
+def test_skipped_workflow_does_not_report_a_completed_engineering_task(codex, phase):
+    from app.autonomous_engineering_progress_projection import enrich_progress_payload
+    jobs = [{"name": "schedule-gate", "status": "completed", "conclusion": "success"},
+            {"name": "codex", "status": "completed", **codex}]
+    result = enrich_progress_payload({"run_id": "123", "percent": 85}, jobs)
+    assert result["phase"] == phase and result["percent"] is None

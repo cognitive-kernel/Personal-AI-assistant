@@ -274,3 +274,11 @@ The Broker executable is built and SHA-256 verified by CI; the target machine no
 ### PowerShell Security module loading and duplicate type data
 
 The identity module and the PowerShell capability probe must not blindly re-import Microsoft.PowerShell.Security. First inspect Get-Module; import only when it is not already loaded. Resolve the module from the active host's $PSHOME\Modules directory, reject a preloaded module whose path belongs to another PowerShell edition, verify the required ACL cmdlets, and restore the original PSModulePath in a finally block. This avoids reapplying extended type data to System.Security.AccessControl.ObjectSecurity, which can fail with duplicate members. The Windows regressions deliberately inject both PowerShell 7 and Windows PowerShell module paths, test a clean import plus repeated -Force import, and separately preload Security from the active host before importing the identity module. Owner-host validation remains mandatory because CI cannot reproduce every pre-existing runspace/module state.
+
+### Distinguishing a task run from queue maintenance
+
+The progress endpoint reads jobs for the recorded run attempt. A successful queue clear reports that the queue was cleared. A skipped coding job reports that no engineering task ran. Neither produces a task-completion percentage. GitHub job results may be cached for twelve seconds while local progress continues to update.
+
+A persisted manual-task claim lasts at most the controller job's six-hour limit, measured from its original claim time. Replaying admission for the same run and attempt preserves that deadline. A subsequent eligible run can recover the task under the durable lock and advances the claim count. The task and checkpoint remain available after expiry.
+
+Post-merge recovery compares the saved PR identity again under the durable lock before retiring its checkpoint. In older stores without an index, cleanup preserves a newer checkpoint belonging to another run. Equal timestamps across candidate owners require reconciliation. No installation or ACL command is needed for these changes.

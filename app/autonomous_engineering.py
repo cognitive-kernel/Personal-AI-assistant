@@ -52,7 +52,7 @@ from .autonomous_engineering_checkpoint_lock import checkpoint_store_lock
 from .autonomous_engineering_execution_lock import repository_execution_lock
 from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
 
-_RUN_PROGRESS_CACHE: dict[str, Any] = {"run_id": None, "at": 0.0, "value": None}
+_RUN_PROGRESS_CACHE: dict[str, Any] = {}
 from . import autonomous_engineering_status_service as _status_service
 
 # Compatibility aliases; the executor and thread-local have one owner.
@@ -66,6 +66,7 @@ _STATUS_LOGGER = logging.getLogger(__name__)
 
 # Fast local contention guard; the protected State Broker owns the
 # cross-process, restart-durable dispatch reservation and grace window.
+from . import autonomous_engineering_cleanup as _cleanup
 from . import autonomous_engineering_control as _control
 
 _DISPATCH_REQUEST_LOCK = _control.CONTROL_LOCK
@@ -344,17 +345,20 @@ def _enrich_progress_from_github(current: dict[str, Any] | None) -> dict[str, An
     if not isinstance(current, dict):
         return current
     run_id = str(current.get("run_id", ""))
-    if not run_id.isdigit():
+    attempt = str(current.get("run_attempt", "1"))
+    if not re.fullmatch(r"[1-9][0-9]{0,19}", run_id) or not re.fullmatch(r"[1-9][0-9]{0,9}", attempt):
         return current
+    repo = _repository()
+    identity = (repo, run_id, attempt)
     now = time.monotonic()
-    if _RUN_PROGRESS_CACHE.get("run_id") == run_id and now - float(_RUN_PROGRESS_CACHE.get("at", 0)) < 12:
-        cached = _RUN_PROGRESS_CACHE.get("value")
-        return dict(cached) if isinstance(cached, dict) else current
+    cached = _RUN_PROGRESS_CACHE.get("jobs")
+    if cached and cached[0] == identity and now - cached[1] < 12:
+        return _progress_projection.enrich_progress_payload(current, cached[2])
     gh = shutil.which("gh")
     if not gh:
         return current
     result = _run(
-        [gh, "api", f"repos/{_repository()}/actions/runs/{run_id}/jobs?per_page=100"],
+        [gh, "api", f"repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"],
         timeout=8,
     )
     if not result or result.returncode != 0:
@@ -365,9 +369,8 @@ def _enrich_progress_from_github(current: dict[str, Any] | None) -> dict[str, An
         return current
     if not isinstance(jobs, list) or not jobs:
         return current
-    updated = _progress_projection.enrich_progress_payload(current, jobs)
-    _RUN_PROGRESS_CACHE.update({"run_id": run_id, "at": now, "value": dict(updated)})
-    return updated
+    _RUN_PROGRESS_CACHE["jobs"] = (identity, now, jobs)
+    return _progress_projection.enrich_progress_payload(current, jobs)
 
 
 @router.get("/progress")
@@ -480,21 +483,10 @@ def _cancel_autonomous_engineering_locked(payload: CancelRequest) -> dict[str, A
 
 # Operational administration -------------------------------------------------
 _ACTIVE_RUN_STATES = _control.ACTIVE_RUN_STATES
-_PROGRESS_CLEANUP_FILES = (
-    "events.jsonl.tmp",
-    "current.json.tmp",
-    "history.jsonl.tmp",
-    "scorecard-state.json.tmp",
-    "scorecard-baseline.json.tmp",
-)
 _MAX_DASHBOARD_LOG_CHARS = 120_000
 _MAX_RUN_DIAGNOSTIC_BYTES = 240_000
 _MAX_RUN_DIAGNOSTIC_ENTRIES = 8
-_RUNTIME_CLEANUP_FILES = (
-    ".agent-request.json",
-    ".agent-github-state.json",
-    ".agent-progress.json",
-)
+_RUNTIME_CLEANUP_FILES = _cleanup.RUNTIME_CLEANUP_FILES
 
 
 def _agent_runtime_directory():
@@ -576,128 +568,28 @@ def delete_autonomous_engineering_run(run_id: int) -> dict[str, Any]:
     return _run_operations.delete_run(run_id, _authenticated_gh=_authenticated_gh, _verified_workflow_run=_verified_workflow_run, _run=_run, _repository=_repository)
 
 
-def _cleanup_autonomous_engineering_temporary_data_locked() -> dict[str, Any]:
-    removed = 0
-    removed_bytes = 0
-    failed_files: list[str] = []
-    recovery = None
-    if _broker_owns_cleanup():
-        try:
-            from .autonomous_engineering_native_config import native_state_enabled
-            if native_state_enabled():
-                from .autonomous_engineering_native_recovery import cleanup_native_progress
-                result = cleanup_native_progress(
-                    execution_state_directory(),
-                    verify_remote=lambda run_id: _verified_workflow_run(_authenticated_gh(), run_id),
-                    ensure_remote_idle=lambda: _github_adapter.require_all_remote_runs_idle(_authenticated_gh(), github_api_json=_github_api_json),
-                )
-            else:
-                result = cleanup_shared_progress_data()
-            recovery = result.get("recovery")
-            removed = int(result.get("files_removed", 0))
-            removed_bytes = int(result.get("bytes_removed", 0))
-            failed_files.extend(str(item) for item in result.get("failed_files", []))
-        except RuntimeError as exc:
-            from .autonomous_engineering_state_broker import StateBrokerConflict
-            if isinstance(exc, StateBrokerConflict):
-                blockers = ", ".join(exc.blockers)
-                raise HTTPException(
-                    status_code=409,
-                    detail="وضعیت پایدار عامل هنوز تعیین‌تکلیف نشده است؛ پاک‌سازی انجام نشد: " + blockers,
-                ) from exc
-            raise HTTPException(
-                status_code=503,
-                detail=f"پاک‌سازی امن فضای مشترک ممکن نشد؛ وضعیت پایدار حفظ شد ({type(exc).__name__}).",
-            ) from exc
-    else:
-        directory = execution_state_directory()
-        marker_names = (
-            "pending-manual-task.txt",
-            "pending-manual-task-owner.json",
-            "pending-autonomous-pr.json",
-            "pending-state-cleanup.json",
+def _cleanup_shared_state() -> dict[str, Any]:
+    from .autonomous_engineering_native_config import native_state_enabled
+    from .autonomous_engineering_native_recovery import cleanup_native_progress
+
+    if native_state_enabled():
+        return cleanup_native_progress(
+            execution_state_directory(),
+            verify_remote=lambda run_id: _verified_workflow_run(_authenticated_gh(), run_id),
+            ensure_remote_idle=lambda: _github_adapter.require_all_remote_runs_idle(
+                _authenticated_gh(), github_api_json=_github_api_json,
+            ),
         )
-        try:
-            if directory.is_dir():
-                with durable_state_lock(directory, timeout_seconds=2):
-                    with checkpoint_store_lock(directory, timeout_seconds=2):
-                        blockers = [name for name in marker_names if (directory / name).exists()]
-                        if blockers:
-                            raise HTTPException(
-                                status_code=409,
-                                detail="وضعیت پایدار عامل هنوز تعیین‌تکلیف نشده است؛ پاک‌سازی انجام نشد: " + ", ".join(blockers),
-                            )
-                        for name in _PROGRESS_CLEANUP_FILES:
-                            path = directory / name
-                            try:
-                                if not path.is_file() or path.is_symlink():
-                                    continue
-                                size = path.stat().st_size
-                                path.unlink()
-                                removed += 1
-                                removed_bytes += size
-                            except FileNotFoundError:
-                                continue
-                            except OSError:
-                                failed_files.append(str(path))
-        except HTTPException:
-            raise
-        except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
-            raise HTTPException(
-                status_code=503,
-                detail=f"پاک‌سازی امن فضای موقت ممکن نشد؛ checkpointها و وضعیت پایدار عامل حفظ شدند ({type(exc).__name__}).",
-            ) from exc
+    return cleanup_shared_progress_data()
 
-    # On Windows the LocalService broker owns the shared repository lock and
-    # cannot safely hand that lock back to this process. It cleans the protected
-    # state files itself; worktree runtime files are preserved rather than
-    # deleted after the broker releases its lock. POSIX cleanup runs under the
-    # caller's repository lock and may remove these files safely.
-    runtime_files_preserved: list[str] = []
-    if _broker_owns_cleanup():
-        runtime_files_preserved = list(_RUNTIME_CLEANUP_FILES)
-    else:
-        runtime_directory = _agent_runtime_directory()
-        for name in _RUNTIME_CLEANUP_FILES:
-            path = runtime_directory / name
-            try:
-                if not path.is_file() or path.is_symlink():
-                    continue
-                size = path.stat().st_size
-                path.unlink()
-                removed += 1
-                removed_bytes += size
-            except FileNotFoundError:
-                continue
-            except OSError:
-                failed_files.append(str(path))
 
-    # Absolute cleanup paths can disclose usernames and host directory layout.
-    failed_files = sorted({Path(str(item).replace(chr(92), "/")).name for item in failed_files if str(item).strip()})
+def _cleanup_autonomous_engineering_temporary_data_locked() -> dict[str, Any]:
+    return _cleanup.clean_temporary_files(
+        broker_owns_cleanup=_broker_owns_cleanup(), shared_cleanup=_cleanup_shared_state,
+        state_directory=execution_state_directory, runtime_directory=_agent_runtime_directory,
+        durable_state_lock=durable_state_lock, checkpoint_store_lock=checkpoint_store_lock,
+    )
 
-    preserved = [
-        "current.json",
-        "events.jsonl",
-        "history.jsonl",
-        "scorecard-baseline.json",
-        "checkpoint files",
-        "pending task/PR markers",
-        *runtime_files_preserved,
-    ]
-    return {
-        "cleaned": not failed_files,
-        **({"recovery": recovery} if recovery is not None else {}),
-        "files_removed": removed,
-        "bytes_removed": removed_bytes,
-        "failed_files": failed_files,
-        "preserved": preserved,
-        "message": (
-            "پاک‌سازی داده‌های امن انجام شد؛ تاریخچه، checkpointها و وضعیت پایدار عامل حفظ شدند."
-            + (" فایل‌های runtime داخل worktree برای جلوگیری از race حفظ شدند." if runtime_files_preserved else "")
-            if not failed_files
-            else "پاک‌سازی ناقص بود؛ بعضی فایل‌های موقت به‌دلیل خطای دسترسی حذف نشدند."
-        ),
-    }
 
 def _ensure_no_active_workflow() -> None:
     runs = _workflow_runs(_authenticated_gh())
@@ -707,39 +599,8 @@ def _ensure_no_active_workflow() -> None:
 
 @router.post("/cleanup")
 def cleanup_autonomous_engineering_temporary_data() -> dict[str, Any]:
-    try:
-        if _broker_owns_cleanup():
-            # The Broker owns local repository/state/checkpoint locks, but it
-            # cannot independently authenticate the remote GitHub workflow
-            # state. Check remote admission before asking it to reconcile local
-            # progress; an active/queued workflow must never be marked stale
-            # merely because its local controller process has exited.
-            _ensure_no_active_workflow()
-            return _cleanup_autonomous_engineering_temporary_data_locked()
-        _ensure_no_active_workflow()
-        # POSIX uses the same repository lock as the Runner, then the helper
-        # acquires durable-state and checkpoint-store locks in that order.
-        with repository_execution_lock("ui-cleanup", "1", record_owner=False):
-            _ensure_no_active_workflow()
-            return _cleanup_autonomous_engineering_temporary_data_locked()
-    except StateBrokerConflict as exc:
-        blockers = set(getattr(exc, "blockers", []) or [])
-        if blockers.intersection({"active_progress_run", "repository_execution_active", "pending_checkpoint", "checkpoint_store_busy"}):
-            raise HTTPException(
-                status_code=409,
-                detail="Broker وضعیت اجرای فعال یا checkpoint را زیر قفل تأیید کرد؛ پاک‌سازی انجام نشد.",
-            ) from exc
-        raise HTTPException(
-            status_code=503,
-            detail="Broker نتوانست وضعیت پاک‌سازی را به‌صورت امن تأیید کند.",
-        ) from exc
-    except RuntimeError as exc:
-        if "Another autonomous execution owns this repository worktree" in str(exc) or "repository lock busy" in str(exc):
-            raise HTTPException(
-                status_code=409,
-                detail="اجرای دیگری مالک worktree است؛ پاک‌سازی تا آزادشدن قفل انجام نمی‌شود.",
-            ) from exc
-        raise HTTPException(
-            status_code=503,
-            detail=f"قفل یا پاک‌سازی امن فضای عامل در دسترس نیست ({type(exc).__name__}).",
-        ) from exc
+    return _cleanup.clean_when_idle(
+        broker_owns_cleanup=_broker_owns_cleanup(), require_idle=_ensure_no_active_workflow,
+        clean_locked=_cleanup_autonomous_engineering_temporary_data_locked,
+        repository_execution_lock=repository_execution_lock,
+    )
