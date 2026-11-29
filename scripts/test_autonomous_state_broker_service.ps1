@@ -1410,7 +1410,7 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
             $relative = if ($item.FullName -eq $Root) {
                 "."
             } else {
-                $item.FullName.Substring($Root.Length).TrimStart([char]'\\', [char]'/')
+                $item.FullName.Substring($Root.Length).TrimStart([char]92, [char]47)
             }
             try {
                 $acl = Get-Acl -LiteralPath $item.FullName -ErrorAction Stop
