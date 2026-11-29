@@ -1,0 +1,14 @@
+[module]
+name = "research"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "research"
+standalone = true
+package = "portable-research-sources"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics"]
