@@ -32,6 +32,7 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
     timestamp_fields = ("created_at", "claimed_at")
     if (
         isinstance(record.get("schema_version"), bool)
+        or not isinstance(record.get("schema_version"), int)
         or record.get("schema_version") != SCHEMA_VERSION
         or any(not isinstance(record.get(key), str) or not record[key] for key in (
             "task_sha256", "owner_run_id", "submitted_run_id", "source"
@@ -222,3 +223,34 @@ def validate_pending_task_owner_unlocked(
     if validated["owner_run_id"] != run_id or validated["owner_attempt"] != run_attempt:
         raise RuntimeError("The current workflow run does not own the persisted manual task.")
     return validated
+
+
+
+def pending_task_claim_fingerprint_unlocked(
+    state_directory: Path, run_id: str, run_attempt: int,
+) -> str:
+    """Capture current ownership under the caller's durable-state lock."""
+    task_path = state_directory / "pending-manual-task.txt"
+    owner_path = pending_task_owner_path(state_directory)
+    if task_path.is_symlink() or owner_path.is_symlink():
+        raise RuntimeError("Pending task or owner metadata is a symbolic link.")
+    try:
+        with task_path.open("rb") as stream:
+            data = stream.read(8001)
+    except FileNotFoundError:
+        if owner_path.exists():
+            raise RuntimeError("Pending task owner metadata exists without its task.")
+        return "unclaimed"
+    try:
+        task = data.decode("utf-8")
+    except UnicodeError as exc:
+        raise RuntimeError("Pending task is not valid UTF-8.") from exc
+    if len(data) > 8000 or not task.strip() or len(task) > 2000 or "\0" in task:
+        raise RuntimeError("Pending task violates the durable text contract.")
+    record = validate_pending_task_owner_unlocked(state_directory, task, run_id, run_attempt)
+    fields = (
+        "task_sha256", "submitted_run_id", "submitted_attempt", "created_at",
+        "owner_run_id", "owner_attempt", "claim_count",
+    )
+    identity = json.dumps([record[key] for key in fields], separators=(",", ":"))
+    return hashlib.sha256(identity.encode("utf-8")).hexdigest()

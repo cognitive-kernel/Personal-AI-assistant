@@ -16,6 +16,8 @@ from app import autonomous_engineering_native_runner as native_runner
     ],
 )
 def test_native_runner_projects_local_ownership_without_enabling_workflow(tmp_path, monkeypatch, evidence, expected):
+    monkeypatch.setattr(native_runner, "_windows_directory_owner_sid", lambda _path: b"owner")
+    monkeypatch.setattr(native_runner, "_windows_process_user_sid", lambda _pid: b"owner")
     processes = [SimpleNamespace(info={"name": "Runner.Listener"}, evidence=item) for item in evidence]
     monkeypatch.setattr(native_runner.psutil, "process_iter", lambda attrs: iter(processes))
     monkeypatch.setattr(native_runner, "_inspect_listener", lambda process, root: process.evidence)
@@ -37,3 +39,24 @@ def test_native_runner_rechecks_creation_time_after_inspection(tmp_path, monkeyp
     monkeypatch.setattr(native_runner, "_same_process_user", lambda process: True)
     monkeypatch.setattr(native_runner.psutil, "Process", lambda pid: SimpleNamespace(create_time=lambda: 200.0))
     assert native_runner._inspect_listener(process, tmp_path) == "unverifiable"
+
+
+
+@pytest.mark.parametrize("owner_read_fails", [False, True])
+def test_windows_native_runner_requires_readable_current_user_root(tmp_path, monkeypatch, owner_read_fails):
+    def read_owner(path):
+        assert path == tmp_path.resolve()
+        if owner_read_fails:
+            raise PermissionError("ACL unavailable")
+        return b"other-user"
+
+    monkeypatch.setattr(native_runner, "os", SimpleNamespace(name="nt", getpid=lambda: 42))
+    monkeypatch.setattr(native_runner, "_windows_directory_owner_sid", read_owner)
+    monkeypatch.setattr(native_runner, "_windows_process_user_sid", lambda _pid: b"current-user")
+    monkeypatch.setattr(native_runner.psutil, "process_iter", lambda *_: pytest.fail("ownership not proved"))
+    result = native_runner.native_runner_status(lambda: tmp_path)
+    assert result == {
+        "running": False,
+        "process_detected": False,
+        "local_ownership": "unverifiable" if owner_read_fails else "mismatch",
+    }

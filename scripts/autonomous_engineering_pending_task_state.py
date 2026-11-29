@@ -11,4 +11,5 @@ from app.autonomous_engineering_task_owner import (
     SCHEMA_VERSION, OWNER_FILENAME, pending_task_owner_path, task_digest,
     validate_owner_record as _validate_owner_record, claim_pending_task_owner_unlocked,
     reconcile_pending_task_owner_unlocked, validate_pending_task_owner_unlocked,
+    pending_task_claim_fingerprint_unlocked,
 )

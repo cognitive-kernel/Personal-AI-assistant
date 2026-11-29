@@ -60,6 +60,7 @@ try:
         recover_pending_state_cleanup_unlocked,
     )
     from .autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
+    from .autonomous_engineering_pending_task_state import pending_task_claim_fingerprint_unlocked
 except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
     from autonomous_engineering_checkpoint_process import process_start_time
@@ -79,6 +80,7 @@ except ImportError:  # Direct script execution from the scripts directory.
         recover_pending_state_cleanup_unlocked,
     )
     from autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
+    from autonomous_engineering_pending_task_state import pending_task_claim_fingerprint_unlocked
 
 try:
     from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
@@ -423,12 +425,20 @@ def complete_merged_pr(token: str, repo: str, pending: dict[str, Any]) -> dict[s
     )
 
 
-def publish_pull_request(token: str, repo: str, branch: str, task_index: int, run_id: str, head_sha: str, base_sha: str) -> dict[str, Any]:
+def publish_pull_request(
+    token: str, repo: str, branch: str, task_index: int, run_id: str, head_sha: str, base_sha: str,
+    *, run_attempt: int = 1, claim_fingerprint: str = "unclaimed",
+) -> dict[str, Any]:
+    def verify_claim(state_dir: Path) -> None:
+        current = pending_task_claim_fingerprint_unlocked(state_dir, run_id, run_attempt)
+        if current != claim_fingerprint:
+            raise RuntimeError("Pending task ownership changed before publication; preserving its state.")
+
     return _publish_pull_request(
         token, repo, branch, task_index, run_id, head_sha, base_sha,
         api=api, checked=checked, git_auth_env=git_auth_env,
         durable_state_lock=durable_state_lock, state_directory=_autonomous_state_dir,
-        save_pending_pr_unlocked=_save_pending_pr_unlocked,
+        save_pending_pr_unlocked=_save_pending_pr_unlocked, verify_claim=verify_claim,
         dispatch_and_wait_all=dispatch_and_wait_all,
     )
 
@@ -436,6 +446,7 @@ def publish_pull_request(token: str, repo: str, branch: str, task_index: int, ru
 def publish_pr_subprocess(
     token: str, repo: str, branch: str, task: int, run_id: str, sha: str, base_sha: str,
     timeout_seconds: int = PULL_REQUEST_VALIDATION_TIMEOUT_SECONDS,
+    *, run_attempt: int, claim_fingerprint: str,
 ) -> dict[str, Any]:
     env = os.environ.copy()
     env.update({"GH_TOKEN": token, "GH_REPO": repo})
@@ -443,6 +454,7 @@ def publish_pr_subprocess(
         sys.executable, str(Path(__file__).resolve()), "publish",
         "--branch", branch, "--task", str(task), "--run-id", run_id,
         "--sha", sha, "--base-sha", base_sha,
+        "--run-attempt", str(run_attempt), "--claim-fingerprint", claim_fingerprint,
     ], env=env, capture=True, timeout_seconds=timeout_seconds)
     if result.returncode:
         raise RuntimeError(
@@ -462,7 +474,12 @@ def publish_command(args: argparse.Namespace) -> int:
     repo = os.environ.pop("GH_REPO", "")
     if not token or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
         raise RuntimeError("A valid workflow token and repository are required.")
-    result = publish_pull_request(token, repo, args.branch, args.task, args.run_id, args.sha, args.base_sha)
+    if args.run_attempt < 1 or not re.fullmatch(r"unclaimed|[0-9a-f]{64}", args.claim_fingerprint):
+        raise RuntimeError("Invalid pending task ownership proof.")
+    result = publish_pull_request(
+        token, repo, args.branch, args.task, args.run_id, args.sha, args.base_sha,
+        run_attempt=args.run_attempt, claim_fingerprint=args.claim_fingerprint,
+    )
     print(json.dumps(result, ensure_ascii=False))
     return 0
 
@@ -498,6 +515,10 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
             open_pull_requests,
             fetch_pending_pr,
         )
+        if saved_pending_pr is None:
+            claim_fingerprint = pending_task_claim_fingerprint_unlocked(
+                state_dir, args.run_id, int(args.run_attempt),
+            )
     if saved_pending_pr is not None:
         current_pending = api(token, repo, "GET", f"pulls/{saved_pending_pr['number']}")
         if current_pending.get("merged") is True:
@@ -972,6 +993,7 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                 published_pr = publish_pr_subprocess(
                     token, repo, branch, task, args.run_id, head_sha, base_sha,
                     timeout_seconds=min(PULL_REQUEST_VALIDATION_TIMEOUT_SECONDS, remaining),
+                    run_attempt=int(args.run_attempt), claim_fingerprint=claim_fingerprint,
                 )
         except RuntimeError as exc:
             message = str(exc)
@@ -1159,6 +1181,8 @@ def main() -> int:
     pub.add_argument("--run-id", required=True)
     pub.add_argument("--sha", required=True)
     pub.add_argument("--base-sha", required=True)
+    pub.add_argument("--run-attempt", type=int, required=True)
+    pub.add_argument("--claim-fingerprint", required=True)
     args = parser.parse_args()
     if args.command == "run" and args.correlation_id:
         if not re.fullmatch(r"[a-f0-9]{32}", args.correlation_id):

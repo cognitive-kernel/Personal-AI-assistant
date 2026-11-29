@@ -59,6 +59,37 @@ def _windows_process_user_sid(pid: int) -> bytes:
         kernel.CloseHandle(process)
 
 
+def _windows_directory_owner_sid(path: Path) -> bytes:
+    """Read the native state directory owner without resolving account names."""
+    security = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    output = ctypes.POINTER(wintypes.LPVOID)
+    security.GetNamedSecurityInfoW.argtypes = (
+        wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, output, output, output, output, output,
+    )
+    security.GetNamedSecurityInfoW.restype = wintypes.DWORD
+    security.GetLengthSid.argtypes = (wintypes.LPVOID,)
+    security.GetLengthSid.restype = wintypes.DWORD
+    kernel.LocalFree.argtypes = (wintypes.HANDLE,)
+    kernel.LocalFree.restype = wintypes.HANDLE
+
+    owner = wintypes.LPVOID()
+    descriptor = wintypes.LPVOID()
+    try:
+        code = security.GetNamedSecurityInfoW(
+            str(path), 1, 1, ctypes.byref(owner), None, None, None, ctypes.byref(descriptor),
+        )  # SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION
+        if code:
+            raise ctypes.WinError(code)
+        length = security.GetLengthSid(owner) if owner else 0
+        if not length:
+            raise OSError("Could not read native state directory owner SID.")
+        return ctypes.string_at(owner, length)
+    finally:
+        if descriptor:
+            kernel.LocalFree(descriptor)
+
+
 def _same_process_user(process: psutil.Process) -> bool:
     if os.name == "nt":
         return _windows_process_user_sid(process.pid) == _windows_process_user_sid(os.getpid())
@@ -113,6 +144,8 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
         state_root = state_root_provider()
         validate_native_state_root(state_root)
         state_root = state_root.resolve(strict=True)
+        if os.name == "nt" and _windows_directory_owner_sid(state_root) != _windows_process_user_sid(os.getpid()):
+            return {"running": False, "process_detected": False, "local_ownership": "mismatch"}
     except (OSError, RuntimeError, ValueError):
         return {"running": False, "process_detected": False, "local_ownership": "unverifiable"}
 
