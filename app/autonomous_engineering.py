@@ -1,7 +1,6 @@
 """Local diagnostics and explicit controls for the Ollama-backed GitHub engineering agent."""
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -9,12 +8,8 @@ import platform
 import re
 import shutil
 import subprocess
-import threading
 import time
-import urllib.error
-import urllib.request
 import uuid
-from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from typing import Any
 
