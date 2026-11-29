@@ -18,7 +18,7 @@
 
 | بستهٔ مقصد | فایل‌های فعلی با پیشوند/دامنهٔ مربوط |
 |---|---|
-| `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering |
+| `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering (برش contracts و log-safety منتقل شده؛ هستهٔ اجرا باقی است) |
 | `modules/ai_learning` | کل `app/ai_learning/` شامل browser_extension، static، templates و تست‌های اختصاصی |
 | `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` (برش rubric/scoring مستقل منتقل شده؛ بقیهٔ دامنه باقی است) |
 | `modules/knowledge` | `knowledge_base*.py`، `knowledge_lifecycle*.py`، `factual_*.py`، `claim_*.py`، `retrieval_evaluation.py` |
@@ -374,3 +374,10 @@ app/
 موتور اجرای container از `app/sandbox.py` به `app/modules/sandbox/runner.py` منتقل شد. این بسته هیچ import داخلی از Host یا ماژول دیگر ندارد و فقط به کتابخانهٔ استاندارد Python متکی است؛ Docker CLI/Engine یک سرویس بیرونی اختیاری است که فقط برای اجرای واقعی لازم می‌شود. تست‌های runner که به DB/Learning وابسته بودند از تست‌های مستقل حذف شدند و در تست‌های میزبان باقی ماندند؛ تست‌های اجرای ایزوله، image digest pinning، محدودیت شبکه/ورودی/خروجی، timeout، cancellation و cleanup درون بسته منتقل شدند. مسیر قدیمی `app/sandbox.py` alias همان module object است تا importهای قدیمی و monkeypatchها حفظ شوند.
 
 این مهاجرت فقط موتور اجرا را پوشش می‌دهد؛ consent، sandbox_tasks، task ownership/lease، route، UI و integration با Learning هنوز در فازهای بعدی باقی‌اند.
+
+
+## اجرای مهاجرت مرحله‌ای — Autonomous Engineering contracts و log safety
+
+بستهٔ `app/modules/autonomous_engineering/` اکنون شامل قراردادهای سخت‌گیرانهٔ Pydantic، ثابت‌های HTTP/retry و ابزارهای مستقل redaction و استخراج علت شکست workflow است. فقط وابستگی بیرونی `pydantic>=2` اعلام شده؛ هیچ کد Host یا ماژول دیگری import نمی‌شود. تست‌های قرارداد، امنیت لاگ و نصب ایزوله اضافه شدند. مسیرهای قدیمی `app/autonomous_engineering_contracts.py` و `app/autonomous_engineering_run_log_safety.py` به aliasهای سازگاری تبدیل شدند.
+
+این تغییر به‌هیچ‌وجه به معنی استقلال کل Autonomous Engineering نیست. مهم‌ترین اجزای حساس شامل fencing/ownership، lease، checkpoint، broker، process runner، GitHub/Codex، persistence و UI هنوز در شاخهٔ قدیمی هستند و باید با تست‌های recovery و multi-process منتقل شوند.
