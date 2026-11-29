@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -12,9 +13,11 @@ from typing import Any, Callable
 try:
     from .autonomous_engineering_state_lock import durable_state_lock
     from .autonomous_engineering_state_paths import execution_state_directory
+    from ..app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_state_lock import durable_state_lock
     from autonomous_engineering_state_paths import execution_state_directory
+    from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 
 
 def autonomous_state_directory() -> Path:
@@ -31,6 +34,7 @@ def save_pending_pr_unlocked(value: dict[str, Any], repo: str, state_directory: 
     string_fields = ("url", "head_sha", "base_sha", "branch", "run_id")
     if (
         not isinstance(value, dict)
+        or ("task_owner_fence" in value and _validate_task_owner_fence(value.get("task_owner_fence")) is None)
         or isinstance(value.get("number"), bool)
         or not isinstance(value.get("number"), int)
         or value["number"] < 1
@@ -61,14 +65,77 @@ def _cleanup_marker_path(state_dir: Path) -> Path:
     return state_dir / "pending-state-cleanup.json"
 
 
-def _write_cleanup_marker_unlocked(state_dir: Path) -> None:
+def _validate_task_owner_fence(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise RuntimeError("Pending PR is missing its task ownership fencing token.")
+    required = ("task_sha256", "owner_run_id", "owner_attempt", "lease_epoch", "lease_expires_at")
+    if (
+        any(key not in value for key in required)
+        or not isinstance(value.get("task_sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", value["task_sha256"])
+        or not isinstance(value.get("owner_run_id"), str)
+        or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", value["owner_run_id"])
+        or isinstance(value.get("owner_attempt"), bool)
+        or not isinstance(value.get("owner_attempt"), int)
+        or value["owner_attempt"] < 1
+        or isinstance(value.get("lease_epoch"), bool)
+        or not isinstance(value.get("lease_epoch"), int)
+        or not 1 <= value["lease_epoch"] <= (1 << 63) - 1
+        or isinstance(value.get("lease_expires_at"), bool)
+        or not isinstance(value.get("lease_expires_at"), (int, float))
+        or not math.isfinite(float(value["lease_expires_at"]))
+        or float(value["lease_expires_at"]) <= 0
+    ):
+        raise RuntimeError("Pending PR task ownership fencing token is invalid.")
+    return {
+        "task_sha256": value["task_sha256"],
+        "owner_run_id": value["owner_run_id"],
+        "owner_attempt": value["owner_attempt"],
+        "lease_epoch": value["lease_epoch"],
+        "lease_expires_at": float(value["lease_expires_at"]),
+    }
+
+
+def _read_current_task_owner(state_dir: Path) -> tuple[str, bytes, dict[str, Any]]:
+    task_path = state_dir / "pending-manual-task.txt"
+    owner_path = state_dir / "pending-manual-task-owner.json"
+    try:
+        task = task_path.read_bytes().decode("utf-8")
+        owner_raw = owner_path.read_bytes()
+        owner_value = json.loads(owner_raw.decode("utf-8"))
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise RuntimeError("Pending task and owner cannot be read for fencing validation.") from exc
+    owner = validate_owner_record(owner_value, task)
+    return task, owner_raw, owner
+
+
+def _write_cleanup_marker_unlocked(state_dir: Path, expected_pr: dict[str, Any]) -> None:
     state_dir.mkdir(parents=True, exist_ok=True)
     marker = _cleanup_marker_path(state_dir)
+    expected_fence = _validate_task_owner_fence(expected_pr.get("task_owner_fence"))
+    task, owner_raw, owner = _read_current_task_owner(state_dir)
+    actual_fence = owner_fence(owner)
+    if actual_fence != expected_fence:
+        raise RuntimeError("Task owner fencing epoch changed before cleanup; preserving all state.")
+    if expected_fence["lease_expires_at"] <= time.time():
+        raise RuntimeError("Task owner lease expired before post-merge cleanup; a new owner must resume it.")
+    current_pr = load_pending_pr_unlocked(state_dir)
+    identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
+    if (
+        current_pr is None
+        or any(current_pr.get(field) != expected_pr.get(field) for field in identity)
+        or _validate_task_owner_fence(current_pr.get("task_owner_fence")) != expected_fence
+    ):
+        raise RuntimeError("Pending PR no longer owns this task fencing epoch; preserving all state.")
+
     record = {
-        "schema_version": 1,
+        "schema_version": 2,
         "operation": "clear_after_verified_post_merge",
-        "run_id": os.getenv("GITHUB_RUN_ID", "local"),
+        "run_id": expected_fence["owner_run_id"],
         "created_at": time.time(),
+        "task_owner_fence": expected_fence,
+        "owner_sha256": hashlib.sha256(owner_raw).hexdigest(),
+        "pending_pr": {key: current_pr[key] for key in identity},
     }
     temporary = marker.with_name(marker.name + f".{os.getpid()}.tmp")
     try:
@@ -80,9 +147,8 @@ def _write_cleanup_marker_unlocked(state_dir: Path) -> None:
     finally:
         temporary.unlink(missing_ok=True)
 
-
 def recover_pending_state_cleanup_unlocked(state_dir: Path) -> bool:
-    """Resume an accepted post-merge cleanup interrupted by process termination."""
+    """Resume an accepted post-merge cleanup without deleting a newer task owner."""
     marker = _cleanup_marker_path(state_dir)
     try:
         raw = marker.read_text(encoding="utf-8")
@@ -94,10 +160,11 @@ def recover_pending_state_cleanup_unlocked(state_dir: Path) -> bool:
         record = json.loads(raw)
     except ValueError as exc:
         raise RuntimeError("Pending-state cleanup marker is malformed; preserving all state.") from exc
+    schema = record.get("schema_version") if isinstance(record, dict) else None
     if (
         not isinstance(record, dict)
-        or isinstance(record.get("schema_version"), bool)
-        or record.get("schema_version") != 1
+        or isinstance(schema, bool)
+        or schema not in {1, 2}
         or record.get("operation") != "clear_after_verified_post_merge"
         or not isinstance(record.get("run_id"), str)
         or not record["run_id"]
@@ -106,7 +173,58 @@ def recover_pending_state_cleanup_unlocked(state_dir: Path) -> bool:
         or not math.isfinite(float(record["created_at"]))
         or record["created_at"] <= 0
     ):
-        raise RuntimeError("Pending-state cleanup marker violates schema v1; preserving all state.")
+        raise RuntimeError("Pending-state cleanup marker violates schema v1/v2; preserving all state.")
+
+    if schema == 2:
+        fence = _validate_task_owner_fence(record.get("task_owner_fence"))
+        owner_sha = record.get("owner_sha256")
+        pending_identity = record.get("pending_pr")
+        identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
+        if (
+            not isinstance(owner_sha, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", owner_sha)
+            or not isinstance(pending_identity, dict)
+            or any(key not in pending_identity for key in identity)
+            or isinstance(pending_identity.get("number"), bool)
+            or not isinstance(pending_identity.get("number"), int)
+            or isinstance(pending_identity.get("task"), bool)
+            or not isinstance(pending_identity.get("task"), int)
+        ):
+            raise RuntimeError("Pending-state cleanup marker fencing evidence is invalid; preserving all state.")
+
+        task_path = state_dir / "pending-manual-task.txt"
+        owner_path = state_dir / "pending-manual-task-owner.json"
+        pr_path = state_dir / "pending-autonomous-pr.json"
+        task_exists, owner_exists, pr_exists = task_path.exists(), owner_path.exists(), pr_path.exists()
+        if task_exists and not owner_exists:
+            raise RuntimeError("Cleanup found a task without its owner fence; preserving all state.")
+        if task_exists:
+            try:
+                task_value = task_path.read_bytes().decode("utf-8")
+            except (OSError, UnicodeError) as exc:
+                raise RuntimeError("Cleanup task is unreadable; preserving all state.") from exc
+            if task_digest(task_value) != fence["task_sha256"]:
+                raise RuntimeError("Cleanup task digest changed after authorization; preserving all state.")
+        if owner_exists:
+            try:
+                owner_raw = owner_path.read_bytes()
+            except OSError as exc:
+                raise RuntimeError("Cleanup owner metadata is unreadable; preserving all state.") from exc
+            if hashlib.sha256(owner_raw).hexdigest() != owner_sha:
+                raise RuntimeError("Cleanup owner fencing record changed after authorization; preserving all state.")
+            if task_exists:
+                _task, _raw, owner = _read_current_task_owner(state_dir)
+                if owner_fence(owner) != fence:
+                    raise RuntimeError("Cleanup owner epoch changed after authorization; preserving all state.")
+        if pr_exists:
+            current_pr = load_pending_pr_unlocked(state_dir)
+            if (
+                current_pr is None
+                or any(current_pr.get(key) != pending_identity.get(key) for key in identity)
+                or _validate_task_owner_fence(current_pr.get("task_owner_fence")) != fence
+            ):
+                raise RuntimeError("Cleanup PR ownership changed after authorization; preserving all state.")
+
     for filename in (
         "pending-autonomous-pr.json",
         "pending-manual-task.txt",
@@ -115,7 +233,6 @@ def recover_pending_state_cleanup_unlocked(state_dir: Path) -> bool:
         (state_dir / filename).unlink(missing_ok=True)
     marker.unlink(missing_ok=True)
     return True
-
 
 def recover_pending_state_cleanup() -> bool:
     state_dir = autonomous_state_directory()
@@ -167,6 +284,7 @@ def load_pending_pr_unlocked(state_directory: Path | None = None) -> dict[str, A
     required = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
     if (
         not isinstance(value, dict)
+        or ("task_owner_fence" in value and _validate_task_owner_fence(value.get("task_owner_fence")) is None)
         or isinstance(value.get("number"), bool)
         or not isinstance(value.get("number"), int)
         or value["number"] < 1
