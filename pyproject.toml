@@ -30,10 +30,11 @@ ollama_context = "modules/ollama_context/src/ollama_context"
 retrieval_metrics = "modules/retrieval_metrics/src/retrieval_metrics"
 kaggle_quota = "modules/kaggle_quota/src/kaggle_quota"
 oci_quota = "modules/oci_quota/src/oci_quota"
+learning_quality = "modules/learning_quality/src/learning_quality"
 
 [tool.setuptools.packages.find]
-where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src", "modules/retrieval_metrics/src", "modules/kaggle_quota/src", "modules/oci_quota/src"]
-include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*", "retrieval_metrics*", "kaggle_quota*", "oci_quota*"]
+where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src", "modules/retrieval_metrics/src", "modules/kaggle_quota/src", "modules/oci_quota/src", "modules/learning_quality/src"]
+include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*", "retrieval_metrics*", "kaggle_quota*", "oci_quota*", "learning_quality*"]
 namespaces = false
 
 [tool.setuptools.package-data]

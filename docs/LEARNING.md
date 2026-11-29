@@ -60,7 +60,7 @@
 | تولید و مدیریت درس | `app/learning.py` |
 | کارهای پس‌زمینهٔ یادگیری | `app/learning_tasks.py` |
 | پژوهش وب و ساخت مسیرهای آموزشی پویا | `app/learning_curriculum_tasks.py` |
-| ارزیابی تشخیصی کیفیت درس (غیرمسدودکننده) | `app/learning_quality.py` |
+| ارزیابی تشخیصی کیفیت درس (غیرمسدودکننده) | `modules/learning_quality/` (standalone package; `app/learning_quality.py` is a compatibility export) |
 | دوره‌ها و سرفصل‌ها | `app/curricula.py` و `app/curricula_expansion.py` |
 | پیشنهاد گام بعدی | `app/learning_recommendations.py` |
 | مرور فاصله‌دار | `app/spaced_repetition.py` |

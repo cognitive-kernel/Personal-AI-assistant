@@ -11,5 +11,6 @@ Current packages:
 - [retrieval_metrics](retrieval_metrics/README.md): dependency-free ranked retrieval metrics and query-set evaluation.
 - [kaggle_quota](kaggle_quota/README.md): standalone Kaggle quota parser and explicitly consented read-only CLI adapter.
 - [oci_quota](oci_quota/README.md): standalone OCI service-limit parser and explicitly consented read-only CLI adapter.
+- [learning_quality](learning_quality/README.md): dependency-free lesson-quality diagnostic heuristic.
 
 A package is not considered portable merely because it is placed here: its own CI job installs it in isolation, runs its tests, builds a wheel, and smoke-tests the installed wheel.

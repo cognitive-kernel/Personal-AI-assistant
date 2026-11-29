@@ -1,4 +1,4 @@
-from app.learning_quality import evaluate_learning_value
+from learning_quality import evaluate_learning_value
 
 
 def test_rejects_vague_lesson_without_concrete_example_or_technical_detail():
