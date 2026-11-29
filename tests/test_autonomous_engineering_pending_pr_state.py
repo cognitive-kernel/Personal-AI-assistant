@@ -150,6 +150,34 @@ def test_pending_pr_loader_rejects_noncanonical_or_mismatched_urls(
         load_pending_pr()
 
 
+
+def test_pending_pr_writer_rejects_expired_task_owner_lease(tmp_path: Path):
+    task = "PR metadata must not outlive its task owner lease"
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    with durable_state_lock(tmp_path):
+        owner = claim_pending_task_owner_unlocked(
+            tmp_path, task, "5300", 1, source="manual_dispatch",
+        )
+        expired = {**owner, "lease_expires_at": time.time() - 1}
+        (tmp_path / "pending-manual-task-owner.json").write_text(
+            json.dumps(expired, sort_keys=True), encoding="utf-8",
+        )
+        pending = {
+            "number": 43,
+            "url": "https://github.com/owner/repository/pull/43",
+            "head_sha": "c" * 40,
+            "base_sha": "d" * 40,
+            "branch": "codex/local-engineering-5300-1-task-1",
+            "run_id": "5300",
+            "task": 1,
+            "task_owner_fence": owner_fence(expired),
+        }
+        with pytest.raises(RuntimeError, match="expired task ownership lease"):
+            save_pending_pr_unlocked(pending, "owner/repository", tmp_path)
+
+    assert not (tmp_path / "pending-autonomous-pr.json").exists()
+
+
 def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, shared_state_tmp_path):
     state = shared_state_tmp_path
     current = _seed_fenced_pending_state(state)
