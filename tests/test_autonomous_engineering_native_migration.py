@@ -96,3 +96,15 @@ def test_migration_missing_lock_does_not_create_or_initialize_source_files(tmp_p
     assert list(source.iterdir()) == [existing_lock]
     assert existing_lock.read_bytes() == b""
     assert not target.exists()
+
+
+def test_repeated_staging_rejects_unexpected_repository_owner(tmp_path):
+    source, target = tmp_path / "legacy", tmp_path / "native"
+    source.mkdir()
+    _create_source_locks(source)
+    stage_native_migration(source, target, require_idle=lambda: None)
+    (target / _LOCKS[0]).write_bytes(b'0{"run_id":"unexpected"}')
+
+    with pytest.raises(RuntimeError, match="Unexpected repository lock"):
+        stage_native_migration(source, target, require_idle=lambda: None)
+    assert (source / _LOCKS[0]).read_bytes() == b""

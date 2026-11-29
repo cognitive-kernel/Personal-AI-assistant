@@ -133,11 +133,15 @@ def stage_native_migration(source: Path, target: Path, *, require_idle: Callable
                 _safe_info(marker_path)
                 if json.loads(marker_path.read_bytes()) != marker or _manifest(_inventory(target)) != manifest:
                     raise RuntimeError("Existing native state conflicts with the verified snapshot.")
+                owner_path = target / _LOCKS[0]
                 if owner:
-                    with (target / _LOCKS[0]).open("rb") as stream:
+                    _safe_info(owner_path)
+                    with owner_path.open("rb") as stream:
                         stream.seek(1)
                         if stream.read(4097) != owner:
                             raise RuntimeError("Existing native owner evidence conflicts.")
+                elif os.path.lexists(owner_path):
+                    raise RuntimeError("Unexpected repository lock in staged native state.")
             else:
                 stage = Path(tempfile.mkdtemp(prefix=".native-migration-stage-", dir=target.parent))
                 try:
