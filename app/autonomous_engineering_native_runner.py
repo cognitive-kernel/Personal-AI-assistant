@@ -160,7 +160,10 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
         ]
     except (psutil.Error, OSError, RuntimeError, ValueError):
         return {"running": False, "process_detected": False, "local_ownership": "unverifiable"}
-    if evidence.count("verified") + evidence.count("suspended") > 1:
+    # A second live listener can accept a queued job under another identity
+    # or state root, even when one listener matches this UI exactly.
+    live_candidates = sum(item in {"verified", "suspended", "mismatch"} for item in evidence)
+    if live_candidates > 1:
         ownership = "ambiguous"
     elif "unverifiable" in evidence:
         ownership = "unverifiable"

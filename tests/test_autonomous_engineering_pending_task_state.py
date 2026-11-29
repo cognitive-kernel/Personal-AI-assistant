@@ -54,12 +54,18 @@ def test_task_owner_correlation_id_survives_recovery_claim(tmp_path: Path, monke
     assert recovered["submitted_correlation_id"] == correlation_id
 
 
-def test_task_owner_recovery_claim_advances_owner_without_rewriting_submission(tmp_path: Path):
+def test_task_owner_recovery_claim_advances_owner_without_rewriting_submission(tmp_path: Path, monkeypatch):
+    from types import SimpleNamespace
+    from app import autonomous_engineering_task_owner
+
+    now = 1_800_000_000.0
+    monkeypatch.setattr(autonomous_engineering_task_owner, "time", SimpleNamespace(time=lambda: now))
     task = "Recover a previously interrupted run"
     with durable_state_lock(tmp_path):
         original = claim_pending_task_owner_unlocked(
             tmp_path, task, "2001", 1, source="manual_dispatch",
         )
+        now += 1
         recovered = claim_pending_task_owner_unlocked(
             tmp_path, task, "2002", 2, source="recovery",
         )

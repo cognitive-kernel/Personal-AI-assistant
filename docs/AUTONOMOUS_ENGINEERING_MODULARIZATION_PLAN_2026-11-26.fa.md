@@ -7,13 +7,19 @@
 - [PR #895](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/895) merged at `1bcc9ac7` with retry, Runner test isolation and Broker readiness fixes. [PR #896](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/896) merged at `74c6ba3c` with a publication ownership check, clearer diagnostics and native Runner ownership evidence. Windows target-host acceptance remains pending.
 - [PR #898](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/898) merged into `main` at `390427bc5472b8fdb209a76067edecc6eff7b875`. [PR #899](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/899) merged at `51c08a239061e779dfc26051e667bb3af64acfd9`; the six code/architecture fitness gates below are complete on its exact head.
 
-## Evidence-based progress
+### وضعیت روی main پس از ادغام #900
+
+در #899 هر شش گیت معماری تکمیل شد. ثبت endpointها در `autonomous_engineering_routes.py` و ترکیب سرویس‌ها در Facade انجام می‌شود. در #900 رکورد مالک وظیفه به schema v2 رسید. کنترلر هنگام انتقال مالکیت، `lease_epoch` را افزایش می‌دهد و پیش از انتشار و پاک‌سازی اعتبار مالک و زمان انقضای lease را بررسی می‌کند. رکوردهای نسخهٔ یک همچنان خوانده می‌شوند. آزمون بازیابی Broker پس از توقف اجباری در Windows CI موفق شد. [PR #900](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/900)
+
+آداپتر Native عملیات وضعیت را در فرایند برنامه اجرا می‌کند. آماده‌سازی مهاجرت یک نسخهٔ بررسی‌شده می‌سازد. #901 کنترل مالکیت نسخه در بررسی مجدد را اضافه کرد. انتقال اختیار نوشتن و ارسال وظیفه از داشبورد به Runner همان کاربر هنوز باز هستند. پذیرش روی ویندوز مقصد، اجرای زندهٔ Codex/Ollama و بازبینی مستقل امنیتی نیز شواهد جداگانه می‌خواهند. [PR #901](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/901)
+
+## Historical progress before PR #899
 
 1. The integration branch originally contained `app/autonomous_engineering.py` at 1,626 lines.
-2. PR #877 extracted request contracts, structured API errors, GitHub adapters, PR preflight, progress projection, readiness, run history/log safety/log retrieval, and settings into dedicated modules. The facade is now 1,153 lines. Existing route names and compatibility seams were retained.
+2. PR #877 extracted request contracts, structured API errors, GitHub adapters, PR preflight, progress projection, readiness, run history/log safety/log retrieval, and settings into dedicated modules. At that revision the facade contained 1,153 lines. Existing route names and compatibility seams were retained.
 3. PR #878 found and fixed five duplicate top-level pytest function names in the State Broker suite. Python had silently shadowed the earlier function definitions during import. The original test bodies and assertions were retained, and a regression guard now rejects duplicate test names.
 4. The current `tests/test_autonomous_engineering_module_boundaries.py` validates UI module load order, versioned browser contracts, selector consistency, fault isolation, and several backend single-owner delegation seams. It is not yet a complete Python architecture fitness suite.
-5. The backend facade still contains dispatch and run orchestration, state coordination, and compatibility exports. The modularization gate remains open.
+5. At that revision the backend facade contained dispatch and run orchestration, state coordination, and compatibility exports. This was the pre-#899 baseline.
 
 ## Target module boundaries
 
@@ -66,7 +72,7 @@ Implementation is incomplete:
 - Migration must preserve current progress, events, history, pending task/PR records, lock files, and checkpoint bytes; ambiguous ownership must fail closed.
 - Do not uninstall or mutate an existing user Broker/Runner/service/ACL as part of CI or automatic migration.
 
-## Required implementation sequence
+## Original implementation sequence (architecture steps 4 and 5 completed in #899)
 
 1. Validate the exact SHA for each follow-up and obtain Windows target-host evidence before merge.
 2. Complete the service-free native state adapter and same-user Runner lifecycle, or split the work into a narrowly scoped child PR with explicit dependency ordering. Do not merge a proposal-only ADR as an implementation.
@@ -106,7 +112,7 @@ A green CI run does not waive target-host acceptance. The completion gate for th
   مهاجرت Native به `autonomous_engineering_migration_service.py` منتقل شده‌اند؛
   Facade فقط adapterهای سازگاری و اتصال وابستگی‌ها را نگه می‌دارد.
   بااین‌حال status/readiness adapter، setup/status route handlers و بخشی از provider
-  adapterها هنوز در Facade هستند؛ بنابراین تبدیل کامل آن به router composition باقی است.
+  adapterها هنوز در Facade هستند؛ این مورد بعداً در #899 تکمیل شد.
 - مالکیت cache تشخیص jobهای progress از Facade خارج و به
   `app/autonomous_engineering_progress_service.py` منتقل شده است. Facade
   فقط alias سازگاری `_RUN_PROGRESS_CACHE` را نگه می‌دارد.
