@@ -179,6 +179,7 @@ def claim_pending_task_owner_unlocked(
             "lease_epoch": 1,
             "lease_expires_at": now + WORKFLOW_LEASE_SECONDS,
             "source": source,
+            **({"correlation_id": correlation_id, "submitted_correlation_id": correlation_id} if correlation_id else {}),
         }
     else:
         record = validate_owner_record(existing, task)
@@ -248,6 +249,10 @@ def reconcile_pending_task_owner_unlocked(
         existing = json.loads(raw.decode("utf-8"))
         validate_owner_record(existing, task)
     except RuntimeError as exc:
+        # A changed task is a distinct integrity violation and must remain
+        # visible to callers instead of being collapsed into a schema error.
+        if "digest does not match task content" in str(exc):
+            raise
         # Never reset a fencing counter after corrupt/unsupported metadata:
         # an old worker may still hold the previous epoch.
         raise RuntimeError(
@@ -255,7 +260,7 @@ def reconcile_pending_task_owner_unlocked(
         ) from exc
     except (UnicodeDecodeError, ValueError) as exc:
         raise RuntimeError(
-            "Pending task owner metadata is malformed; preserving it for recovery."
+            "Pending task owner metadata cannot be safely fenced because it is malformed; preserving it."
         ) from exc
     return claim_pending_task_owner_unlocked(
         state_directory, task, run_id, run_attempt, source=source,
