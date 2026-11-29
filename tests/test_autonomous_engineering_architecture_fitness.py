@@ -244,3 +244,65 @@ def test_every_backend_module_imports_in_forward_and_reverse_orders():
             "Fresh-process backend import order failed: "
             + completed.stderr[-6000:]
         )
+
+
+
+def test_progress_service_owns_and_reuses_attempt_scoped_jobs_cache():
+    import json
+    from types import SimpleNamespace
+
+    from app import autonomous_engineering_progress_service as service
+
+    calls = []
+    cache = {}
+
+    def run_command(command, *, timeout):
+        calls.append((command, timeout))
+        payload = {
+            "jobs": [{
+                "name": "codex",
+                "status": "in_progress",
+                "steps": [
+                    {"name": "Checkout", "status": "completed"},
+                    {"name": "Install dependencies", "status": "in_progress"},
+                ],
+            }]
+        }
+        return SimpleNamespace(returncode=0, stdout=json.dumps(payload))
+
+    def enrich(attempt, percent):
+        return service.enrich_progress_from_github(
+            {"run_id": "12345", "run_attempt": attempt, "percent": percent},
+            repository=lambda: "owner/repository",
+            which=lambda name: "gh" if name == "gh" else None,
+            run_command=run_command,
+            cache=cache,
+        )
+
+    first = enrich(1, 15)
+    second = enrich(1, 45)
+    third = enrich(2, 5)
+
+    assert first["activity"] == "Install dependencies"
+    assert second["activity"] == "Install dependencies"
+    assert second["percent"] == 45
+    assert third["percent"] == 5
+    assert len(calls) == 2
+    assert "/attempts/1/jobs?" in calls[0][0][-1]
+    assert "/attempts/2/jobs?" in calls[1][0][-1]
+
+
+def test_progress_service_rejects_invalid_run_identity_without_provider_call():
+    from app import autonomous_engineering_progress_service as service
+
+    called = []
+    result = service.enrich_progress_from_github(
+        {"run_id": "../123", "run_attempt": 1, "percent": 10},
+        repository=lambda: "owner/repository",
+        which=lambda _name: "gh",
+        run_command=lambda *args, **kwargs: called.append((args, kwargs)),
+        cache={},
+    )
+
+    assert result == {"run_id": "../123", "run_attempt": 1, "percent": 10}
+    assert called == []
