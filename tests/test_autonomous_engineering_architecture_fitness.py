@@ -188,7 +188,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "cleanup_shared_state": "app.autonomous_engineering_cleanup",
         "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
         "stage_native_state_migration": "app.autonomous_engineering_migration_service",
-        "ollama_status": "app.autonomous_engineering_ollama_adapter",
+        "collect_ollama_status": "app.autonomous_engineering_ollama_adapter",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
