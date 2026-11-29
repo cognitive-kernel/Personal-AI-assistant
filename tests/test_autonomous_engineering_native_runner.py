@@ -70,3 +70,51 @@ def test_windows_native_runner_requires_readable_current_user_root(tmp_path, mon
         "process_detected": False,
         "local_ownership": "unverifiable" if owner_read_fails else "mismatch",
     }
+
+
+
+def test_native_runner_root_defaults_inside_current_user_data(monkeypatch, tmp_path):
+    import platformdirs
+
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *args, **kwargs: tmp_path)
+    monkeypatch.delenv("AUTONOMOUS_ENGINEERING_RUNNER_ROOT", raising=False)
+    assert native_runner._configured_runner_root() == tmp_path / "actions-runner"
+
+
+def test_native_runner_rejects_machine_wide_install_root(monkeypatch, tmp_path):
+    import platformdirs
+
+    user_data = tmp_path / "user-data"
+    user_data.mkdir()
+    monkeypatch.setattr(platformdirs, "user_data_path", lambda *args, **kwargs: user_data)
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_RUNNER_ROOT", str(tmp_path / "ProgramData" / "runner"))
+    with pytest.raises(RuntimeError, match="inside"):
+        native_runner._configured_runner_root()
+
+
+def test_native_runner_launch_requires_registered_owner_labels(tmp_path):
+    import json
+
+    root = tmp_path / "runner"
+    (root / "bin").mkdir(parents=True)
+    (root / ".runner").write_text(json.dumps({
+        "labels": [
+            {"name": "self-hosted"}, {"name": "Windows"}, {"name": "X64"},
+            {"name": "ollama"}, {"name": "autonomous-state-owner"},
+        ]
+    }), encoding="utf-8")
+    (root / "run.sh").write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+    (root / "bin" / "Runner.Listener").write_text("", encoding="utf-8")
+    assert native_runner._runner_launch_command(root) == ["/bin/bash", str(root / "run.sh")]
+
+
+def test_native_runner_start_is_idempotent_when_same_user_listener_is_verified(monkeypatch):
+    monkeypatch.setattr(native_runner, "native_runner_status", lambda _provider: {
+        "running": True, "process_detected": True, "local_ownership": "verified"
+    })
+    monkeypatch.setattr(
+        native_runner, "provision_native_runner",
+        lambda: pytest.fail("An already-running native Runner must not be provisioned again."),
+    )
+    result = native_runner.start_native_runner()
+    assert result == {"started": False, "already_running": True, "ownership": "verified"}
