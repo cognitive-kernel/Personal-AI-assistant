@@ -13,6 +13,8 @@ from app import autonomous_engineering_native_runner as native_runner
         (["verified", "verified"], "ambiguous"),
         (["verified", "unverifiable"], "unverifiable"),
         (["mismatch"], "mismatch"),
+        (["verified", "mismatch"], "ambiguous"),
+        (["suspended", "mismatch"], "ambiguous"),
         (["suspended"], "suspended"),
         (["verified", "suspended"], "ambiguous"),
     ],
