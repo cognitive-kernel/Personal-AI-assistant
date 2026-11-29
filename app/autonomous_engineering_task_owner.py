@@ -242,32 +242,18 @@ def reconcile_pending_task_owner_unlocked(
         existing = json.loads(raw.decode("utf-8"))
         validate_owner_record(existing, task)
     except RuntimeError as exc:
-        if "digest does not match task content" in str(exc):
-            raise
-        stamp = f"{run_id}-{run_attempt}-{time.time_ns()}"
-    except (UnicodeDecodeError, ValueError):
-        stamp = f"{run_id}-{run_attempt}-{time.time_ns()}"
-    else:
-        return claim_pending_task_owner_unlocked(
-            state_directory, task, run_id, run_attempt, source=source,
-        )
-
-    backup_path = owner_path.with_name(f"{owner_path.name}.quarantine-{stamp}.json")
-    try:
-        owner_path.replace(backup_path)
-    except OSError as exc:
+        # Never reset a fencing counter after corrupt/unsupported metadata:
+        # an old worker may still hold the previous epoch.
         raise RuntimeError(
-            "Stale task ownership metadata could not be quarantined; preserving the task."
+            "Pending task owner metadata cannot be safely fenced; preserving it for recovery."
         ) from exc
-    try:
-        return claim_pending_task_owner_unlocked(
-            state_directory, task, run_id, run_attempt, source="recovery",
-        )
-    except Exception:
-        # Restore the old record if the replacement could not be committed.
-        if not owner_path.exists() and backup_path.exists():
-            backup_path.replace(owner_path)
-        raise
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise RuntimeError(
+            "Pending task owner metadata is malformed; preserving it for recovery."
+        ) from exc
+    return claim_pending_task_owner_unlocked(
+        state_directory, task, run_id, run_attempt, source=source,
+    )
 
 
 def validate_pending_task_owner_unlocked(
