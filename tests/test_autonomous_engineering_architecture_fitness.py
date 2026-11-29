@@ -229,13 +229,9 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "_read_run_diagnostics",
         "_workflow_failure_summary",
         "_sanitize_workflow_log",
-        "clear_autonomous_engineering_queue",
-        "autonomous_engineering_run_logs",
-        "delete_autonomous_engineering_run",
         "_cleanup_shared_state",
         "_cleanup_autonomous_engineering_temporary_data_locked",
         "_ensure_no_active_workflow",
-        "stage_autonomous_engineering_migration",
         "_ollama_status",
         "_storage_and_pending_work_status",
         "_codex_status",
@@ -599,20 +595,46 @@ def test_runtime_github_authentication_fails_closed_and_returns_verified_cli():
 
 
 def test_facade_composes_routes_without_route_module_importing_facade():
-    import ast
-
     facade_path = ROOT / "app" / "autonomous_engineering.py"
     routes_path = ROOT / "app" / "autonomous_engineering_routes.py"
-    facade_tree = ast.parse(facade_path.read_text(encoding="utf-8"))
-    routes_tree = ast.parse(routes_path.read_text(encoding="utf-8"))
+    facade = facade_path.read_text(encoding="utf-8")
+    routes_source = routes_path.read_text(encoding="utf-8")
+    facade_tree = ast.parse(facade, filename=str(facade_path))
+    routes_tree = ast.parse(routes_source, filename=str(routes_path))
 
-    facade_calls = {
-        _call_name(node.func)
-        for node in ast.walk(facade_tree)
-        if isinstance(node, ast.Call)
+    facade_calls = [
+        node for node in ast.walk(facade_tree) if isinstance(node, ast.Call)
+    ]
+    assert any(_call_name(node.func) == "_routes.build_autonomous_engineering_router"
+               for node in facade_calls)
+    assert any(
+        isinstance(node.func, ast.Attribute)
+        and node.func.attr == "update"
+        and isinstance(node.func.value, ast.Call)
+        and isinstance(node.func.value.func, ast.Name)
+        and node.func.value.func.id == "globals"
+        for node in facade_calls
+    )
+
+    expected_routes = {
+        "autonomous_engineering_status",
+        "autonomous_engineering_setup_broker",
+        "stage_autonomous_engineering_migration",
+        "autonomous_engineering_pull_model",
+        "autonomous_engineering_model_pull_status",
+        "autonomous_engineering_progress",
+        "save_autonomous_engineering_settings",
+        "dispatch_autonomous_engineering",
+        "clear_autonomous_engineering_queue",
+        "pause_autonomous_engineering",
+        "resume_autonomous_engineering",
+        "cancel_autonomous_engineering",
+        "autonomous_engineering_runs",
+        "autonomous_engineering_run_logs",
+        "delete_autonomous_engineering_run",
+        "cleanup_autonomous_engineering_temporary_data",
     }
-    assert "_routes.build_autonomous_engineering_router" in facade_calls
-    assert "globals.update" in facade_calls
+    assert all(f'exports["{name}"]' in routes_source for name in expected_routes)
 
     for node in ast.walk(routes_tree):
         if isinstance(node, ast.ImportFrom) and node.module:
