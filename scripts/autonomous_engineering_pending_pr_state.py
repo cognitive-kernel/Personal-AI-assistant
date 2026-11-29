@@ -17,6 +17,10 @@ except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_state_lock import durable_state_lock
     from autonomous_engineering_state_paths import execution_state_directory
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in os.sys.path:
+    os.sys.path.insert(0, str(_ROOT))
+
 from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 
 
