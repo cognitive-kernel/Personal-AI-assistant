@@ -108,11 +108,13 @@ def _revoke_pending_task_lease_unlocked(
             pass
 
 
-def clear_queue(state: Path, *, allow_active_lease_revocation: bool = False) -> int:
-    """Retire the entire runnable queue under exclusive ownership locks.
+def _clear_queue_under_operator_lock(
+    state: Path, *, allow_active_lease_revocation: bool,
+) -> int:
+    """Internal queue retirement; caller must hold repository ownership lock.
 
-    An active lease may be explicitly revoked only by the main-branch operator
-    workflow after it has proved remote idleness and acquired the repository lock.
+    Active lease revocation is reserved for main() after workflow authorization,
+    remote-run idleness, and no-open-PR checks have succeeded.
     """
     with durable_state_lock(state, timeout_seconds=2), checkpoint_store_lock(state, timeout_seconds=2):
         # Validate every path before revoking a live owner lease or changing
@@ -147,6 +149,11 @@ def clear_queue(state: Path, *, allow_active_lease_revocation: bool = False) -> 
         return len(saved)
 
 
+def clear_queue(state: Path) -> int:
+    """Retire queued state only when no live task lease requires revocation."""
+    return _clear_queue_under_operator_lock(state, allow_active_lease_revocation=False)
+
+
 def main() -> None:
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "")
@@ -164,7 +171,7 @@ def main() -> None:
     with repository_execution_lock(run_id, attempt, record_owner=False):
         if find_open_autonomous_pr(token, repo, api=api):
             raise RuntimeError("An Engineering PR is still open. Resolve it before clearing the queue.")
-        count = clear_queue(execution_state_directory(), allow_active_lease_revocation=True)
+        count = _clear_queue_under_operator_lock(execution_state_directory(), allow_active_lease_revocation=True)
     print(f"Removed {count} saved Engineering files from the active queue.")
 
 
