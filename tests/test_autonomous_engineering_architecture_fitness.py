@@ -475,11 +475,13 @@ def test_migration_service_fails_closed_when_pause_is_not_confirmed(monkeypatch)
     from app import autonomous_engineering_native_migration as native_migration
 
     monkeypatch.setattr(native_config, "discover_migration_paths", lambda **kwargs: ("legacy", "native"))
-    monkeypatch.setattr(
-        native_migration,
-        "stage_native_migration",
-        lambda *args, **kwargs: pytest.fail("migration staging must not start"),
-    )
+    def stage(_source, _target, *, require_idle):
+        # The native staging implementation calls this gate before inventory
+        # and again immediately before publishing the staged directory.
+        require_idle()
+        pytest.fail("migration data copy must not start after failed pause verification")
+
+    monkeypatch.setattr(native_migration, "stage_native_migration", stage)
     with pytest.raises(HTTPException) as error:
         migration.stage_native_state_migration(
             native_state_enabled=lambda: True,
