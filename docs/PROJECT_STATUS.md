@@ -1,3 +1,17 @@
+## 2026-11-29 — Autonomous Engineering architecture fitness remediation (Draft)
+
+- Remediation branch: `refactor/autonomous-engineering-architecture-fitness-20261129`, based on current `main` SHA `16cb830e5b45806ca12d0d85bb6a6cb93bb88974`.
+- Extracted GitHub progress enrichment and the mutable run-progress cache from `app/autonomous_engineering.py` into `app/autonomous_engineering_progress_service.py`. The facade retains a compatibility alias to the service-owned cache and delegates the enrichment function, preserving existing monkeypatch seams.
+- Added `tests/test_autonomous_engineering_architecture_fitness.py` to enforce one owner for declared locks/caches/executor/semaphore/thread-local state, facade non-ownership, canonical app State/OS-lock ownership with scripts compatibility delegation, dispatch/run service ownership, thin compatibility wrappers, and fresh-process forward/reverse import order.
+- Existing tests continue to enforce an acyclic static backend import graph, feature-to-facade prohibition, dependency-light contracts and explicit private-import exceptions.
+- `app/autonomous_engineering.py` is now 590 lines, down from 607 at the branch base. It is not yet a router-only facade: status/readiness integration, setup/migration route handlers, cleanup orchestration and several adapters remain. Full facade decomposition is therefore still open.
+- Current implementation split: dispatch/control in `app/autonomous_engineering_control.py`; run history in `app/autonomous_engineering_run_history.py`; run logs/deletion in `app/autonomous_engineering_run_operations.py`.
+- New architecture tests have been added but their exact-PR-head execution is pending. No claim is made that the new suite passes until GitHub Actions reports it. Windows target-host acceptance, service-free native Runner acceptance and independent security review remain separate blockers.
+- No active task, checkpoint, Runner, Broker, Windows service, ACL, secret, repository variable, user database, model or host state was changed in this remediation.
+- The PR remains Draft and must not be merged solely because existing main-branch checks were green.
+
+---
+
 ## 2026-11-29 — Engineering publication ownership and Runner fixes merged
 
 - PR #895 merged at `1bcc9ac766d2b24e966aa887e8ea1316aff2c157`. It covers bounded retry, verification test isolation on self-hosted Windows and transient Broker ACL read failures.
