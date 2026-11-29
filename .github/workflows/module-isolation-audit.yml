@@ -1,0 +1,32 @@
+name: Module Isolation Audit
+
+on:
+  push:
+    branches:
+      - refactor/independent-module-layout
+    paths:
+      - "app/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/module-isolation-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Generate read-only dependency inventory
+        run: python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json
+      - name: Upload dependency inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: module-isolation-audit
+          path: artifacts/module-isolation-audit.json
+          if-no-files-found: error
