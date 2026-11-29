@@ -429,11 +429,14 @@ def publish_pull_request(
     token: str, repo: str, branch: str, task_index: int, run_id: str, head_sha: str, base_sha: str,
     *, run_attempt: int = 1, claim_fingerprint: str = "unclaimed",
 ) -> dict[str, Any]:
-    def verify_claim(state_dir: Path) -> dict[str, Any]:
+    def verify_claim(state_dir: Path) -> dict[str, Any] | None:
         current = pending_task_claim_fingerprint_unlocked(state_dir, run_id, run_attempt)
         if current != claim_fingerprint:
             raise RuntimeError("Pending task ownership changed before publication; preserving its state.")
-        task = (state_dir / "pending-manual-task.txt").read_text(encoding="utf-8")
+        task_path = state_dir / "pending-manual-task.txt"
+        if claim_fingerprint == "unclaimed" and not task_path.exists():
+            return None
+        task = task_path.read_text(encoding="utf-8")
         record = validate_pending_task_owner_unlocked(state_dir, task, run_id, run_attempt)
         return owner_fence(record)
 
