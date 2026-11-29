@@ -59,6 +59,29 @@ jobs:
           "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -m pip install dist/*.whl
           "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -c "from cloud_resource_evidence import extract_resource_claims, assess_candidate, build_selection_plan; claims=extract_resource_claims('example.org','Compute','Free tier includes 2 vCPU'); assert claims and callable(assess_candidate) and callable(build_selection_plan)"
 
+  ollama-context:
+    name: ollama-context isolated wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/ollama_context
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest -q tests
+      - run: python -m build --wheel
+      - name: Smoke-test wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/ollama-context-venv"
+          "$RUNNER_TEMP/ollama-context-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/ollama-context-venv/bin/python" -c "from ollama_context import select_context_window, maximum_context_tokens; assert callable(select_context_window) and callable(maximum_context_tokens)"
+          "$RUNNER_TEMP/ollama-context-venv/bin/python" -m ollama_context --help
+
   pinned-http-transport:
     name: pinned-http-transport isolated wheel
     runs-on: ubuntu-latest
