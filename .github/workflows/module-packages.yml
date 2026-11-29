@@ -57,7 +57,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/cloud-resource-evidence-venv"
           "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -m pip install dist/*.whl
-          "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -c "from cloud_resource_evidence import extract_resource_claims, assess_candidate; claims=extract_resource_claims('example.org','Compute','Free tier includes 2 vCPU'); assert claims and callable(assess_candidate)"
+          "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -c "from cloud_resource_evidence import extract_resource_claims, assess_candidate, build_selection_plan; claims=extract_resource_claims('example.org','Compute','Free tier includes 2 vCPU'); assert claims and callable(assess_candidate) and callable(build_selection_plan)"
 
   pinned-http-transport:
     name: pinned-http-transport isolated wheel
