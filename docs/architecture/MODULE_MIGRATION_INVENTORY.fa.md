@@ -26,7 +26,7 @@
 | `modules/research` | `research_*.py`، `chat_research.py`، `web_sources.py` |
 | `modules/chat` | `chat_audit.py`، `chat_feedback.py`، `chat_history.py` |
 | `modules/programming` | `programming_routes.py`، `programming_tasks.py` |
-| `modules/sandbox` | `sandbox*.py` |
+| `modules/sandbox` | `sandbox.py` به‌همراه `runner.py` مستقل (فقط container execution engine؛ consent، task handlers، routes و UI باقی‌اند) |
 | `modules/cloud_resources` | `cloud_resources.py` و `cloud_resource*.py`، `cloud_provider_adapters.py` (برش مستقل استخراج ادعا، policy و planner منتقل شده؛ persistence و orchestration باقی است) |
 | `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
 | `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
@@ -187,6 +187,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
 - [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
 - [ ] انتقال persistence، schema، task ownership، discovery orchestration، provider consent، quota snapshot storage، routes و UI در Cloud Resources باقی است.
+- [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
+- [ ] انتقال consent persistence، sandbox task handlers، task ownership integration، routes و UI در Sandbox باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
 - [x] برش مستقل Quality شامل اعتبارسنجی dataset دوزبانه و lexical diagnostics به بستهٔ قابل نصب منتقل شد.
@@ -364,3 +367,10 @@ app/
 بستهٔ `app/modules/learning/` اکنون شامل پیاده‌سازی مستقل `rubric.py`، fixture نسخه‌دار، manifest، requirements، pyproject، README و تست‌های رفتاری/بسته‌بندی است. این بخش فقط از کتابخانهٔ استاندارد Python استفاده می‌کند و امتیاز مفهومی را صریحاً معادل اثبات فهم یا صحت علمی نمی‌داند. مسیر قدیمی `app/learning_rubric.py` به alias سازگاری تبدیل شد.
 
 این بسته هنوز کل Learning نیست؛ curriculum، candidate workflows، DB/storage، task handlers، LLM/retrieval integration، API و UI باید در فازهای بعدی منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Sandbox runner
+
+موتور اجرای container از `app/sandbox.py` به `app/modules/sandbox/runner.py` منتقل شد. این بسته هیچ import داخلی از Host یا ماژول دیگر ندارد و فقط به کتابخانهٔ استاندارد Python متکی است؛ Docker CLI/Engine یک سرویس بیرونی اختیاری است که فقط برای اجرای واقعی لازم می‌شود. تست‌های runner که به DB/Learning وابسته بودند از تست‌های مستقل حذف شدند و در تست‌های میزبان باقی ماندند؛ تست‌های اجرای ایزوله، image digest pinning، محدودیت شبکه/ورودی/خروجی، timeout، cancellation و cleanup درون بسته منتقل شدند. مسیر قدیمی `app/sandbox.py` alias همان module object است تا importهای قدیمی و monkeypatchها حفظ شوند.
+
+این مهاجرت فقط موتور اجرا را پوشش می‌دهد؛ consent، sandbox_tasks، task ownership/lease، route، UI و integration با Learning هنوز در فازهای بعدی باقی‌اند.
