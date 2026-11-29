@@ -564,11 +564,11 @@ def _elevated_setup(
             raise RuntimeError(f"Shared state directory owner UID {service_uid} has no local account.") from exc
 
     python = _select_service_python(service_uid, str(service_python))
-    config_dir.mkdir(parents=True, exist_ok=True)
-    if config_dir.is_symlink():
-        raise RuntimeError("Machine broker configuration directory cannot be a symlink.")
-    os.chown(config_dir, 0, -1)
-    os.chmod(config_dir, 0o711)
+    config_dir.mkdir(mode=0o711, parents=True, exist_ok=True)
+    directory_info = config_dir.lstat()
+    if (not stat.S_ISDIR(directory_info.st_mode) or directory_info.st_uid != 0
+            or directory_info.st_mode & 0o022):
+        raise RuntimeError("Machine broker configuration requires a protected root-owned directory.")
     source = Path(__file__).resolve().parent / "autonomous_state_broker_service_posix.py"
     archive = _build_broker_archive(source)
     # Keep a running broker's imports tied to the exact archive it started with.
