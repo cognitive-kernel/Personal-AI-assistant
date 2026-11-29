@@ -89,6 +89,7 @@ def complete_pending_pr(token: str, repo: str, pending: dict[str, Any], run_id: 
         "branch": branch,
         "run_id": str(pending.get("run_id") or run_id),
         "task": int(pending.get("task") or task),
+        **({"task_owner_fence": pending["task_owner_fence"]} if isinstance(pending.get("task_owner_fence"), dict) else {}),
     }, repo)
     dispatch_and_wait_all(
         token, repo, ("tests.yml", "browser-e2e.yml", "dependency-audit.yml"), branch, head_sha
@@ -115,6 +116,7 @@ def complete_pending_pr(token: str, repo: str, pending: dict[str, Any], run_id: 
         "branch": branch,
         "run_id": str(pending.get("run_id") or run_id),
         "task": int(pending.get("task") or task),
+        **({"task_owner_fence": pending["task_owner_fence"]} if isinstance(pending.get("task_owner_fence"), dict) else {}),
     }, repo)
     return {
         "number": number,
@@ -194,7 +196,7 @@ def publish_pull_request(
     *, api: Callable[..., Any], checked: Callable[..., str], git_auth_env: Callable[[str], dict[str, str]],
     durable_state_lock: Callable[..., Any], state_directory: Callable[[], Any],
     save_pending_pr_unlocked: Callable[..., Any], dispatch_and_wait_all: Callable[..., Any],
-    verify_claim: Callable[..., None],
+    verify_claim: Callable[..., dict[str, Any] | None],
 ) -> dict[str, Any]:
     require_parent_repository_execution_lock(run_id)
     owner = repo.split("/", 1)[0]
@@ -205,7 +207,9 @@ def publish_pull_request(
     # accidentally target different roots if configuration changes mid-operation.
     state_dir = state_directory()
     with durable_state_lock(state_dir):
-        verify_claim(state_dir)
+        task_owner_fence = verify_claim(state_dir)
+        if task_owner_fence is not None and not isinstance(task_owner_fence, dict):
+            raise RuntimeError("Task publication returned an invalid fencing proof.")
         checked(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], env=git_auth_env(token))
         existing = api(
             token, repo, "GET",
@@ -260,6 +264,7 @@ def publish_pull_request(
             "branch": branch,
             "run_id": run_id,
             "task": task_index,
+            **({"task_owner_fence": task_owner_fence} if task_owner_fence is not None else {}),
         }
         save_pending_pr_unlocked(pending_state, repo, state_dir)
 
