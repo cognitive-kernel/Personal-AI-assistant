@@ -376,8 +376,9 @@ def provision_native_runner() -> Path:
         token_result = None
     if result.returncode != 0 or not (root / ".runner").is_file():
         detail = ((result.stdout or "") + "\n" + (result.stderr or "")).replace(secret, "[redacted]")[-1000:]
-    secret = ""
+        secret = ""
         raise RuntimeError("ثبت Runner ناموفق بود. " + detail)
+    secret = ""
     _runner_launch_command(root)
     return root
 
