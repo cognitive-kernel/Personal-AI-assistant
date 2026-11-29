@@ -27,7 +27,7 @@
 | `modules/chat` | `chat_audit.py`، `chat_feedback.py`، `chat_history.py` |
 | `modules/programming` | `programming_routes.py`، `programming_tasks.py` |
 | `modules/sandbox` | `sandbox*.py` |
-| `modules/cloud_resources` | `cloud_resource*.py`، `cloud_provider_adapters.py` |
+| `modules/cloud_resources` | `cloud_resources.py` و `cloud_resource*.py`، `cloud_provider_adapters.py` (برش مستقل استخراج ادعا، policy و planner منتقل شده؛ persistence و orchestration باقی است) |
 | `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
 | `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
 | `modules/quality` | `answer_quality_dataset.py`، `answer_quality_evaluation.py` و benchmark داده‌ای نسخه‌دار (فقط dataset/lexical primitives؛ ارزیابی زنده، DB، Ollama، routes و UI باقی‌اند) |
@@ -182,6 +182,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
 - [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
 - [ ] انتقال کامل هستهٔ Knowledge شامل persistence، factual verification، retrieval orchestration، routes و UI انجام نشده است.
+- [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
+- [ ] انتقال persistence، schema، task ownership، discovery orchestration، provider consent، quota snapshot storage، routes و UI در Cloud Resources باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
 - [x] برش مستقل Quality شامل اعتبارسنجی dataset دوزبانه و lexical diagnostics به بستهٔ قابل نصب منتقل شد.
 - [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
@@ -344,3 +347,10 @@ app/
 `app/modules/llm_runtime/` اکنون یک بستهٔ مستقل برای `ollama_context.py` دارد. مدل‌متادیتا، معماری، محدودیت حافظه، context فعال و قابلیت tool calling بدون وابستگی به Host یا سایر ماژول‌ها محاسبه می‌شوند. تست‌های رفتاری، CLI فایل JSON و نصب/import ایزوله درون پوشهٔ ماژول قرار گرفتند. مسیر قدیمی `app/ollama_context.py` به adapter سازگار تبدیل شده و اجرای مستقیم آن همچنان CLI قبلی را فراخوانی می‌کند.
 
 این برش به معنی انتقال کامل LLM Runtime نیست؛ `ollama.py`، مدل lifecycle، hardware discovery و transport هنوز باید با adapterهای مستقل خودشان منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Cloud Resources primitives
+
+در `app/modules/cloud_resources/` سه جزء بدون وابستگی داخلی منتقل شدند: `cloud_provider_adapters.py` (استخراج ادعاهای دارای شواهد)، `cloud_resource_policy.py` (ارزیابی fail-closed سیاست provider) و `cloud_resource_planner.py` (انتخاب نامزد منابع). پیاده‌سازی planner از policy داخل همان بسته استفاده می‌کند. تست‌های رفتاری و تست نصب/import مستقل نیز داخل بسته قرار دارند. مسیرهای قدیمی `app/cloud_provider_adapters.py`، `app/cloud_resource_policy.py` و `app/cloud_resource_planner.py` به aliasهای سازگاری تبدیل شدند تا هویت ماژول و monkeypatchهای مصرف‌کنندگان حفظ شود.
+
+این بسته فقط primitives تصمیم‌گیری را پوشش می‌دهد؛ orchestration و persistence در `app/cloud_resources.py`، schema migrations، task lease/ownership، source discovery، provider consent و snapshot storage، routes و UI هنوز منتقل نشده‌اند. اجرای remote همچنان صریحاً خارج از این بسته است.
