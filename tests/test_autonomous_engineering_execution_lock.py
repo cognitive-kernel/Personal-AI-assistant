@@ -48,10 +48,10 @@ def test_execution_lock_records_owner_metadata_and_releases_after_scope(
 
 
 def test_execution_lock_is_released_by_operating_system_after_process_crash(
-    monkeypatch, tmp_path: Path, shared_state_tmp_path: Path,
+    monkeypatch, tmp_path: Path, shared_state_tmp_path: Path, isolated_lock_child,
 ):
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(shared_state_tmp_path))
-    code = (
+    code = isolated_lock_child + (
         "import os; "
         "from scripts.autonomous_engineering_execution_lock import repository_execution_lock; "
         "lock=repository_execution_lock('crashed-run','1'); "
@@ -364,7 +364,7 @@ def test_posix_progress_owner_kills_codex_descendants_after_supervisor_crash(mon
         pass
 
 def test_publish_parent_guard_requires_the_locked_cycle_controller(
-    monkeypatch, shared_state_tmp_path: Path,
+    monkeypatch, shared_state_tmp_path: Path, isolated_lock_child,
 ):
     from app.autonomous_engineering_execution_lock import require_parent_repository_execution_lock
 
@@ -372,7 +372,7 @@ def test_publish_parent_guard_requires_the_locked_cycle_controller(
     with pytest.raises(RuntimeError, match="must run as a child"):
         require_parent_repository_execution_lock("run-guard-test")
 
-    code = (
+    code = isolated_lock_child + (
         "from app.autonomous_engineering_execution_lock import "
         "require_parent_repository_execution_lock; "
         "require_parent_repository_execution_lock('run-guard-test')"

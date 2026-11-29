@@ -120,6 +120,7 @@
           running: "در حال اجرا",
           queued: "در صف اجرا",
           completed: "پایان اجرا",
+          skipped: "اجرا نشد",
           failed: "ناموفق"
         };
         const status = statusLabels[current.status] || String(current.status || "");

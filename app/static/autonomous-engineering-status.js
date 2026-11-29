@@ -265,6 +265,7 @@
         const descriptions = {
           verified: "مالکیت محلی تأیید شد",
           not_found: "Runner بومی پیدا نشد",
+          suspended: "فرایند Runner بومی معلق است",
           mismatch: "حساب یا فضای وضعیت Runner سازگار نیست",
           ambiguous: "چند Runner بومی شناسایی شد",
           unverifiable: "مالکیت Runner قابل تأیید نیست"

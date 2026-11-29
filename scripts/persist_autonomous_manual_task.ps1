@@ -202,7 +202,6 @@ try {
                 }
             }
         }
-        $verifiedMergedPendingPr = $false
         $isAutonomousPendingPr = (
             $null -ne $livePendingPr -and
             $livePendingPr.user.login -eq "github-actions[bot]" -and
@@ -212,41 +211,7 @@ try {
         )
         if ($isAutonomousPendingPr) {
             if ($livePendingPr.state -eq "closed" -and $livePendingPr.merged -eq $true) {
-                $mergeSha = [string]$livePendingPr.merge_commit_sha
-                if ($mergeSha -notmatch '^[0-9a-f]{40}$') {
-                    throw "GitHub reports the autonomous PR as merged but supplied no valid merge commit; preserving all pending state."
-                }
-                $comparison = Invoke-RestMethod -Method Get -Uri "https://api.github.com/repos/$env:GH_REPO/compare/$mergeSha...main" -Headers $headers -TimeoutSec 25
-                if ($comparison.status -notin @("ahead", "identical") -or [int]$comparison.behind_by -ne 0) {
-                    throw "The recorded PR merge commit is not verified as an ancestor of main; preserving all pending state."
-                }
-
-                $cleanupMarkerPath = Join-Path $stateDir "pending-state-cleanup.json"
-                $cleanupMarkerTemp = "$cleanupMarkerPath.$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT).tmp"
-                $cleanupMarker = [ordered]@{
-                    schema_version = 1
-                    operation = "clear_after_verified_post_merge"
-                    run_id = [string]$env:GITHUB_RUN_ID
-                    created_at = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0
-                }
-                try {
-                    [System.IO.File]::WriteAllText(
-                        $cleanupMarkerTemp,
-                        ($cleanupMarker | ConvertTo-Json -Depth 4 -Compress),
-                        [System.Text.UTF8Encoding]::new($false)
-                    )
-                    Move-Item -LiteralPath $cleanupMarkerTemp -Destination $cleanupMarkerPath -Force
-                    $null = Repair-AutonomousPendingStateCleanup -StateDirectory $stateDir
-                } finally {
-                    if (Test-Path -LiteralPath $cleanupMarkerTemp) {
-                        Remove-Item -LiteralPath $cleanupMarkerTemp -Force
-                    }
-                }
-                $existingTaskFound = $false
-                $existingTask = ""
-                $pendingPrFound = $false
-                $verifiedMergedPendingPr = $true
-                Write-Host "Verified that autonomous PR #$localNumber was merged into main; retired its pending task state."
+                throw "The previous autonomous PR is merged and awaiting exact post-merge validation. Resume the saved run without a new task; pending state was preserved."
             } elseif ($livePendingPr.state -eq "open") {
                 $pendingNumber = Write-RecoveredPendingPrRecord -PullRequest $livePendingPr
                 throw "Autonomous PR #$pendingNumber is still open and must be reviewed before another task can be accepted."
@@ -255,14 +220,12 @@ try {
             }
         }
 
-        if (-not $verifiedMergedPendingPr) {
-            $quarantinePath = "$pendingPrPath.quarantine-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)-$([guid]::NewGuid().ToString('N')).json"
-            try {
-                Move-Item -LiteralPath $pendingPrPath -Destination $quarantinePath -ErrorAction Stop
-                Write-Warning "Quarantined stale or explicitly superseded pending PR metadata: $quarantinePath"
-            } catch {
-                throw "Stale pending PR metadata could not be quarantined safely. $($_.Exception.Message)"
-            }
+        $quarantinePath = "$pendingPrPath.quarantine-$($env:GITHUB_RUN_ID)-$($env:GITHUB_RUN_ATTEMPT)-$([guid]::NewGuid().ToString('N')).json"
+        try {
+            Move-Item -LiteralPath $pendingPrPath -Destination $quarantinePath -ErrorAction Stop
+            Write-Warning "Quarantined stale or explicitly superseded pending PR metadata: $quarantinePath"
+        } catch {
+            throw "Stale pending PR metadata could not be quarantined safely. $($_.Exception.Message)"
         }
     }
 

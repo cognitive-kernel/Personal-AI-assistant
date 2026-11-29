@@ -127,7 +127,7 @@ def test_durable_state_lock_uses_a_session_independent_file_contract():
     assert ".Unlock(0, 1)" in powershell_persistence
 
 
-def test_configured_state_root_must_be_absolute(monkeypatch, tmp_path: Path):
+def test_configured_state_root_must_be_absolute(monkeypatch, shared_state_tmp_path):
     from scripts import autonomous_engineering_state_paths as paths
 
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "relative-state")

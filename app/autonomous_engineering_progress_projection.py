@@ -57,12 +57,28 @@ def enrich_progress_payload(
             "activity": "چرخه در صف اجرا قرار دارد",
             "status": "queued",
         })
-    elif all(
+    elif jobs and all(
         isinstance(job, dict) and job.get("status") == "completed"
         for job in jobs
     ):
         conclusions = {job.get("conclusion") for job in jobs if isinstance(job, dict)}
         if conclusions.issubset({"success", "skipped", "neutral"}):
+            codex = next((job for job in jobs if job.get("name") == "codex"), {})
+            steps = codex.get("steps")
+            outcomes = {
+                step.get("name"): step.get("conclusion")
+                for step in (steps if isinstance(steps, list) else [])
+                if isinstance(step, dict) and isinstance(step.get("name"), str)
+            }
+            if outcomes.get("Clear saved Engineering tasks from the active queue") == "success":
+                updated.update(status="completed", phase="queue_cleared", phase_label="صف کارها پاک شد",
+                               activity="پاک‌سازی صف انجام شد. این اجرا وظیفهٔ کدنویسی نداشت.", percent=None, plan_percent=None, plan_total=0, plan_completed=0)
+                return updated
+            if (codex.get("conclusion") != "success" or
+                outcomes.get("Execute one isolated task, validate, and publish for owner review") == "skipped"):
+                updated.update(status="skipped", phase="skipped", phase_label="وظیفهٔ مهندسی اجرا نشد",
+                               activity="مرحلهٔ کدنویسی و آزمون‌های وظیفه در این اجرا انجام نشدند.", percent=None, plan_percent=None, plan_total=0, plan_completed=0)
+                return updated
             updated.update({
                 "status": "completed",
                 "phase": "complete",

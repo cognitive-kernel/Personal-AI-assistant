@@ -11,6 +11,9 @@ from typing import Any
 
 
 SCHEMA_VERSION = 1
+# A worker cannot own a manual task longer than the six-hour controller job.
+# Deriving expiry from claimed_at also covers already persisted v1 records.
+WORKFLOW_LEASE_SECONDS = 6 * 60 * 60
 OWNER_FILENAME = "pending-manual-task-owner.json"
 _ALLOWED_SOURCES = {"manual_dispatch", "recovery", "legacy_migration"}
 
@@ -222,6 +225,9 @@ def validate_pending_task_owner_unlocked(
     validated = validate_owner_record(record, task)
     if validated["owner_run_id"] != run_id or validated["owner_attempt"] != run_attempt:
         raise RuntimeError("The current workflow run does not own the persisted manual task.")
+    elapsed = time.time() - validated["claimed_at"]
+    if not 0 <= elapsed < WORKFLOW_LEASE_SECONDS:
+        raise RuntimeError("The persisted task claim is outside its workflow lease; a new run must reclaim it.")
     return validated
 
 

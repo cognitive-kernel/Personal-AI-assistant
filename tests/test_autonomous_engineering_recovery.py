@@ -48,6 +48,7 @@ def test_main_requires_dedicated_variables_credential(monkeypatch):
 
 def test_github_actions_client_separates_workflow_and_settings_credentials(monkeypatch):
     authorizations = []
+    urls = []
 
     class Response:
         def __enter__(self):
@@ -61,12 +62,16 @@ def test_github_actions_client_separates_workflow_and_settings_credentials(monke
 
     def fake_urlopen(request, timeout):
         authorizations.append(request.get_header("Authorization"))
+        urls.append(request.full_url)
         return Response()
 
     monkeypatch.setattr(recovery.urllib.request, "urlopen", fake_urlopen)
     client = recovery.GitHubActionsClient("owner/repository", "workflow-token")
     client.set_settings_token("settings-token")
 
+    client.request_settings("GET", "/")
+    assert urls.pop() == "https://api.github.com/repos/owner/repository"
+    assert authorizations.pop() == "Bearer settings-token"
     client.request("GET", "/actions/runs")
     client.request_settings("GET", "/actions/variables/AUTONOMOUS_ENGINEERING_MODE")
     try:

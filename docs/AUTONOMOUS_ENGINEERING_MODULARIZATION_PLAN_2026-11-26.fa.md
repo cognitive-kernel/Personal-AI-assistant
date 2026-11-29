@@ -4,7 +4,7 @@
 
 - [PR #882](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/882) merged into `main` at `1ef997da03934d3983995fc75f6fd14b8807d8f3` on 2026-11-27.
 - PRs #872 and #879 were superseded and closed without a direct merge. The extraction and regression tests are part of the consolidated baseline.
-- [PR #895](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/895) is a follow-up for retry, Runner test isolation and Broker readiness. Windows target-host acceptance remains pending.
+- [PR #895](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/895) merged at `1bcc9ac7` with retry, Runner test isolation and Broker readiness fixes. [PR #896](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/896) merged at `74c6ba3c` with a publication ownership check, clearer diagnostics and native Runner ownership evidence. Windows target-host acceptance remains pending.
 
 ## Evidence-based progress
 

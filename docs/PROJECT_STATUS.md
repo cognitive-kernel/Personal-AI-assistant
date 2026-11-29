@@ -1,3 +1,9 @@
+## 2026-11-29 — Engineering publication ownership and Runner fixes merged
+
+- PR #895 merged at `1bcc9ac766d2b24e966aa887e8ea1316aff2c157`. It covers bounded retry, verification test isolation on self-hosted Windows and transient Broker ACL read failures.
+- PR #896 merged at `74c6ba3c1b85935b3c182fb7acb0934fbe93f660`. It revalidates the task ownership fingerprint before publication, preserves concrete verification diagnostics and strengthens Windows native Runner ownership evidence and contract import tests.
+- All 12 GitHub checks passed on each PR head before the owner requested both merges. Windows target-host approval of the packaged Broker, service-free Runner activation and independent security review remain pending.
+
 ## 2026-11-27 — PR #882 consolidated Engineering remediation merged
 
 - PR #882 merged into `main` at `1ef997da03934d3983995fc75f6fd14b8807d8f3`. It superseded #872 and #879, which closed without a direct merge. Target-host and independent security acceptance remain open.
@@ -6,7 +12,7 @@
 - Native recovery reconciles exact run/attempt and process ownership under shared locks. Migration creates a hash-verified staged copy only; the existing authority is not switched. A staged marker prevents accidental live use. Full crash/restart and real-host recovery acceptance remain open.
 - GitHub CLI acquisition now uses scoped Python download, official release checksum verification, exact archive-member extraction, and executable/capability checks. Windows x64 automatic acquisition is scoped to this capability; Codex, Ollama, Python and Runner end-to-end provisioning and UI coverage remain incomplete.
 - Security: legacy POSIX broker socket restricted to owner/group and authenticated peer UID, installed package restricted to owner/group. CodeQL still reported two new high-severity permission findings on 873a11ec72bf8e350b13b2c012ec25ca98f3190f. Do not dismiss or mark resolved; exact-head analysis and least-privilege legacy design review are required. Intermediate Linux/browser/dependency checks passed, but final Windows/full CI and comprehensive UI scenarios remain open.
-- Prior active-PR descriptions below are historical. PR #882 is the merged integration baseline. PR #895 is a separate follow-up with Windows target-host acceptance pending. Do not increase completion score or claim Gate A–J complete. No reliable labor-hour measurement was collected.
+- Prior active-PR descriptions below are historical. PR #882 is the merged integration baseline. PR #895 subsequently merged. See the latest entry for target-host status. Do not increase completion score or claim Gate A–J complete. No reliable labor-hour measurement was collected.
 
 ## 2026-11-26 — dependency policy made mandatory
 

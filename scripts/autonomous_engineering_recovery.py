@@ -69,7 +69,8 @@ class GitHubActionsClient:
     ) -> Any:
         body = json.dumps(payload).encode("utf-8") if payload is not None else None
         request = urllib.request.Request(
-            self.base_url + path,
+            # GitHub's repository metadata route requires the canonical URL.
+            self.base_url if path == "/" else self.base_url + path,
             data=body,
             method=method,
             headers=headers,

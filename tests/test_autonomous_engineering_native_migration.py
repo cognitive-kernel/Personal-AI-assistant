@@ -3,16 +3,23 @@ from __future__ import annotations
 import json
 import pytest
 
-from app.autonomous_engineering_native_migration import stage_native_migration
+from app.autonomous_engineering_native_migration import _LOCKS, stage_native_migration
 from app.autonomous_engineering_state import exclusive_file_lock
+
+
+def _create_source_locks(source):
+    for name in _LOCKS:
+        (source / name).touch()
 
 
 def test_migration_stages_verified_copy_without_switching_authority(tmp_path):
     source, target = tmp_path / "legacy", tmp_path / "native"
     source.mkdir()
+    _create_source_locks(source)
     (source / "current.json").write_text('{"status":"completed"}')
     result = stage_native_migration(source, target, require_idle=lambda: None)
     assert result["staged"] and not result["activated"]
+    assert all((source / name).read_bytes() == b"" for name in _LOCKS)
     assert (source / "current.json").read_bytes() == (target / "current.json").read_bytes()
     assert json.loads((target / ".native-migration.json").read_text())["activation_permitted"] is False
     assert stage_native_migration(source, target, require_idle=lambda: None)["staged"]
@@ -30,6 +37,7 @@ def test_migration_refuses_owned_source(tmp_path):
 def test_migration_refuses_conflicting_destination(tmp_path):
     source, target = tmp_path / "legacy", tmp_path / "native"
     source.mkdir()
+    _create_source_locks(source)
     target.mkdir()
     (source / "current.json").write_text('{"status":"completed"}')
     (target / "current.json").write_text('{"status":"running"}')
@@ -41,6 +49,7 @@ def test_migration_refuses_conflicting_destination(tmp_path):
 def test_migration_refuses_remote_activity_before_copy(tmp_path):
     source, target = tmp_path / "legacy", tmp_path / "native"
     source.mkdir()
+    _create_source_locks(source)
     def active():
         raise RuntimeError("remote active")
     with pytest.raises(RuntimeError, match="remote active"):
@@ -51,6 +60,7 @@ def test_migration_refuses_remote_activity_before_copy(tmp_path):
 def test_legacy_lock_placeholder_can_be_staged(tmp_path):
     source, target = tmp_path / "legacy", tmp_path / "native"
     source.mkdir()
+    _create_source_locks(source)
     (source / "repository-execution.lock").write_bytes(bytes((92, 48)))
     assert stage_native_migration(source, target, require_idle=lambda: None)["staged"]
     assert not (target / "repository-execution.lock").exists()
@@ -71,3 +81,18 @@ def test_staged_snapshot_cannot_become_live_by_source_disappearance(tmp_path, mo
     # Existing machine path is permitted only if it is not a staged snapshot.
     with pytest.raises(RuntimeError, match="Staged migration"):
         resolve_native_state_directory(is_windows=True, machine_state=lambda: str(target))
+
+
+
+def test_migration_missing_lock_does_not_create_or_initialize_source_files(tmp_path):
+    source, target = tmp_path / "legacy", tmp_path / "native"
+    source.mkdir()
+    existing_lock = source / _LOCKS[0]
+    existing_lock.touch()
+
+    with pytest.raises(RuntimeError, match="Legacy state lock is missing"):
+        stage_native_migration(source, target, require_idle=lambda: pytest.fail("source locks not verified"))
+
+    assert list(source.iterdir()) == [existing_lock]
+    assert existing_lock.read_bytes() == b""
+    assert not target.exists()

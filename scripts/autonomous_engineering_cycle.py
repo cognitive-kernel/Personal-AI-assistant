@@ -60,7 +60,7 @@ try:
         recover_pending_state_cleanup_unlocked,
     )
     from .autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from .autonomous_engineering_pending_task_state import pending_task_claim_fingerprint_unlocked
+    from .autonomous_engineering_pending_task_state import WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked
 except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
     from autonomous_engineering_checkpoint_process import process_start_time
@@ -80,7 +80,7 @@ except ImportError:  # Direct script execution from the scripts directory.
         recover_pending_state_cleanup_unlocked,
     )
     from autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from autonomous_engineering_pending_task_state import pending_task_claim_fingerprint_unlocked
+    from autonomous_engineering_pending_task_state import WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked
 
 try:
     from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
@@ -119,7 +119,7 @@ PROTECTED = {
     "scripts/persist_autonomous_manual_task.ps1",
 }
 MARKERS = re.compile(r"(?im)^\s*(?:[-*]\s*)?(?:`{1,3}\s*)?(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)(?:\s*`{1,3})?[.!]?\s*$")
-CYCLE_LIMIT = 6 * 60 * 60
+CYCLE_LIMIT = WORKFLOW_LEASE_SECONDS
 DEFAULT_COMMAND_TIMEOUT_SECONDS = 5 * 60
 TEST_SUITE_TIMEOUT_SECONDS = 15 * 60
 PULL_REQUEST_VALIDATION_TIMEOUT_SECONDS = 25 * 60

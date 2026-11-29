@@ -1,6 +1,7 @@
 """Shared deterministic fixtures for repository tests."""
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,16 @@ def _isolate_ai_learning_embedding_dependencies(monkeypatch):
 @pytest.fixture
 def shared_state_tmp_path(tmp_path, request, monkeypatch):
     """Return a writable test state path outside the simulated service home."""
+    from app import autonomous_engineering_state as state
+    from app import autonomous_engineering_state_broker_config as broker_config
+    from scripts import autonomous_engineering_state_paths as paths
+
+    monkeypatch.setattr(state, "_machine_configured_state_directory", lambda: "")
+    monkeypatch.setattr(paths, "_machine_configured_state_directory", lambda: "")
+    monkeypatch.setattr(broker_config, "configured_state_directory", lambda: None)
+    monkeypatch.delenv("AUTONOMOUS_ENGINEERING_STATE_BACKEND", raising=False)
+    monkeypatch.delenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", raising=False)
+    monkeypatch.setenv("PROGRAMDATA", str(tmp_path / "ProgramData"))
     if os.name != "nt":
         # Keep the test mount outside the simulated service home in both this
         # process and real child processes launched by checkpoint integration tests.
@@ -39,3 +50,53 @@ def shared_state_tmp_path(tmp_path, request, monkeypatch):
     result.mkdir(parents=True, exist_ok=True)
     request.addfinalizer(lambda: shutil.rmtree(result, ignore_errors=True))
     return result
+
+
+@pytest.fixture
+def isolated_lock_child(shared_state_tmp_path):
+    """Point a child at the same disposable lock file as its parent."""
+    return (
+        "from app import autonomous_engineering_execution_lock as locks; "
+        "from pathlib import Path; "
+        f"locks.execution_state_directory = lambda: Path({str(shared_state_tmp_path)!r}); "
+    )
+
+
+@pytest.fixture
+def checkpoint_workspace(tmp_path, monkeypatch):
+    """Run actual checkpoint processes against a disposable Git checkout and state root."""
+    from scripts import autonomous_engineering_checkpoint as checkpoint
+
+    repository = tmp_path / "checkout"
+    repository.mkdir()
+    for folder in ("app", "scripts", "docs", "tests"):
+        (repository / folder).mkdir()
+    tracked = repository / "app" / "tracked.py"
+    tracked.write_bytes(b"value = 1\n")
+    subprocess.run(["git", "init", "--quiet"], cwd=repository, check=True)
+    subprocess.run(["git", "add", "."], cwd=repository, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+         "-c", "commit.gpgSign=false", "commit", "--quiet", "-m", "baseline"],
+        cwd=repository, check=True,
+    )
+    base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repository, text=True).strip()
+    tracked.write_bytes(b"value = 2\n")
+    state = tmp_path / "state"
+    state.mkdir()
+    launcher = tmp_path / "watcher.py"
+    # Inject only filesystem locations in the child. It runs the checkout's
+    # watcher, Git operations and OS process identity checks without touching
+    # the developer worktree or a provisioned Runner's registered state.
+    launcher.write_text(
+        "from pathlib import Path\n"
+        "from scripts import autonomous_engineering_checkpoint as checkpoint\n"
+        "root = Path(__file__).resolve().parent\n"
+        "checkpoint.ROOT = root / 'checkout'\n"
+        "checkpoint.store_dir = lambda: root / 'state'\n"
+        "raise SystemExit(checkpoint.main())\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(checkpoint, "ROOT", repository)
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: state)
+    return repository, state, launcher, base_sha

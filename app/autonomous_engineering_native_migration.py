@@ -98,8 +98,13 @@ def stage_native_migration(source: Path, target: Path, *, require_idle: Callable
                              timeout_message="Another migration is active."):
         with ExitStack() as stack:
             for name in _LOCKS:
-                stack.enter_context(exclusive_file_lock(source / name, timeout_seconds=0,
-                    timeout_message="Legacy state is owned by another process."))
+                try:
+                    stack.enter_context(exclusive_file_lock(
+                        source / name, timeout_seconds=0, create=False,
+                        timeout_message="Legacy state is owned by another process.",
+                    ))
+                except FileNotFoundError as exc:
+                    raise RuntimeError("Legacy state lock is missing; staging left the source unchanged.") from exc
             require_idle()
             values = _inventory(source)
             _validate_pending(source, values)

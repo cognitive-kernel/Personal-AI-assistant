@@ -204,3 +204,25 @@ def test_task_owner_schema_version_requires_a_json_integer(tmp_path):
             validate_pending_task_owner_unlocked(tmp_path, task, "1001", 1)
 
         assert owner_path.read_text(encoding="utf-8") == invalid
+
+
+def test_expired_worker_cannot_publish_and_new_attempt_preserves_task(tmp_path, monkeypatch):
+    from app import autonomous_engineering_task_owner as owner
+
+    task = "Continue the saved changes"
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    with durable_state_lock(tmp_path):
+        now = 1000.0
+        monkeypatch.setattr(owner.time, "time", lambda: now)
+        original = claim_pending_task_owner_unlocked(tmp_path, task, "140", 1, source="manual_dispatch")
+        old_proof = owner.pending_task_claim_fingerprint_unlocked(tmp_path, "140", 1)
+        now += owner.WORKFLOW_LEASE_SECONDS
+        # The same run/attempt cannot extend its deadline by replaying admission.
+        assert claim_pending_task_owner_unlocked(tmp_path, task, "140", 1, source="recovery") == original
+        with pytest.raises(RuntimeError, match="workflow lease"):
+            owner.pending_task_claim_fingerprint_unlocked(tmp_path, "140", 1)
+        assert owner.validate_owner_record(original, task) == original
+        recovered = reconcile_pending_task_owner_unlocked(tmp_path, task, "140", 2, source="recovery")
+        assert recovered["claim_count"] == original["claim_count"] + 1
+        assert owner.pending_task_claim_fingerprint_unlocked(tmp_path, "140", 2) != old_proof
+        assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == task
