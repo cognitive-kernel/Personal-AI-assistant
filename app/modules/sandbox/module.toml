@@ -1,0 +1,15 @@
+[module]
+name = "sandbox"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "sandbox_runner"
+standalone = true
+package = "portable-sandbox-runner"
+
+[dependencies]
+external = []
+services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
+
+[capabilities]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist"]
