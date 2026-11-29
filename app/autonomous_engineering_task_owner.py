@@ -15,6 +15,7 @@ LEGACY_SCHEMA_VERSION = 1
 # Manual controller workflows have a hard six-hour upper bound. Persist the
 # absolute deadline so every language/runtime enforces the same lease.
 WORKFLOW_LEASE_SECONDS = 6 * 60 * 60
+MAX_FENCING_EPOCH = (1 << 63) - 1
 OWNER_FILENAME = "pending-manual-task-owner.json"
 _ALLOWED_SOURCES = {"manual_dispatch", "recovery", "legacy_migration"}
 _INTEGER_FIELDS = ("owner_attempt", "submitted_attempt", "claim_count")
@@ -52,6 +53,7 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
             isinstance(record.get(key), bool)
             or not isinstance(record.get(key), int)
             or record[key] < 1
+            or (key == "claim_count" and record[key] > MAX_FENCING_EPOCH)
             for key in _INTEGER_FIELDS
         )
         or any(
@@ -71,7 +73,7 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
         )
     ):
         raise RuntimeError(
-            f"Pending task owner metadata violates schema v{schema!s}; preserving it."
+            "Pending task owner metadata violates schema v1/v2 or has an unsupported schema; preserving it."
         )
 
     if schema == LEGACY_SCHEMA_VERSION:
@@ -86,6 +88,7 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
             isinstance(lease_epoch, bool)
             or not isinstance(lease_epoch, int)
             or lease_epoch < 1
+            or lease_epoch > MAX_FENCING_EPOCH
             or lease_epoch != record["claim_count"]
             or isinstance(lease_expires_at, bool)
             or not isinstance(lease_expires_at, (int, float))
@@ -184,6 +187,8 @@ def claim_pending_task_owner_unlocked(
                 record.get("submitted_correlation_id") or correlation_id
             )
         if record["owner_run_id"] != run_id or record["owner_attempt"] != run_attempt:
+            if record["lease_epoch"] >= MAX_FENCING_EPOCH:
+                raise RuntimeError("Pending task fencing epoch is exhausted; refusing to wrap or reset it.")
             next_epoch = record["lease_epoch"] + 1
             record.update({
                 "schema_version": SCHEMA_VERSION,
