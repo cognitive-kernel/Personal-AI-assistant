@@ -201,12 +201,14 @@ def test_machine_state_broker_health_checks_the_full_state_tree_acl_manifest():
     assert 'path == "/v1/health/verify"' in service
     assert 'TimeSpan.FromSeconds(15)' in service
     assert 'VerifyStorageAccessCached(forceVerification)' in service
-    assert 'health(timeout_ms=30000, verify=True)' in run
+    assert "from app.autonomous_engineering_native_transport import setup_native_state" in run
+    assert "result = setup_native_state()" in run
+    assert 'health(timeout_ms=30000, verify=True)' not in run
     assert 'Path "/v1/health/verify"' in ensure
     assert 'Path "/v1/health/verify"' in _read("scripts/AutonomousStateBrokerInstall.psm1")
     assert '"/v1/health/verify"' in _read("scripts/AutonomousStateBroker.psm1")
     assert 'value.get("acl_ready") is True' in client
-    assert run.count('health(timeout_ms=30000, verify=True)') == 1
+    assert run.count("result = setup_native_state()") == 1
     assert 'TimeoutMilliseconds 30000' in ensure
     assert '$currentSid, $brokerSid, "S-1-5-32-545"' in runtime_test
     assert 'Path "/v1/health" -TimeoutMilliseconds 30000' in runtime_test
