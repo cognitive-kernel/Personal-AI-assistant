@@ -5,6 +5,7 @@
 - [PR #882](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/882) merged into `main` at `1ef997da03934d3983995fc75f6fd14b8807d8f3` on 2026-11-27.
 - PRs #872 and #879 were superseded and closed without a direct merge. The extraction and regression tests are part of the consolidated baseline.
 - [PR #895](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/895) merged at `1bcc9ac7` with retry, Runner test isolation and Broker readiness fixes. [PR #896](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/896) merged at `74c6ba3c` with a publication ownership check, clearer diagnostics and native Runner ownership evidence. Windows target-host acceptance remains pending.
+- [PR #898](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/898) merged into `main` at `390427bc5472b8fdb209a76067edecc6eff7b875`. [PR #899](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/899) merged at `51c08a239061e779dfc26051e667bb3af64acfd9`; the six code/architecture fitness gates below are complete on its exact head.
 
 ## Evidence-based progress
 
@@ -134,22 +135,35 @@ A green CI run does not waive target-host acceptance. The completion gate for th
 گراف import بدون cycle، ممنوعیت import کردن Facade از feature modules،
 قراردادهای مستقل و محدودیت private cross-module imports را بررسی می‌کنند.
 
-### وضعیت Gateها در این شاخه
+### وضعیت Gateهای معماری و کد — نتیجهٔ نهایی PR #899
 
-| مورد | وضعیت | دلیل |
+| مورد | وضعیت | شواهد |
 |---|---|---|
-| تفکیک کامل Facade از اجرا و State | نیمه‌تمام | cache progress، policy پاک‌سازی و migration admission منتقل شدند؛ status/readiness و route composition هنوز در Facade هستند |
-| استخراج Dispatch و Run Orchestration | نیمه‌تمام | implementationها در control/history/run_operations هستند؛ تست‌های fitness و exact-head CI باید تأیید شوند |
-| منع وابستگی featureها به Facade | نیمه‌تمام | تست AST موجود است؛ CI شاخهٔ اصلاحی هنوز باید آن را تأیید کند |
-| Circular Import | نیمه‌تمام | تست گراف ایستا موجود است؛ تست import در subprocess به ترتیب forward/reverse اضافه شد |
-| مالکیت یکتای Lock/Cache/Executor/State | نیمه‌تمام | inventory صریح و تشخیص خودکار singletonهای تکراری اضافه شد؛ نتیجهٔ exact-head CI لازم است |
-| Architecture Fitness کامل | نیمه‌تمام | import graph، import-order، dependency direction، singleton ownership، cleanup و migration policy پوشش داده شده‌اند؛ CI نهایی لازم است |
+| تفکیک Facade از منطق اجرا و State | تکمیل شد | `autonomous_engineering.py` از 607 به 338 خط رسید؛ تمام 16 endpoint به Route Factory منتقل شدند؛ Facade فقط composition، wiring و compatibility wrappers را نگه می‌دارد. |
+| استخراج Dispatch و Run Orchestration | تکمیل شد | Dispatch/Pause/Resume/Cancel در `autonomous_engineering_control.py`؛ Run history در `autonomous_engineering_run_history.py`؛ دریافت log و حذف Run در `autonomous_engineering_run_operations.py`. |
+| منع وابستگی featureها به Facade | تکمیل شد | تست import boundary و جهت وابستگی روی exact head موفق شد؛ ماژول Routes هیچ import معکوسی از Facade ندارد. |
+| Circular Import و وابستگی به ترتیب import | تکمیل شد | تست گراف AST و import تمام backendها در subprocess تازه، هم به ترتیب forward و هم reverse موفق شد. |
+| مالکیت یکتای Lock/Cache/Executor/State | تکمیل شد | تست inventory مالکیت، کشف خودکار singletonهای تکراری، منع ساخت State/lock در Facade و delegation از scripts موفق شد. |
+| Architecture Fitness برای دامنهٔ این refactor | تکمیل شد | تست‌های مالکیت، مرز import، cleanup/migration admission، Runtime contracts و Route Factory به‌همراه تست کامل Linux/Windows موفق شدند. |
 
-شاخهٔ اصلاحی: `refactor/autonomous-engineering-architecture-fitness-20261129`.
+- شاخهٔ اصلاحی: `refactor/autonomous-engineering-architecture-fitness-20261129`.
+- PR #899 در 2026-11-29 با Commit ادغام `51c08a239061e779dfc26051e667bb3af64acfd9` به `main` ادغام شد.
+- exact head آزموده‌شده: `e524cf13a5fed341a15a44a9b3c47a4283c560be`.
+- Tests workflow: [46243830040](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830040) — Linux: **2880 passed, 21 skipped, 83 deselected**؛ Windows: **2872 passed, 29 skipped, 83 deselected**؛ Windows Storage regressions و Broker package نیز موفق.
+- Browser E2E: [46243830032](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830032) — موفق.
+- CodeQL: [46243830034](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830034) — موفق.
+- Dependency Audit: [46243830024](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830024) — موفق.
 
-**این به‌روزرسانی به‌تنهایی به معنی سبز شدن تست‌ها یا پذیرش نهایی نیست.**
-تا اجرای کامل workflowها روی SHA دقیق PR و دریافت پذیرش میزبان Windows،
-هیچ‌یک از Gateهای باز نباید «انجام‌شده» تلقی شود.
+### Gateهای عملیاتی که هنوز باز هستند
+
+موارد زیر جزو شش Gate کد/معماری بالا نیستند و از CI مخزن قابل اثبات نیستند؛ نباید به‌اشتباه تکمیل‌شده علامت بخورند:
+
+- پذیرش روی Windows واقعی با حساب non-admin و تأیید startup بدون وابستگی اجباری به PowerShell یا Windows Service.
+- پذیرش کامل Native Runner بدون چرخهٔ سرویس فعلی و اثبات lifecycle همان کاربر.
+- اجرای واقعی و غیرمخرب Ollama/Codex/Runner و چرخهٔ dispatch، progress/PR، Pause/Resume/Cancel و crash/restart/checkpoint recovery روی میزبان مقصد.
+- بررسی امنیتی مستقل.
+
+مهاجرت Native همچنان فقط یک snapshot غیرمخرب و hash-verified آماده می‌کند؛ این refactor مرجع فعال State را جابه‌جا یا فعال‌سازی خودکار انجام نمی‌دهد.
 
 
 ### تکمیل دامنهٔ اصلاحات پس از استخراج progress
