@@ -103,6 +103,28 @@ jobs:
           "$RUNNER_TEMP/learning-quality-venv/bin/python" -m pip install dist/*.whl
           "$RUNNER_TEMP/learning-quality-venv/bin/python" -c "from learning_quality import evaluate_learning_value; assert callable(evaluate_learning_value)"
 
+  learning-prompt-registry:
+    name: learning-prompt-registry isolated wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/learning_prompt_registry
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest -q tests
+      - run: python -m build --wheel
+      - name: Smoke-test wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/learning-prompt-registry-venv"
+          "$RUNNER_TEMP/learning-prompt-registry-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/learning-prompt-registry-venv/bin/python" -c "from learning_prompt_registry import fingerprint_prompt, prompt_version; assert len(fingerprint_prompt('lesson_generation', prompt_version('lesson_generation'), {}).get('sha256', '')) == 64"
+
   answer-quality:
     name: answer-quality isolated wheel
     runs-on: ubuntu-latest

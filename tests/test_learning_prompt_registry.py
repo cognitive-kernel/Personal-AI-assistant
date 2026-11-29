@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.learning_prompt_registry import (
+from learning_prompt_registry import (
     PROMPT_REGISTRY_VERSION,
     PromptRegistryError,
     fingerprint_prompt,
