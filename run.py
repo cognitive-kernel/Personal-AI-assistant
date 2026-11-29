@@ -1148,6 +1148,9 @@ def main() -> int:
     # Load optional user-scoped settings before the native runtime resolves its state root.
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env", override=False)
+    # The supported local Engineering runtime always uses per-user native state.
+    # A child Runner inherits this exact backend and state-root selection.
+    os.environ["AUTONOMOUS_ENGINEERING_STATE_BACKEND"] = "native"
 
     unavailable_prerequisites: list[str] = []
     try:
