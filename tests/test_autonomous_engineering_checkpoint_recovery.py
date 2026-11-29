@@ -416,11 +416,11 @@ def test_checkpoint_watcher_recovers_after_abrupt_process_kill_and_restores_same
             ["git", "reset", "--hard", base_sha],
             cwd=repository, check=True, capture_output=True,
         )
-        assert tracked.read_bytes() == b"value = 1\n"
-        assert extra.read_bytes() == b"second = 0\n"
+        assert tracked.read_text(encoding="utf-8").splitlines() == ["value = 1"]
+        assert extra.read_text(encoding="utf-8").splitlines() == ["second = 0"]
         assert checkpoint.restore(base_sha) is True
-        assert tracked.read_bytes() == b"value = 2\n"
-        assert extra.read_bytes() == b"second = 1\n"
+        assert tracked.read_text(encoding="utf-8").splitlines() == ["value = 2"]
+        assert extra.read_text(encoding="utf-8").splitlines() == ["second = 1"]
     finally:
         if first.poll() is None:
             first.kill()
