@@ -29,6 +29,7 @@
 | `modules/sandbox` | `sandbox*.py` |
 | `modules/cloud_resources` | `cloud_resource*.py`، `cloud_provider_adapters.py` |
 | `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
+| `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
 | `modules/task_runtime` | `task_*.py` |
 | `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
@@ -176,6 +177,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] انتقال کامل orchestration و API/UI ماژول Chat انجام نشده است.
 - [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
 - [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
+- [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
+- [ ] انتقال کامل هستهٔ Knowledge شامل persistence، factual verification، retrieval orchestration، routes و UI انجام نشده است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
 
 
 ## اجرای مهاجرت مرحله‌ای — Chat (برش ذخیره‌سازی)
@@ -294,3 +298,16 @@ app/
 - تست‌های قدیمی میزبان حفظ شده‌اند و نسخهٔ module-owned آن‌ها نیز به `app/modules/cloud_quota/tests/` اضافه شده است.
 
 این انتقال فقط بستهٔ quota را پوشش می‌دهد؛ `cloud_resources.py`، orchestration، ذخیره‌سازی snapshotها، provider adapters، routes و UI هنوز بخشی از مهاجرت Cloud Resources هستند و مستقل اعلام نمی‌شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Knowledge primitives
+
+بستهٔ `app/modules/knowledge/` اکنون یک برش مستقل و قابل نصب است:
+
+- `claim_test_coverage.py`: استخراج شناسهٔ claim و بررسی fail-closed نگاشت تست‌ها.
+- `retrieval_evaluation.py`: معیارهای precision/recall/MRR و ارزیابی queryها.
+- benchmark نسخه‌دار در `benchmarks/v1/` و CLI مستقل در `scripts/` همراه بسته قرار گرفت.
+- `module.toml`، `pyproject.toml`، requirements، README و تست‌های اختصاصی/بسته‌بندی اضافه شدند.
+- مسیرهای قدیمی `app/claim_test_coverage.py` و `app/retrieval_evaluation.py` و CLI قدیمی به adapter سازگاری تبدیل شدند.
+
+این انتقال به معنی تکمیل ماژول Knowledge نیست؛ پایگاه داده و schema، factual claims، source checks، semantic review، retrieval orchestration، task handlers، API و UI هنوز در فازهای بعدی باقی‌اند.
