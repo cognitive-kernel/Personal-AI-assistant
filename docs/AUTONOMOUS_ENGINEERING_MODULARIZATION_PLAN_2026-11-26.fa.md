@@ -172,3 +172,11 @@ A green CI run does not waive target-host acceptance. The completion gate for th
 - انتخاب مسیر Native/Legacy برای Runner status، وضعیت Codex، snapshot مخزن و خواندن
   pending-work در `app/autonomous_engineering_status_adapters.py` متمرکز شد.
   Facade فقط adapterهای سازگار با مصرف‌کنندگان و تست‌های قدیمی را نگه می‌دارد.
+
+
+- انتقال Runtime: اعتبارسنجی repository، subprocess timeout/error handling، تشخیص Windows،
+  تشخیص Context variant، مسیر runtime و احراز هویت GitHub به
+  `app/autonomous_engineering_runtime.py` منتقل شدند. Facade فقط wrapperهای
+  سازگاری را نگه می‌دارد و dependency seams تست‌ها را تزریق می‌کند.
+- تصمیم مالکیت پاک‌سازی Broker/Native نیز به `autonomous_engineering_cleanup.py`
+  انتقال یافت.

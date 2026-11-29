@@ -193,6 +193,13 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "collect_codex_status": "app.autonomous_engineering_status_adapters",
         "collect_runner_status": "app.autonomous_engineering_status_adapters",
         "collect_github_snapshot": "app.autonomous_engineering_status_adapters",
+        "resolve_repository": "app.autonomous_engineering_runtime",
+        "execute_command": "app.autonomous_engineering_runtime",
+        "is_windows": "app.autonomous_engineering_runtime",
+        "is_codex_context_variant": "app.autonomous_engineering_runtime",
+        "agent_runtime_directory": "app.autonomous_engineering_runtime",
+        "authenticated_github": "app.autonomous_engineering_runtime",
+        "broker_owns_cleanup": "app.autonomous_engineering_cleanup",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -233,6 +240,13 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "_codex_status",
         "_runner_status",
         "_github_snapshot",
+        "_broker_owns_cleanup",
+        "_is_windows",
+        "_is_codex_context_variant",
+        "_repository",
+        "_run",
+        "_agent_runtime_directory",
+        "_authenticated_gh",
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
@@ -518,3 +532,65 @@ def test_no_runtime_singleton_is_constructed_by_multiple_backend_modules():
         "Every mutable Autonomous Engineering cache/lock/executor must have "
         f"one module owner: {duplicates!r}"
     )
+
+
+
+def test_runtime_repository_and_context_contracts_fail_back_to_safe_defaults(monkeypatch):
+    from app import autonomous_engineering_runtime as runtime
+    from app.autonomous_engineering_contracts import CODEX_CONTEXT_VARIANT_PATTERN
+
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_REPOSITORY", "owner/project")
+    assert runtime.resolve_repository("default/repository") == "owner/project"
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_REPOSITORY", "../outside")
+    assert runtime.resolve_repository("default/repository") == "default/repository"
+    assert runtime.is_codex_context_variant(
+        "model:latest-codex-ctx32768", pattern=CODEX_CONTEXT_VARIANT_PATTERN
+    )
+
+
+def test_runtime_command_runner_normalizes_timeout_and_os_errors():
+    import subprocess
+    from app import autonomous_engineering_runtime as runtime
+
+    command = ["tool", "--version"]
+    assert runtime.execute_command(
+        command,
+        run_process=lambda *args, **kwargs: (_ for _ in ()).throw(
+            subprocess.TimeoutExpired(command, 1)
+        ),
+    ) is None
+    assert runtime.execute_command(
+        command,
+        run_process=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("missing")),
+    ) is None
+    with pytest.raises(OSError):
+        runtime.execute_command(
+            command,
+            raise_os_error=True,
+            run_process=lambda *args, **kwargs: (_ for _ in ()).throw(OSError("missing")),
+        )
+
+
+def test_runtime_github_authentication_fails_closed_and_returns_verified_cli():
+    from fastapi import HTTPException
+    from types import SimpleNamespace
+    from app import autonomous_engineering_runtime as runtime
+
+    with pytest.raises(HTTPException) as missing:
+        runtime.authenticated_github(
+            which=lambda _name: None,
+            run_command=lambda *args, **kwargs: pytest.fail("must not run without gh"),
+        )
+    assert missing.value.status_code == 503
+
+    with pytest.raises(HTTPException) as unauthenticated:
+        runtime.authenticated_github(
+            which=lambda _name: "gh",
+            run_command=lambda *args, **kwargs: SimpleNamespace(returncode=1),
+        )
+    assert unauthenticated.value.status_code == 503
+
+    assert runtime.authenticated_github(
+        which=lambda _name: "gh",
+        run_command=lambda *args, **kwargs: SimpleNamespace(returncode=0),
+    ) == "gh"

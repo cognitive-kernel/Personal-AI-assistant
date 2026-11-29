@@ -50,6 +50,7 @@ from . import autonomous_engineering_native_config as _native_config
 from . import autonomous_engineering_migration_service as _migration_service
 from . import autonomous_engineering_ollama_adapter as _ollama_adapter
 from . import autonomous_engineering_status_adapters as _status_adapters
+from . import autonomous_engineering_runtime as _runtime
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -94,14 +95,13 @@ _RUN_DIAGNOSTICS_CACHE = _run_history._DIAGNOSTICS_CACHE
 
 
 def _broker_owns_cleanup() -> bool:
-    from .autonomous_engineering_native_config import native_state_enabled
-    return native_state_enabled() or _is_windows()
-
+    return _cleanup.broker_owns_cleanup(
+        native_state_enabled=_native_config.native_state_enabled,
+        is_windows=_is_windows,
+    )
 
 def _is_windows() -> bool:
-    """Expose the platform boundary so cleanup behavior can be tested portably."""
-    return os.name == "nt"
-
+    return _runtime.is_windows()
 
 def _storage_and_pending_work_status() -> dict[str, Any]:
     return _status_adapters.collect_storage_pending_status(
@@ -122,41 +122,21 @@ _WORKFLOW = "autonomous-codex-engineering.yml"
 _DEFAULT_INTERVAL_HOURS = 24
 _ALLOWED_INTERVAL_HOURS = {1, 2, 4, 6, 12, 24}
 def _is_codex_context_variant(model: str) -> bool:
-    return bool(_CODEX_CONTEXT_VARIANT_PATTERN.search(model.strip()))
-
+    return _runtime.is_codex_context_variant(
+        model, pattern=_CODEX_CONTEXT_VARIANT_PATTERN
+    )
 
 def _repository() -> str:
-    value = os.getenv("AUTONOMOUS_ENGINEERING_REPOSITORY", _DEFAULT_REPOSITORY).strip()
-    if "/" not in value or any(part in value for part in (" ", "\\", "..")):
-        return _DEFAULT_REPOSITORY
-    owner, name = value.split("/", 1)
-    return value if owner and name and "/" not in name else _DEFAULT_REPOSITORY
-
+    return _runtime.resolve_repository(_DEFAULT_REPOSITORY)
 
 def _run(
     command: list[str], timeout: int = 8, *, raise_os_error: bool = False,
     input_text: str | None = None,
 ) -> subprocess.CompletedProcess[str] | None:
-    try:
-        return subprocess.run(
-            command,
-            input=input_text,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=timeout,
-            check=False,
-            shell=False,
-        )
-    except subprocess.TimeoutExpired:
-        return None
-    except OSError:
-        if raise_os_error:
-            raise
-        return None
-
-
+    return _runtime.execute_command(
+        command, timeout, raise_os_error=raise_os_error,
+        input_text=input_text, run_process=subprocess.run,
+    )
 
 # Service implementations live in a separate module; wrappers preserve the public API and test seams.
 from . import autonomous_engineering_services as _services
@@ -397,18 +377,13 @@ _RUNTIME_CLEANUP_FILES = _cleanup.RUNTIME_CLEANUP_FILES
 
 
 def _agent_runtime_directory():
-    return Path(__file__).resolve().parents[1]
-
+    return _runtime.agent_runtime_directory(__file__)
 
 def _authenticated_gh() -> str:
-    gh = shutil.which("gh")
-    if not gh:
-        raise HTTPException(status_code=503, detail="GitHub CLI نصب نشده است.")
-    auth = _run([gh, "auth", "status", "--hostname", "github.com"], timeout=8)
-    if not auth or auth.returncode != 0:
-        raise HTTPException(status_code=503, detail="GitHub CLI احراز هویت نشده است.")
-    return gh
-
+    return _runtime.authenticated_github(
+        which=shutil.which,
+        run_command=_run,
+    )
 
 def _github_api_json(gh: str, path: str, *, timeout: int = 15) -> dict[str, Any]:
     return _github_adapter.github_api_json(

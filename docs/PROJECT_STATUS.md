@@ -814,3 +814,5 @@ The subsequent documentation-only evidence update does not change runtime code a
 - Do not mark the module fixed or merge until backend decomposition/fitness tests, final exact-head CI, and real Windows target-host acceptance all pass.
 
 - Extracted Runner/Codex/GitHub/storage status-provider assembly into `app/autonomous_engineering_status_adapters.py`; the facade retains one-call compatibility wrappers.
+
+- Extracted shared repository/process/host helpers and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`; the facade retains compatibility wrappers only. Broker cleanup-owner selection now belongs to the cleanup service.

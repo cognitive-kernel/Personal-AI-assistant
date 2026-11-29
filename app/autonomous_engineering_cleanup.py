@@ -199,3 +199,9 @@ def ensure_no_active_workflow(*, workflow_runs, authenticated_gh, active_run_sta
             status_code=409,
             detail="عامل هنوز اجرای فعال یا در صف دارد؛ پاک‌سازی داده‌های موقت تا پایان اجرا مجاز نیست.",
         )
+
+
+
+def broker_owns_cleanup(*, native_state_enabled, is_windows) -> bool:
+    """Select the protected Broker cleanup owner for the active host/runtime."""
+    return bool(native_state_enabled() or is_windows())
