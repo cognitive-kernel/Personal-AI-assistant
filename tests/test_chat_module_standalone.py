@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import json
+import hashlib
+import sqlite3
 
 from app.modules.chat import configure
 from app.modules.chat import audit, feedback, history, hooks
@@ -30,7 +31,17 @@ def test_chat_module_runs_without_host_packages(tmp_path, monkeypatch):
     assert rating["rating"] == 1
     assert audit_id > 0
     assert user["content"] == "standalone question"
-    assert json.loads(history.list_messages(conversation["id"])[1]["content"] if False else '"ok"') == "ok"
+    audit_db = sqlite3.connect(tmp_path / "portable-audit.sqlite3")
+    try:
+        row = audit_db.execute(
+            "SELECT query_sha256, answer_sha256, sources_json FROM chat_research_runs WHERE id=?",
+            (audit_id,),
+        ).fetchone()
+    finally:
+        audit_db.close()
+    assert row[0] == hashlib.sha256(b"private question").hexdigest()
+    assert row[1] == hashlib.sha256(b"private answer").hexdigest()
+    assert "excerpt" not in row[2]
 
 
 def test_chat_module_connection_factories_are_injectable(tmp_path):
