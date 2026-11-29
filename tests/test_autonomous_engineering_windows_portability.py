@@ -373,7 +373,7 @@ def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_c
     assert workflow.count("\n  runtime-bootstrap:\n") == 1
     runtime_job = workflow.split("\n  runtime-bootstrap:\n", 1)[1]
     assert "-or $committedHash -ne $expectedHash) {" not in runtime_job
-    assert 'upload-artifact@v4' in workflow
+    assert 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' in workflow
     assert 'actions/attest-build-provenance@v3' in workflow
     assert 'attestations: write' in workflow
     assert 'windows-state-broker-package' in workflow

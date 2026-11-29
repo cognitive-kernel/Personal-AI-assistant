@@ -35,7 +35,7 @@ jobs:
           curl --disable --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
             --retry 2 --connect-timeout 15 --max-time 90 --output "$archive" "$url"
           printf '%s  %s\n' "$digest" "$archive" | sha256sum --check
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         if: steps.archive.outcome == 'success'
         continue-on-error: true
@@ -58,7 +58,7 @@ jobs:
 
           stage_gh_bundle(Path(os.environ["RUNNER_TEMP"]) / "engineering-runner-gh")
           PY
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload-gh
         if: steps.gh-package.outcome == 'success'
         continue-on-error: true

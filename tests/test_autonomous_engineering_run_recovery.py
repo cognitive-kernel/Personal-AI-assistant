@@ -209,3 +209,16 @@ def test_missing_attempt_does_not_default_to_first_attempt():
         process_state="missing", remote_status="completed",
     )
     assert decision.state == "unknown"
+
+
+def test_suspended_owner_cannot_be_reclaimed_after_remote_completion():
+    from types import SimpleNamespace
+
+    process = SimpleNamespace(create_time=lambda: 100.0, status=lambda: psutil.STATUS_STOPPED,
+                              is_running=lambda: True)
+    state = inspect_lock_owner_process(_owner(), process_factory=lambda pid: process)
+    assert state == "suspended"
+    decision = classify_run_recovery(_current(), _owner(), repository_lock_held=False,
+                                     checkpoint_lock_held=False, process_state=state,
+                                     remote_status="completed")
+    assert (decision.state, decision.reason) == ("active", "exact_owner_process_suspended")
