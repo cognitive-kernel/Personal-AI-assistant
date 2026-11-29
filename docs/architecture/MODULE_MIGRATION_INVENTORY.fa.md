@@ -27,7 +27,8 @@
 | `modules/chat` | `chat_audit.py`، `chat_feedback.py`، `chat_history.py` |
 | `modules/programming` | `programming_routes.py`، `programming_tasks.py` |
 | `modules/sandbox` | `sandbox*.py` |
-| `modules/cloud_resources` | `cloud_resource*.py`، `cloud_provider_adapters.py`، `oci_quota*.py`، `kaggle_quota*.py` |
+| `modules/cloud_resources` | `cloud_resource*.py`، `cloud_provider_adapters.py` |
+| `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
 | `modules/task_runtime` | `task_*.py` |
 | `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
@@ -173,6 +174,8 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] importهای پویا و مسیرهای حساس هنوز نیازمند بررسی دستی هستند.
 - [x] نخستین برش اجرایی Chat برای persistence/feedback/audit به پوشهٔ اختصاصی منتقل شد؛ adapterهای قدیمی برای سازگاری باقی مانده‌اند.
 - [ ] انتقال کامل orchestration و API/UI ماژول Chat انجام نشده است.
+- [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
+- [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
 
 
 ## اجرای مهاجرت مرحله‌ای — Chat (برش ذخیره‌سازی)
@@ -197,7 +200,8 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] فهرست اولیهٔ دامنه‌های فعلی و مالکیت احتمالی تهیه شد.
 - [ ] manifest و گراف وابستگی کامل تولید نشده است.
 - [x] برش persistence/feedback/audit ماژول Chat ایجاد شده است.
-- [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است.
+- [x] بستهٔ مستقل Cloud Quota (OCI/Kaggle quota parser و read-only CLI clients) ایجاد شده است.
+- [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است؛ Cloud Resources orchestration، storage و UI هنوز منتقل نشده‌اند.
 - [ ] هیچ ادعایی دربارهٔ استقلال عملیاتی ماژول‌ها تا عبور تست‌های نصب/انتقال پذیرفته نیست.
 
 
@@ -276,3 +280,17 @@ app/
 ### قاعدهٔ استقلال در مثال
 
 اگر این ماژول برای اتصال به Ollama، GitHub، Codex یا Runner به کدی نیاز دارد، adapter، تنظیمات، requirements و تست آن در همین بسته نگهداری می‌شود. اگر ماژول چت نیز به Ollama نیاز داشته باشد، adapter مستقل خودش را در پوشهٔ چت دارد. ماژول مهندسی هیچ فایل یا سرویس داخلی از چت، یادگیری، AI Learning یا ماژول دیگری دریافت نمی‌کند. حتی کدهای ظاهراً عمومی مانند logging، persistence، locking و process adapter نیز در این مثال مالکیت داخلی همین بسته را دارند؛ هیچ Platform مشترک داخلی پیش‌نیاز اجرای آن نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Cloud Quota
+
+یک بستهٔ مستقل و قابل‌انتقال برای منطق خواندن سهمیهٔ حساب‌های OCI و Kaggle ایجاد شد: `app/modules/cloud_quota/`.
+
+- parserهای مستقل JSON/CSV و مدل‌های snapshot در بسته قرار دارند.
+- clientهای CLI فقط با `enabled=True` و `user_consent=True` اجرا می‌شوند؛ فرمان‌ها ثابت، read-only، با `shell=False`، timeout محدود و محیط allow-list هستند.
+- بسته فقط از کتابخانهٔ استاندارد Python استفاده می‌کند؛ CLIهای ارائه‌دهندگان وابستگی بیرونی اختیاری‌اند.
+- manifest، `pyproject.toml`، requirements، README و تست‌های رفتاری/بسته‌بندی درون خود بسته قرار دارند.
+- مسیرهای قدیمی `app/oci_quota*.py` و `app/kaggle_quota*.py` به adapterهای سازگاری تبدیل شدند؛ حذف آن‌ها تا اثبات نبود مصرف‌کننده انجام نمی‌شود.
+- تست‌های قدیمی میزبان حفظ شده‌اند و نسخهٔ module-owned آن‌ها نیز به `app/modules/cloud_quota/tests/` اضافه شده است.
+
+این انتقال فقط بستهٔ quota را پوشش می‌دهد؛ `cloud_resources.py`، orchestration، ذخیره‌سازی snapshotها، provider adapters، routes و UI هنوز بخشی از مهاجرت Cloud Resources هستند و مستقل اعلام نمی‌شوند.
