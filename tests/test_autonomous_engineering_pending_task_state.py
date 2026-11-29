@@ -233,6 +233,62 @@ def test_reconcile_refuses_changed_task_and_preserves_owner(tmp_path: Path):
     assert not list(tmp_path.glob("pending-manual-task-owner.json.quarantine-*.json"))
 
 
+
+@pytest.mark.skipif(os.name != "nt", reason="PowerShell/.NET owner contract interoperability is Windows-only")
+def test_powershell_reads_and_advances_the_explicit_owner_fencing_epoch(tmp_path: Path):
+    import time
+
+    task = "PowerShell must share the same fenced lease contract"
+    now = time.time()
+    record = {
+        "schema_version": 2,
+        "task_sha256": task_digest(task),
+        "submitted_run_id": "7200",
+        "submitted_attempt": 1,
+        "owner_run_id": "7200",
+        "owner_attempt": 1,
+        "created_at": now - 1,
+        "claimed_at": now - 1,
+        "claim_count": 4,
+        "lease_epoch": 4,
+        "lease_expires_at": now + 300,
+        "source": "manual_dispatch",
+    }
+    owner_path = pending_task_owner_path(tmp_path)
+    owner_path.write_text(json.dumps(record), encoding="utf-8")
+    module_path = Path(__file__).resolve().parents[1] / "scripts" / "AutonomousEngineeringTaskState.psm1"
+    script = f"""
+$ErrorActionPreference = "Stop"
+Import-Module '{module_path}' -Force
+$before = Get-AutonomousTaskOwnerRecord -Path '{owner_path}' -Task '{task}'
+if ($before.lease_epoch -ne 4 -or $before.lease_expires_at -ne {record["lease_expires_at"]!r}) {{
+    throw "PowerShell did not read the v2 fencing epoch and exact lease deadline."
+}}
+Write-AutonomousTaskOwnerRecord -Path '{owner_path}' -Task '{task}' -RunId "7200" -RunAttempt 1 -Source manual_dispatch -Existing $before | Out-Null
+$same = Get-AutonomousTaskOwnerRecord -Path '{owner_path}' -Task '{task}'
+if ($same.schema_version -ne 2 -or $same.lease_epoch -ne 4 -or $same.lease_expires_at -ne {record["lease_expires_at"]!r}) {{
+    throw "An idempotent PowerShell claim extended or changed its existing lease."
+}}
+Write-AutonomousTaskOwnerRecord -Path '{owner_path}' -Task '{task}' -RunId "7201" -RunAttempt 1 -Source recovery -Existing $same | Out-Null
+$next = Get-AutonomousTaskOwnerRecord -Path '{owner_path}' -Task '{task}'
+if ($next.schema_version -ne 2 -or $next.lease_epoch -ne 5 -or $next.claim_count -ne 5 -or $next.lease_expires_at -le {record["lease_expires_at"]!r}) {{
+    throw "A new PowerShell owner did not advance the fencing epoch and deadline."
+}}
+"""
+    result = subprocess.run(
+        [windows_powershell_candidates()[0], "-NoProfile", "-NonInteractive", "-Command", script],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    saved = json.loads(owner_path.read_text(encoding="utf-8"))
+    assert saved["schema_version"] == 2
+    assert saved["lease_epoch"] == saved["claim_count"] == 5
+    assert saved["owner_run_id"] == "7201"
+
+
 def test_reconcile_fails_closed_on_malformed_owner_without_resetting_epoch(tmp_path: Path):
     owner_path = pending_task_owner_path(tmp_path)
     owner_path.write_text("{malformed", encoding="utf-8")
