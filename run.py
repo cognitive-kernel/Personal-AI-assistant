@@ -1087,27 +1087,23 @@ def _find_compatible_powershell() -> tuple[str, str] | None:
 
 
 def _ensure_state_broker() -> bool:
-    """Perform a read-only broker health check; never elevate or mutate at startup."""
-    from app.autonomous_engineering_state_broker import health
+    """Initialize the current user's native state directory without a service or elevation."""
+    from app.autonomous_engineering_native_transport import setup_native_state
 
     try:
-        ready = health(timeout_ms=30000, verify=True)
+        result = setup_native_state()
     except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
         print(
-            f"فضای ثبت پیشرفت پایدار آماده نیست ({type(exc).__name__})؛ "
-            "رابط محلی در حالت محدود اجرا می‌شود. برای نصب/ترمیم، اقدام صریح را از صفحهٔ مهندسی اجرا کنید.",
+            f"فضای بومی ثبت وضعیت آماده نشد ({type(exc).__name__})؛ "
+            "رابط محلی در حالت محدود اجرا می‌شود.",
             file=sys.stderr,
             flush=True,
         )
         return False
-    if not ready:
-        print(
-            "سرویس Broker آماده نیست؛ هیچ نصب، تغییر ACL یا درخواست UAC در زمان شروع برنامه انجام نشد. "
-            "برای راه‌اندازی، از کنترل صریح صفحهٔ مهندسی استفاده کنید.",
-            file=sys.stderr,
-            flush=True,
-        )
+    if result.get("ready") is not True:
+        print("فضای بومی ثبت وضعیت آماده نیست؛ قابلیت‌های وابسته غیرفعال می‌مانند.", file=sys.stderr, flush=True)
         return False
+    print("فضای بومی ثبت وضعیت با هویت کاربر فعلی آماده است.", flush=True)
     return True
 
 
@@ -1149,8 +1145,7 @@ def main() -> int:
         print(f"وابستگی‌های ضروری برنامه آماده نیستند: {exc}", file=sys.stderr)
         return 2
 
-    # Load machine/shared-state overrides before the broker resolves its state root.
-    # The same environment is inherited by the elevated setup process.
+    # Load optional user-scoped settings before the native runtime resolves its state root.
     from dotenv import load_dotenv
     load_dotenv(ROOT / ".env", override=False)
 
