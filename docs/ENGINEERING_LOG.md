@@ -1,3 +1,13 @@
+## 2026-11-29 — Windows cmd.exe command errors are recoverable, not shell blockers
+
+- Investigated autonomous recovery run [46263561115](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46263561115), exact main SHA `60a761218ded034eb9cd5ee70c9e92c38c9fcc98`. Codex's accepted blocked report quoted the actual Windows error `Invalid switch - \\ENGINEERING_LOG.md` while attempting repository file discovery.
+- Root cause: a directory-listing command was given a path/switch form that cmd.exe rejected. This is a command-parser/usage error, not evidence of a denied workspace sandbox, missing shell, or filesystem permission.
+- Added explicit Windows cmd.exe discovery/read examples to the autonomous task prompt and governing engineering prompt. The controller now recognizes common command-parser/usage errors in TASK_BLOCKED evidence and retries the same task rather than accepting a false terminal blocker.
+- Added regression coverage for Invalid switch, syntax errors, unrecognized commands/options, true operational blockers, and same-task retry after a syntactically invalid directory-listing attempt.
+- Exact-head CI and a subsequent live Ollama/Codex recovery run remain pending. No user-host state, task, checkpoint, Runner, Broker, ACL, secret, or model was changed by this repository-only correction.
+
+---
+
 ## 2026-11-29 — PR #899 merged; Architecture Fitness gates completed
 
 - PR [#899](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/899) merged into `main` at `51c08a239061e779dfc26051e667bb3af64acfd9`; exact validated source head: `e524cf13a5fed341a15a44a9b3c47a4283c560be`.
