@@ -190,12 +190,14 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
 
 
 def _configured_runner_root() -> Path:
+    from platformdirs import user_data_path
+
     configured = os.getenv("AUTONOMOUS_ENGINEERING_RUNNER_ROOT", "").strip()
-    if not configured:
-        raise RuntimeError(
-            "مسیر نصب GitHub Runner تنظیم نشده است؛ AUTONOMOUS_ENGINEERING_RUNNER_ROOT را به پوشه نصب Runner تنظیم کنید."
-        )
-    root = Path(os.path.expandvars(configured))
+    root = (
+        Path(os.path.expandvars(configured))
+        if configured
+        else Path(user_data_path("PersonalAIAssistant", appauthor=False)) / "actions-runner"
+    )
     if not root.is_absolute():
         raise RuntimeError("مسیر Runner باید مطلق باشد.")
     info = root.lstat()
@@ -241,8 +243,140 @@ def _runner_launch_command(root: Path) -> list[str]:
     return ["/bin/bash", str(script)]
 
 
+def _repository_slug() -> str:
+    import re
+    import subprocess
+
+    repository_root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        ["git", "-C", str(repository_root), "remote", "get-url", "origin"],
+        text=True, capture_output=True, timeout=8, check=False, shell=False,
+    )
+    remote = (result.stdout or "").strip()
+    match = re.search(r"github\\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\\.git)?$", remote)
+    if result.returncode != 0 or not match:
+        raise RuntimeError("مخزن GitHub از remote با نام origin قابل تشخیص نیست.")
+    return match.group(1)
+
+
+def provision_native_runner() -> Path:
+    """Install and register an official self-hosted Runner under the current user."""
+    import hashlib
+    import json
+    import re
+    import shutil
+    import subprocess
+    import urllib.request
+    import zipfile
+
+    root = _configured_runner_root()
+    if (root / ".runner").is_file():
+        _runner_launch_command(root)
+        return root
+    root.parent.mkdir(parents=True, exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True)
+    if any(root.iterdir()) and not (root / "config.cmd").is_file():
+        raise RuntimeError("پوشه Runner خالی نیست اما نصب قابل‌استفاده‌ای در آن وجود ندارد.")
+
+    gh = shutil.which("gh")
+    if not gh:
+        raise RuntimeError("GitHub CLI برای حساب فعلی نصب یا در PATH نیست.")
+    auth = subprocess.run(
+        [gh, "auth", "status", "--hostname", "github.com"],
+        text=True, capture_output=True, timeout=15, check=False, shell=False,
+    )
+    if auth.returncode != 0:
+        raise RuntimeError("GitHub CLI برای حساب فعلی احراز هویت نشده است.")
+    repository = _repository_slug()
+    token_result = subprocess.run(
+        [gh, "api", "--method", "POST", f"repos/{repository}/actions/runners/registration-token", "--jq", ".token"],
+        text=True, capture_output=True, timeout=20, check=False, shell=False,
+    )
+    token = (token_result.stdout or "").strip()
+    if token_result.returncode != 0 or not token or "\\n" in token or len(token) > 500:
+        raise RuntimeError("گرفتن Registration Token از GitHub ناموفق بود؛ مجوز Administration: write لازم است.")
+
+    config = root / "config.cmd"
+    if not config.is_file():
+        request = urllib.request.Request(
+            "https://api.github.com/repos/actions/runner/releases/latest",
+            headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                release = json.loads(response.read(2_000_000).decode("utf-8"))
+        except (OSError, ValueError, UnicodeError) as exc:
+            raise RuntimeError("اطلاعات انتشار رسمی GitHub Runner دریافت نشد.") from exc
+        assets = release.get("assets", []) if isinstance(release, dict) else []
+        asset = next(
+            (item for item in assets if isinstance(item, dict)
+             and re.fullmatch(r"actions-runner-win-x64-[0-9.]+\\.zip", str(item.get("name", "")))
+             and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", str(item.get("digest", "")))),
+            None,
+        )
+        if asset is None:
+            raise RuntimeError("انتشار رسمی Runner فایل Windows x64 دارای SHA-256 معتبر ندارد.")
+        download = urllib.request.Request(str(asset["browser_download_url"]))
+        archive_path = root.parent / (".runner-" + os.urandom(8).hex() + ".zip")
+        try:
+            digest = hashlib.sha256()
+            total = 0
+            with urllib.request.urlopen(download, timeout=180) as response, archive_path.open("xb") as output:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > 300 * 1024 * 1024:
+                        raise RuntimeError("فایل Runner از سقف حجم مجاز عبور کرد.")
+                    digest.update(chunk)
+                    output.write(chunk)
+            expected = str(asset["digest"]).split(":", 1)[1].lower()
+            if digest.hexdigest() != expected:
+                raise RuntimeError("SHA-256 بسته رسمی GitHub Runner مطابقت ندارد.")
+            with zipfile.ZipFile(archive_path) as archive:
+                for item in archive.infolist():
+                    destination = (root / item.filename).resolve()
+                    try:
+                        destination.relative_to(root.resolve())
+                    except ValueError as exc:
+                        raise RuntimeError("بسته Runner شامل مسیر خروج از پوشه نصب است.") from exc
+                    mode = item.external_attr >> 16
+                    if mode & 0o170000 == 0o120000:
+                        raise RuntimeError("بسته Runner شامل symbolic link غیرمجاز است.")
+                archive.extractall(root)
+        finally:
+            archive_path.unlink(missing_ok=True)
+
+    if not config.is_file() or not (root / "run.cmd").is_file() or not (root / "bin" / "Runner.Listener.exe").is_file():
+        raise RuntimeError("بسته Runner پس از استخراج ساختار مورد انتظار را ندارد.")
+
+    computer = re.sub(r"[^A-Za-z0-9_.-]", "-", os.environ.get("COMPUTERNAME") or os.environ.get("HOSTNAME") or "local")
+    runner_name = (computer[:48] + "-paa").strip("-.")
+    command_line = subprocess.list2cmdline([
+        str(config), "--unattended", "--url", f"https://github.com/{repository}",
+        "--token", token, "--name", runner_name,
+        "--labels", "ollama,autonomous-state-owner", "--work", "_work",
+    ])
+    shell = shutil.which("cmd.exe") or str(Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "cmd.exe")
+    try:
+        result = subprocess.run(
+            [shell, "/d", "/s", "/c", command_line],
+            cwd=root, text=True, capture_output=True, timeout=180,
+            check=False, shell=False,
+        )
+    finally:
+        token = ""
+        token_result = None
+    if result.returncode != 0 or not (root / ".runner").is_file():
+        detail = ((result.stdout or "") + "\\n" + (result.stderr or "")).replace(token, "[redacted]")[-1000:]
+        raise RuntimeError("ثبت Runner ناموفق بود. " + detail)
+    _runner_launch_command(root)
+    return root
+
+
 def start_native_runner() -> dict[str, object]:
-    """Start the configured GitHub listener as a child of the interactive user."""
+    """Provision and start the official GitHub listener as the interactive user."""
     import subprocess
     import time
 
@@ -256,7 +390,7 @@ def start_native_runner() -> dict[str, object]:
     if current.get("local_ownership") not in {"not_found"}:
         raise RuntimeError("وضعیت Runner مبهم یا متعلق به فرایند دیگری است؛ برای جلوگیری از اجرای موازی، شروع متوقف شد.")
 
-    root = _configured_runner_root()
+    root = provision_native_runner()
     command = _runner_launch_command(root)
     environment = dict(os.environ)
     environment["AUTONOMOUS_ENGINEERING_STATE_BACKEND"] = "native"
