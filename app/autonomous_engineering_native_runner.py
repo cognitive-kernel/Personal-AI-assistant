@@ -192,18 +192,28 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
 def _configured_runner_root() -> Path:
     from platformdirs import user_data_path
 
+    user_data_root = Path(user_data_path("PersonalAIAssistant", appauthor=False)).resolve()
     configured = os.getenv("AUTONOMOUS_ENGINEERING_RUNNER_ROOT", "").strip()
     root = (
         Path(os.path.expandvars(configured))
         if configured
-        else Path(user_data_path("PersonalAIAssistant", appauthor=False)) / "actions-runner"
+        else user_data_root / "actions-runner"
     )
     if not root.is_absolute():
         raise RuntimeError("مسیر Runner باید مطلق باشد.")
+    root = root.resolve()
+    try:
+        root.relative_to(user_data_root)
+    except ValueError as exc:
+        raise RuntimeError("پوشه Runner باید داخل فضای دادهٔ کاربر فعلی باشد.") from exc
     if not root.exists():
         return root
     info = root.lstat()
-    if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+    if (
+        not stat.S_ISDIR(info.st_mode)
+        or stat.S_ISLNK(info.st_mode)
+        or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+    ):
         raise RuntimeError("مسیر Runner باید یک پوشه واقعی و بدون symlink باشد.")
     if os.name == "nt":
         if _windows_directory_owner_sid(root) != _windows_process_user_sid(os.getpid()):
@@ -340,7 +350,10 @@ def provision_native_runner() -> Path:
             if digest.hexdigest() != expected:
                 raise RuntimeError("SHA-256 بسته رسمی GitHub Runner مطابقت ندارد.")
             with zipfile.ZipFile(archive_path) as archive:
-                for item in archive.infolist():
+                entries = archive.infolist()
+                if len(entries) > 10_000 or sum(item.file_size for item in entries) > 1024 * 1024 * 1024:
+                    raise RuntimeError("بسته Runner از سقف تعداد فایل یا حجم استخراج عبور کرد.")
+                for item in entries:
                     destination = (root / item.filename).resolve()
                     try:
                         destination.relative_to(root.resolve())
@@ -357,7 +370,7 @@ def provision_native_runner() -> Path:
         raise RuntimeError("بسته Runner پس از استخراج ساختار مورد انتظار را ندارد.")
 
     computer = re.sub(r"[^A-Za-z0-9_.-]", "-", os.environ.get("COMPUTERNAME") or os.environ.get("HOSTNAME") or "local")
-    runner_name = (computer[:48] + "-paa").strip("-.")
+    runner_name = (computer[:40] + "-paa-" + os.urandom(3).hex()).strip("-.")
     command_line = subprocess.list2cmdline([
         str(config), "--unattended", "--url", f"https://github.com/{repository}",
         "--token", token, "--name", runner_name,
