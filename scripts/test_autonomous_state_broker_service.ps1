@@ -1242,7 +1242,7 @@ assert result["files_removed"] >= 1
             $taskHashProvider.Dispose()
         }
         $taskOwner = [ordered]@{
-            schema_version = 1
+            schema_version = 2
             task_sha256 = $taskHash
             submitted_run_id = "987654"
             submitted_attempt = 1
@@ -1251,6 +1251,8 @@ assert result["files_removed"] >= 1
             created_at = 1763500000.0
             claimed_at = 1763500000.0
             claim_count = 1
+            lease_epoch = 1
+            lease_expires_at = 1763521600.0
             source = "manual_dispatch"
         }
         [System.IO.File]::WriteAllBytes((Join-Path $stateRoot "pending-manual-task.txt"), $taskBytes)
@@ -1260,6 +1262,9 @@ assert result["files_removed"] >= 1
             [System.Text.UTF8Encoding]::new($false)
         )
         $lifecycleProbe = @'
+import hashlib
+import json
+import time
 from pathlib import Path
 from app.autonomous_engineering_state_broker import request, StateBrokerConflict
 
@@ -1284,12 +1289,32 @@ pending = request("GET", "/v1/tasks/pending")
 assert pending["available"] is True and len(pending["tasks"]) == 1
 item = pending["tasks"][0]
 assert item["status"] == "pending" and item["blocked"] is False
+assert item["lease_epoch"] == 1 and item["lease_active"] is False
 try:
     request("POST", "/v1/tasks/archive", body={"task_id": item["task_id"], "revision": "0" * 64})
 except StateBrokerConflict as exc:
     assert "stale_revision" in exc.blockers
 else:
     raise SystemExit("Windows broker accepted a stale task revision.")
+
+owner_value = json.loads(owner_only.read_text(encoding="utf-8"))
+now = time.time()
+active_owner = {**owner_value, "claimed_at": now - 1, "lease_expires_at": now + 60}
+owner_only.write_text(json.dumps(active_owner, sort_keys=True), encoding="utf-8")
+active_item = request("GET", "/v1/tasks/pending")["tasks"][0]
+assert active_item["lease_active"] is True
+try:
+    request("POST", "/v1/tasks/archive", body={"task_id": active_item["task_id"], "revision": active_item["revision"]})
+except StateBrokerConflict as exc:
+    assert "active_task_lease" in exc.blockers
+else:
+    raise SystemExit("Windows broker archived a task while its fencing lease was active.")
+assert task_path.read_bytes() == saved_task
+
+expired_owner = {**active_owner, "lease_expires_at": now - 0.5}
+owner_only.write_text(json.dumps(expired_owner, sort_keys=True), encoding="utf-8")
+item = request("GET", "/v1/tasks/pending")["tasks"][0]
+assert item["lease_active"] is False
 
 (state / "pending-autonomous-pr.json").write_text('{"number":123}', encoding="utf-8")
 try:
@@ -1303,19 +1328,36 @@ finally:
 
 archived = request("POST", "/v1/tasks/archive", body={"task_id": item["task_id"], "revision": item["revision"]})
 assert archived["status"] == "archived" and archived["preserved"] is True
-assert not (state / "pending-manual-task.txt").exists()
-assert not (state / "pending-manual-task-owner.json").exists()
+assert not task_path.exists()
+assert not owner_only.exists()
+package = state / "archived-pending-tasks" / item["task_id"]
+assert (package / "task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
+archive_owner_path = package / "owner.json"
+manifest_path = package / "manifest.json"
+archived_owner = json.loads(archive_owner_path.read_text(encoding="utf-8"))
+archived_now = time.time()
+archived_owner["claimed_at"] = archived_now - 1
+archived_owner["lease_expires_at"] = archived_now + 60
+archive_owner_raw = (json.dumps(archived_owner, sort_keys=True) + "\n").encode("utf-8")
+archive_owner_path.write_bytes(archive_owner_raw)
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+manifest["owner_sha256"] = hashlib.sha256(archive_owner_raw).hexdigest()
+manifest_path.write_text(json.dumps(manifest, sort_keys=True) + "\n", encoding="utf-8")
+
 saved = request("GET", "/v1/tasks/archived")["tasks"]
 assert len(saved) == 1 and saved[0]["task_id"] == item["task_id"]
 assert saved[0]["status"] == "archived"
 assert saved[0]["source"] == "manual_dispatch"
-package = state / "archived-pending-tasks" / item["task_id"]
-assert (package / "task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
-assert (package / "owner.json").is_file()
+assert saved[0]["lease_active"] is True
 
 restored = request("POST", "/v1/tasks/restore", body={"task_id": saved[0]["task_id"], "revision": saved[0]["revision"]})
 assert restored["status"] == "restored" and restored["preserved"] is True
-assert (state / "pending-manual-task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
+assert task_path.read_bytes() == b"Windows broker lifecycle integration probe"
+restored_owner = json.loads(owner_only.read_text(encoding="utf-8"))
+assert restored_owner["lease_epoch"] == 1
+assert restored_owner["claim_count"] == 1
+assert restored_owner["lease_expires_at"] <= time.time()
+assert request("GET", "/v1/tasks/pending")["tasks"][0]["lease_active"] is False
 assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
 '@
         $lifecycleProbe | & python -
