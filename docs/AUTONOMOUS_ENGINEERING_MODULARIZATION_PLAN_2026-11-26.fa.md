@@ -85,3 +85,63 @@ A green CI run does not waive target-host acceptance. The completion gate for th
 - Windows target-host acceptance evidence is recorded;
 - no active task/checkpoint/Runner state was altered during validation;
 - PR description, project status, engineering log, ADR, and this plan agree on the final SHA and remaining risks.
+
+
+## به‌روزرسانی ممیزی و اصلاحات — 2026-11-29
+
+مبنای این بازبینی، شاخهٔ `main` با SHA برابر
+`16cb830e5b45806ca12d0d85bb6a6cb93bb88974` است؛ گزارش‌های تاریخی بالا نباید
+به‌عنوان توصیف کد فعلی خوانده شوند.
+
+### تفکیک مسئولیت‌هایی که اکنون در کد وجود دارند
+
+- عملیات Dispatch، پذیرش درخواست، Pause/Resume/Cancel و پاک‌سازی صف در
+  `app/autonomous_engineering_control.py` پیاده‌سازی شده‌اند.
+- تاریخچه و اعتبارسنجی Run در `app/autonomous_engineering_run_history.py`
+  و دریافت Log/حذف Run در `app/autonomous_engineering_run_operations.py`
+  قرار دارند.
+- ماژول اصلی اکنون حدود 607 خط است (پیش از این اصلاح 607 خط)؛ با این حال
+  هنوز status/readiness adapter، route handlers، setup/migration و cleanup
+  orchestration و compatibility wrapperها را در خود دارد. بنابراین شرط
+  «Facade صرفاً router composition و exportهای سازگاری» هنوز کامل نیست.
+- مالکیت cache تشخیص jobهای progress از Facade خارج و به
+  `app/autonomous_engineering_progress_service.py` منتقل شده است. Facade
+  فقط alias سازگاری `_RUN_PROGRESS_CACHE` را نگه می‌دارد تا تست‌ها و مصرف‌کننده‌های
+  قدیمی نشکنند؛ cache و lock آن در سرویس مالک ساخته می‌شوند.
+
+### تست‌های Architecture Fitness افزوده‌شده
+
+فایل `tests/test_autonomous_engineering_architecture_fitness.py` شامل این
+قواعد اجرایی است:
+
+1. هر singleton ثبت‌شده از Lock، Cache، Executor، Semaphore و thread-local
+   باید فقط در ماژول مالک خودش ساخته شود.
+2. Facade اجازهٔ ساخت cache/lock/executor جدید ندارد.
+3. پیاده‌سازی state directory و OS file lock فقط در ماژول State در `app`
+   مالکیت دارد؛ wrapperهای قدیمی `scripts` باید به implementation اصلی delegate کنند.
+4. Dispatch و Run application serviceها مالک implementation هستند و
+   facade adapterهای مربوطه باید یک‌مرحله‌ای باقی بمانند.
+5. همهٔ ماژول‌های `app/autonomous_engineering*.py` در فرایندهای تازه،
+   در ترتیب الفبایی و ترتیب معکوس import می‌شوند تا وابستگی پنهان به import order
+   شناسایی شود.
+
+تست‌های قبلی `test_autonomous_engineering_module_boundaries.py` همچنان
+گراف import بدون cycle، ممنوعیت import کردن Facade از feature modules،
+قراردادهای مستقل و محدودیت private cross-module imports را بررسی می‌کنند.
+
+### وضعیت Gateها در این شاخه
+
+| مورد | وضعیت | دلیل |
+|---|---|---|
+| تفکیک کامل Facade از اجرا و State | نیمه‌تمام | استخراج cache progress انجام شد؛ route/service و cleanup orchestration هنوز در Facade هستند |
+| استخراج Dispatch و Run Orchestration | نیمه‌تمام | implementationها در control/history/run_operations هستند؛ تکمیل پذیرش با تست exact-head لازم است |
+| منع وابستگی featureها به Facade | نیمه‌تمام | تست AST موجود است؛ CI شاخهٔ اصلاحی هنوز باید آن را تأیید کند |
+| Circular Import | نیمه‌تمام | تست گراف ایستا موجود است؛ تست import در subprocess به ترتیب forward/reverse اضافه شد |
+| مالکیت یکتای Lock/Cache/Executor/State | نیمه‌تمام | تست مالکیت singletonها و State اضافه شد؛ نتیجهٔ اجرا هنوز موجود نیست |
+| Architecture Fitness کامل | نیمه‌تمام | قواعد بالا افزوده شد؛ دامنهٔ CI و تست‌های Windows هنوز تأیید نشده است |
+
+شاخهٔ اصلاحی: `refactor/autonomous-engineering-architecture-fitness-20261129`.
+
+**این به‌روزرسانی به‌تنهایی به معنی سبز شدن تست‌ها یا پذیرش نهایی نیست.**
+تا اجرای کامل workflowها روی SHA دقیق PR و دریافت پذیرش میزبان Windows،
+هیچ‌یک از Gateهای باز نباید «انجام‌شده» تلقی شود.
