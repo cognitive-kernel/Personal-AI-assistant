@@ -1402,6 +1402,32 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         )
     }
 
+    function Get-AutonomousStateAclOwnerInventory {
+        param([Parameter(Mandatory=$true)][string]$Root)
+        $items = @((Get-Item -LiteralPath $Root -Force -ErrorAction Stop))
+        $items += @(Get-ChildItem -LiteralPath $Root -Force -Recurse -ErrorAction Stop)
+        $inventory = foreach ($item in $items) {
+            $relative = if ($item.FullName -eq $Root) {
+                "."
+            } else {
+                $item.FullName.Substring($Root.Length).TrimStart([char]'\\', [char]'/')
+            }
+            try {
+                $acl = Get-Acl -LiteralPath $item.FullName -ErrorAction Stop
+                $ownerSid = ([Security.Principal.NTAccount]$acl.Owner).Translate(
+                    [Security.Principal.SecurityIdentifier]
+                ).Value
+                "$relative=$ownerSid"
+            } catch {
+                "$relative=<unreadable:$($_.Exception.GetType().Name)>"
+            }
+        }
+        return @($inventory | Sort-Object)
+    }
+
+    $ownersBeforeCrash = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+    Write-Host ("Broker state ACL owners before forced crash: " + ($ownersBeforeCrash -join "; "))
+
     $serviceBeforeCrash = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
     if ($serviceBeforeCrash.ProcessId -le 0) {
         throw "The Windows Broker service did not expose a running process ID for crash/restart acceptance."
@@ -1431,9 +1457,23 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         [System.ServiceProcess.ServiceControllerStatus]::Running,
         [TimeSpan]::FromSeconds(20)
     )
-    $crashRestartHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    try {
+        $crashRestartHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    } catch {
+        $ownersAfterRestart = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+        throw (
+            "The restarted Windows Broker failed its health probe: " + $_.Exception.Message +
+            " ACL owner inventory before crash=[" + ($ownersBeforeCrash -join "; ") +
+            "] after restart=[" + ($ownersAfterRestart -join "; ") + "]."
+        )
+    }
     if ($crashRestartHealth.ready -ne $true -or $crashRestartHealth.storage_ready -ne $true) {
-        throw "The Windows Broker did not recover to healthy state after a forced process crash."
+        $ownersAfterRestart = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+        throw (
+            "The Windows Broker did not recover to healthy state after a forced process crash. " +
+            "ACL owner inventory before crash=[" + ($ownersBeforeCrash -join "; ") +
+            "] after restart=[" + ($ownersAfterRestart -join "; ") + "]."
+        )
     }
     if (
         -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashTaskPath)) -Right $crashTaskBytes) -or
