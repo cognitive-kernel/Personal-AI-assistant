@@ -20,7 +20,7 @@
 |---|---|
 | `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering |
 | `modules/ai_learning` | کل `app/ai_learning/` شامل browser_extension، static، templates و تست‌های اختصاصی |
-| `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` |
+| `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` (برش rubric/scoring مستقل منتقل شده؛ بقیهٔ دامنه باقی است) |
 | `modules/knowledge` | `knowledge_base*.py`، `knowledge_lifecycle*.py`، `factual_*.py`، `claim_*.py`، `retrieval_evaluation.py` |
 | `modules/experience` | `experience*.py` |
 | `modules/research` | `research_*.py`، `chat_research.py`، `web_sources.py` |
@@ -182,6 +182,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
 - [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
 - [ ] انتقال کامل هستهٔ Knowledge شامل persistence، factual verification، retrieval orchestration، routes و UI انجام نشده است.
+- [x] برش مستقل Learning برای اعتبارسنجی و امتیازدهی deterministic rubric، همراه fixture کالیبراسیون، منتقل شد.
+- [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
 - [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
 - [ ] انتقال persistence، schema، task ownership، discovery orchestration، provider consent، quota snapshot storage، routes و UI در Cloud Resources باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
@@ -354,3 +357,10 @@ app/
 در `app/modules/cloud_resources/` سه جزء بدون وابستگی داخلی منتقل شدند: `cloud_provider_adapters.py` (استخراج ادعاهای دارای شواهد)، `cloud_resource_policy.py` (ارزیابی fail-closed سیاست provider) و `cloud_resource_planner.py` (انتخاب نامزد منابع). پیاده‌سازی planner از policy داخل همان بسته استفاده می‌کند. تست‌های رفتاری و تست نصب/import مستقل نیز داخل بسته قرار دارند. مسیرهای قدیمی `app/cloud_provider_adapters.py`، `app/cloud_resource_policy.py` و `app/cloud_resource_planner.py` به aliasهای سازگاری تبدیل شدند تا هویت ماژول و monkeypatchهای مصرف‌کنندگان حفظ شود.
 
 این بسته فقط primitives تصمیم‌گیری را پوشش می‌دهد؛ orchestration و persistence در `app/cloud_resources.py`، schema migrations، task lease/ownership، source discovery، provider consent و snapshot storage، routes و UI هنوز منتقل نشده‌اند. اجرای remote همچنان صریحاً خارج از این بسته است.
+
+
+## اجرای مهاجرت مرحله‌ای — Learning rubric
+
+بستهٔ `app/modules/learning/` اکنون شامل پیاده‌سازی مستقل `rubric.py`، fixture نسخه‌دار، manifest، requirements، pyproject، README و تست‌های رفتاری/بسته‌بندی است. این بخش فقط از کتابخانهٔ استاندارد Python استفاده می‌کند و امتیاز مفهومی را صریحاً معادل اثبات فهم یا صحت علمی نمی‌داند. مسیر قدیمی `app/learning_rubric.py` به alias سازگاری تبدیل شد.
+
+این بسته هنوز کل Learning نیست؛ curriculum، candidate workflows، DB/storage، task handlers، LLM/retrieval integration، API و UI باید در فازهای بعدی منتقل شوند.
