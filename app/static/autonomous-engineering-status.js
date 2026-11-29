@@ -258,6 +258,7 @@
       $("codex-detail").textContent = data.codex && data.codex.version
         ? data.codex.version + "؛ این بررسی فقط حساب برنامه را پوشش می‌دهد."
         : "حساب Runner جداگانه و هنگام اجرای Workflow بررسی می‌شود.";
+      const nativeState = data.state_backend === "native";
       const nativeWorkflowBlocked = checks.native_runner_workflow_compatible === false;
       labels.runner.textContent = stateText(checks.runner_running);
       const startRunnerButton = $("start-native-runner");
@@ -297,7 +298,6 @@
         ? lastPendingWork.reason.slice(0, 240)
         : "";
       labels.storage.textContent = stateText(checks.progress_storage_accessible);
-      const nativeState = data.state_backend === "native";
       $("storage-detail").textContent = nativeState
         ? (checks.progress_storage_accessible ? "فضای وضعیت بومی بدون سرویس خارجی آماده است." : "فضای وضعیت بومی آماده نیست؛ مسیر و دسترسی حساب فعلی را بررسی کنید.")
         : checks.progress_storage_accessible
