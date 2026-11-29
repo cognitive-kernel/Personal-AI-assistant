@@ -301,10 +301,7 @@
       const setupBrokerButton = $("setup-state-broker");
       setupBrokerButton.dataset.nativeState = nativeState ? "true" : "false";
       setupBrokerButton.textContent = nativeState ? "راه‌اندازی فضای وضعیت بومی" : "راه‌اندازی یا ترمیم Broker";
-      setupBrokerButton.hidden = !storageKnown || checks.progress_storage_accessible === true;
-      const migrationButton = $("stage-native-migration");
-      migrationButton.hidden = !storageKnown || !nativeState || checks.progress_storage_accessible === true;
-      migrationButton.disabled = migrationButton.hidden || !githubKnown || data.paused !== true;
+      setupBrokerButton.hidden = !storageKnown || checks.progress_storage_accessible === true || nativeState;
       setupBrokerButton.disabled = setupBrokerButton.hidden;
       for (const [name, message] of incomplete) {
         labels[name].textContent = "تأیید نشده";
