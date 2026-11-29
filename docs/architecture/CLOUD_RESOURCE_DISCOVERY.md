@@ -82,7 +82,7 @@ The official CLI documentation states that submitting a kernel can execute it, t
 
 The official CLI exposes a top-level `kaggle quota --csv` command for the authenticated account's weekly GPU and TPU usage. Its rows contain resource, used, remaining, total, and quota refresh time. This is account-specific, shared across the account's projects, and can change when another notebook runs; it must not be treated as a permanent public resource claim.
 
-`app/kaggle_quota.py` parses bounded CSV output, rejects malformed/inconsistent values, requires an observation timestamp, and considers the snapshot stale after 15 minutes or at the next quota reset. `app/kaggle_quota_client.py` adds a read-only client that runs only the fixed `quota --csv` command when both a feature flag and explicit user-consent argument are true; it requires an absolute executable path, uses no shell, bounds execution time, passes only a small environment allowlist, and does not persist credentials, stdout, or stderr. The application does not call this client automatically yet. Any future dispatch must refresh quota and fail closed on missing/stale quota. Kaggle's current Terms of Use state that a user may not operate more than one active account and restrict automated scraping; account rotation and scraping are therefore not fallback strategies.
+`modules/kaggle_quota/` is the independently installable owner of the Kaggle quota parser and read-only CLI adapter. The legacy `app/kaggle_quota.py` and `app/kaggle_quota_client.py` files are compatibility exports only. The package parses bounded CSV output, rejects malformed/inconsistent values, requires an observation timestamp, and considers the snapshot stale after 15 minutes or at the next quota reset. Its `client` API adds a read-only client that runs only the fixed `quota --csv` command when both a feature flag and explicit user-consent argument are true; it requires an absolute executable path, uses no shell, bounds execution time, passes only a small environment allowlist, and does not persist credentials, stdout, or stderr. The application does not call this client automatically yet. Any future dispatch must refresh quota and fail closed on missing/stale quota. Kaggle's current Terms of Use state that a user may not operate more than one active account and restrict automated scraping; account rotation and scraping are therefore not fallback strategies.
 
 References:
 
@@ -139,10 +139,10 @@ consent remain mandatory before an execution adapter can be enabled.
 
 ## OCI account service-limit snapshots (read-only client)
 
-`app/oci_quota.py` parses bounded JSON from the OCI Compute service-limit endpoint
+`modules/oci_quota/` is the independently installable owner of the OCI service-limit parser and read-only CLI adapter. The legacy `app/oci_quota.py` and `app/oci_quota_client.py` files are compatibility exports only. The package parses bounded JSON from the OCI Compute service-limit endpoint
 into a short-lived, typed snapshot. It rejects duplicate limit/scope records,
 non-finite or inconsistent numbers, malformed payloads, and oversized output.
-`app/oci_quota_client.py` can invoke only the fixed read-only command
+Its `client` API can invoke only the fixed read-only command
 `oci limits value list --service-name compute`, using an explicit absolute CLI path,
 config-file path, profile, region, and compartment/tenancy OCID. Both feature enablement
 and explicit user consent are required; shell execution is disabled, the child receives
