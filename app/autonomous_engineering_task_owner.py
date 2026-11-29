@@ -121,6 +121,7 @@ def owner_fence(record: dict[str, Any]) -> dict[str, Any]:
     """Return the portable identity that downstream mutations must revalidate."""
     return {
         "task_sha256": record["task_sha256"],
+        "created_at": float(record["created_at"]),
         "owner_run_id": record["owner_run_id"],
         "owner_attempt": record["owner_attempt"],
         "lease_epoch": record["lease_epoch"],
