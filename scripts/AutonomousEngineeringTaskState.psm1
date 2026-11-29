@@ -46,7 +46,7 @@ function Get-AutonomousTaskOwnerRecord {
         -not [int]::TryParse([string]$record.schema_version, [ref]$schema) -or
         $schema -notin @(1, 2) -or
         -not ($record.task_sha256 -is [string]) -or
-        [string]$record.task_sha256 -notmatch '^[0-9a-f]{64}$' -or
+        [string]$record.task_sha256 -notmatch "^[0-9a-f]{64}$" -or
         -not ($record.owner_run_id -is [string]) -or
         [string]::IsNullOrWhiteSpace([string]$record.owner_run_id) -or
         -not ($record.submitted_run_id -is [string]) -or
@@ -58,7 +58,6 @@ function Get-AutonomousTaskOwnerRecord {
         -not [int]::TryParse([string]$record.submitted_attempt, [ref]$submittedAttempt) -or
         $submittedAttempt -lt 1 -or
         -not ($record.claim_count -is [int] -or $record.claim_count -is [long]) -or
-        $record.claim_count -gt [long]::MaxValue -or
         -not [long]::TryParse([string]$record.claim_count, [ref]$claimCount) -or
         $claimCount -lt 1 -or
         -not ($record.created_at -is [double] -or $record.created_at -is [int] -or $record.created_at -is [long]) -or
@@ -80,7 +79,7 @@ function Get-AutonomousTaskOwnerRecord {
             $record.lease_epoch -is [bool] -or
             -not ($record.lease_epoch -is [int] -or $record.lease_epoch -is [long]) -or
             -not [long]::TryParse([string]$record.lease_epoch, [ref]$leaseEpoch) -or
-            $leaseEpoch -lt 1 -or $leaseEpoch -gt [long]::MaxValue -or $leaseEpoch -ne $claimCount -or
+            $leaseEpoch -lt 1 -or $leaseEpoch -ne $claimCount -or
             -not ($record.lease_expires_at -is [double] -or $record.lease_expires_at -is [int] -or $record.lease_expires_at -is [long])
         ) {
             throw "Pending task fencing epoch or expiry violates schema v2; preserving it."
@@ -96,9 +95,18 @@ function Get-AutonomousTaskOwnerRecord {
 
     foreach ($field in @("correlation_id", "submitted_correlation_id")) {
         $property = $record.PSObject.Properties[$field]
-        if ($null -ne $property -and (
-            -not ($property.Value -is [string]) -or
-            [string]$property.Value -notmatch '^[a-f0-9]{32}
+        if ($null -ne $property) {
+            if (-not ($property.Value -is [string])) {
+                throw "Pending task owner correlation metadata is invalid."
+            }
+            if (-not [regex]::IsMatch([string]$property.Value, "^[a-f0-9]{32}$")) {
+                throw "Pending task owner correlation metadata is invalid."
+            }
+        }
+    }
+
+    if (-not [string]::IsNullOrEmpty($Task)) {
+        $taskDigest = Get-AutonomousTaskDigest -Task $Task
         if ([string]$record.task_sha256 -cne $taskDigest) {
             throw "Pending task owner digest does not match the durable task; preserving both records."
         }
