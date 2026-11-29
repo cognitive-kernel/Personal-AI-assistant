@@ -103,6 +103,67 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 
 بنابراین انتقال مستقیم فایل‌ها به پوشه‌های جدید، بدون بازطراحی این نقاط اتصال، استقلال موردنظر را نقض می‌کند. هر یک از این وابستگی‌ها باید با انتقال مالکیت و پیاده‌سازی مستقل در پوشهٔ مصرف‌کننده حذف شود؛ نه با ساخت Platform یا shared package داخلی.
 
+
+### تفکیک دقیق وابستگی‌های بین‌ماژولی در کد برنامه
+
+در گزارش ممیزی، ۱۱۶ یال import کاندید در کد `app/` به تفکیک مالک مبدأ ثبت شده‌اند:
+
+| ماژول مبدأ | تعداد ارجاعات به کد ماژول‌های دیگر |
+|---|---:|
+| learning | ۴۷ |
+| knowledge | ۱۶ |
+| experience | ۸ |
+| storage | ۶ |
+| ai_learning | ۵ |
+| sandbox | ۵ |
+| autonomous_engineering | ۴ |
+| cloud_resources | ۴ |
+| research | ۴ |
+| task_runtime | ۴ |
+| llm_runtime | ۳ |
+| programming | ۳ |
+| self_improvement | ۳ |
+| chat | ۲ |
+| quality | ۱ |
+| platform_adapters | ۱ |
+| **جمع** | **۱۱۶** |
+
+جهت‌های مهم وابستگی که باید در طراحی مستقل حذف شوند:
+
+- Learning → Task Runtime (۲۸)، Storage (۲۵)، Sandbox (۶)، Knowledge (۵)، Experience (۴)، LLM Runtime (۳)، Research (۳)، Platform Adapters (۱) و Quality (۱).
+- Knowledge → Storage (۱۱)، Task Runtime (۸)، LLM Runtime (۲)، Platform Adapters (۱) و Research (۱).
+- Experience → Storage (۶)، Task Runtime (۲)، LLM Runtime (۱) و Sandbox (۱).
+- AI Learning → LLM Runtime (۲)، Task Runtime (۲) و Storage (۱).
+- Autonomous Engineering → LLM Runtime (۲)، Platform Adapters (۱) و Task Runtime (۱).
+- Task Runtime → Storage (۲)، Learning (۲) و Sandbox (۱).
+- Storage → Platform Adapters (۵) و Task Runtime (۱).
+- سایر مسیرها در JSON artifact ممیزی با نام فایل و شمارهٔ خط قابل مشاهده‌اند.
+
+### محل‌های import پویا و وابستگی‌های زمان اجرا
+
+اسکریپت علاوه بر import ایستا، ۲۵ فایل را با فراخوانی‌هایی مانند `__import__`، `importlib.import_module` و `spec_from_file_location` علامت‌گذاری کرده است. از جمله:
+
+- `app/autonomous_engineering_state_broker_unix.py`
+- `app/browser_runtime.py`
+- `app/learning.py`
+- `scripts/autonomous_engineering_codex_runner.py`
+- `scripts/ensure_autonomous_state_broker_posix.py`
+- تست‌های Autonomous Engineering، Learning، Chat، Sandbox و ابزارهای CLI.
+
+همچنین ۲۹۵ فایل نشانه‌های حساس به مسیر یا state دارند. این عدد به معنی ۲۹۵ خطای قطعی نیست؛ یعنی قبل از جابه‌جایی باید مسیرها و رفتار آن‌ها بررسی شود.
+
+### نتیجهٔ تصمیم‌گیری برای جابه‌جایی
+
+در این ممیزی هیچ انتقال مستقیم و بدون تغییرِ وابستگی‌ای ایمن تشخیص داده نمی‌شود. حتی ماژول‌های کوچک‌تر نیز به Storage یا Task Runtime یا ماژول دیگری متصل‌اند. بنابراین شروع انتقال انبوه با حفظ importهای فعلی، با الزام استقلال کامل مغایر است و می‌تواند اجرای برنامه و داده‌های موجود را خراب کند.
+
+ترتیب اجرایی لازم برای هر ماژول:
+1. تثبیت فهرست مالکیت تمام فایل‌های کد، تست، UI، assets، scripts، migrations و docs.
+2. پیاده‌سازی مستقل تمام نیازهای بیرونی فعلی داخل همان پوشهٔ ماژول (از جمله storage، task execution، HTTP pinning، LLM adapters و config) یا جایگزینی آن‌ها با پروتکل بیرونی استاندارد؛ هیچ shared internal package ایجاد نشود.
+3. انتقال عمودی همهٔ اجزای ماژول به پوشهٔ خودش و اصلاح تمام importها، entrypointها، package data و مسیرهای runtime.
+4. افزودن migration سازگار برای حفظ داده‌های قبلی، state، checkpoint، lock و cache.
+5. اجرای تست‌های واحد، رفتاری، نصب در پروژهٔ خالی و تست عدم وابستگی به تمام بسته‌های دیگر.
+6. فقط پس از عبور همهٔ تست‌ها، حذف فایل‌های قدیمی و shimهای موقت.
+
 ### وضعیت گیت مهاجرت
 
 - [x] اسکریپت اولیهٔ استخراج importها و نشانه‌های مسیر اضافه شد.
