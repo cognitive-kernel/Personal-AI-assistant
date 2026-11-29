@@ -10,7 +10,9 @@ from scripts.autonomous_engineering_pending_pr_state import (
     clear_pending_state,
     load_pending_pr,
     recover_pending_state_cleanup_unlocked,
+    save_pending_pr_unlocked,
 )
+from scripts.autonomous_engineering_pending_task_state import claim_pending_task_owner_unlocked, owner_fence
 from scripts.autonomous_engineering_state_lock import durable_state_lock
 
 
@@ -20,6 +22,28 @@ def _seed_pending_state(state_dir: Path) -> None:
     (state_dir / "pending-manual-task.txt").write_text("accepted task", encoding="utf-8")
     (state_dir / "pending-manual-task-owner.json").write_text("{}", encoding="utf-8")
 
+
+
+def _seed_fenced_pending_state(state_dir: Path) -> dict:
+    state_dir.mkdir(parents=True, exist_ok=True)
+    task = "accepted task with an owner fence"
+    (state_dir / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    with durable_state_lock(state_dir):
+        owner = claim_pending_task_owner_unlocked(
+            state_dir, task, "5001", 1, source="manual_dispatch",
+        )
+        pending = {
+            "number": 42,
+            "url": "https://github.com/owner/repository/pull/42",
+            "head_sha": "a" * 40,
+            "base_sha": "b" * 40,
+            "branch": "codex/local-engineering-5001-1-task-1",
+            "run_id": "5001",
+            "task": 1,
+            "task_owner_fence": owner_fence(owner),
+        }
+        save_pending_pr_unlocked(pending, "owner/repository", state_dir)
+    return pending
 
 def test_interrupted_post_merge_cleanup_resumes_idempotently(tmp_path: Path):
     _seed_pending_state(tmp_path)
@@ -57,10 +81,10 @@ def test_malformed_cleanup_marker_preserves_all_pending_state(tmp_path: Path):
 def test_clear_pending_state_commits_and_completes_cleanup_intent(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
 ):
-    _seed_pending_state(shared_state_tmp_path)
+    expected_pr = _seed_fenced_pending_state(shared_state_tmp_path)
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(shared_state_tmp_path))
 
-    clear_pending_state()
+    clear_pending_state(expected_pr=expected_pr)
 
     assert load_pending_pr() is None
     assert not (shared_state_tmp_path / "pending-manual-task.txt").exists()
@@ -100,15 +124,9 @@ def test_pending_pr_loader_rejects_noncanonical_or_mismatched_urls(
 
 def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, shared_state_tmp_path):
     state = shared_state_tmp_path
-    _seed_pending_state(state)
+    current = _seed_fenced_pending_state(state)
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(state))
-    current = {
-        "number": 42, "url": "https://github.com/owner/repository/pull/42",
-        "head_sha": "a" * 40, "base_sha": "b" * 40,
-        "branch": "codex/local-engineering-new", "run_id": "123", "task": 1,
-    }
     pending_path = state / "pending-autonomous-pr.json"
-    pending_path.write_text(json.dumps(current), encoding="utf-8")
     with pytest.raises(RuntimeError, match="Pending PR ownership changed"):
         clear_pending_state(
             expected_pr={**current, "run_id": "121"},
