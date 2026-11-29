@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-learning-rubric"
+version = "0.1.0"
+description = "Standalone deterministic bilingual concept rubric scoring"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["learning_module"]
+package-dir = { learning_module = "." }
+
+[tool.setuptools.package-data]
+learning_module = ["fixtures/learning_rubric_calibration.json"]
