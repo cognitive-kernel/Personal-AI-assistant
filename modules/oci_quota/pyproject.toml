@@ -8,7 +8,7 @@ description = "Strict OCI service-limit parsing and explicitly consented read-on
 version = "1.0.0"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "Cognitive Kernel" }]
 dependencies = []
 

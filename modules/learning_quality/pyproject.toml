@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Dependency-free deterministic lesson-quality diagnostics for learning systems."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "Cognitive Kernel" }]
 dependencies = []
 

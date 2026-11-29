@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Deterministic, dependency-free ranked retrieval evaluation metrics."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "Cognitive Kernel" }]
 dependencies = []
 

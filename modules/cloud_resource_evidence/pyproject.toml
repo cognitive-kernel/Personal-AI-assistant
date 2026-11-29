@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Provider-neutral cloud evidence extraction and fail-closed readiness policy."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "Cognitive Kernel" }]
 dependencies = []
 

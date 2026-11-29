@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "urllib HTTP(S) transport that pins TCP connections to caller-approved IP addresses."
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = { text = "MIT" }
 authors = [{ name = "Cognitive Kernel" }]
 dependencies = []
 
