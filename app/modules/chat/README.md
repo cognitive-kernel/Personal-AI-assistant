@@ -2,6 +2,10 @@
 
 This package owns conversation history, response feedback, and privacy-preserving research audit persistence. It uses only the Python standard library and can run independently.
 
+## Standalone installation
+
+From a clean project, copy this folder and run `python -m pip install .` inside it. The installed import package is `chat` and has no third-party Python dependencies. The source-tree import remains `app.modules.chat` for integration with this repository.
+
 ## Standalone use
 
 Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then import from `app.modules.chat`. If omitted, databases are created under `~/.chat-module/`.
