@@ -417,7 +417,9 @@ def test_workflow_control_owns_dispatch_queue_clear_and_cancel_implementation():
 
 
 
-def routes_source_exports(factory: ast.FunctionDef) -> set[str]:
+def routes_source_exports(factory) -> set[str]:
+    import ast
+
     return {
         node.value.value
         for node in ast.walk(factory)
