@@ -238,7 +238,8 @@ def archive_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
         manifest = _json(manifest_raw, "archive_manifest_invalid")
         if manifest.get("source_revision") != revision:
             raise LifecycleConflict("Archive retry revision is stale.", ["stale_revision"])
-        saved_owner = _safe_owner(saved_task, saved_owner)
+        saved_owner_raw = saved_owner
+        saved_owner = _safe_owner(saved_task, saved_owner_raw)
         if float(saved_owner["lease_expires_at"]) > time.time():
             raise LifecycleConflict("Archive recovery cannot remove a task with an active worker lease.", ["active_task_lease"])
         blockers = _mutation_blockers(state, locks_held=locks_held)
@@ -246,7 +247,7 @@ def archive_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
             raise LifecycleConflict("Archive recovery was refused by safety guards.", blockers)
         active_task = _regular(task_path, MAX_TASK_BYTES)
         active_owner = _regular(owner_path, 64 * 1024)
-        if active_task not in (None, saved_task) or active_owner not in (None, saved_owner):
+        if active_task not in (None, saved_task) or active_owner not in (None, saved_owner_raw):
             raise LifecycleConflict("Archive recovery found different pending state.", ["archive_collision"])
         if active_task is not None:
             task_path.unlink()
