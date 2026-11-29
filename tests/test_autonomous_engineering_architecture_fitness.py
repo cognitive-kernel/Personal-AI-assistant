@@ -311,3 +311,64 @@ def test_progress_service_rejects_invalid_run_identity_without_provider_call():
 
     assert result == {"run_id": "../123", "run_attempt": 1, "percent": 10}
     assert called == []
+
+
+def test_cleanup_service_delegates_to_native_state_owner_only_when_enabled(monkeypatch):
+    from app import autonomous_engineering_cleanup as cleanup
+    from app import autonomous_engineering_native_recovery as recovery
+
+    calls = []
+    expected = {"cleaned": True, "files_removed": 2}
+
+    def native_cleanup(directory, *, verify_remote, ensure_remote_idle):
+        calls.append(("native", directory))
+        assert verify_remote("123") == {"id": 123}
+        ensure_remote_idle()
+        return expected
+
+    monkeypatch.setattr(recovery, "cleanup_native_progress", native_cleanup)
+    native_result = cleanup.cleanup_shared_state(
+        native_state_enabled=lambda: True,
+        state_directory=lambda: "owned-state",
+        verify_remote_run=lambda run_id: {"id": int(run_id)},
+        ensure_remote_idle=lambda: calls.append(("idle", True)),
+        cleanup_shared_progress_data=lambda: pytest.fail("legacy cleanup must not run"),
+    )
+    assert native_result == expected
+    assert calls == [("native", "owned-state"), ("idle", True)]
+
+    legacy = {"cleaned": True, "files_removed": 1}
+    legacy_result = cleanup.cleanup_shared_state(
+        native_state_enabled=lambda: False,
+        state_directory=lambda: pytest.fail("state directory not needed in legacy mode"),
+        verify_remote_run=lambda _run_id: pytest.fail("remote run not needed in legacy mode"),
+        ensure_remote_idle=lambda: pytest.fail("remote idle not needed in legacy mode"),
+        cleanup_shared_progress_data=lambda: legacy,
+    )
+    assert legacy_result == legacy
+
+
+def test_cleanup_service_refuses_to_clean_while_remote_workflow_is_active():
+    from fastapi import HTTPException
+    from app import autonomous_engineering_cleanup as cleanup
+
+    with pytest.raises(HTTPException) as error:
+        cleanup.ensure_no_active_workflow(
+            workflow_runs=lambda _gh: [{"status": "in_progress"}],
+            authenticated_gh=lambda: "gh",
+            active_run_states={"queued", "in_progress"},
+        )
+    assert error.value.status_code == 409
+
+
+def test_cleanup_service_allows_cleanup_after_remote_workflow_is_idle():
+    from app import autonomous_engineering_cleanup as cleanup
+
+    calls = []
+    result = cleanup.ensure_no_active_workflow(
+        workflow_runs=lambda gh: calls.append(("runs", gh)) or [],
+        authenticated_gh=lambda: "gh",
+        active_run_states={"queued", "in_progress"},
+    )
+    assert result is None
+    assert calls == [("runs", "gh")]
