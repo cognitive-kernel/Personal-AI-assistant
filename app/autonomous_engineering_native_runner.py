@@ -200,6 +200,8 @@ def _configured_runner_root() -> Path:
     )
     if not root.is_absolute():
         raise RuntimeError("مسیر Runner باید مطلق باشد.")
+    if not root.exists():
+        return root
     info = root.lstat()
     if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
         raise RuntimeError("مسیر Runner باید یک پوشه واقعی و بدون symlink باشد.")
@@ -232,7 +234,7 @@ def _runner_launch_command(root: Path) -> list[str]:
     if os.name == "nt":
         script = root / "run.cmd"
         listener = root / "bin" / "Runner.Listener.exe"
-        command_shell = shutil.which("cmd.exe") or str(Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "cmd.exe")
+        command_shell = shutil.which("cmd.exe") or str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "cmd.exe")
         if not script.is_file() or not listener.is_file() or not Path(command_shell).is_file():
             raise RuntimeError("فایل‌های اجرای Windows Runner کامل نیستند.")
         return [command_shell, "/d", "/s", "/c", str(script)]
@@ -253,7 +255,7 @@ def _repository_slug() -> str:
         text=True, capture_output=True, timeout=8, check=False, shell=False,
     )
     remote = (result.stdout or "").strip()
-    match = re.search(r"github\\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\\.git)?$", remote)
+    match = re.search(r"github\.com[:/]([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?$", remote)
     if result.returncode != 0 or not match:
         raise RuntimeError("مخزن GitHub از remote با نام origin قابل تشخیص نیست.")
     return match.group(1)
@@ -293,7 +295,7 @@ def provision_native_runner() -> Path:
         text=True, capture_output=True, timeout=20, check=False, shell=False,
     )
     token = (token_result.stdout or "").strip()
-    if token_result.returncode != 0 or not token or "\\n" in token or len(token) > 500:
+    if token_result.returncode != 0 or not token or "\n" in token or len(token) > 500:
         raise RuntimeError("گرفتن Registration Token از GitHub ناموفق بود؛ مجوز Administration: write لازم است.")
 
     config = root / "config.cmd"
@@ -310,13 +312,16 @@ def provision_native_runner() -> Path:
         assets = release.get("assets", []) if isinstance(release, dict) else []
         asset = next(
             (item for item in assets if isinstance(item, dict)
-             and re.fullmatch(r"actions-runner-win-x64-[0-9.]+\\.zip", str(item.get("name", "")))
+             and re.fullmatch(r"actions-runner-win-x64-[0-9.]+\.zip", str(item.get("name", "")))
              and re.fullmatch(r"sha256:[0-9a-fA-F]{64}", str(item.get("digest", "")))),
             None,
         )
         if asset is None:
             raise RuntimeError("انتشار رسمی Runner فایل Windows x64 دارای SHA-256 معتبر ندارد.")
-        download = urllib.request.Request(str(asset["browser_download_url"]))
+        asset_url = str(asset.get("browser_download_url", ""))
+        if not asset_url.startswith("https://github.com/actions/runner/releases/download/"):
+            raise RuntimeError("نشانی بسته Runner خارج از میزبان رسمی GitHub است.")
+        download = urllib.request.Request(asset_url)
         archive_path = root.parent / (".runner-" + os.urandom(8).hex() + ".zip")
         try:
             digest = hashlib.sha256()
@@ -359,6 +364,7 @@ def provision_native_runner() -> Path:
         "--labels", "ollama,autonomous-state-owner", "--work", "_work",
     ])
     shell = shutil.which("cmd.exe") or str(Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "cmd.exe")
+    secret = token
     try:
         result = subprocess.run(
             [shell, "/d", "/s", "/c", command_line],
@@ -369,7 +375,8 @@ def provision_native_runner() -> Path:
         token = ""
         token_result = None
     if result.returncode != 0 or not (root / ".runner").is_file():
-        detail = ((result.stdout or "") + "\\n" + (result.stderr or "")).replace(token, "[redacted]")[-1000:]
+        detail = ((result.stdout or "") + "\n" + (result.stderr or "")).replace(secret, "[redacted]")[-1000:]
+    secret = ""
         raise RuntimeError("ثبت Runner ناموفق بود. " + detail)
     _runner_launch_command(root)
     return root
