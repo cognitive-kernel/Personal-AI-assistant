@@ -1,3 +1,5 @@
+- Further extraction: moved state-cleanup policy and active-remote-run refusal into `app/autonomous_engineering_cleanup.py`; moved Native State migration opt-in, Pause and remote-idle admission into `app/autonomous_engineering_migration_service.py`. The Facade retains thin adapter wrappers to preserve route names and test monkeypatch seams.
+- Expanded Architecture Fitness coverage for Cleanup/Migration single-owner services, native/legacy cleanup paths, fail-closed migration admission and automatic duplicate-singleton discovery. The exact final head still requires full Tests/Windows/Browser/CodeQL/Dependency Audit results.
 ## 2026-11-29 — Autonomous Engineering architecture fitness remediation
 
 - Based the remediation on the latest `main` commit `16cb830e5b45806ca12d0d85bb6a6cb93bb88974`, not the stale November 26 architecture snapshot.
