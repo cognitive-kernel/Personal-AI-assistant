@@ -1999,9 +1999,9 @@ def test_unsupported_task_blocked_retries_same_task_and_persists_real_explanatio
         if len(calls) == 1:
             report.write_text(
                 "Attempted action: tried to inspect the repository with a directory-listing command.\n"
-                "Evidence: cmd.exe returned Invalid switch - \\\\ENGINEERING_LOG.md.\n"
+                'Evidence: cmd.exe returned Invalid switch - \\ENGINEERING_LOG.md.\n'
                 "Concrete blocker: the attempted command used an invalid path/switch form.\n"
-                "Safe alternative: use git ls-files -- docs/ENGINEERING_LOG.md and type \\"docs\\\\ENGINEERING_LOG.md\\".\n"
+                'Safe alternative: use git ls-files -- docs/ENGINEERING_LOG.md and type "docs\\ENGINEERING_LOG.md".\n'
                 "Required to unblock: retry the same read-only discovery with valid cmd.exe syntax.\n"
                 "TASK_BLOCKED\n",
                 encoding="utf-8",
