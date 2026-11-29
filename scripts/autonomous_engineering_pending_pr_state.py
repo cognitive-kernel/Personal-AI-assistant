@@ -5,6 +5,7 @@ import json
 import math
 import os
 import re
+import sys
 import time
 from urllib.parse import urlsplit
 from pathlib import Path
@@ -18,8 +19,8 @@ except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_state_paths import execution_state_directory
 
 _ROOT = Path(__file__).resolve().parents[1]
-if str(_ROOT) not in os.sys.path:
-    os.sys.path.insert(0, str(_ROOT))
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 
