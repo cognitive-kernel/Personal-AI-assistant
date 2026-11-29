@@ -1,0 +1,20 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def test_module_installs_and_imports_outside_host(tmp_path):
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "target"
+    target.mkdir()
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(module_root)],
+        check=True, capture_output=True, text=True,
+    )
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    subprocess.run(
+        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, r'%s'); import knowledge; from knowledge.scripts.run_acceptance_eval import evaluate_dataset; assert callable(knowledge.evaluate_claim_test_coverage); assert evaluate_dataset()['passed_cases'] == 10" % target],
+        check=True, capture_output=True, text=True, env=env,
+    )
