@@ -213,12 +213,10 @@ def _write_atomic(path: Path, payload: bytes, mode: int, owner_uid: int = 0, own
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(payload)
             stream.flush()
+            os.fchown(stream.fileno(), owner_uid, owner_gid)
+            os.fchmod(stream.fileno(), mode)
             os.fsync(stream.fileno())
-        os.chmod(temporary, mode)
-        os.chown(temporary, owner_uid, owner_gid)
         os.replace(temporary, path)
-        os.chmod(path, mode)
-        os.chown(path, owner_uid, owner_gid)
     finally:
         temporary.unlink(missing_ok=True)
 
@@ -452,7 +450,7 @@ def _install_systemd(
         raise RuntimeError("This Linux host is not running systemd; automatic POSIX broker service setup is not supported here.")
     unit_path = Path("/etc/systemd/system") / f"{SERVICE_NAME}.service"
     unit_data = _systemd_unit(service_user, python, service_script, state_dir, socket_path, client_uid=client_uid, service_group=service_group).encode("utf-8")
-    _write_atomic(unit_path, unit_data, 0o644)
+    _write_atomic(unit_path, unit_data, 0o600)
     for command in (
         [systemctl, "daemon-reload"],
         [systemctl, "enable", "--now", f"{SERVICE_NAME}.service"],
@@ -493,7 +491,7 @@ def _install_launchd(
     if service_user != "root":
         plist["UserName"] = service_user
     payload = plistlib.dumps(plist, fmt=plistlib.FMT_XML, sort_keys=True)
-    _write_atomic(plist_path, payload, 0o644)
+    _write_atomic(plist_path, payload, 0o600)
     # bootout is idempotent: an unloaded service is expected on first install.
     _run([launchctl, "bootout", "system", str(plist_path)], timeout=20)
     result = _run([launchctl, "bootstrap", "system", str(plist_path)], timeout=30)
@@ -570,7 +568,7 @@ def _elevated_setup(
     if config_dir.is_symlink():
         raise RuntimeError("Machine broker configuration directory cannot be a symlink.")
     os.chown(config_dir, 0, -1)
-    os.chmod(config_dir, 0o755)
+    os.chmod(config_dir, 0o711)
     source = Path(__file__).resolve().parent / "autonomous_state_broker_service_posix.py"
     archive = _build_broker_archive(source)
     # Keep a running broker's imports tied to the exact archive it started with.

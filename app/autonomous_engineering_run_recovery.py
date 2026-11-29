@@ -15,7 +15,7 @@ import psutil
 
 from .autonomous_engineering_contracts import ACTIVE_RUN_STATES
 
-ProcessState = Literal["alive", "missing", "reused", "unknown"]
+ProcessState = Literal["alive", "suspended", "missing", "reused", "unknown"]
 RecoveryState = Literal["active", "stale", "unknown", "terminal"]
 
 _TERMINAL_REMOTE_STATES = frozenset({"completed"})
@@ -65,12 +65,12 @@ def inspect_lock_owner_process(
             return "unknown"
         if not math.isclose(actual_started_at, float(started_at), rel_tol=0.0, abs_tol=0.02):
             return "reused"
-        try:
-            if process.status() == psutil.STATUS_ZOMBIE:
-                return "missing"
-        except (psutil.AccessDenied, psutil.Error, OSError):
-            return "unknown"
-        return "alive" if process.is_running() else "missing"
+        status = process.status()
+        if status in {psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD} or not process.is_running():
+            return "missing"
+        if status in {psutil.STATUS_STOPPED, psutil.STATUS_TRACING_STOP}:
+            return "suspended"
+        return "alive"
     except (psutil.NoSuchProcess, ProcessLookupError):
         return "missing"
     except (psutil.AccessDenied, psutil.Error, OSError, TypeError, ValueError):
@@ -125,6 +125,8 @@ def classify_run_recovery(
         return RunRecoveryDecision("active", "repository_execution_lock_held", run_id, attempt)
     if checkpoint_lock_held:
         return RunRecoveryDecision("active", "checkpoint_watcher_lock_held", run_id, attempt)
+    if process_state == "suspended":
+        return RunRecoveryDecision("active", "exact_owner_process_suspended", run_id, attempt)
     if process_state == "alive":
         return RunRecoveryDecision("active", "exact_owner_process_alive", run_id, attempt)
     if process_state == "unknown":
