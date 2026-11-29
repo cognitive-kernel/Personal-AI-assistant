@@ -94,12 +94,12 @@ def test_clear_queue_refuses_live_task_lease_without_mutating_any_state(tmp_path
 def test_authorized_clear_queue_advances_epoch_before_retiring_live_task_lease(tmp_path):
     import json
     import time
-    from scripts.autonomous_engineering_clear_queue import clear_queue
+    from scripts.autonomous_engineering_clear_queue import _clear_queue_under_operator_lock
 
     now = time.time()
     _seed_clear_queue_owner(tmp_path, claimed_at=now - 10, lease_expires_at=now + 300)
 
-    assert clear_queue(tmp_path, allow_active_lease_revocation=True) == 2
+    assert _clear_queue_under_operator_lock(tmp_path, allow_active_lease_revocation=True) == 2
     archive, = tmp_path.glob("retired-engineering-queue-*")
     revoked = json.loads((archive / "pending-manual-task-owner.json").read_text(encoding="utf-8"))
     assert revoked["schema_version"] == 2
