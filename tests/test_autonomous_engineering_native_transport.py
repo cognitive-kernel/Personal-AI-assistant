@@ -51,8 +51,9 @@ def test_native_transport_reservation_is_fenced(native_root):
     assert broker.request("POST", "/v1/dispatch-admission/complete", body={"request_id": owner, "accepted": True})["completed"]
 
 
-def test_native_config_refuses_to_abandon_legacy_state(monkeypatch, tmp_path):
+def test_native_config_uses_user_data_and_ignores_machine_state(monkeypatch, tmp_path):
     import platformdirs
+
     legacy = tmp_path / "machine" / "PersonalAIAssistant" / "autonomous-engineering"
     legacy.mkdir(parents=True)
     (legacy / "pending-manual-task.txt").write_text("preserve", encoding="utf-8")
@@ -62,9 +63,12 @@ def test_native_config_refuses_to_abandon_legacy_state(monkeypatch, tmp_path):
     monkeypatch.setenv("PROGRAMDATA", str(tmp_path / "machine"))
     monkeypatch.delenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", raising=False)
     monkeypatch.delenv("AUTONOMOUS_ENGINEERING_REQUIRE_MACHINE_STATE_DIR", raising=False)
-    with pytest.raises(RuntimeError, match="legacy state"):
-        config.resolve_native_state_directory(is_windows=True, machine_state=lambda: "")
-    assert not user_data.exists()
+
+    resolved = config.resolve_native_state_directory(
+        is_windows=True,
+        machine_state=lambda: pytest.fail("Native state must not read machine registry configuration."),
+    )
+    assert resolved == user_data / "autonomous-engineering"
     assert (legacy / "pending-manual-task.txt").read_text(encoding="utf-8") == "preserve"
 
 
