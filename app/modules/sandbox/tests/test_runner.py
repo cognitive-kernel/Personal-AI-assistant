@@ -587,7 +587,7 @@ def test_workspace_tests_report_failure_without_host_fallback(tmp_path, monkeypa
     ],
 )
 def test_language_runner_requires_official_digest_pinned_images(image, language, expected):
-    from app.sandbox import is_valid_language_image_reference
+    from sandbox_runner import is_valid_language_image_reference
 
     assert is_valid_language_image_reference(image, language) is expected
 
