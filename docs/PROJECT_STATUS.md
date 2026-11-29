@@ -1,3 +1,17 @@
+## 2026-11-29 — Autonomous Engineering architecture fitness remediation (Draft)
+
+- Remediation branch: `refactor/autonomous-engineering-architecture-fitness-20261129`, based on current `main` SHA `16cb830e5b45806ca12d0d85bb6a6cb93bb88974`.
+- Extracted GitHub progress enrichment and the mutable run-progress cache from `app/autonomous_engineering.py` into `app/autonomous_engineering_progress_service.py`. The facade retains a compatibility alias to the service-owned cache and delegates the enrichment function, preserving existing monkeypatch seams.
+- Added `tests/test_autonomous_engineering_architecture_fitness.py` to enforce one owner for declared locks/caches/executor/semaphore/thread-local state, facade non-ownership, canonical app State/OS-lock ownership with scripts compatibility delegation, dispatch/run service ownership, thin compatibility wrappers, and fresh-process forward/reverse import order.
+- Existing tests continue to enforce an acyclic static backend import graph, feature-to-facade prohibition, dependency-light contracts and explicit private-import exceptions.
+- `app/autonomous_engineering.py` is now 590 lines, down from 607 at the branch base. Progress cache ownership moved to `autonomous_engineering_progress_service.py`; cleanup state policy moved to `autonomous_engineering_cleanup.py`; native migration admission moved to `autonomous_engineering_migration_service.py`. Status/readiness integration, setup/status route composition and several provider adapters remain, so the facade is not yet router-only.
+- Current implementation split: dispatch/control in `app/autonomous_engineering_control.py`; run history in `app/autonomous_engineering_run_history.py`; run logs/deletion in `app/autonomous_engineering_run_operations.py`; cleanup policy in `app/autonomous_engineering_cleanup.py`; native migration admission in `app/autonomous_engineering_migration_service.py`; Ollama provider logic in `app/autonomous_engineering_ollama_adapter.py`; GitHub progress enrichment/cache in `app/autonomous_engineering_progress_service.py`.
+- New architecture tests now cover singleton discovery, cleanup policy ownership, native migration admission and import-order. Exact-head tests are still required before acceptance; previous SHA results do not count for the latest head. Windows target-host acceptance, service-free native Runner acceptance and independent security review remain separate blockers.
+- No active task, checkpoint, Runner, Broker, Windows service, ACL, secret, repository variable, user database, model or host state was changed in this remediation.
+- The PR remains Draft and must not be merged solely because existing main-branch checks were green.
+
+---
+
 ## 2026-11-29 — Engineering publication ownership and Runner fixes merged
 
 - PR #895 merged at `1bcc9ac766d2b24e966aa887e8ea1316aff2c157`. It covers bounded retry, verification test isolation on self-hosted Windows and transient Broker ACL read failures.
@@ -798,3 +812,9 @@ The subsequent documentation-only evidence update does not change runtime code a
 - The modularization plan and prompt-conflict resolution are recorded in `docs/AUTONOMOUS_ENGINEERING_MODULARIZATION_PLAN_2026-11-26.fa.md`.
 - No task, checkpoint, Runner, Broker, Windows service, ACL, secret, repository variable, user database, model, or host state was changed during this audit.
 - Do not mark the module fixed or merge until backend decomposition/fitness tests, final exact-head CI, and real Windows target-host acceptance all pass.
+
+- Extracted Runner/Codex/GitHub/storage status-provider assembly into `app/autonomous_engineering_status_adapters.py`; the facade retains one-call compatibility wrappers.
+
+- Extracted shared repository/process/host helpers and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`; the facade retains compatibility wrappers only. Broker cleanup-owner selection now belongs to the cleanup service.
+
+- Extracted HTTP endpoint definitions into `app/autonomous_engineering_routes.py`. The Facade now composes the router and re-exports historical route-handler names through compatibility aliases; feature routes resolve injected dependencies at request time so existing monkeypatch seams remain active.

@@ -166,13 +166,14 @@ def test_autonomous_engineering_run_history_has_a_single_backend_owner():
 
 def test_autonomous_engineering_settings_have_a_single_backend_owner():
     backend = (ROOT / "app" / "autonomous_engineering_settings.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
+    routes = (ROOT / "app" / "autonomous_engineering_routes.py").read_text(encoding="utf-8")
 
     assert "def save_settings(" in backend
-    assert "def save_autonomous_engineering_settings(" in facade
-    assert "_settings_backend.save_settings(" in facade
-    assert "save_repository_variables=_save_repository_variables" in facade
-    assert "ollama_status=_ollama_status" in facade
+    assert "def save_autonomous_engineering_settings(" in routes
+    assert 'exports["save_autonomous_engineering_settings"] = save_autonomous_engineering_settings' in routes
+    assert 'resolve_dependency("_settings_backend").save_settings(' in routes
+    assert 'save_repository_variables=resolve_dependency("_save_repository_variables")' in routes
+    assert 'ollama_status=resolve_dependency("_ollama_status")' in routes
 
 
 
@@ -192,12 +193,13 @@ def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
 
 def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
     backend = (ROOT / "app" / "autonomous_engineering_run_logs.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
+    routes = (ROOT / "app" / "autonomous_engineering_routes.py").read_text(encoding="utf-8")
 
     assert "def build_run_logs_payload(" in backend
-    assert "def autonomous_engineering_run_logs(" in facade
+    assert "def autonomous_engineering_run_logs(" in routes
+    assert 'exports["autonomous_engineering_run_logs"] = autonomous_engineering_run_logs' in routes
+    assert 'resolve_dependency("_run_operations").run_logs(' in routes
     service = (ROOT / "app" / "autonomous_engineering_run_operations.py").read_text(encoding="utf-8")
-    assert "_run_operations.run_logs(" in facade
     assert "_run_logs_backend.build_run_logs_payload(" in service
     assert "_github_api_json(gh," in service
     assert "_verified_workflow_run(gh, run_id)" in service
@@ -217,11 +219,14 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
     backend = (ROOT / "app" / "autonomous_engineering_progress_projection.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "autonomous_engineering_progress_service.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def enrich_progress_payload(" in backend
+    assert "def enrich_progress_from_github(" in service
+    assert "_progress_projection.enrich_progress_payload(current, jobs)" in service
     assert "def _enrich_progress_from_github(" in facade
-    assert "_progress_projection.enrich_progress_payload(current, jobs)" in facade
+    assert "_progress_service.enrich_progress_from_github(" in facade
     assert "subprocess" not in backend
     assert "import requests" not in backend
 
@@ -379,18 +384,50 @@ def test_autonomous_engineering_private_cross_module_imports_are_explicitly_scop
 
 def test_workflow_control_owns_dispatch_queue_clear_and_cancel_implementation():
     import ast
-    facade = ast.parse((ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8"))
-    control = ast.parse((ROOT / "app" / "autonomous_engineering_control.py").read_text(encoding="utf-8"))
-    functions = {node.name: node for node in facade.body if isinstance(node, ast.FunctionDef)}
+
+    facade = ast.parse(
+        (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
+    )
+    control = ast.parse(
+        (ROOT / "app" / "autonomous_engineering_control.py").read_text(encoding="utf-8")
+    )
+    routes = ast.parse(
+        (ROOT / "app" / "autonomous_engineering_routes.py").read_text(encoding="utf-8")
+    )
+    functions = {
+        node.name: node for node in facade.body if isinstance(node, ast.FunctionDef)
+    }
     for name in (
         "_dispatch_with_admission",
         "_dispatch_autonomous_engineering_locked",
-        "clear_autonomous_engineering_queue",
         "_cancel_autonomous_engineering_locked",
         "_set_autonomous_engineering_pause",
     ):
         assert len(functions[name].body) == 1
         assert isinstance(functions[name].body[0], ast.Return)
+
     assert {"dispatch_with_admission", "dispatch_locked", "clear_queue", "cancel_locked", "set_pause"} <= {
         node.name for node in control.body if isinstance(node, ast.FunctionDef)
+    }
+    route_functions = {
+        node.name: node for node in routes.body if isinstance(node, ast.FunctionDef)
+    }
+    assert "build_autonomous_engineering_router" in route_functions
+    assert "clear_autonomous_engineering_queue" in routes_source_exports(
+        route_functions["build_autonomous_engineering_router"]
+    )
+
+
+
+def routes_source_exports(factory) -> set[str]:
+    import ast
+
+    return {
+        node.slice.value
+        for node in ast.walk(factory)
+        if isinstance(node, ast.Subscript)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "exports"
+        and isinstance(node.slice, ast.Constant)
+        and isinstance(node.slice.value, str)
     }

@@ -1,3 +1,20 @@
+- Route composition extraction: moved all FastAPI endpoint definitions into `app/autonomous_engineering_routes.py`. The application facade now builds and includes the feature router and re-exports handler aliases for legacy tests/integrations. The route module has no import dependency on the facade; a resolver closure preserves late-bound monkeypatch seams.
+- Further runtime extraction: moved repository validation, shell-free subprocess execution/error normalization, platform/context checks, runtime path resolution and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`. The Facade keeps one-call wrappers so current tests and integrations can still monkeypatch the historical seams. Broker cleanup-owner selection moved into the cleanup service.
+- Further status-provider extraction: moved Codex readiness, native/legacy Runner selection, GitHub workflow snapshot and storage/pending-work projection into `app/autonomous_engineering_status_adapters.py`. The Facade now delegates these providers through compatibility wrappers while the shared status service retains executor/thread-local ownership.
+- Further provider extraction: moved model metadata/context recommendation and capability probing into `app/autonomous_engineering_ollama_adapter.py`. The adapter resolves Ollama and context functions dynamically so existing tests that monkeypatch `ollama._request`, `ollama_context.select_context_window`, `urllib.request.build_opener` and `psutil.virtual_memory` continue to target the active implementations.
+- Further extraction: moved state-cleanup policy and active-remote-run refusal into `app/autonomous_engineering_cleanup.py`; moved Native State migration opt-in, Pause and remote-idle admission into `app/autonomous_engineering_migration_service.py`. The Facade retains thin adapter wrappers to preserve route names and test monkeypatch seams.
+- Expanded Architecture Fitness coverage for Cleanup/Migration single-owner services, native/legacy cleanup paths, fail-closed migration admission and automatic duplicate-singleton discovery. The exact final head still requires full Tests/Windows/Browser/CodeQL/Dependency Audit results.
+## 2026-11-29 — Autonomous Engineering architecture fitness remediation
+
+- Based the remediation on the latest `main` commit `16cb830e5b45806ca12d0d85bb6a6cb93bb88974`, not the stale November 26 architecture snapshot.
+- Moved GitHub job-progress enrichment and its mutable cache into `app/autonomous_engineering_progress_service.py`. The Facade now delegates enrichment and retains only a compatibility alias to the service-owned cache, preserving current tests and callers.
+- Added a dedicated architecture fitness suite covering mutable singleton ownership (Lock, Cache, Executor, Semaphore and thread-local), Facade state construction, canonical State/OS-lock ownership and compatibility delegation, dispatch/run service ownership, thin Facade adapters, and clean-process imports in forward/reverse order.
+- Existing static tests still cover import-graph cycles, feature-to-Facade direction, contracts dependency limits and explicit private-import compatibility exceptions.
+- Scope deliberately remains partial: the Facade still coordinates status/readiness, setup and migration routes, cleanup and provider adapters. Its full conversion to router composition is not claimed.
+- Changes are isolated to branch `refactor/autonomous-engineering-architecture-fitness-20261129`. Exact-head CI has not yet validated the newly added tests. No active task/checkpoint/Runner/Broker, service, ACL, secret, repository variable, user database, model or host state was modified.
+
+---
+
 ## 2026-11-26 — Engineering readiness, Broker permissions and Windows CI
 
 - An incomplete status probe could display a setup instruction or reset saved form values using fallback data. The dashboard now marks the affected checks as unverified, preserves confirmed settings and run controls, blocks dispatch while required checks are unknown, and shows the correlation ID. The stylesheet honors hidden controls. Chromium checks the incomplete response and the recovery to a healthy response.

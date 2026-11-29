@@ -85,3 +85,104 @@ A green CI run does not waive target-host acceptance. The completion gate for th
 - Windows target-host acceptance evidence is recorded;
 - no active task/checkpoint/Runner state was altered during validation;
 - PR description, project status, engineering log, ADR, and this plan agree on the final SHA and remaining risks.
+
+
+## به‌روزرسانی ممیزی و اصلاحات — 2026-11-29
+
+مبنای این بازبینی، شاخهٔ `main` با SHA برابر
+`16cb830e5b45806ca12d0d85bb6a6cb93bb88974` است؛ گزارش‌های تاریخی بالا نباید
+به‌عنوان توصیف کد فعلی خوانده شوند.
+
+### تفکیک مسئولیت‌هایی که اکنون در کد وجود دارند
+
+- عملیات Dispatch، پذیرش درخواست، Pause/Resume/Cancel و پاک‌سازی صف در
+  `app/autonomous_engineering_control.py` پیاده‌سازی شده‌اند.
+- تاریخچه و اعتبارسنجی Run در `app/autonomous_engineering_run_history.py`
+  و دریافت Log/حذف Run در `app/autonomous_engineering_run_operations.py`
+  قرار دارند.
+- ماژول اصلی در مبنای این شاخه 607 خط بود و پس از انتقال cache progress به 590 خط رسیده است.
+  منطق سیاست پاک‌سازی State به `autonomous_engineering_cleanup.py` و admission/اجرای
+  مهاجرت Native به `autonomous_engineering_migration_service.py` منتقل شده‌اند؛
+  Facade فقط adapterهای سازگاری و اتصال وابستگی‌ها را نگه می‌دارد.
+  بااین‌حال status/readiness adapter، setup/status route handlers و بخشی از provider
+  adapterها هنوز در Facade هستند؛ بنابراین تبدیل کامل آن به router composition باقی است.
+- مالکیت cache تشخیص jobهای progress از Facade خارج و به
+  `app/autonomous_engineering_progress_service.py` منتقل شده است. Facade
+  فقط alias سازگاری `_RUN_PROGRESS_CACHE` را نگه می‌دارد.
+- بررسی Context، metadata و tool probe مدل Ollama در
+  `app/autonomous_engineering_ollama_adapter.py` قرار گرفته است؛ adapter از
+  referenceهای ماژول‌های `ollama` و `ollama_context` استفاده می‌کند تا seamهای
+  monkeypatch قبلی و تست‌های provider حفظ شوند.
+
+### تست‌های Architecture Fitness افزوده‌شده
+
+فایل `tests/test_autonomous_engineering_architecture_fitness.py` شامل این
+قواعد اجرایی است:
+
+1. هر singleton ثبت‌شده از Lock، Cache، Executor، Semaphore و thread-local
+   باید فقط در ماژول مالک خودش ساخته شود.
+2. Facade اجازهٔ ساخت cache/lock/executor جدید ندارد.
+3. پیاده‌سازی state directory و OS file lock فقط در ماژول State در `app`
+   مالکیت دارد؛ wrapperهای قدیمی `scripts` باید به implementation اصلی delegate کنند.
+4. Dispatch، Run، Cleanup و Native Migration application serviceها مالک policy/
+   implementation هستند و facade adapterهای مربوطه باید یک‌مرحله‌ای باقی بمانند.
+5. همهٔ ماژول‌های `app/autonomous_engineering*.py` در فرایندهای تازه،
+   در ترتیب الفبایی و ترتیب معکوس import می‌شوند تا وابستگی پنهان به import order
+   شناسایی شود.
+
+تست‌های قبلی `test_autonomous_engineering_module_boundaries.py` همچنان
+گراف import بدون cycle، ممنوعیت import کردن Facade از feature modules،
+قراردادهای مستقل و محدودیت private cross-module imports را بررسی می‌کنند.
+
+### وضعیت Gateها در این شاخه
+
+| مورد | وضعیت | دلیل |
+|---|---|---|
+| تفکیک کامل Facade از اجرا و State | نیمه‌تمام | cache progress، policy پاک‌سازی و migration admission منتقل شدند؛ status/readiness و route composition هنوز در Facade هستند |
+| استخراج Dispatch و Run Orchestration | نیمه‌تمام | implementationها در control/history/run_operations هستند؛ تست‌های fitness و exact-head CI باید تأیید شوند |
+| منع وابستگی featureها به Facade | نیمه‌تمام | تست AST موجود است؛ CI شاخهٔ اصلاحی هنوز باید آن را تأیید کند |
+| Circular Import | نیمه‌تمام | تست گراف ایستا موجود است؛ تست import در subprocess به ترتیب forward/reverse اضافه شد |
+| مالکیت یکتای Lock/Cache/Executor/State | نیمه‌تمام | inventory صریح و تشخیص خودکار singletonهای تکراری اضافه شد؛ نتیجهٔ exact-head CI لازم است |
+| Architecture Fitness کامل | نیمه‌تمام | import graph، import-order، dependency direction، singleton ownership، cleanup و migration policy پوشش داده شده‌اند؛ CI نهایی لازم است |
+
+شاخهٔ اصلاحی: `refactor/autonomous-engineering-architecture-fitness-20261129`.
+
+**این به‌روزرسانی به‌تنهایی به معنی سبز شدن تست‌ها یا پذیرش نهایی نیست.**
+تا اجرای کامل workflowها روی SHA دقیق PR و دریافت پذیرش میزبان Windows،
+هیچ‌یک از Gateهای باز نباید «انجام‌شده» تلقی شود.
+
+
+### تکمیل دامنهٔ اصلاحات پس از استخراج progress
+
+- سیاست پاک‌سازی و بررسی workflow فعال به `app/autonomous_engineering_cleanup.py` منتقل شد.
+- آماده‌سازی مهاجرت Native، بررسی opt-in، تأیید Pause و remote idle به
+  `app/autonomous_engineering_migration_service.py` منتقل شد.
+- Facade فقط wrapperهای سازگاری و wiring وابستگی‌ها را نگه می‌دارد؛ تست fitness
+  اکنون یک‌فراخوانی بودن wrapperهای Cleanup و Migration را enforce می‌کند.
+- تست‌های مستقل fail-closed برای عدم opt-in، عدم تأیید Pause، اجرای فعال و مسیر
+  Legacy/native پاک‌سازی اضافه شده‌اند.
+
+
+- Adapter اختصاصی Ollama نیز از Facade جدا شد؛ منطق توصیهٔ Context و probe مدل
+  در `app/autonomous_engineering_ollama_adapter.py` قرار دارد و تست‌های موجود
+  برای `urllib.request.build_opener`، `ollama._request`، `psutil` و
+  `ollama_context.select_context_window` سازگار نگه داشته شده‌اند.
+
+
+- انتخاب مسیر Native/Legacy برای Runner status، وضعیت Codex، snapshot مخزن و خواندن
+  pending-work در `app/autonomous_engineering_status_adapters.py` متمرکز شد.
+  Facade فقط adapterهای سازگار با مصرف‌کنندگان و تست‌های قدیمی را نگه می‌دارد.
+
+
+- انتقال Runtime: اعتبارسنجی repository، subprocess timeout/error handling، تشخیص Windows،
+  تشخیص Context variant، مسیر runtime و احراز هویت GitHub به
+  `app/autonomous_engineering_runtime.py` منتقل شدند. Facade فقط wrapperهای
+  سازگاری را نگه می‌دارد و dependency seams تست‌ها را تزریق می‌کند.
+- تصمیم مالکیت پاک‌سازی Broker/Native نیز به `autonomous_engineering_cleanup.py`
+  انتقال یافت.
+
+
+- انتقال Routeها: endpointهای Status، Broker Setup، Native Migration، Model Pull،
+  Progress، Settings، Dispatch، Pause/Resume/Cancel، Run management و Cleanup
+  به `app/autonomous_engineering_routes.py` منتقل شدند. Facade فقط Router را
+  با route factory ترکیب می‌کند و exportهای compatibility را حفظ می‌کند.
