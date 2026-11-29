@@ -118,7 +118,7 @@ def test_clear_queue_rejects_symlinked_task_owner_before_read(tmp_path):
     outside.write_text("do not follow a symlink", encoding="utf-8")
     (tmp_path / "pending-manual-task.txt").symlink_to(outside)
 
-    with pytest.raises(RuntimeError, match="regular non-reparse"):
+    with pytest.raises(RuntimeError, match="unsafe file entry"):
         clear_queue(tmp_path)
 
     assert outside.read_text(encoding="utf-8") == "do not follow a symlink"
