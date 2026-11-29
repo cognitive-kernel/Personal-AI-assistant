@@ -13,11 +13,11 @@ from typing import Any, Callable
 try:
     from .autonomous_engineering_state_lock import durable_state_lock
     from .autonomous_engineering_state_paths import execution_state_directory
-    from ..app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_state_lock import durable_state_lock
     from autonomous_engineering_state_paths import execution_state_directory
-    from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
+
+from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
 
 
 def autonomous_state_directory() -> Path:
@@ -308,14 +308,33 @@ def load_pending_pr() -> dict[str, Any] | None:
         return load_pending_pr_unlocked()
 
 
-def clear_pending_pr() -> None:
-    with durable_state_lock(autonomous_state_directory()):
+def clear_pending_pr(*, expected_pr: dict[str, Any]) -> None:
+    state_dir = autonomous_state_directory()
+    with durable_state_lock(state_dir):
+        current = load_pending_pr_unlocked(state_dir)
+        fence = _validate_task_owner_fence(expected_pr.get("task_owner_fence"))
+        identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
+        if (
+            current is None
+            or any(current.get(key) != expected_pr.get(key) for key in identity)
+            or _validate_task_owner_fence(current.get("task_owner_fence")) != fence
+        ):
+            raise RuntimeError("Pending PR ownership changed; preserving it.")
+        _task, _owner_raw, owner = _read_current_task_owner(state_dir)
+        if owner_fence(owner) != fence or fence["lease_expires_at"] <= time.time():
+            raise RuntimeError("Pending PR task owner lease or fencing epoch is stale.")
         pending_pr_path().unlink(missing_ok=True)
 
 
-def clear_pending_task() -> None:
+def clear_pending_task(*, expected_fence: dict[str, Any]) -> None:
     state_dir = autonomous_state_directory()
     with durable_state_lock(state_dir):
+        if load_pending_pr_unlocked(state_dir) is not None:
+            raise RuntimeError("A pending PR still owns this task; refusing direct task deletion.")
+        fence = _validate_task_owner_fence(expected_fence)
+        _task, _owner_raw, owner = _read_current_task_owner(state_dir)
+        if owner_fence(owner) != fence or fence["lease_expires_at"] <= time.time():
+            raise RuntimeError("Pending task lease or fencing epoch is stale.")
         (state_dir / "pending-manual-task.txt").unlink(missing_ok=True)
         (state_dir / "pending-manual-task-owner.json").unlink(missing_ok=True)
 
@@ -324,16 +343,28 @@ def clear_pending_state(
     *, expected_pr: dict[str, Any] | None = None,
     retire_checkpoint: Callable[[], None] | None = None,
 ) -> None:
-    """Commit an idempotent cleanup intent, then clear accepted task/PR state."""
+    """Commit cleanup only when the exact PR and live task fencing epoch still match."""
+    if expected_pr is None:
+        raise RuntimeError("Post-merge cleanup requires the expected PR and task fencing proof.")
     state_dir = autonomous_state_directory()
     with durable_state_lock(state_dir):
         recover_pending_state_cleanup_unlocked(state_dir)
-        if expected_pr is not None:
-            current = load_pending_pr_unlocked(state_dir)
-            identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
-            if current is None or any(current[field] != expected_pr.get(field) for field in identity):
-                raise RuntimeError("Pending PR ownership changed after validation; preserving its state.")
+        current = load_pending_pr_unlocked(state_dir)
+        identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
+        expected_fence = _validate_task_owner_fence(expected_pr.get("task_owner_fence"))
+        if (
+            current is None
+            or any(current.get(field) != expected_pr.get(field) for field in identity)
+            or _validate_task_owner_fence(current.get("task_owner_fence")) != expected_fence
+        ):
+            raise RuntimeError("Pending PR ownership changed after validation; preserving its state.")
+        _task, _owner_raw, owner = _read_current_task_owner(state_dir)
+        if owner_fence(owner) != expected_fence:
+            raise RuntimeError("Pending task fencing epoch changed after PR validation; preserving its state.")
+        if expected_fence["lease_expires_at"] <= time.time():
+            raise RuntimeError("Pending task lease expired before cleanup; a new owner must resume it.")
         if retire_checkpoint is not None:
             retire_checkpoint()
-        _write_cleanup_marker_unlocked(state_dir)
+        _write_cleanup_marker_unlocked(state_dir, current)
         recover_pending_state_cleanup_unlocked(state_dir)
+
