@@ -11,7 +11,7 @@ from . import ollama as _ollama
 from . import ollama_context as _ollama_context
 
 
-def ollama_status(
+def collect_ollama_status(
     model: str,
     *,
     is_codex_context_variant,
