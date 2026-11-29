@@ -340,6 +340,22 @@ def test_broker_health_exposes_only_safe_acl_failure_reason_codes():
     assert '"state_path"' not in health_details
 
 
+def test_broker_acl_retry_preserves_fail_closed_readiness():
+    service = _read("scripts/AutonomousStateBrokerService.cs")
+    health = service[
+        service.index("private bool VerifyStorageAccessCached"):
+        service.index("private bool VerifyStorageAccess()")
+    ]
+
+    assert health.count("VerifyStateAclIntegrity()") == 2
+    assert '_lastStorageHealth && !_lastAclHealth' in health
+    assert '_lastAclFailureReason == "state_entry_acl_unreadable"' in health
+    assert '_lastAclFailureReason == "state_acl_scan_failed"' in health
+    assert health.index("_lastHealth = _lastStorageHealth && _lastAclHealth;") > health.rindex(
+        "_lastAclHealth = VerifyStateAclIntegrity();"
+    )
+
+
 def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_compiler():
     installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
     workflow = _read(".github/workflows/tests.yml")
