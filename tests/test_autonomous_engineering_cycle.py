@@ -2465,7 +2465,7 @@ def test_recovered_owner_merged_pr_chains_only_when_live_mode_allows(
     monkeypatch.setattr(
         cycle,
         "reconcile_pending_pr_state_unlocked",
-        lambda _state_dir, _repo, _open, _fetch: pending,
+        lambda _state_dir, _repo, _open, _fetch, **_kwargs: pending,
     )
     monkeypatch.setattr(
         cycle,
