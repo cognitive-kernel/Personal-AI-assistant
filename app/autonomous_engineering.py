@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import time
+import urllib.request  # compatibility alias used by existing diagnostics tests
 import uuid
 from pathlib import Path
 from typing import Any
