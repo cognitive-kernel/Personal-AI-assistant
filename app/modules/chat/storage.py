@@ -83,11 +83,13 @@ def _connect(path: Path, *, audit: bool = False) -> Iterator[sqlite3.Connection]
 
 @contextmanager
 def _default_settings_connection():
-    yield from _connect(_default_path("CHAT_MODULE_DB_PATH", "chat.sqlite3"))
+    with _connect(_default_path("CHAT_MODULE_DB_PATH", "chat.sqlite3")) as connection:
+        yield connection
 
 @contextmanager
 def _default_learning_connection():
-    yield from _connect(_default_path("CHAT_MODULE_AUDIT_DB_PATH", "chat-audit.sqlite3"), audit=True)
+    with _connect(_default_path("CHAT_MODULE_AUDIT_DB_PATH", "chat-audit.sqlite3"), audit=True) as connection:
+        yield connection
 
 def configure(*, settings_connection_factory: ConnectionFactory | None = None,
               learning_connection_factory: ConnectionFactory | None = None,
