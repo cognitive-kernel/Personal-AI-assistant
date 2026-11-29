@@ -61,6 +61,8 @@ def save_pending_pr_unlocked(value: dict[str, Any], repo: str, state_directory: 
         _task, _owner_raw, owner = _read_current_task_owner(root)
         if owner_fence(owner) != fence:
             raise RuntimeError("Refusing to persist a PR for a different task owner epoch.")
+        if fence["lease_expires_at"] <= time.time():
+            raise RuntimeError("Refusing to persist a PR with an expired task ownership lease.")
     elif (root / "pending-manual-task.txt").exists() or (root / "pending-manual-task-owner.json").exists():
         raise RuntimeError("A durable task requires an explicit owner fencing token in its PR record.")
     path = (state_directory / "pending-autonomous-pr.json") if state_directory is not None else pending_pr_path()
