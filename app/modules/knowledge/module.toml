@@ -1,0 +1,14 @@
+[module]
+name = "knowledge"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "knowledge"
+standalone = true
+package = "portable-knowledge-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark"]
