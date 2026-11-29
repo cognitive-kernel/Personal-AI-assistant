@@ -2,14 +2,17 @@
 
 > مبنا: درخت مخزن در شاخهٔ `refactor/independent-module-layout` در زمان تهیهٔ این سند. این سند فهرست اولیهٔ فایل‌های دامنه‌ای است؛ پیش از هر جابه‌جایی باید گراف import و مصرف مسیرهای فایل در همان SHA دوباره تولید شود.
 
-## تصمیم معماری
+## تصمیم معماری قطعی
 
-- بسته‌های قابل‌انتقال در `app/modules/<module>/` قرار می‌گیرند.
-- زیرساخت عمومی و قراردادهای host در `app/platform/` قرار می‌گیرند؛ این کدها فایل مشترکِ داخل ماژول‌ها نیستند و از طریق API/Port نسخه‌دار مصرف می‌شوند.
-- هر ماژول می‌تواند dependencyهای بیرونی و Platform خود را در manifest اعلام کند. ماژول مجاز نیست به فایل داخلی ماژول دیگری import بزند.
-- `app/main.py` فقط Composition Root است: ساخت برنامه، اتصال routerها و lifecycle. منطق دامنه نباید در آن بماند.
-- تست‌های واحد، assets، templates، migrations و راهنمای اختصاصی کنار ماژول قرار می‌گیرند. تست‌های واقعی بین‌ماژولی در `tests/integration/` باقی می‌مانند.
-- اسکریپت‌های عملیاتی فقط در صورتی به ماژول منتقل می‌شوند که مالکیت آن‌ها روشن و استفادهٔ بیرونی آن‌ها مشخص شده باشد؛ ابزارهای عمومی در `tools/` می‌مانند.
+- هر ماژول در `app/modules/<module>/` یک بستهٔ خودبسنده است؛ تمام کد، requirements، تنظیمات، UI، assets، templates، migrations، tests، scripts و docs اختصاصی آن فقط در همین پوشه و زیرشاخه‌هایش قرار می‌گیرند.
+- وابستگی داخلی بین ماژول‌ها مطلقاً ممنوع است؛ هیچ import مستقیم/غیرمستقیم/پویا، فراخوانی سرویس، بارگذاری asset یا دسترسی فایل‌سیستمی به ماژول دیگر مجاز نیست.
+- وابستگی به کد داخلی Host یا Platform نیز ممنوع است. هر ماژول باید بدون Host و بدون حضور سایر ماژول‌ها نصب، import، اجرا و تست شود.
+- فقط کتابخانه‌ها و سرویس‌های بیرونی اعلام‌شده در manifest و requirements همان ماژول مجازند.
+- قابلیت مشابه موردنیاز چند ماژول باید در هر ماژول به‌صورت مستقل پیاده‌سازی یا adapter شود؛ shared internal package یا فایل مشترک مجاز نیست.
+- ارتباط اختیاری با Host یا سامانه‌های دیگر فقط از پروتکل بیرونی مستقل مانند HTTP، CLI/process یا فایل تبادلی schemaدار انجام می‌شود؛ کد داخلی طرف مقابل import نمی‌شود.
+- Host فقط bootstrap، کشف، پیکربندی و اتصال بسته‌ها را انجام می‌دهد و مالک منطق دامنه یا فایل اختصاصی ماژول نیست.
+- تست‌های استقلال داخل پوشهٔ خود ماژول قرار می‌گیرند؛ تست‌های بیرونی صرفاً black-box هستند.
+- تمام ابزارهای اختصاصی نیز داخل پوشهٔ مالک خود قرار می‌گیرند؛ ابزار عمومی مخزن تنها در صورتی بیرون ماژول می‌ماند که به هیچ ماژول وابسته نباشد.
 
 ## نگاشت اولیهٔ فایل‌های فعلی app/
 
@@ -32,7 +35,7 @@
 | `modules/quality` | `answer_quality*.py`، `assessment_review.py` |
 | `modules/platform_adapters` | `config.py`، `hardware.py`، `windows_powershell.py`، `usage_metrics.py` |
 
-این نگاشت اولیه است، نه مجوز انتقال کورکورانه. برای نمونه، `task_runtime` و `storage` ممکن است در نسخهٔ نهایی زیرساخت Platform باشند، نه قابلیت قابل‌نصب مستقل؛ این تصمیم با بررسی مصرف‌کنندگان و قراردادهای آن‌ها قطعی می‌شود.
+این نگاشت اولیه است، نه مجوز انتقال کورکورانه. هیچ‌یک از این نامزدها مجوز ایجاد وابستگی داخلی مشترک نیستند. اگر قابلیتی بین چند ماژول مشترک به نظر برسد، پیاده‌سازی/adapter مستقل آن باید در پوشهٔ هر مصرف‌کننده قرار گیرد یا به سرویس بیرونی با پروتکل استاندارد تبدیل شود.
 
 ## پوشه‌های رابط کاربری
 
@@ -43,23 +46,16 @@
 - Learning: `learning.js` و `learning-candidates.js`.
 - Shell عمومی برنامه: `index.html`، `dashboard-*`، `page-navigation.js`، `favicon.ico` و CSS عمومی در مالکیت Host/UI Shell می‌مانند، مگر آنکه بررسی templateها مالک دیگری را ثابت کند.
 
-URLهای عمومی فعلی مانند `/static/...` نباید در مهاجرت تغییر کنند؛ Host باید assetهای بسته‌ها را mount یا package-resource کند و مسیرهای قدیمی را تا پایان مهاجرت با آزمون سازگاری حفظ کند.
+URLهای عمومی فعلی مانند `/static/...` نباید ناخواسته تغییر کنند؛ هر ماژول assetهای خودش را از داخل بستهٔ خودش ارائه می‌کند و Host فقط مسیر/protocol عمومی را به entrypoint مستقل آن متصل می‌کند.
 
-## زیرساخت و مرزهای اشتراک
+## قابلیت‌های ظاهراً مشترک
 
-نامزدهای اولیهٔ Platform:
-- تنظیمات و bootstrap عمومی، تشخیص محیط و سخت‌افزار؛
-- پایگاه داده و migration runner عمومی؛
-- task queue/lease/runtime عمومی؛
-- logging، metrics و HTTP client امن؛
-- قراردادهای مشترک، event bus و lifecycle.
-
-انتقال هر نامزد به Platform تنها وقتی مجاز است که API مستقل، بدون import معکوس از featureها داشته باشد. Platform نباید policy یا مدل دامنه‌ای Learning، Autonomous Engineering یا هر ماژول دیگر را بشناسد.
+تنظیمات، پایگاه داده، task queue/lease، logging، metrics، HTTP client، event bus و lifecycle نباید به‌صورت کد داخلی مشترک به ماژول‌ها تحمیل شوند. هر ماژول implementation یا adapter موردنیاز خودش را در پوشهٔ خودش دارد. اگر قابلیت واقعاً باید متمرکز باشد، فقط به شکل سرویس بیرونی با API/protocol مستقل مجاز است؛ import کردن کد داخلی سرویس یا Platform مشترک ممنوع است.
 
 ## ترتیب مهاجرت کم‌ریسک
 
 1. تولید manifest ماشین‌خوان مالکیت فایل‌ها و گراف import AST برای تمام `app/`، `tests/`، `scripts/` و assetها؛ ثبت import پویا و path accessهایی که AST نمی‌بیند.
-2. افزودن تست معماری برای منع import بین داخلی ماژول‌ها، cycle، مالکیت یکتای state/lock/cache/executor، مسیر asset و استقلال package.
+2. افزودن تست معماری برای منع هرگونه وابستگی داخلی بین ماژول‌ها و Host، تشخیص import پویا و path access، مالکیت یکتای state/lock/cache/executor، مسیر asset و استقلال کامل package.
 3. انتخاب یک ماژول عمودی به‌عنوان pilot؛ انتقال کد، تست‌ها، assets، docs و ابزارهای اختصاصی آن در یک تغییر اتمیک؛ اصلاح تمام entrypointها و مسیرها.
 4. اجرای تست‌های واحد ماژول، contract، تست‌های مصرف‌کنندگان، import-order در subprocess، startup و CI روی سیستم‌عامل‌های پشتیبانی‌شده.
 5. فقط پس از موفقیت گیت‌ها، انتقال ماژول بعدی. هر مرحله commit مستقل دارد و هیچ انتقال نیمه‌کاره‌ای وارد `main` نمی‌شود.
@@ -74,6 +70,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید در مهاج�
 - [ ] تمام workflowها، Dockerfileها، bootstrapها، package discovery و package-data به مسیرهای جدید نگاشت شوند.
 - [ ] تست‌های monkeypatch و import compatibility برای هر ماژول مشخص شوند.
 - [ ] هیچ فایل دادهٔ runtime یا secret در جابه‌جایی تغییر، حذف یا بازنویسی نشود.
+- [ ] هیچ import یا دسترسی داخلی به ماژول دیگر یا Host/Platform باقی نماند.
+- [ ] هر بسته در محیط خالی و بدون سایر بسته‌های مخزن نصب، اجرا و تست شود.
+- [ ] تمام requirements، تنظیمات، assets، scripts، tests و docs اختصاصی داخل پوشهٔ خود ماژول باشند.
 
 ## وضعیت
 
@@ -82,3 +81,80 @@ URLهای عمومی فعلی مانند `/static/...` نباید در مهاج�
 - [ ] manifest و گراف وابستگی کامل تولید نشده است.
 - [ ] هیچ فایل اجرایی در این مرحله جابه‌جا نشده است.
 - [ ] هیچ ادعایی دربارهٔ استقلال عملیاتی ماژول‌ها تا عبور تست‌های نصب/انتقال پذیرفته نیست.
+
+
+## نمونهٔ ساختار کامل: Autonomous Engineering
+
+نمونهٔ زیر شکل مورد انتظار یک بستهٔ مستقل مهندسی را نشان می‌دهد. نام فایل‌ها و زیرپوشه‌ها در مرحلهٔ انتقال با inventory واقعی تطبیق داده می‌شوند؛ این نمونه به‌تنهایی ادعای وجود همهٔ این فایل‌ها در مخزن فعلی نیست.
+
+```text
+app/
+└── modules/
+    └── autonomous_engineering/
+        ├── __init__.py
+        ├── module.toml
+        ├── requirements.txt
+        ├── README.md
+        ├── api/
+        │   ├── __init__.py
+        │   ├── routes.py
+        │   ├── schemas.py
+        │   └── endpoints/
+        ├── domain/
+        │   ├── __init__.py
+        │   ├── models.py
+        │   ├── entities.py
+        │   ├── policies.py
+        │   └── contracts.py
+        ├── services/
+        │   ├── engineering_service.py
+        │   ├── planning_service.py
+        │   ├── execution_service.py
+        │   ├── task_service.py
+        │   ├── control_service.py
+        │   ├── recovery_service.py
+        │   └── validation_service.py
+        ├── infrastructure/
+        │   ├── database/
+        │   ├── persistence/
+        │   ├── checkpoint/
+        │   ├── locking/
+        │   ├── process/
+        │   ├── filesystem/
+        │   └── logging/
+        ├── adapters/
+        │   ├── ollama/
+        │   ├── codex/
+        │   ├── github/
+        │   ├── runner/
+        │   ├── windows/
+        │   └── linux/
+        ├── ui/
+        │   ├── templates/
+        │   │   ├── engineering.html
+        │   │   └── components/
+        │   └── assets/
+        │       ├── css/
+        │       ├── js/
+        │       └── images/
+        ├── migrations/
+        ├── config/
+        ├── scripts/
+        ├── tests/
+        │   ├── unit/
+        │   ├── integration/
+        │   ├── architecture/
+        │   ├── recovery/
+        │   ├── security/
+        │   └── acceptance/
+        └── docs/
+            ├── architecture/
+            ├── api/
+            ├── installation/
+            ├── operations/
+            └── troubleshooting/
+```
+
+### قاعدهٔ استقلال در مثال
+
+اگر این ماژول برای اتصال به Ollama، GitHub، Codex یا Runner به کدی نیاز دارد، adapter، تنظیمات، requirements و تست آن در همین بسته نگهداری می‌شود. اگر ماژول چت نیز به Ollama نیاز داشته باشد، adapter مستقل خودش را در پوشهٔ چت دارد. ماژول مهندسی هیچ فایل یا سرویس داخلی از چت، یادگیری، AI Learning یا ماژول دیگری دریافت نمی‌کند. حتی کدهای ظاهراً عمومی مانند logging، persistence، locking و process adapter نیز در این مثال مالکیت داخلی همین بسته را دارند؛ هیچ Platform مشترک داخلی پیش‌نیاز اجرای آن نیست.
