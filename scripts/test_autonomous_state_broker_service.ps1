@@ -1383,6 +1383,29 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         (ConvertTo-Json -InputObject $taskOwner -Depth 5 -Compress),
         [System.Text.UTF8Encoding]::new($false)
     )
+    # Hosted Windows CI runs this script with an elevated token. Files created
+    # directly by that token can inherit BUILTIN\\Administrators as owner,
+    # which is intentionally outside the broker's state-owner allow-list.
+    # Normalize only this disposable CI state tree after all fixtures exist;
+    # never broaden the production owner manifest to include Administrators.
+    Stop-Service -Name $serviceName -Force -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Stopped,
+        [TimeSpan]::FromSeconds(20)
+    )
+    Set-AutonomousDirectoryTreeAcl -Path $stateRoot -ModifySids @(
+        $currentSid, $brokerSid
+    ) -OwnerSid $brokerSid -InstallerSid $currentSid
+    Start-Service -Name $serviceName -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Running,
+        [TimeSpan]::FromSeconds(20)
+    )
+    $preCrashHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    if ($preCrashHealth.ready -ne $true -or $preCrashHealth.storage_ready -ne $true -or $preCrashHealth.acl_ready -ne $true) {
+        throw "The broker did not pass ACL health after normalizing the disposable CI fixtures."
+    }
+
     $crashTaskBytes = [System.IO.File]::ReadAllBytes($crashTaskPath)
     $crashOwnerBytes = [System.IO.File]::ReadAllBytes($crashOwnerPath)
     $crashCheckpointBytes = [System.IO.File]::ReadAllBytes($checkpointPatch)
@@ -1426,6 +1449,16 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
     }
 
     $ownersBeforeCrash = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+    $allowedStateOwnerSids = @($currentSid, $brokerSid)
+    $unexpectedStateOwners = @(
+        $ownersBeforeCrash | Where-Object {
+            $ownerSid = $_.Substring($_.LastIndexOf("=") + 1)
+            $ownerSid -notin $allowedStateOwnerSids
+        }
+    )
+    if ($unexpectedStateOwners.Count -gt 0) {
+        throw "The disposable CI state tree still contains unexpected owners after ACL normalization: $($unexpectedStateOwners -join '; ')"
+    }
     Write-Host ("Broker state ACL owners before forced crash: " + ($ownersBeforeCrash -join "; "))
 
     $serviceBeforeCrash = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
