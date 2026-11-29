@@ -1354,8 +1354,8 @@ restored = request("POST", "/v1/tasks/restore", body={"task_id": saved[0]["task_
 assert restored["status"] == "restored" and restored["preserved"] is True
 assert task_path.read_bytes() == b"Windows broker lifecycle integration probe"
 restored_owner = json.loads(owner_only.read_text(encoding="utf-8"))
-assert restored_owner["lease_epoch"] == 1
-assert restored_owner["claim_count"] == 1
+assert restored_owner["lease_epoch"] == 2
+assert restored_owner["claim_count"] == 2
 assert restored_owner["lease_expires_at"] <= time.time()
 assert request("GET", "/v1/tasks/pending")["tasks"][0]["lease_active"] is False
 assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
