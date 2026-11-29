@@ -618,3 +618,15 @@ This is a binding architecture and implementation requirement, not a preference.
 - The UI must expose prerequisite status, supported installation actions, progress, verification results, and actionable blockers. Installation and execution must be separate observable phases; a failed install must preserve existing settings, task state, checkpoints, and user data.
 - Do not treat a package manager, shell, service manager, PATH layout, ACL tool, or filesystem permission model as universal. Detect supported tooling and use the appropriate adapter; if no safe adapter exists, fail with a precise explanation and do not execute the dependent task.
 - Add cross-platform tests for path resolution, process ownership/cancellation, file locking, installer selection, executable discovery, permission failures, and clean environments with missing prerequisites. CI evidence must identify the OS and architecture tested.
+
+
+## Platform-correct command execution and tool-error diagnosis
+
+When a workflow or execution environment specifies a shell and tool-call schema, follow that exact contract. Do not infer that a shell, workspace, or sandbox is unavailable from a command that was merely malformed for the selected platform.
+
+- On Windows, use the explicitly selected Windows shell and its native syntax. Do not mix PowerShell, POSIX shell, and cmd.exe syntax in one invocation.
+- In cmd.exe, prefer Git-aware discovery for repository files: `git ls-files -- path/to/file` or a narrowly scoped `rg --files`. For known files, use a quoted Windows path with `type "docs\ENGINEERING_LOG.md"`, or inspect the committed version with `git show HEAD:docs/ENGINEERING_LOG.md`.
+- Do not use `dir` as a repository inventory mechanism when Git-aware discovery is available. In particular, cmd built-ins such as `dir` parse slash-prefixed arguments as switches; POSIX-style paths can therefore produce `Invalid switch` instead of a file-access result.
+- Treat command-parser and usage failures (for example, `Invalid switch`, incorrect command syntax, an unknown option, or an unrecognized command) as invocation errors. Correct the syntax and retry with a narrow, read-only alternative before concluding that access is unavailable.
+- A nonzero command exit code alone does not prove a sandbox, permission, or filesystem failure. Preserve the current task and checkpoint while diagnosing the exact command, arguments, working directory, and returned error.
+- Report shell or filesystem access as unavailable only after executing the required bounded probe with the exact mandated tool configuration and receiving a concrete tool-level failure, not a command-parser error.

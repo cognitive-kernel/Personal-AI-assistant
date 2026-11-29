@@ -876,25 +876,40 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                 "Attempted action", "Evidence", "Concrete blocker",
                 "Safe alternative", "Required to unblock",
             )
-            if len(meaningful_detail) < 80 or any(
+            command_usage_error = _cycle_workspace.has_recoverable_command_usage_error(blocked_detail)
+            invalid_blocker_reason = (
+                "Codex returned TASK_BLOCKED after a recoverable command syntax/usage error; "
+                "the same task must retry with platform-correct command syntax."
+                if command_usage_error else
+                "Codex returned TASK_BLOCKED without a concrete explanation; the same task will be retried."
+            )
+            if len(meaningful_detail) < 80 or command_usage_error or any(
                 not re.search(rf"(?im)^\s*{label}:[ \t]*\S", blocked_detail)
                 for label in required_evidence
             ):
                 persist_run_diagnostic(
                     args.run_id, args.run_attempt, task=task, attempt=attempt,
                     stage="report_validation", category="invalid_blocked_report",
-                    summary="Codex returned TASK_BLOCKED without a concrete explanation; the same task will be retried.",
+                    summary=invalid_blocker_reason,
                     detail=blocked_detail,
                 )
                 failure_feedback = (
-                    f"Attempt {attempt}: TASK_BLOCKED is not accepted without a substantive explanation.\n"
+                    f"Attempt {attempt}: TASK_BLOCKED is not accepted without a substantive explanation; "
+                    f"{invalid_blocker_reason}\n"
                     "Continue the SAME task and preserve all checkpoint/worktree changes. Do not switch tasks. "
                     "Either complete the task, or if it truly cannot be completed safely, explain: "
                     "the exact action attempted, the file/command/evidence involved, the concrete blocker, "
                     "why no safe alternative exists, and what is needed to unblock it. "
                     "Use five labeled lines: Attempted action:, Evidence:, Concrete blocker:, "
-                    "Safe alternative:, Required to unblock:. For a shell failure, retry the read-only "
-                    "probe from the original instructions and include the exact command and error.\n"
+                    "Safe alternative:, Required to unblock:. For a shell failure, retry the exact "
+                    "read-only probe git status --short --branch && git rev-parse HEAD using the original "
+                    "restricted exec_command settings. On Windows cmd.exe, discover files with "
+                    "git ls-files -- docs/ENGINEERING_LOG.md docs/PROJECT_STATUS.md docs/ACCEPTANCE_SCORECARD.md; "
+                    "read a known file with type \"docs\\ENGINEERING_LOG.md\" or "
+                    "git show HEAD:docs/ENGINEERING_LOG.md. Do not use dir with POSIX-style forward-slash "
+                    "paths; an Invalid switch, command syntax, or option-parsing error is recoverable and "
+                    "must be corrected, not reported as unavailable shell access; include the exact command "
+                    "and error, then report the corrected result.\n"
                 )
                 record(
                     args.run_id, args.run_attempt, "retry",

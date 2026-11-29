@@ -1,3 +1,11 @@
+## 2026-11-29 — Windows cmd.exe task-recovery remediation in progress
+
+- Run [46263561115](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46263561115) failed because Codex reported a malformed Windows directory-listing invocation: `Invalid switch - \\ENGINEERING_LOG.md`. The report does not indicate a sandbox or permission denial.
+- Follow-up branch `fix/windows-cmd-recovery-blocked-report-20261129` adds platform-correct cmd.exe command examples, safe Git-aware file discovery, and controller-side retry classification for recoverable command-parser errors. Regression tests cover this exact false-blocked path.
+- Exact-head CI and a fresh live Runner/Ollama/Codex recovery run are not yet verified. No completion or acceptance score is changed by this remediation alone.
+
+---
+
 ## 2026-11-29 — Autonomous Engineering modularization and Architecture Fitness merged
 
 - PR [#899](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/899) merged into `main` at `51c08a239061e779dfc26051e667bb3af64acfd9`. The validated PR head was `e524cf13a5fed341a15a44a9b3c47a4283c560be`.

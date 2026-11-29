@@ -30,6 +30,21 @@ class TaskReportError(RuntimeError):
 
 _TERMINAL_MARKER = re.compile(r"(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)", re.IGNORECASE)
 _ANY_MARKER = re.compile(r"(?i)\b(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)\b")
+_RECOVERABLE_COMMAND_USAGE_ERROR = re.compile(
+    r"(?im)(?:"
+    r"\binvalid switch\s*-|"
+    r"\bthe syntax of the command is incorrect\b|"
+    r"\bis not recognized as an internal or external command\b|"
+    r"\bunknown (?:option|switch)\b|"
+    r"\bunrecognized option\b|"
+    r"\btoo many parameters\b"
+    r")"
+)
+
+
+def has_recoverable_command_usage_error(detail: str) -> bool:
+    """Return whether a blocked report contains a correctable command/parser error."""
+    return bool(_RECOVERABLE_COMMAND_USAGE_ERROR.search(detail or ""))
 
 
 def task_marker(report: Path, markers=None) -> str:

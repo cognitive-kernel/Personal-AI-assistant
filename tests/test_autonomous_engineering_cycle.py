@@ -81,6 +81,36 @@ def test_context_queue_preserves_steps_and_scales_optional_evidence(tmp_path):
     assert evidence_tail("abcdefسلام", 5) == "ام"
 
 
+@pytest.mark.parametrize(
+    "detail",
+    [
+        r'Invalid switch - \ENGINEERING_LOG.md',
+        "The syntax of the command is incorrect.",
+        "'tool.exe' is not recognized as an internal or external command",
+        "Unknown option --bad-flag",
+        "Too many parameters",
+    ],
+)
+def test_recoverable_command_usage_errors_are_not_valid_blockers(detail: str):
+    from scripts.autonomous_engineering_cycle_workspace import has_recoverable_command_usage_error
+
+    assert has_recoverable_command_usage_error(detail)
+
+
+@pytest.mark.parametrize(
+    "detail",
+    [
+        "Access is denied by the state directory ACL.",
+        "The selected checkpoint has a mismatched patch digest.",
+        "The required remote workflow is still running.",
+    ],
+)
+def test_real_operational_blockers_are_not_misclassified_as_command_usage_errors(detail: str):
+    from scripts.autonomous_engineering_cycle_workspace import has_recoverable_command_usage_error
+
+    assert not has_recoverable_command_usage_error(detail)
+
+
 def test_task_marker_classifies_empty_report_missing_marker_and_nonterminal_marker(tmp_path: Path):
     from scripts.autonomous_engineering_cycle_workspace import TaskReportError, TaskReportFailureKind
 
@@ -1968,8 +1998,12 @@ def test_unsupported_task_blocked_retries_same_task_and_persists_real_explanatio
         calls.append(command)
         if len(calls) == 1:
             report.write_text(
-                "The shell repeatedly gives an error. The system is not configured correctly "
-                "and this prevents any work on the selected task from continuing safely.\nTASK_BLOCKED\n",
+                "Attempted action: tried to inspect the repository with a directory-listing command.\n"
+                'Evidence: cmd.exe returned Invalid switch - \\ENGINEERING_LOG.md.\n'
+                "Concrete blocker: the attempted command used an invalid path/switch form.\n"
+                'Safe alternative: use git ls-files -- docs/ENGINEERING_LOG.md and type "docs\\ENGINEERING_LOG.md".\n'
+                "Required to unblock: retry the same read-only discovery with valid cmd.exe syntax.\n"
+                "TASK_BLOCKED\n",
                 encoding="utf-8",
             )
         else:
@@ -2001,10 +2035,15 @@ def test_unsupported_task_blocked_retries_same_task_and_persists_real_explanatio
     assert "SAME task" in retry_text
     assert "Do not select or start another task" in retry_text
     assert "include the exact command and error" in retry_text
+    assert "git ls-files -- docs/ENGINEERING_LOG.md" in retry_text
+    assert 'type "docs\\ENGINEERING_LOG.md"' in retry_text
+    assert "Invalid switch" in retry_text
     diagnostic_path = state_root / "run-diagnostics" / "123.json"
     saved = json.loads(diagnostic_path.read_text(encoding="utf-8"))
     entries = saved["diagnostics"]
     assert [entry["category"] for entry in entries] == ["invalid_blocked_report", "task_blocked"]
+    assert "recoverable command syntax/usage error" in entries[0]["summary"]
+    assert "Invalid switch" in entries[0]["detail"]
     assert "Concrete blocker" in entries[-1]["detail"]
     assert "Concrete blocker" in entries[-1]["summary"]
     assert prompt.read_text(encoding="utf-8") == "Complete the selected task."
