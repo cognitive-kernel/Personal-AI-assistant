@@ -450,6 +450,9 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
         Buffer.BlockCopy(ownerBytes, 0, identityBytes, taskBytes.Length + 1, ownerBytes.Length);
         string taskId = Sha256(identityBytes);
         List<string> blockers = PendingTaskBlockers();
+        if (Convert.ToDouble(owner["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) >
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0)
+            blockers.Add("active_task_lease");
         blockers.Sort(StringComparer.Ordinal);
         string revision = Sha256(Encoding.UTF8.GetBytes(
             taskDigest + "|" + Sha256(ownerBytes) + "|" + String.Join(",", blockers.ToArray())
@@ -783,10 +786,14 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                     string activeOwnerPath = Path.Combine(_stateDirectory, "pending-manual-task-owner.json");
                     if (SafeFileExists(activeTaskPath) && !File.ReadAllBytes(activeTaskPath).SequenceEqual(task))
                         throw new InvalidDataException("pending_slot_occupied");
-                    if (SafeFileExists(activeOwnerPath) && !File.ReadAllBytes(activeOwnerPath).SequenceEqual(activeOwnerBytes))
+                    byte[] existingActiveOwner = SafeFileExists(activeOwnerPath) ? File.ReadAllBytes(activeOwnerPath) : null;
+                    if (existingActiveOwner != null &&
+                        !existingActiveOwner.SequenceEqual(owner) &&
+                        !existingActiveOwner.SequenceEqual(activeOwnerBytes))
                         throw new InvalidDataException("pending_owner_slot_occupied");
                     if (!SafeFileExists(activeTaskPath)) WriteAtomic(activeTaskPath, task);
-                    if (!SafeFileExists(activeOwnerPath)) WriteAtomic(activeOwnerPath, activeOwnerBytes);
+                    if (existingActiveOwner == null || !existingActiveOwner.SequenceEqual(activeOwnerBytes))
+                        WriteAtomic(activeOwnerPath, activeOwnerBytes);
                     manifest["restored_at_ms"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     WriteAtomic(manifestPath, Encoding.UTF8.GetBytes(_json.Serialize(manifest) + "\n"));
                     return new Dictionary<string, object> {
