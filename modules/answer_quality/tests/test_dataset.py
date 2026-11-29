@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.answer_quality_dataset import DEFAULT_DATASET, load_cases
+from answer_quality.dataset import DEFAULT_DATASET, load_cases
 
 
 def test_versioned_dataset_has_both_languages_and_unique_cases():
