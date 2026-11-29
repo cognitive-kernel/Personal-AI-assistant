@@ -42,7 +42,9 @@ def _is_controller_pr(value: Any, repository: str) -> bool:
     )
 
 
-def _metadata_from_pr(value: dict[str, Any], repository: str) -> dict[str, Any]:
+def _metadata_from_pr(
+    value: dict[str, Any], repository: str, *, task_owner_fence: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     if not _is_controller_pr(value, repository):
         raise RuntimeError("GitHub PR is not an autonomous controller PR for this repository.")
     branch = value["head"]["ref"]
@@ -62,7 +64,7 @@ def _metadata_from_pr(value: dict[str, Any], repository: str) -> dict[str, Any]:
         or url != f"https://github.com/{repository}/pull/{number}"
     ):
         raise RuntimeError("GitHub PR metadata is incomplete; preserving local pending state.")
-    return {
+    metadata = {
         "number": number,
         "url": url,
         "head_sha": head_sha,
@@ -71,6 +73,9 @@ def _metadata_from_pr(value: dict[str, Any], repository: str) -> dict[str, Any]:
         "run_id": match.group("run_id"),
         "task": int(match.group("task")),
     }
+    if task_owner_fence is not None:
+        metadata["task_owner_fence"] = task_owner_fence
+    return metadata
 
 
 def reconcile_pending_pr_state_unlocked(
@@ -78,6 +83,8 @@ def reconcile_pending_pr_state_unlocked(
     repository: str,
     open_pull_requests: list[dict[str, Any]],
     get_pull_request: Callable[[int], dict[str, Any]],
+    *,
+    task_owner_fence: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     """Reconcile local PR metadata against GitHub while the caller holds the state lock.
 
@@ -115,9 +122,12 @@ def reconcile_pending_pr_state_unlocked(
                 raise RuntimeError(
                     "A different open autonomous PR exists beside the saved PR; preserving both records."
                 )
+            if task_owner_fence is not None and current.get("task_owner_fence") != task_owner_fence:
+                current["task_owner_fence"] = task_owner_fence
+                save_pending_pr_unlocked(current, repository, state_directory)
             return current
         if candidates:
-            recovered = _metadata_from_pr(candidates[0], repository)
+            recovered = _metadata_from_pr(candidates[0], repository, task_owner_fence=task_owner_fence)
             save_pending_pr_unlocked(recovered, repository, state_directory)
             return recovered
         return None
@@ -149,7 +159,7 @@ def reconcile_pending_pr_state_unlocked(
         authoritative = candidates[0]
 
     if authoritative is not None:
-        recovered = _metadata_from_pr(authoritative, repository)
+        recovered = _metadata_from_pr(authoritative, repository, task_owner_fence=task_owner_fence)
         quarantine: Path | None = None
         if invalid_local_state and path.exists():
             quarantine = path.with_name(
