@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-platform-adapters"
+version = "0.1.0"
+description = "Standalone Windows PowerShell and hardware capability adapters"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+metrics = ["psutil>=5.9"]
+
+[tool.setuptools]
+packages = ["platform_module"]
+package-dir = { platform_module = "." }
