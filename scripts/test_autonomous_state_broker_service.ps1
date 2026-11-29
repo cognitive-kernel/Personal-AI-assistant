@@ -1375,6 +1375,14 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
     # Abruptly terminate the actual CI Windows Broker service process while a
     # durable task and verified checkpoint coexist; then restart the same
     # service against the same state root and prove both records are byte-exact.
+    # The cleanup scenario deactivated this index. Start crash recovery with
+    # the same verified, active checkpoint that the post-restart probe expects.
+    $checkpointIndex.active = $true
+    [System.IO.File]::WriteAllText(
+        $checkpointIndexPath,
+        (ConvertTo-Json -InputObject $checkpointIndex -Depth 5 -Compress),
+        [System.Text.UTF8Encoding]::new($false)
+    )
     $crashTaskPath = Join-Path $stateRoot "pending-manual-task.txt"
     $crashOwnerPath = Join-Path $stateRoot "pending-manual-task-owner.json"
     [System.IO.File]::WriteAllBytes($crashTaskPath, $taskBytes)
