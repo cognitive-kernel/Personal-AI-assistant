@@ -553,17 +553,15 @@ def delete_autonomous_engineering_run(run_id: int) -> dict[str, Any]:
 
 def _cleanup_shared_state() -> dict[str, Any]:
     from .autonomous_engineering_native_config import native_state_enabled
-    from .autonomous_engineering_native_recovery import cleanup_native_progress
-
-    if native_state_enabled():
-        return cleanup_native_progress(
-            execution_state_directory(),
-            verify_remote=lambda run_id: _verified_workflow_run(_authenticated_gh(), run_id),
-            ensure_remote_idle=lambda: _github_adapter.require_all_remote_runs_idle(
-                _authenticated_gh(), github_api_json=_github_api_json,
-            ),
-        )
-    return cleanup_shared_progress_data()
+    return _cleanup.cleanup_shared_state(
+        native_state_enabled=native_state_enabled,
+        state_directory=execution_state_directory,
+        verify_remote_run=lambda run_id: _verified_workflow_run(_authenticated_gh(), run_id),
+        ensure_remote_idle=lambda: _github_adapter.require_all_remote_runs_idle(
+            _authenticated_gh(), github_api_json=_github_api_json,
+        ),
+        cleanup_shared_progress_data=cleanup_shared_progress_data,
+    )
 
 
 def _cleanup_autonomous_engineering_temporary_data_locked() -> dict[str, Any]:
@@ -575,9 +573,11 @@ def _cleanup_autonomous_engineering_temporary_data_locked() -> dict[str, Any]:
 
 
 def _ensure_no_active_workflow() -> None:
-    runs = _workflow_runs(_authenticated_gh())
-    if any(item.get("status") in _ACTIVE_RUN_STATES for item in runs):
-        raise HTTPException(status_code=409, detail="عامل هنوز اجرای فعال یا در صف دارد؛ پاک‌سازی داده‌های موقت تا پایان اجرا مجاز نیست.")
+    return _cleanup.ensure_no_active_workflow(
+        workflow_runs=_workflow_runs,
+        authenticated_gh=_authenticated_gh,
+        active_run_states=_ACTIVE_RUN_STATES,
+    )
 
 
 @router.post("/cleanup")
