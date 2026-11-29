@@ -10,12 +10,14 @@ from pathlib import Path
 from typing import Any
 
 
-SCHEMA_VERSION = 1
-# A worker cannot own a manual task longer than the six-hour controller job.
-# Deriving expiry from claimed_at also covers already persisted v1 records.
+SCHEMA_VERSION = 2
+LEGACY_SCHEMA_VERSION = 1
+# Manual controller workflows have a hard six-hour upper bound. Persist the
+# absolute deadline so every language/runtime enforces the same lease.
 WORKFLOW_LEASE_SECONDS = 6 * 60 * 60
 OWNER_FILENAME = "pending-manual-task-owner.json"
 _ALLOWED_SOURCES = {"manual_dispatch", "recovery", "legacy_migration"}
+_INTEGER_FIELDS = ("owner_attempt", "submitted_attempt", "claim_count")
 
 
 def pending_task_owner_path(state_directory: Path) -> Path:
@@ -23,20 +25,25 @@ def pending_task_owner_path(state_directory: Path) -> Path:
 
 
 def task_digest(task: str) -> str:
-    """Hash canonical LF text so Python and PowerShell agree on Windows files."""
+    """Hash canonical LF text so Python, PowerShell, C# and POSIX agree."""
     canonical = task.replace("\r\n", "\n").replace("\r", "\n")
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
+    """Validate v1/v2 metadata and return a normalized record with an explicit fence.
+
+    Schema v1 is read-only compatible: its epoch is derived from claim_count and
+    its deadline from claimed_at. The caller may upgrade it only while holding
+    the shared durable-state lock. Reads never rewrite persisted bytes.
+    """
     if not isinstance(record, dict):
         raise RuntimeError("Pending task owner metadata must be a JSON object.")
-    integer_fields = ("owner_attempt", "submitted_attempt", "claim_count")
-    timestamp_fields = ("created_at", "claimed_at")
+    schema = record.get("schema_version")
     if (
-        isinstance(record.get("schema_version"), bool)
-        or not isinstance(record.get("schema_version"), int)
-        or record.get("schema_version") != SCHEMA_VERSION
+        isinstance(schema, bool)
+        or not isinstance(schema, int)
+        or schema not in {LEGACY_SCHEMA_VERSION, SCHEMA_VERSION}
         or any(not isinstance(record.get(key), str) or not record[key] for key in (
             "task_sha256", "owner_run_id", "submitted_run_id", "source"
         ))
@@ -45,14 +52,14 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
             isinstance(record.get(key), bool)
             or not isinstance(record.get(key), int)
             or record[key] < 1
-            for key in integer_fields
+            for key in _INTEGER_FIELDS
         )
         or any(
             isinstance(record.get(key), bool)
             or not isinstance(record.get(key), (int, float))
             or not math.isfinite(float(record[key]))
             or record[key] <= 0
-            for key in timestamp_fields
+            for key in ("created_at", "claimed_at")
         )
         or record["source"] not in _ALLOWED_SOURCES
         or any(
@@ -64,13 +71,58 @@ def validate_owner_record(record: Any, task: str) -> dict[str, Any]:
         )
     ):
         raise RuntimeError(
-            "Pending task owner metadata violates schema v1; preserving it."
+            f"Pending task owner metadata violates schema v{schema!s}; preserving it."
         )
+
+    if schema == LEGACY_SCHEMA_VERSION:
+        # Historical claim_count already advanced once per owner generation.
+        # Derive—not renew—the old lease deadline during compatibility reads.
+        lease_epoch = record["claim_count"]
+        lease_expires_at = float(record["claimed_at"]) + WORKFLOW_LEASE_SECONDS
+    else:
+        lease_epoch = record.get("lease_epoch")
+        lease_expires_at = record.get("lease_expires_at")
+        if (
+            isinstance(lease_epoch, bool)
+            or not isinstance(lease_epoch, int)
+            or lease_epoch < 1
+            or lease_epoch != record["claim_count"]
+            or isinstance(lease_expires_at, bool)
+            or not isinstance(lease_expires_at, (int, float))
+            or not math.isfinite(float(lease_expires_at))
+        ):
+            raise RuntimeError("Pending task owner fencing epoch or expiry violates schema v2; preserving it.")
+        lease_expires_at = float(lease_expires_at)
+
+    claimed_at = float(record["claimed_at"])
+    # Permit an explicitly revoked/expired lease (deadline at/before now), but
+    # never a deadline later than the original six-hour maximum.
+    if (
+        lease_expires_at < claimed_at
+        or lease_expires_at > claimed_at + WORKFLOW_LEASE_SECONDS + 1.0
+    ):
+        raise RuntimeError("Pending task owner expiry is outside its permitted lease window; preserving it.")
+
     if record["task_sha256"] != task_digest(task):
         raise RuntimeError(
             "Pending task owner digest does not match task content; preserving both records."
         )
-    return record
+
+    normalized = dict(record)
+    normalized["lease_epoch"] = lease_epoch
+    normalized["lease_expires_at"] = lease_expires_at
+    return normalized
+
+
+def owner_fence(record: dict[str, Any]) -> dict[str, Any]:
+    """Return the portable identity that downstream mutations must revalidate."""
+    return {
+        "task_sha256": record["task_sha256"],
+        "owner_run_id": record["owner_run_id"],
+        "owner_attempt": record["owner_attempt"],
+        "lease_epoch": record["lease_epoch"],
+        "lease_expires_at": record["lease_expires_at"],
+    }
 
 
 def claim_pending_task_owner_unlocked(
@@ -83,8 +135,9 @@ def claim_pending_task_owner_unlocked(
 ) -> dict[str, Any]:
     """Claim a durable task while the caller holds the shared durable-state lock.
 
-    The caller must first prove no other autonomous run is active. The task bytes
-    are not changed; only the explicit execution owner/attempt lease is advanced.
+    The caller must first prove no other autonomous run is active. A transfer
+    increments the monotonic epoch and starts a new lease. Replaying the same
+    run/attempt is idempotent and never extends an existing deadline.
     """
     if not isinstance(task, str) or not task.strip() or len(task) > 2000 or "\0" in task:
         raise ValueError("Pending manual task is empty or violates the 2,000-character/NUL contract.")
@@ -119,25 +172,33 @@ def claim_pending_task_owner_unlocked(
             "created_at": now,
             "claimed_at": now,
             "claim_count": 1,
+            "lease_epoch": 1,
+            "lease_expires_at": now + WORKFLOW_LEASE_SECONDS,
             "source": source,
-            **({"correlation_id": correlation_id, "submitted_correlation_id": correlation_id} if correlation_id else {}),
         }
     else:
         record = validate_owner_record(existing, task)
         if correlation_id:
-            record = {
-                **record,
-                "correlation_id": correlation_id,
-                "submitted_correlation_id": record.get("submitted_correlation_id") or correlation_id,
-            }
+            record["correlation_id"] = correlation_id
+            record["submitted_correlation_id"] = (
+                record.get("submitted_correlation_id") or correlation_id
+            )
         if record["owner_run_id"] != run_id or record["owner_attempt"] != run_attempt:
-            record = {
-                **record,
+            next_epoch = record["lease_epoch"] + 1
+            record.update({
+                "schema_version": SCHEMA_VERSION,
                 "owner_run_id": run_id,
                 "owner_attempt": run_attempt,
                 "claimed_at": now,
-                "claim_count": record["claim_count"] + 1,
-            }
+                "claim_count": next_epoch,
+                "lease_epoch": next_epoch,
+                "lease_expires_at": now + WORKFLOW_LEASE_SECONDS,
+            })
+        else:
+            # Upgrade a legacy record without changing its original expiry.
+            record["schema_version"] = SCHEMA_VERSION
+            record["lease_epoch"] = record["lease_epoch"]
+            record["lease_expires_at"] = record["lease_expires_at"]
 
     validate_owner_record(record, task)
     temporary = owner_path.with_name(owner_path.name + f".{os.getpid()}.tmp")
@@ -150,7 +211,6 @@ def claim_pending_task_owner_unlocked(
     finally:
         temporary.unlink(missing_ok=True)
     return record
-
 
 
 def reconcile_pending_task_owner_unlocked(
@@ -215,8 +275,10 @@ def validate_pending_task_owner_unlocked(
     task: str,
     run_id: str,
     run_attempt: int,
+    *,
+    expected_lease_epoch: int | None = None,
 ) -> dict[str, Any]:
-    """Validate that the current workflow run owns the exact persisted task."""
+    """Validate the owner, explicit fencing epoch, and unexpired lease."""
     owner_path = pending_task_owner_path(state_directory)
     try:
         record = json.loads(owner_path.read_text(encoding="utf-8"))
@@ -225,17 +287,22 @@ def validate_pending_task_owner_unlocked(
     validated = validate_owner_record(record, task)
     if validated["owner_run_id"] != run_id or validated["owner_attempt"] != run_attempt:
         raise RuntimeError("The current workflow run does not own the persisted manual task.")
-    elapsed = time.time() - validated["claimed_at"]
-    if not 0 <= elapsed < WORKFLOW_LEASE_SECONDS:
-        raise RuntimeError("The persisted task claim is outside its workflow lease; a new run must reclaim it.")
+    if expected_lease_epoch is not None and (
+        isinstance(expected_lease_epoch, bool)
+        or not isinstance(expected_lease_epoch, int)
+        or expected_lease_epoch != validated["lease_epoch"]
+    ):
+        raise RuntimeError("The pending task fencing epoch is stale.")
+    now = time.time()
+    if now < float(validated["claimed_at"]) or now >= validated["lease_expires_at"]:
+        raise RuntimeError("The persisted task lease has expired; a new run must reclaim it.")
     return validated
-
 
 
 def pending_task_claim_fingerprint_unlocked(
     state_directory: Path, run_id: str, run_attempt: int,
 ) -> str:
-    """Capture current ownership under the caller's durable-state lock."""
+    """Capture the current owner/epoch/expiry fence under the durable-state lock."""
     task_path = state_directory / "pending-manual-task.txt"
     owner_path = pending_task_owner_path(state_directory)
     if task_path.is_symlink() or owner_path.is_symlink():
@@ -256,7 +323,7 @@ def pending_task_claim_fingerprint_unlocked(
     record = validate_pending_task_owner_unlocked(state_directory, task, run_id, run_attempt)
     fields = (
         "task_sha256", "submitted_run_id", "submitted_attempt", "created_at",
-        "owner_run_id", "owner_attempt", "claim_count",
+        "owner_run_id", "owner_attempt", "claim_count", "lease_epoch", "lease_expires_at",
     )
     identity = json.dumps([record[key] for key in fields], separators=(",", ":"))
     return hashlib.sha256(identity.encode("utf-8")).hexdigest()
