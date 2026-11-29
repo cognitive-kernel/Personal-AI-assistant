@@ -188,6 +188,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "cleanup_shared_state": "app.autonomous_engineering_cleanup",
         "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
         "stage_native_state_migration": "app.autonomous_engineering_migration_service",
+        "ollama_status": "app.autonomous_engineering_ollama_adapter",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -223,6 +224,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "_cleanup_autonomous_engineering_temporary_data_locked",
         "_ensure_no_active_workflow",
         "stage_autonomous_engineering_migration",
+        "_ollama_status",
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
