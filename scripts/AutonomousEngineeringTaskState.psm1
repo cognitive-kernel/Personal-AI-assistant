@@ -174,6 +174,8 @@ function Repair-AutonomousPendingStateCleanup {
             if (
                 -not ($fence.task_sha256 -is [string]) -or [string]$fence.task_sha256 -notmatch '^[0-9a-f]{64}$' -or
                 -not ($fence.owner_run_id -is [string]) -or [string]$fence.owner_run_id -notmatch '^[A-Za-z0-9_.-]{1,128}$' -or
+                -not ($fence.created_at -is [double] -or $fence.created_at -is [int] -or $fence.created_at -is [long]) -or
+                [double]::IsNaN(($fenceCreatedAt = [double]$fence.created_at)) -or [double]::IsInfinity($fenceCreatedAt) -or $fenceCreatedAt -le 0 -or
                 -not [int]::TryParse([string]$fence.owner_attempt, [ref]$ownerAttempt) -or $ownerAttempt -lt 1 -or
                 -not [long]::TryParse([string]$fence.lease_epoch, [ref]$epoch) -or $epoch -lt 1 -or
                 -not ($fence.lease_expires_at -is [double] -or $fence.lease_expires_at -is [int] -or $fence.lease_expires_at -is [long]) -or
@@ -203,6 +205,7 @@ function Repair-AutonomousPendingStateCleanup {
                     $ownerRecord = Get-AutonomousTaskOwnerRecord -Path $ownerPath -Task $taskValue
                     if (
                         [string]$ownerRecord.task_sha256 -cne [string]$fence.task_sha256 -or
+                        [double]$ownerRecord.created_at -ne [double]$fence.created_at -or
                         [string]$ownerRecord.owner_run_id -cne [string]$fence.owner_run_id -or
                         [long]$ownerRecord.owner_attempt -ne [long]$fence.owner_attempt -or
                         [long]$ownerRecord.lease_epoch -ne $epoch -or
@@ -227,6 +230,7 @@ function Repair-AutonomousPendingStateCleanup {
                 }
             } elseif (
                 [string]$pendingPr.task_owner_fence.task_sha256 -cne [string]$fence.task_sha256 -or
+                [double]$pendingPr.task_owner_fence.created_at -ne [double]$fence.created_at -or
                 [string]$pendingPr.task_owner_fence.owner_run_id -cne [string]$fence.owner_run_id -or
                 [long]$pendingPr.task_owner_fence.owner_attempt -ne [long]$fence.owner_attempt -or
                 [long]$pendingPr.task_owner_fence.lease_epoch -ne $epoch -or
