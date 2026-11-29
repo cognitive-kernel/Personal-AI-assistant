@@ -34,7 +34,6 @@ def save_pending_pr_unlocked(value: dict[str, Any], repo: str, state_directory: 
     string_fields = ("url", "head_sha", "base_sha", "branch", "run_id")
     if (
         not isinstance(value, dict)
-        or ("task_owner_fence" in value and _validate_task_owner_fence(value.get("task_owner_fence")) is None)
         or isinstance(value.get("number"), bool)
         or not isinstance(value.get("number"), int)
         or value["number"] < 1
@@ -48,6 +47,17 @@ def save_pending_pr_unlocked(value: dict[str, Any], repo: str, state_directory: 
         or value["url"] != f"https://github.com/{repo}/pull/{value['number']}"
     ):
         raise RuntimeError("Refusing to persist invalid pending PR metadata.")
+    root = state_directory or autonomous_state_directory()
+    if "task_owner_fence" in value:
+        fence = _validate_task_owner_fence(value["task_owner_fence"])
+        task_path = root / "pending-manual-task.txt"
+        if not task_path.is_file():
+            raise RuntimeError("A task fencing token cannot be stored without its durable task.")
+        _task, _owner_raw, owner = _read_current_task_owner(root)
+        if owner_fence(owner) != fence:
+            raise RuntimeError("Refusing to persist a PR for a different task owner epoch.")
+    elif (root / "pending-manual-task.txt").exists() or (root / "pending-manual-task-owner.json").exists():
+        raise RuntimeError("A durable task requires an explicit owner fencing token in its PR record.")
     path = (state_directory / "pending-autonomous-pr.json") if state_directory is not None else pending_pr_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + f".{os.getpid()}.tmp")
@@ -139,7 +149,7 @@ def _write_cleanup_marker_unlocked(state_dir: Path, expected_pr: dict[str, Any])
     record = {
         "schema_version": 2,
         "operation": "clear_after_verified_post_merge",
-        "run_id": expected_fence["owner_run_id"],
+        "run_id": expected_fence["owner_run_id"] if expected_fence is not None else expected_pr["run_id"],
         "created_at": time.time(),
         "task_owner_fence": expected_fence,
         "owner_sha256": hashlib.sha256(owner_raw).hexdigest() if owner_raw is not None else None,
@@ -297,7 +307,6 @@ def load_pending_pr_unlocked(state_directory: Path | None = None) -> dict[str, A
     required = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
     if (
         not isinstance(value, dict)
-        or ("task_owner_fence" in value and _validate_task_owner_fence(value.get("task_owner_fence")) is None)
         or isinstance(value.get("number"), bool)
         or not isinstance(value.get("number"), int)
         or value["number"] < 1
@@ -311,6 +320,8 @@ def load_pending_pr_unlocked(state_directory: Path | None = None) -> dict[str, A
         or not _valid_pending_pr_url(value.get("url"), value["number"])
     ):
         raise RuntimeError("Pending PR state violates its durable contract; preserving it and refusing a new task.")
+    if "task_owner_fence" in value:
+        _validate_task_owner_fence(value["task_owner_fence"])
     return value
 
 
