@@ -23,7 +23,7 @@ def create_conversation() -> dict[str, Any]:
 def list_conversations(*, limit: int = 100) -> list[dict[str, Any]]:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500.")
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         rows = conn.execute(
             """SELECT c.id, c.title, c.created_at, c.updated_at,
                       (SELECT m.content FROM chat_messages m
@@ -38,7 +38,7 @@ def list_conversations(*, limit: int = 100) -> list[dict[str, Any]]:
 
 
 def get_conversation(conversation_id: int) -> dict[str, Any] | None:
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         row = conn.execute(
             "SELECT id, title, created_at, updated_at FROM chat_conversations WHERE id = ?",
             (conversation_id,),
@@ -48,7 +48,7 @@ def get_conversation(conversation_id: int) -> dict[str, Any] | None:
 
 def delete_conversation(conversation_id: int) -> bool:
     """Delete one conversation and its messages; leave all other conversations intact."""
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         cursor = conn.execute(
             "DELETE FROM chat_conversations WHERE id = ?", (conversation_id,)
         )
@@ -56,7 +56,7 @@ def delete_conversation(conversation_id: int) -> bool:
 
 
 def list_messages(conversation_id: int) -> list[dict[str, Any]]:
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         exists = conn.execute(
             "SELECT 1 FROM chat_conversations WHERE id = ?", (conversation_id,)
         ).fetchone()
@@ -74,7 +74,7 @@ def list_messages(conversation_id: int) -> list[dict[str, Any]]:
 
 
 def get_recent_history(conversation_id: int, *, limit: int = 30) -> list[dict[str, str]]:
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         exists = conn.execute(
             "SELECT 1 FROM chat_conversations WHERE id = ?", (conversation_id,)
         ).fetchone()
@@ -93,7 +93,7 @@ def get_recent_history(conversation_id: int, *, limit: int = 30) -> list[dict[st
 def append_user_message(conversation_id: int, content: str) -> dict[str, Any]:
     if not isinstance(content, str) or not content.strip() or len(content) > 12000:
         raise ValueError("Chat message must contain 1–12000 non-whitespace characters.")
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         conversation = conn.execute(
             "SELECT id, title FROM chat_conversations WHERE id = ?", (conversation_id,)
         ).fetchone()
@@ -135,7 +135,7 @@ def append_assistant_message(
 ) -> dict[str, Any] | None:
     if not isinstance(content, str) or not content.strip():
         raise ValueError("Assistant response must not be empty.")
-    with db.settings_connection() as conn:
+    with storage.settings_connection() as conn:
         if task_context is not None and (
             expected_task_type is not None or expected_payload is not None
         ):
@@ -187,7 +187,7 @@ def append_assistant_message(
     result = dict(row) if row is not None else None
     if result is not None:
         try:
-            with db.settings_connection() as conn:
+            with storage.settings_connection() as conn:
                 user_row = conn.execute(
                     """SELECT id, content FROM chat_messages
                        WHERE conversation_id=? AND role='user' AND id<?
