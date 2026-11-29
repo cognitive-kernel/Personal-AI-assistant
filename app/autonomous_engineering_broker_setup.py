@@ -185,7 +185,13 @@ def _posix_setup_command(root: Path) -> tuple[list[str], str]:
 
 
 def setup_state_broker() -> dict[str, Any]:
-    """Install/repair the broker only after an explicit user action."""
+    """Compatibility endpoint: initialize native per-user state, never install a broker."""
+    from .autonomous_engineering_native_config import native_state_enabled
+
+    if native_state_enabled():
+        from .autonomous_engineering_native_transport import setup_native_state
+        return setup_native_state()
+
     with _setup_process_lock() as acquired:
         if not acquired:
             raise BrokerSetupError(
