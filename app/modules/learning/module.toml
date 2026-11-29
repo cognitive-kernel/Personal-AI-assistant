@@ -1,0 +1,14 @@
+[module]
+name = "learning"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "learning_module"
+standalone = true
+package = "portable-learning-rubric"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Deterministic weighted concept-rubric validation and scoring", "Persian/Arabic text normalization", "Versioned calibration fixture"]
