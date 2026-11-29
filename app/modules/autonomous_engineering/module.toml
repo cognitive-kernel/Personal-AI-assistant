@@ -1,0 +1,14 @@
+[module]
+name = "autonomous-engineering"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "engineering_module"
+standalone = true
+package = "portable-autonomous-engineering-primitives"
+
+[dependencies]
+external = ["pydantic>=2"]
+
+[capabilities]
+items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction"]
