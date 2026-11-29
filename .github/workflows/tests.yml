@@ -22,6 +22,19 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
+      - name: Install and test the standalone answer-quality module
+        working-directory: modules/answer_quality
+        run: |
+          python -m pip install build pytest
+          python -m pip install .
+          python -m pytest -q tests
+          python -m build --wheel
+      - name: Verify answer-quality wheel outside the repository package
+        working-directory: modules/answer_quality
+        run: |
+          python -m venv "$RUNNER_TEMP/answer-quality-venv"
+          "$RUNNER_TEMP/answer-quality-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/answer-quality-venv/bin/python" -c "from answer_quality import load_cases; cases = load_cases(); assert cases and {item['language'] for item in cases} == {'fa', 'en'}; print(f'Installed wheel loaded {len(cases)} bilingual cases.')"
       - name: Test Ollama context selection, model metadata, and Codex provider config
         run: python -m pytest -q tests/test_ollama_context.py tests/test_ollama_model_metadata.py tests/test_codex_smoke_diagnostics.py
       - name: Run focused checkpoint ownership and concurrency regressions
