@@ -6,5 +6,6 @@ Current packages:
 
 - [answer_quality](answer_quality/README.md): bilingual dataset validation and lexical diagnostics.
 - [pinned_http_transport](pinned_http_transport/README.md): standard-library urllib transport that pins connections to a caller-approved IP while retaining TLS hostname verification.
+- [cloud_resource_evidence](cloud_resource_evidence/README.md): provider-neutral evidence extraction and fail-closed resource-readiness policy.
 
 A package is not considered portable merely because it is placed here: its own CI job installs it in isolation, runs its tests, builds a wheel, and smoke-tests the installed wheel.

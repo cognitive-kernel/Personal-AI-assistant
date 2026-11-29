@@ -25,10 +25,11 @@ markers = [
 [tool.setuptools.package-dir]
 answer_quality = "modules/answer_quality/src/answer_quality"
 pinned_http_transport = "modules/pinned_http_transport/src/pinned_http_transport"
+cloud_resource_evidence = "modules/cloud_resource_evidence/src/cloud_resource_evidence"
 
 [tool.setuptools.packages.find]
-where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src"]
-include = ["app*", "answer_quality*", "pinned_http_transport*"]
+where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src"]
+include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*"]
 namespaces = false
 
 [tool.setuptools.package-data]

@@ -37,6 +37,28 @@ jobs:
           "$RUNNER_TEMP/answer-quality-venv/bin/python" -m pip install dist/*.whl
           "$RUNNER_TEMP/answer-quality-venv/bin/python" -c "from answer_quality import load_cases; cases=load_cases(); assert cases and {x['language'] for x in cases} == {'fa','en'}"
 
+  cloud-resource-evidence:
+    name: cloud-resource-evidence isolated wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/cloud_resource_evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest -q tests
+      - run: python -m build --wheel
+      - name: Smoke-test wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/cloud-resource-evidence-venv"
+          "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/cloud-resource-evidence-venv/bin/python" -c "from cloud_resource_evidence import extract_resource_claims, assess_candidate; claims=extract_resource_claims('example.org','Compute','Free tier includes 2 vCPU'); assert claims and callable(assess_candidate)"
+
   pinned-http-transport:
     name: pinned-http-transport isolated wheel
     runs-on: ubuntu-latest
