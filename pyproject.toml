@@ -27,4 +27,4 @@ include = ["app*", "answer_quality*"]
 
 [tool.setuptools.package-data]
 app = ["static/*", "ai_learning/static/*", "ai_learning/browser_extension/*"]
-answer_quality = ["data/**/*.jsonl"]
+answer_quality = ["data/v1/*.jsonl"]

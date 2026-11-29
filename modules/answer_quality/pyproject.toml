@@ -20,4 +20,4 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-answer_quality = ["data/**/*.jsonl"]
+answer_quality = ["data/v1/*.jsonl"]
