@@ -11,12 +11,41 @@ from scripts.autonomous_engineering_checkpoint_contract import metadata_confirms
 from scripts.autonomous_engineering_checkpoint_process import process_start_time
 
 
+def _seed_clear_queue_owner(tmp_path: Path, *, claimed_at: float, lease_expires_at: float) -> str:
+    import time
+    from app.autonomous_engineering_task_owner import task_digest
+
+    task = "previous task"
+    now = time.time()
+    owner = {
+        "schema_version": 2,
+        "task_sha256": task_digest(task),
+        "submitted_run_id": "old-run",
+        "submitted_attempt": 1,
+        "owner_run_id": "old-run",
+        "owner_attempt": 1,
+        "created_at": claimed_at,
+        "claimed_at": claimed_at,
+        "claim_count": 1,
+        "lease_epoch": 1,
+        "lease_expires_at": lease_expires_at,
+        "source": "manual_dispatch",
+    }
+    raw = json.dumps(owner, ensure_ascii=False, sort_keys=True)
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    (tmp_path / "pending-manual-task-owner.json").write_text(raw + "\n", encoding="utf-8")
+    return task
+
+
 def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch, tmp_path):
+    import time
     from scripts.autonomous_engineering_clear_queue import clear_queue
 
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 30000, lease_expires_at=now - 8400)
     saved = {
         "pending-manual-task.txt": "previous task",
-        "pending-manual-task-owner.json": "{}",
+        "pending-manual-task-owner.json": (tmp_path / "pending-manual-task-owner.json").read_text(encoding="utf-8"),
         "worktree-checkpoint-old-1.patch": "",
         "worktree-plan-old-1.json": "{}",
         "worktree-checkpoint.json": "{}",
@@ -25,7 +54,8 @@ def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch
         "pending-state-cleanup.json": "{}",
     }
     for name, contents in saved.items():
-        (tmp_path / name).write_text(contents, encoding="utf-8")
+        if name not in {"pending-manual-task.txt", "pending-manual-task-owner.json"}:
+            (tmp_path / name).write_text(contents, encoding="utf-8")
     (tmp_path / "history.jsonl").write_text("history\n", encoding="utf-8")
     monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
 
@@ -36,6 +66,62 @@ def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch
     assert (tmp_path / "history.jsonl").read_text(encoding="utf-8") == "history\n"
     assert checkpoint._latest_checkpoint() is None
 
+
+def test_clear_queue_refuses_live_task_lease_without_mutating_any_state(tmp_path):
+    import time
+    from scripts.autonomous_engineering_clear_queue import clear_queue
+
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 10, lease_expires_at=now + 300)
+    marker = tmp_path / "pending-autonomous-pr.json"
+    marker.write_text('{"number":42}', encoding="utf-8")
+    before = {
+        name: (tmp_path / name).read_bytes()
+        for name in ("pending-manual-task.txt", "pending-manual-task-owner.json", "pending-autonomous-pr.json")
+    }
+
+    with pytest.raises(RuntimeError, match="live fencing lease"):
+        clear_queue(tmp_path)
+
+    assert {
+        name: (tmp_path / name).read_bytes()
+        for name in before
+    } == before
+    assert not list(tmp_path.glob("retired-engineering-queue-*"))
+
+
+def test_authorized_clear_queue_advances_epoch_before_retiring_live_task_lease(tmp_path):
+    import json
+    import time
+    from scripts.autonomous_engineering_clear_queue import clear_queue
+
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 10, lease_expires_at=now + 300)
+
+    assert clear_queue(tmp_path, allow_active_lease_revocation=True) == 2
+    archive, = tmp_path.glob("retired-engineering-queue-*")
+    revoked = json.loads((archive / "pending-manual-task-owner.json").read_text(encoding="utf-8"))
+    assert revoked["schema_version"] == 2
+    assert revoked["lease_epoch"] == revoked["claim_count"] == 2
+    assert revoked["lease_expires_at"] <= time.time()
+    assert (archive / "pending-manual-task.txt").read_text(encoding="utf-8") == "previous task"
+    assert not (tmp_path / "pending-manual-task.txt").exists()
+    assert not (tmp_path / "pending-manual-task-owner.json").exists()
+
+
+def test_clear_queue_rejects_symlinked_task_owner_before_read(tmp_path):
+    from scripts.autonomous_engineering_clear_queue import clear_queue
+
+    outside = tmp_path.parent / (tmp_path.name + "-outside-task.txt")
+    outside.write_text("do not follow a symlink", encoding="utf-8")
+    (tmp_path / "pending-manual-task.txt").symlink_to(outside)
+
+    with pytest.raises(RuntimeError, match="regular non-reparse"):
+        clear_queue(tmp_path)
+
+    assert outside.read_text(encoding="utf-8") == "do not follow a symlink"
+    assert (tmp_path / "pending-manual-task.txt").is_symlink()
+    assert not list(tmp_path.glob("retired-engineering-queue-*"))
 
 def test_checkpoint_git_uses_bounded_process_tree_runner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     calls: list[tuple[list[str], dict[str, object]]] = []
