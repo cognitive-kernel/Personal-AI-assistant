@@ -63,6 +63,20 @@ def build_autonomous_engineering_router(
 
     exports["autonomous_engineering_setup_broker"] = autonomous_engineering_setup_broker
 
+    @router.post("/runner/start", status_code=202)
+    def start_autonomous_engineering_runner() -> dict[str, Any]:
+        if not resolve_dependency("_native_config").native_state_enabled():
+            raise HTTPException(status_code=409, detail="Native user-session runtime is not active.")
+        try:
+            from .autonomous_engineering_native_runner import start_native_runner
+            return start_native_runner()
+        except TimeoutError as exc:
+            raise HTTPException(status_code=504, detail=str(exc)) from exc
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    exports["start_autonomous_engineering_runner"] = start_autonomous_engineering_runner
+
     @router.post("/state/migration/stage")
     def stage_autonomous_engineering_migration() -> dict[str, Any]:
         return resolve_dependency("_migration_service").stage_native_state_migration(
