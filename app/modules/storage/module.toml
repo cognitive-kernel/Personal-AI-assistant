@@ -1,0 +1,14 @@
+[module]
+name = "storage"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "schema_migrations"
+standalone = true
+package = "portable-storage-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas"]
