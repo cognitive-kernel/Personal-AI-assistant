@@ -18,7 +18,7 @@ from scripts.autonomous_engineering_checkpoint import CHECKPOINT_INDEX_NAME
 from scripts.autonomous_engineering_github import api
 from scripts.autonomous_engineering_pull_requests import find_open_autonomous_pr
 from app.autonomous_engineering_task_owner import (
-    MAX_FENCING_EPOCH, OWNER_FILENAME, WORKFLOW_LEASE_SECONDS, validate_owner_record,
+    MAX_FENCING_EPOCH, OWNER_FILENAME, validate_owner_record,
 )
 
 _LEGACY = {"worktree-checkpoint.json", "worktree-checkpoint.patch", "worktree-checkpoint.stop", "worktree-plan.json"}
@@ -34,21 +34,38 @@ def _revoke_pending_task_lease_unlocked(
 ) -> None:
     task_path = state / "pending-manual-task.txt"
     owner_path = state / OWNER_FILENAME
-    task_exists = task_path.is_file()
-    owner_exists = owner_path.is_file()
-    if task_exists != owner_exists or (
-        (task_path.exists() or task_path.is_symlink()) and not task_exists
-    ) or ((owner_path.exists() or owner_path.is_symlink()) and not owner_exists):
-        raise RuntimeError("Pending task and owner metadata are incomplete or unsafe; refusing queue mutation.")
-    if not task_exists:
+    task_info = None
+    owner_info = None
+    for candidate, label in ((task_path, "task"), (owner_path, "owner")):
+        try:
+            info = candidate.lstat()
+        except FileNotFoundError:
+            info = None
+        if info is not None and (
+            not stat.S_ISREG(info.st_mode)
+            or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        ):
+            raise RuntimeError(f"Pending {label} state is not a regular non-reparse file.")
+        if label == "task":
+            task_info = info
+        else:
+            owner_info = info
+    if (task_info is None) != (owner_info is None):
+        raise RuntimeError("Pending task and owner metadata are incomplete; refusing queue mutation.")
+    if task_info is None:
         return
+    if task_info.st_size < 1 or task_info.st_size > 8192 or owner_info.st_size > 65536:
+        raise RuntimeError("Pending task or owner metadata exceeds its bounded size contract.")
     try:
-        task = task_path.read_text(encoding="utf-8")
-        owner = json.loads(owner_path.read_text(encoding="utf-8"))
+        task_bytes = task_path.read_bytes()
+        owner_bytes = owner_path.read_bytes()
+        if len(task_bytes) != task_info.st_size or len(owner_bytes) != owner_info.st_size:
+            raise RuntimeError("Pending task ownership changed during the bounded read.")
+        task = task_bytes.decode("utf-8")
+        owner = json.loads(owner_bytes.decode("utf-8"))
         record = validate_owner_record(owner, task)
     except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
         raise RuntimeError("Pending task ownership cannot be validated; preserving the active queue.") from exc
-
     now = time.time()
     if now < float(record["claimed_at"]):
         raise RuntimeError("System time is earlier than the task claim; refusing lease-sensitive queue mutation.")
@@ -68,15 +85,27 @@ def _revoke_pending_task_lease_unlocked(
         "lease_epoch": next_epoch,
         "lease_expires_at": now,
     })
-    temporary = owner_path.with_name(owner_path.name + f".{os.getpid()}.revoke.tmp")
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=owner_path.name + ".", suffix=".revoke.tmp", dir=str(state),
+    )
     try:
-        temporary.write_text(
-            json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
-        os.replace(temporary, owner_path)
+        with os.fdopen(descriptor, "wb") as stream:
+            raw = (json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_name, owner_path)
+        if os.name != "nt":
+            directory_fd = os.open(state, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
     finally:
-        temporary.unlink(missing_ok=True)
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
 
 
 def clear_queue(state: Path, *, allow_active_lease_revocation: bool = False) -> int:
