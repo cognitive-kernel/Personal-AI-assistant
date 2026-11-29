@@ -172,7 +172,7 @@
     startRunnerButton.disabled = true;
     setMessage("در حال اجرای GitHub Runner با هویت کاربر فعلی…");
     try {
-      const result = await request("runner/start", {method: "POST", timeoutMs: 30000});
+      const result = await request("runner/start", {method: "POST", timeoutMs: 300000});
       await status.refresh(true);
       setMessage(
         result.already_running ? "Runner از قبل با هویت همین کاربر فعال است." : "Runner بومی با هویت کاربر فعلی اجرا شد.",
