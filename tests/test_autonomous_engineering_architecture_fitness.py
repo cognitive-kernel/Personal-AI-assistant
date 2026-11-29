@@ -187,6 +187,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "delete_run": "app.autonomous_engineering_run_operations",
         "cleanup_shared_state": "app.autonomous_engineering_cleanup",
         "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
+        "stage_native_state_migration": "app.autonomous_engineering_migration_service",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -221,6 +222,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "_cleanup_shared_state",
         "_cleanup_autonomous_engineering_temporary_data_locked",
         "_ensure_no_active_workflow",
+        "stage_autonomous_engineering_migration",
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
@@ -374,3 +376,99 @@ def test_cleanup_service_allows_cleanup_after_remote_workflow_is_idle():
     )
     assert result is None
     assert calls == [("runs", "gh")]
+
+
+def test_migration_service_requires_native_state_opt_in_before_remote_access():
+    from fastapi import HTTPException
+    from app import autonomous_engineering_migration_service as migration
+
+    with pytest.raises(HTTPException) as error:
+        migration.stage_native_state_migration(
+            native_state_enabled=lambda: False,
+            authenticated_gh=lambda: pytest.fail("GitHub must not be accessed"),
+            run_command=lambda *args, **kwargs: pytest.fail("GitHub must not be called"),
+            repository=lambda: "owner/repository",
+            is_windows=lambda: False,
+            machine_state_directory=lambda: "state",
+            github_api_json=lambda *args, **kwargs: pytest.fail("GitHub API must not be called"),
+            require_all_remote_runs_idle=lambda *args, **kwargs: pytest.fail("remote idle check must not run"),
+        )
+    assert error.value.status_code == 409
+
+
+def test_migration_service_requires_pause_and_remote_idle_before_staging(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    from app import autonomous_engineering_migration_service as migration
+    from app import autonomous_engineering_native_config as native_config
+    from app import autonomous_engineering_native_migration as native_migration
+
+    calls = []
+    monkeypatch.setattr(
+        native_config,
+        "discover_migration_paths",
+        lambda **kwargs: (calls.append(("paths", kwargs)) or ("legacy", "native")),
+    )
+
+    def stage(source, target, *, require_idle):
+        calls.append(("stage", source, target))
+        require_idle()
+        return {"staged": True, "activated": False}
+
+    monkeypatch.setattr(native_migration, "stage_native_migration", stage)
+
+    def run_command(command, *, timeout):
+        calls.append(("pause", command, timeout))
+        return SimpleNamespace(
+            returncode=0,
+            stdout=json.dumps({"value": "true"}),
+        )
+
+    result = migration.stage_native_state_migration(
+        native_state_enabled=lambda: True,
+        authenticated_gh=lambda: "gh",
+        run_command=run_command,
+        repository=lambda: "owner/repository",
+        is_windows=lambda: False,
+        machine_state_directory=lambda: "machine-state",
+        github_api_json=lambda gh, path: {"runs": []},
+        require_all_remote_runs_idle=lambda gh, **kwargs: calls.append(("idle", gh, kwargs)),
+    )
+    assert result == {"staged": True, "activated": False}
+    assert [entry[0] for entry in calls] == ["paths", "stage", "pause", "idle"]
+    assert calls[2][1][-6:] == [
+        "--repo", "owner/repository", "--json", "value"
+    ][-6:]
+
+
+def test_migration_service_fails_closed_when_pause_is_not_confirmed(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+
+    from app import autonomous_engineering_migration_service as migration
+    from app import autonomous_engineering_native_config as native_config
+    from app import autonomous_engineering_native_migration as native_migration
+
+    monkeypatch.setattr(native_config, "discover_migration_paths", lambda **kwargs: ("legacy", "native"))
+    monkeypatch.setattr(
+        native_migration,
+        "stage_native_migration",
+        lambda *args, **kwargs: pytest.fail("migration staging must not start"),
+    )
+    with pytest.raises(HTTPException) as error:
+        migration.stage_native_state_migration(
+            native_state_enabled=lambda: True,
+            authenticated_gh=lambda: "gh",
+            run_command=lambda *args, **kwargs: SimpleNamespace(
+                returncode=0, stdout=json.dumps({"value": "false"})
+            ),
+            repository=lambda: "owner/repository",
+            is_windows=lambda: False,
+            machine_state_directory=lambda: "machine-state",
+            github_api_json=lambda *args, **kwargs: pytest.fail("remote idle check must not run"),
+            require_all_remote_runs_idle=lambda *args, **kwargs: pytest.fail("remote idle check must not run"),
+        )
+    assert error.value.status_code == 409
