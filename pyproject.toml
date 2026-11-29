@@ -22,8 +22,13 @@ markers = [
   "sandbox_integration: requires Docker and a preloaded digest-pinned Python image",
 ]
 
+[tool.setuptools.package-dir]
+answer_quality = "modules/answer_quality/src/answer_quality"
+
 [tool.setuptools.packages.find]
+where = [".", "modules/answer_quality/src"]
 include = ["app*", "answer_quality*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 app = ["static/*", "ai_learning/static/*", "ai_learning/browser_extension/*"]
