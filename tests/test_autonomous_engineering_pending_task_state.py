@@ -422,7 +422,7 @@ def test_expired_worker_cannot_publish_and_new_attempt_preserves_task(tmp_path, 
         now += owner.WORKFLOW_LEASE_SECONDS
         # The same run/attempt cannot extend its deadline by replaying admission.
         assert claim_pending_task_owner_unlocked(tmp_path, task, "140", 1, source="recovery") == original
-        with pytest.raises(RuntimeError, match="workflow lease"):
+        with pytest.raises(RuntimeError, match="lease has expired"):
             owner.pending_task_claim_fingerprint_unlocked(tmp_path, "140", 1)
         assert owner.validate_owner_record(original, task) == original
         recovered = reconcile_pending_task_owner_unlocked(tmp_path, task, "140", 2, source="recovery")
