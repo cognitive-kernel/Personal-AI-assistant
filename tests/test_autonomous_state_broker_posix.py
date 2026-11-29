@@ -502,9 +502,16 @@ def test_posix_broker_blocks_active_lease_and_revokes_legacy_live_lease_on_resto
     )
     assert restored["status"] == "restored"
     active_owner = json.loads(owner_path.read_text(encoding="utf-8"))
-    assert active_owner["lease_epoch"] == 4
-    assert active_owner["claim_count"] == 4
+    assert active_owner["lease_epoch"] == 5
+    assert active_owner["claim_count"] == 5
     assert active_owner["lease_expires_at"] <= time.time()
+    from app.autonomous_engineering_task_owner import validate_pending_task_owner_unlocked
+    from app.autonomous_engineering_state import durable_state_lock
+    with durable_state_lock(state_dir):
+        with pytest.raises(RuntimeError, match="fencing epoch is stale"):
+            validate_pending_task_owner_unlocked(
+                state_dir, task, "12400", 1, expected_lease_epoch=4,
+            )
     active_item = broker.request("GET", "/v1/tasks/pending")["tasks"][0]
     assert active_item["lease_active"] is False
 
