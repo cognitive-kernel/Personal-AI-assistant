@@ -28,6 +28,8 @@ jobs:
         run: python -m pytest -vv tests/test_autonomous_engineering_cycle.py -k "checkpoint or repository_execution_lock"
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
+      - name: Run module-owned standalone package tests
+        run: python -m pytest -vv app/modules/chat/tests
       - name: Verify generated learning artifacts
         run: python scripts/generate_learning_artifacts.py --check
       - name: Validate repository-local Markdown links
