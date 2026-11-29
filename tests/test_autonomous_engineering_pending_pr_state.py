@@ -158,7 +158,12 @@ def test_pending_pr_writer_rejects_expired_task_owner_lease(tmp_path: Path):
         owner = claim_pending_task_owner_unlocked(
             tmp_path, task, "5300", 1, source="manual_dispatch",
         )
-        expired = {**owner, "lease_expires_at": time.time() - 1}
+        expired_now = time.time()
+        expired = {
+            **owner,
+            "claimed_at": expired_now - 10,
+            "lease_expires_at": expired_now - 1,
+        }
         (tmp_path / "pending-manual-task-owner.json").write_text(
             json.dumps(expired, sort_keys=True), encoding="utf-8",
         )
