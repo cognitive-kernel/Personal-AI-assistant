@@ -128,7 +128,7 @@ def test_every_claim_must_reference_sources_actually_cited_in_lesson():
 
 
 def test_primary_source_allowlist_rejects_host_suffix_and_credential_spoofing():
-    from app.learning_evidence_gate import is_allowlisted_primary_source
+    from learning_quality.evidence_gate import is_allowlisted_primary_source
 
     assert is_allowlisted_primary_source("https://docs.python.org/3/")
     assert not is_allowlisted_primary_source("https://python.org.attacker.example/")
