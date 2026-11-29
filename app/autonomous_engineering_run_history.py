@@ -8,6 +8,8 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 
+from .autonomous_engineering_run_diagnostics import select_run_failure
+
 
 _DIAGNOSTICS_CACHE: dict[int, tuple[float, dict[str, Any] | None]] = {}
 _DIAGNOSTICS_CACHE_LOCK = threading.Lock()
@@ -66,7 +68,7 @@ def workflow_runs(
             }
             else None
         )
-        latest_diagnostic = diagnostic["diagnostics"][-1] if diagnostic else None
+        display_diagnostic = select_run_failure(diagnostic)
         normalized.append({
             "id": item["id"],
             "status": str(item.get("status") or "unknown"),
@@ -79,8 +81,8 @@ def workflow_runs(
             "head_branch": item.get("head_branch"),
             "workflow_path": str(item.get("path") or "").split("@", 1)[0],
             "failure_summary": (
-                latest_diagnostic.get("summary")
-                if latest_diagnostic and item.get("conclusion") not in {"success", "neutral", "skipped"}
+                display_diagnostic.get("summary")
+                if display_diagnostic and item.get("conclusion") not in {"success", "neutral", "skipped"}
                 else None
             ),
         })

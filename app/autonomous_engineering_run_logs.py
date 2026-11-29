@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from .autonomous_engineering_run_diagnostics import select_run_failure
+
 
 def build_run_logs_payload(
     *,
@@ -38,10 +40,10 @@ def build_run_logs_payload(
     elif not raw_log and run.get("status") == "completed":
         raw_log = "GitHub گزارشی برای این اجرا برنگرداند؛ جزئیات مرحله‌های ناموفق در بالا آمده است."
     diagnostic_entries = diagnostic.get("diagnostics", []) if diagnostic else []
-    latest_diagnostic = diagnostic_entries[-1] if diagnostic_entries else None
+    display_diagnostic = select_run_failure(diagnostic)
     error_summary = (
-        latest_diagnostic.get("summary")
-        if latest_diagnostic else failure_summary(raw_log, failures)
+        display_diagnostic.get("summary")
+        if display_diagnostic else failure_summary(raw_log, failures)
     )
     return {
         "run": {
@@ -52,7 +54,7 @@ def build_run_logs_payload(
         },
         "failures": failures,
         "error_summary": error_summary,
-        "failure_stage": latest_diagnostic.get("stage") if latest_diagnostic else (
+        "failure_stage": display_diagnostic.get("stage") if display_diagnostic else (
             failures[0].get("name") if failures else None
         ),
         "diagnostic": diagnostic,

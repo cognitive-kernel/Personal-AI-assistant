@@ -190,9 +190,9 @@ def publish_pull_request(
     *, api: Callable[..., Any], checked: Callable[..., str], git_auth_env: Callable[[str], dict[str, str]],
     durable_state_lock: Callable[..., Any], state_directory: Callable[[], Any],
     save_pending_pr_unlocked: Callable[..., Any], dispatch_and_wait_all: Callable[..., Any],
+    verify_claim: Callable[..., None],
 ) -> dict[str, Any]:
     require_parent_repository_execution_lock(run_id)
-    checked(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], env=git_auth_env(token))
     owner = repo.split("/", 1)[0]
 
     # Serialize remote PR creation with manual-task persistence. Persist the
@@ -201,6 +201,8 @@ def publish_pull_request(
     # accidentally target different roots if configuration changes mid-operation.
     state_dir = state_directory()
     with durable_state_lock(state_dir):
+        verify_claim(state_dir)
+        checked(["git", "push", "origin", f"HEAD:refs/heads/{branch}"], env=git_auth_env(token))
         existing = api(
             token, repo, "GET",
             f"pulls?state=open&head={quote(owner + ':' + branch, safe='')}&base=main&per_page=5",

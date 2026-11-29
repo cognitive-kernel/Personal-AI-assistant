@@ -65,3 +65,44 @@ def test_run_log_payload_reports_incomplete_active_run_without_diagnostics():
 
     assert result["logs"] == "گزارش کامل تا پایان اجرای Workflow در دسترس نیست."
     assert result["diagnostics_available"] is False
+
+
+def test_run_log_preserves_verification_failure_when_retry_reports_vague_blocker():
+    from app.autonomous_engineering_run_history import workflow_runs
+
+    verification = {
+        "run_attempt": "1", "task": 1, "attempt": 1,
+        "stage": "local_tests", "category": "verification_failed", "summary": "pytest failed",
+    }
+    blocked = {
+        "run_attempt": "1", "task": 1, "attempt": 2,
+        "stage": "codex_decision", "category": "task_blocked",
+        "summary": "There could be problems accessing files.",
+    }
+    diagnostic = {"diagnostics": [verification, blocked]}
+    run = {"id": 42, "status": "completed", "conclusion": "failure"}
+
+    def build():
+        return build_run_logs_payload(
+            run=run, jobs=[], raw_log="", diagnostic=diagnostic,
+            max_log_chars=500, sanitize_log=lambda value: value,
+            failure_summary=lambda *_: "fallback",
+        )
+
+    logs = build()
+    assert logs["error_summary"] == "pytest failed"
+    assert logs["failure_stage"] == "local_tests"
+    assert logs["diagnostic"]["diagnostics"] == [verification, blocked]
+    history = workflow_runs(
+        "gh", workflow="engineering.yml",
+        github_api_json=lambda *args, **kwargs: {"workflow_runs": [run]},
+        cached_diagnostics=lambda _run_id: diagnostic,
+    )
+    assert history[0]["failure_summary"] == "pytest failed"
+
+    # Preserve a concrete terminal blocker and avoid crossing GitHub reruns.
+    blocked["detail"] = "Evidence: git status returned an error."
+    assert build()["failure_stage"] == "codex_decision"
+    blocked.pop("detail")
+    blocked["run_attempt"] = "2"
+    assert build()["failure_stage"] == "codex_decision"

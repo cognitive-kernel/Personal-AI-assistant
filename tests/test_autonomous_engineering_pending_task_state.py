@@ -188,3 +188,17 @@ def test_reconcile_quarantines_malformed_owner_record(tmp_path: Path):
     assert backups[0].read_text(encoding="utf-8") == "{malformed"
     assert recovered["task_sha256"] == task_digest("Durable task")
     assert json.loads(owner_path.read_text(encoding="utf-8")) == recovered
+
+
+def test_task_owner_schema_version_requires_a_json_integer(tmp_path):
+    task = "Validate ownership consistently across adapters"
+    with durable_state_lock(tmp_path):
+        record = claim_pending_task_owner_unlocked(tmp_path, task, "1001", 1, source="manual_dispatch")
+        owner_path = pending_task_owner_path(tmp_path)
+        invalid = json.dumps({**record, "schema_version": 1.0})
+        owner_path.write_text(invalid, encoding="utf-8")
+
+        with pytest.raises(RuntimeError, match="violates schema v1"):
+            validate_pending_task_owner_unlocked(tmp_path, task, "1001", 1)
+
+        assert owner_path.read_text(encoding="utf-8") == invalid

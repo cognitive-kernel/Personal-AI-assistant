@@ -2495,3 +2495,28 @@ def test_recovered_owner_merged_pr_chains_only_when_live_mode_allows(
             "correlation_id": "d" * 32,
         }
 
+
+
+def test_publish_rejects_same_run_reclaim_before_remote_mutation(monkeypatch, tmp_path):
+    from scripts.autonomous_engineering_pending_task_state import claim_pending_task_owner_unlocked
+
+    run_id = "123"
+    task = "Preserve ownership during publication"
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    with cycle.durable_state_lock(tmp_path):
+        claim_pending_task_owner_unlocked(tmp_path, task, run_id, 1, source="manual_dispatch")
+        admission = cycle.pending_task_claim_fingerprint_unlocked(tmp_path, run_id, 1)
+        claim_pending_task_owner_unlocked(tmp_path, task, "456", 1, source="recovery")
+        claim_pending_task_owner_unlocked(tmp_path, task, run_id, 1, source="recovery")
+
+    monkeypatch.setattr(cycle, "_autonomous_state_dir", lambda: tmp_path)
+    monkeypatch.setattr(cycle, "checked", lambda *_a, **_k: pytest.fail("must not push"))
+    monkeypatch.setattr(cycle, "api", lambda *_a, **_k: pytest.fail("must not call GitHub"))
+
+    with pytest.raises(RuntimeError, match="ownership changed before publication"):
+        cycle.publish_pull_request(
+            "token", "owner/repository", "codex/local-engineering-123-1-task-1",
+            1, run_id, "c" * 40, "b" * 40, run_attempt=1, claim_fingerprint=admission,
+        )
+    assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == task
+    assert not (tmp_path / "pending-autonomous-pr.json").exists()

@@ -2,13 +2,9 @@
 
 ## Current integration snapshot
 
-- Integration PR: [#872](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/872), Draft; target `main`.
-- Integration branch: `fix/autonomous-engineering-backend-ui-hardening-20261124-rebased`.
-- Snapshot before this documentation update: `e7924332aed26d05f75b6e63b2d6acff91450dfb`.
-- PR #877 (backend extraction) and #878 (test integrity regression) have been merged, in order, into the integration branch.
-- PR #879 is a child PR targeting the integration branch. Its current head is `66cefdf44f7a56fb8aade5cd75e5a7c0d566b7ef`; it remains Draft and is not yet merged.
-- Superseded documentation PRs #880 and #881 are closed. Their useful dependency-isolation requirements are preserved in the current #879 branch; current canonical documents on `main` were not overwritten.
-- No user-host task, Runner, Broker service, ACL, secret, repository variable, user database, model, or checkpoint was changed during this repository audit.
+- [PR #882](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/882) merged into `main` at `1ef997da03934d3983995fc75f6fd14b8807d8f3` on 2026-11-27.
+- PRs #872 and #879 were superseded and closed without a direct merge. The extraction and regression tests are part of the consolidated baseline.
+- [PR #895](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/895) is a follow-up for retry, Runner test isolation and Broker readiness. Windows target-host acceptance remains pending.
 
 ## Evidence-based progress
 
@@ -58,7 +54,7 @@ Required enforceable rules:
 - Enforce dependency direction and ownership by executable tests, not only source-string assertions.
 - Preserve all public HTTP contracts and current test monkeypatch seams until callers migrate deliberately.
 
-## Native state runtime — PR #879
+## Native state runtime
 
 ADR-025 defines the target design: one application-owned Python state adapter, OS-managed cross-process locks, same dynamically discovered interactive identity for UI and Runner, non-destructive legacy migration, and exact process/run ownership for stale-run recovery.
 
@@ -69,21 +65,19 @@ Implementation is incomplete:
 - Migration must preserve current progress, events, history, pending task/PR records, lock files, and checkpoint bytes; ambiguous ownership must fail closed.
 - Do not uninstall or mutate an existing user Broker/Runner/service/ACL as part of CI or automatic migration.
 
-PR #879 previously exposed a Windows storage integration test failure. The failure was traced to a nondeterministic cleanup test fixture: an earlier successful cleanup had already removed the temporary file that a later assertion expected. The new head adds a fresh explicit `scorecard-state.json.tmp` fixture before the cleanup assertion. Exact-head CI for the new head must complete before that test is considered fixed.
-
 ## Required implementation sequence
 
-1. Complete PR #879's exact-head tests and inspect all Windows/Linux job results. Do not treat the previous failed SHA as evidence for the corrected head.
+1. Validate the exact SHA for each follow-up and obtain Windows target-host evidence before merge.
 2. Complete the service-free native state adapter and same-user Runner lifecycle, or split the work into a narrowly scoped child PR with explicit dependency ordering. Do not merge a proposal-only ADR as an implementation.
 3. Add non-destructive migration and cross-platform tests for clean startup, existing legacy state, active/stale/unknown owners, PID reuse, watcher locks, crash/restart, and checkpoint preservation.
 4. Extract dispatch and run orchestration into dedicated modules one boundary at a time; retain compatibility shims only while needed.
 5. Add Python architecture fitness tests for import cycles, dependency direction, facade imports, private cross-module access, and single-owner mutable state.
 6. Run targeted tests after each extraction, then complete Linux/Windows suite, Browser E2E, CodeQL, and dependency audit on the final exact SHA.
-7. Keep #872 Draft until the owner runs Windows target-host acceptance: non-admin startup, no mandatory PowerShell/Windows Service dependency, real Runner/Ollama/Codex dispatch, progress/PR evidence, Pause/Resume/Cancel, and crash/restart checkpoint recovery.
+7. Obtain Windows target-host acceptance before merging each relevant follow-up: non-admin startup, no mandatory PowerShell/Windows Service dependency, real Runner/Ollama/Codex dispatch, progress/PR evidence, Pause/Resume/Cancel, and crash/restart checkpoint recovery.
 
 ## Merge gate
 
-A green CI run does not waive target-host acceptance. Do not merge #879 or #872 into `main` until:
+A green CI run does not waive target-host acceptance. The completion gate for the native runtime requires:
 
 - all required workflows are green on each final exact head;
 - native state runtime and migration are implemented and verified;

@@ -312,21 +312,23 @@ def test_autonomous_engineering_contracts_remain_dependency_independent():
 
     contracts_path = ROOT / "app" / "autonomous_engineering_contracts.py"
     tree = ast.parse(contracts_path.read_text(encoding="utf-8"), filename=str(contracts_path))
-    forbidden_roots = {
-        "fastapi", "requests", "httpx", "subprocess", "psutil",
-        "ollama", "github", "app",
-    }
-    imports = set()
+    allowed_roots = {"__future__", "collections", "dataclasses", "enum", "re", "typing", "pydantic"}
+    violations = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            imports.update(alias.name.split(".", 1)[0] for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imports.add(node.module.split(".", 1)[0])
+            imports = {alias.name.split(".", 1)[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                violations.add("." * node.level + (node.module or ""))
+                continue
+            imports = {(node.module or "").split(".", 1)[0]}
+        else:
+            continue
+        violations.update(imports - allowed_roots)
 
-    violations = sorted(imports & forbidden_roots)
     assert not violations, (
         "Shared API contracts must not depend on transport/provider/runtime modules: "
-        + repr(violations)
+        + repr(sorted(violations))
     )
 
 
