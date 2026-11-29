@@ -69,6 +69,8 @@ def test_task_owner_recovery_claim_advances_owner_without_rewriting_submission(t
     assert recovered["owner_run_id"] == validated["owner_run_id"] == "2002"
     assert recovered["owner_attempt"] == 2
     assert recovered["claim_count"] == 2
+    assert recovered["lease_epoch"] == original["lease_epoch"] + 1 == 2
+    assert recovered["lease_expires_at"] > original["lease_expires_at"]
     assert recovered["created_at"] == original["created_at"]
     assert recovered["claimed_at"] >= original["claimed_at"]
 
@@ -159,6 +161,61 @@ def test_powershell_and_python_compute_identical_task_digest(task: str):
     assert result.stdout.strip() == task_digest(task)
 
 
+
+def test_legacy_v1_owner_is_upgraded_without_extending_its_lease(tmp_path, monkeypatch):
+    from app import autonomous_engineering_task_owner as owner
+
+    task = "Migrate legacy fencing metadata"
+    now = 2000.0
+    monkeypatch.setattr(owner.time, "time", lambda: now)
+    with durable_state_lock(tmp_path):
+        legacy = claim_pending_task_owner_unlocked(
+            tmp_path, task, "5100", 1, source="manual_dispatch",
+        )
+        legacy.pop("lease_epoch")
+        legacy.pop("lease_expires_at")
+        legacy["schema_version"] = 1
+        legacy_expiry = legacy["claimed_at"] + owner.WORKFLOW_LEASE_SECONDS
+        owner_path = pending_task_owner_path(tmp_path)
+        owner_path.write_text(json.dumps(legacy), encoding="utf-8")
+
+        upgraded = claim_pending_task_owner_unlocked(
+            tmp_path, task, "5100", 1, source="recovery",
+        )
+
+    assert upgraded["schema_version"] == 2
+    assert upgraded["lease_epoch"] == legacy["claim_count"]
+    assert upgraded["lease_expires_at"] == legacy_expiry
+    assert upgraded["claimed_at"] == legacy["claimed_at"]
+    assert upgraded["claim_count"] == legacy["claim_count"]
+
+
+def test_owner_validation_rejects_a_stale_explicit_epoch(tmp_path):
+    task = "Reject stale fencing token"
+    with durable_state_lock(tmp_path):
+        record = claim_pending_task_owner_unlocked(
+            tmp_path, task, "5200", 1, source="manual_dispatch",
+        )
+        with pytest.raises(RuntimeError, match="fencing epoch is stale"):
+            validate_pending_task_owner_unlocked(
+                tmp_path, task, "5200", 1,
+                expected_lease_epoch=record["lease_epoch"] + 1,
+            )
+
+
+def test_owner_v2_requires_epoch_to_match_claim_generation(tmp_path):
+    from app.autonomous_engineering_task_owner import validate_owner_record
+
+    task = "Validate monotonic epoch contract"
+    with durable_state_lock(tmp_path):
+        record = claim_pending_task_owner_unlocked(
+            tmp_path, task, "5300", 1, source="manual_dispatch",
+        )
+    invalid = {**record, "lease_epoch": record["lease_epoch"] + 1}
+    with pytest.raises(RuntimeError, match="fencing epoch or expiry"):
+        validate_owner_record(invalid, task)
+
+
 def test_reconcile_refuses_changed_task_and_preserves_owner(tmp_path: Path):
     owner_path = pending_task_owner_path(tmp_path)
     with durable_state_lock(tmp_path):
@@ -176,20 +233,18 @@ def test_reconcile_refuses_changed_task_and_preserves_owner(tmp_path: Path):
     assert not list(tmp_path.glob("pending-manual-task-owner.json.quarantine-*.json"))
 
 
-def test_reconcile_quarantines_malformed_owner_record(tmp_path: Path):
+def test_reconcile_fails_closed_on_malformed_owner_without_resetting_epoch(tmp_path: Path):
     owner_path = pending_task_owner_path(tmp_path)
     owner_path.write_text("{malformed", encoding="utf-8")
 
     with durable_state_lock(tmp_path):
-        recovered = reconcile_pending_task_owner_unlocked(
-            tmp_path, "Durable task", "5002", 1, source="recovery",
-        )
+        with pytest.raises(RuntimeError, match="cannot be safely fenced"):
+            reconcile_pending_task_owner_unlocked(
+                tmp_path, "Durable task", "5002", 1, source="recovery",
+            )
 
-    backups = list(tmp_path.glob("pending-manual-task-owner.json.quarantine-*.json"))
-    assert len(backups) == 1
-    assert backups[0].read_text(encoding="utf-8") == "{malformed"
-    assert recovered["task_sha256"] == task_digest("Durable task")
-    assert json.loads(owner_path.read_text(encoding="utf-8")) == recovered
+    assert owner_path.read_text(encoding="utf-8") == "{malformed"
+    assert not list(tmp_path.glob("pending-manual-task-owner.json.quarantine-*.json"))
 
 
 def test_task_owner_schema_version_requires_a_json_integer(tmp_path):
