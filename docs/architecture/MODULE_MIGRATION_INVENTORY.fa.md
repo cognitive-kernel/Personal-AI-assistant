@@ -38,7 +38,7 @@
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
 | `modules/self_improvement` | `self_improvement*.py` |
 | `modules/quality` | `answer_quality*.py`، `assessment_review.py` |
-| `modules/platform_adapters` | `config.py`، `hardware.py`، `windows_powershell.py`، `usage_metrics.py` |
+| `modules/platform_adapters` | `config.py`، `hardware.py` و `windows_powershell.py` (hardware/PowerShell slice منتقل شده؛ config و usage_metrics باقی‌اند) و `usage_metrics.py` |
 
 این نگاشت اولیه است، نه مجوز انتقال کورکورانه. هیچ‌یک از این نامزدها مجوز ایجاد وابستگی داخلی مشترک نیستند. اگر قابلیتی بین چند ماژول مشترک به نظر برسد، پیاده‌سازی/adapter مستقل آن باید در پوشهٔ هر مصرف‌کننده قرار گیرد یا به سرویس بیرونی با پروتکل استاندارد تبدیل شود.
 
@@ -381,3 +381,10 @@ app/
 بستهٔ `app/modules/autonomous_engineering/` اکنون شامل قراردادهای سخت‌گیرانهٔ Pydantic، ثابت‌های HTTP/retry و ابزارهای مستقل redaction و استخراج علت شکست workflow است. فقط وابستگی بیرونی `pydantic>=2` اعلام شده؛ هیچ کد Host یا ماژول دیگری import نمی‌شود. تست‌های قرارداد، امنیت لاگ و نصب ایزوله اضافه شدند. مسیرهای قدیمی `app/autonomous_engineering_contracts.py` و `app/autonomous_engineering_run_log_safety.py` به aliasهای سازگاری تبدیل شدند.
 
 این تغییر به‌هیچ‌وجه به معنی استقلال کل Autonomous Engineering نیست. مهم‌ترین اجزای حساس شامل fencing/ownership، lease، checkpoint، broker، process runner، GitHub/Codex، persistence و UI هنوز در شاخهٔ قدیمی هستند و باید با تست‌های recovery و multi-process منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Platform Adapters
+
+`app/modules/platform_adapters/` اکنون شامل `hardware.py` و `windows_powershell.py` با import نسبی داخلی است. package فقط از stdlib استفاده می‌کند؛ `psutil` یک extra اختیاری برای telemetry بهتر است. تست‌های hardware و نصب/import ایزوله اضافه شدند. مسیرهای قدیمی `app/hardware.py` و `app/windows_powershell.py` aliasهای سازگاری هستند.
+
+این بسته به‌عنوان shared internal Platform برای ماژول‌های دیگر استفاده نخواهد شد؛ مطابق قرارداد، هر ماژول مصرف‌کننده در زمان مهاجرت نسخهٔ مستقل adapterهای موردنیازش را داخل پوشهٔ خودش خواهد داشت. config، usage metrics و bootstrap باقی مانده‌اند.
