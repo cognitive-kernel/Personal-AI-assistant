@@ -93,3 +93,80 @@ app/
 ## وضعیت اجرا
 
 این سند قرارداد الزامی مقصد است و به معنی انجام انتقال یا اثبات استقلال فعلی نیست. تا زمانی که هر معیار با آزمون قابل تکرار اثبات نشده باشد، آن ماژول مستقل اعلام نمی‌شود.
+
+
+## نمونهٔ مرجع: بستهٔ مستقل Autonomous Engineering
+
+ساختار مرجع برای ماژول مهندسی به شکل زیر است. زیرشاخه‌های خالی یا غیرضروری در پیاده‌سازی نهایی ایجاد نمی‌شوند و نام/تعداد فایل‌ها هنگام انتقال با inventory واقعی تطبیق داده می‌شود.
+
+```text
+app/
+└── modules/
+    └── autonomous_engineering/
+        ├── __init__.py
+        ├── module.toml
+        ├── requirements.txt
+        ├── README.md
+        ├── api/
+        │   ├── __init__.py
+        │   ├── routes.py
+        │   ├── schemas.py
+        │   └── endpoints/
+        ├── domain/
+        │   ├── __init__.py
+        │   ├── models.py
+        │   ├── entities.py
+        │   ├── policies.py
+        │   └── contracts.py
+        ├── services/
+        │   ├── engineering_service.py
+        │   ├── planning_service.py
+        │   ├── execution_service.py
+        │   ├── task_service.py
+        │   ├── control_service.py
+        │   ├── recovery_service.py
+        │   └── validation_service.py
+        ├── infrastructure/
+        │   ├── database/
+        │   ├── persistence/
+        │   ├── checkpoint/
+        │   ├── locking/
+        │   ├── process/
+        │   ├── filesystem/
+        │   └── logging/
+        ├── adapters/
+        │   ├── ollama/
+        │   ├── codex/
+        │   ├── github/
+        │   ├── runner/
+        │   ├── windows/
+        │   └── linux/
+        ├── ui/
+        │   ├── templates/
+        │   │   ├── engineering.html
+        │   │   └── components/
+        │   └── assets/
+        │       ├── css/
+        │       ├── js/
+        │       └── images/
+        ├── migrations/
+        ├── config/
+        ├── scripts/
+        ├── tests/
+        │   ├── unit/
+        │   ├── integration/
+        │   ├── architecture/
+        │   ├── recovery/
+        │   ├── security/
+        │   └── acceptance/
+        └── docs/
+            ├── architecture/
+            ├── api/
+            ├── installation/
+            ├── operations/
+            └── troubleshooting/
+```
+
+در این مدل، adapter اتصال به Ollama، Codex، GitHub و Runner، تنظیمات و تست‌های آن‌ها همگی در همین پوشه قرار می‌گیرند. اگر ماژول چت نیز به Ollama نیاز داشته باشد، adapter جداگانهٔ خودش را در پوشهٔ چت خواهد داشت. هیچ فایل یا سرویس داخلی از ماژول دیگر مصرف نمی‌شود. حتی logging، persistence، locking و process adapter موردنیاز مهندسی نیز در همین بسته هستند؛ هیچ Platform یا کتابخانهٔ داخلی مشترکی پیش‌نیاز اجرای آن نیست.
+
+برای تأیید استقلال، پوشهٔ ماژول باید به یک پروژهٔ خالی منتقل شود و با نصب فقط requirements خودش، بدون حضور Host یا سایر ماژول‌های این مخزن، import، اجرا و تست شود.
