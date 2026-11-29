@@ -27,10 +27,11 @@ answer_quality = "modules/answer_quality/src/answer_quality"
 pinned_http_transport = "modules/pinned_http_transport/src/pinned_http_transport"
 cloud_resource_evidence = "modules/cloud_resource_evidence/src/cloud_resource_evidence"
 ollama_context = "modules/ollama_context/src/ollama_context"
+retrieval_metrics = "modules/retrieval_metrics/src/retrieval_metrics"
 
 [tool.setuptools.packages.find]
-where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src"]
-include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*"]
+where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src", "modules/retrieval_metrics/src"]
+include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*", "retrieval_metrics*"]
 namespaces = false
 
 [tool.setuptools.package-data]

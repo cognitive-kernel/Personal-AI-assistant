@@ -8,5 +8,6 @@ Current packages:
 - [pinned_http_transport](pinned_http_transport/README.md): standard-library urllib transport that pins connections to a caller-approved IP while retaining TLS hostname verification.
 - [cloud_resource_evidence](cloud_resource_evidence/README.md): provider-neutral evidence extraction and fail-closed resource-readiness policy.
 - [ollama_context](ollama_context/README.md): standalone, fail-closed model context sizing from verified metadata and memory telemetry.
+- [retrieval_metrics](retrieval_metrics/README.md): dependency-free ranked retrieval metrics and query-set evaluation.
 
 A package is not considered portable merely because it is placed here: its own CI job installs it in isolation, runs its tests, builds a wheel, and smoke-tests the installed wheel.

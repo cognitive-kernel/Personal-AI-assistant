@@ -15,6 +15,28 @@ permissions:
   contents: read
 
 jobs:
+  retrieval-metrics:
+    name: retrieval-metrics isolated wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: modules/retrieval_metrics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip build
+      - run: python -m pip install '.[test]'
+      - run: python -m pytest -q tests
+      - run: python -m build --wheel
+      - name: Smoke-test wheel in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/retrieval-metrics-venv"
+          "$RUNNER_TEMP/retrieval-metrics-venv/bin/python" -m pip install dist/*.whl
+          "$RUNNER_TEMP/retrieval-metrics-venv/bin/python" -c "from retrieval_metrics import evaluate_ranked_queries, recall_at_k, precision_at_k, reciprocal_rank; assert recall_at_k(['a'], ['a']) == 1.0 and all(callable(x) for x in (evaluate_ranked_queries, precision_at_k, reciprocal_rank))"
+
   answer-quality:
     name: answer-quality isolated wheel
     runs-on: ubuntu-latest
