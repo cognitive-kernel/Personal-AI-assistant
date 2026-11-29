@@ -12,7 +12,8 @@ from typing import Callable
 
 
 def native_state_enabled() -> bool:
-    return os.getenv("AUTONOMOUS_ENGINEERING_STATE_BACKEND", "").strip().casefold() == "native"
+    """The service-free Python runtime is the only supported state backend."""
+    return True
 
 
 def _absolute(value: str) -> Path:
@@ -37,53 +38,28 @@ def _same(left: Path, right: Path) -> bool:
 def resolve_native_state_directory(
     *, is_windows: bool, machine_state: Callable[[], str],
 ) -> Path:
-    from platformdirs import site_data_path, user_data_path
+    """Resolve one per-user state root; never consult machine-wide broker settings."""
+    from platformdirs import user_data_path
 
-    user_root = Path(user_data_path("PersonalAIAssistant", appauthor=False)) / "autonomous-engineering"
+    user_root = (
+        Path(user_data_path("PersonalAIAssistant", appauthor=False))
+        / "autonomous-engineering"
+    ).resolve()
     configured = os.getenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "").strip()
-    selected = _absolute(configured) if configured else user_root
-    if not selected.is_absolute():
-        raise RuntimeError("OS user-data directory is not absolute.")
+    selected = _absolute(configured).resolve() if configured else user_root
 
-    authoritative = None
-    if is_windows:
-        raw = machine_state()
-        if raw:
-            authoritative = _absolute(raw)
-    else:
-        from .autonomous_engineering_state_broker_config import configured_state_directory
-        authoritative = configured_state_directory()
+    # A configured path may relocate data only within this user's application
+    # data tree. Machine-wide registry values and ProgramData are deliberately
+    # ignored: UI and its child Runner share the current interactive identity.
+    try:
+        selected.relative_to(user_root)
+    except ValueError as exc:
+        raise RuntimeError(
+            "Autonomous Engineering state must remain inside the current user's application-data directory."
+        ) from exc
 
-    # A provisioned service root must never be silently bypassed. Explicit use
-    # of the very same root is allowed; a root switch needs a migration protocol.
-    if authoritative is not None and not _same(selected, authoritative):
-        raise RuntimeError("Native state root conflicts with the existing machine state configuration.")
-    if (
-        os.getenv("AUTONOMOUS_ENGINEERING_REQUIRE_MACHINE_STATE_DIR", "").strip().casefold() == "true"
-        and authoritative is None
-    ):
-        raise RuntimeError("This Runner still requires machine-scoped state; native mode is not configured for it.")
-
-    program_data = os.getenv("PROGRAMDATA", "").strip()
-    legacy_site = (
-        _absolute(program_data) / "PersonalAIAssistant" / "autonomous-engineering"
-        if program_data else Path(site_data_path("PersonalAIAssistant", appauthor=False)) / "autonomous-engineering"
-    )
-    legacy_home = Path.home() / ".personal-ai-assistant" / "autonomous-engineering"
-    for previous in (legacy_site, legacy_home):
-        if not _same(previous, selected) and _existing(previous):
-            raise RuntimeError("Existing legacy state requires explicit verified migration; no new state was created.")
-
-    # For a fresh install, require the OS user-data tree, not an arbitrary
-    # network or machine-wide location chosen by a request. Existing machine
-    # root remains usable only at exactly its authoritative configured path.
-    if authoritative is None and not _same(selected, user_root):
-        try:
-            selected.resolve().relative_to(user_root.resolve())
-        except ValueError as exc:
-            raise RuntimeError("Fresh native state must be within the OS user-data directory.") from exc
-    if _existing(selected / ".native-migration.json"):
-        raise RuntimeError("Staged migration is not activated; refusing to use a snapshot as live state.")
+    if selected == Path(selected.anchor):
+        raise RuntimeError("The native state root cannot be a filesystem root.")
     return selected
 
 
