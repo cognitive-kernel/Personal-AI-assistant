@@ -1,0 +1,15 @@
+[module]
+name = "cloud-quota"
+version = "1.0.0"
+description = "Portable read-only OCI and Kaggle account quota parsers and opt-in CLI adapters"
+python = ">=3.10"
+entrypoint = "cloud_quota:__init__"
+
+[dependencies]
+external = []
+services = ["Oracle Cloud CLI (optional, for OCI queries)", "Kaggle CLI (optional, for Kaggle queries)"]
+
+[capabilities]
+- "Parse OCI service-limit JSON"
+- "Parse Kaggle quota CSV"
+- "Run explicitly enabled, read-only quota commands with user consent"
