@@ -134,22 +134,104 @@ function Repair-AutonomousPendingStateCleanup {
     if ([string]::IsNullOrWhiteSpace($raw)) {
         throw "Pending-state cleanup marker is empty; preserving all durable state."
     }
-    try {
-        $marker = $raw | ConvertFrom-Json
-    } catch {
+    try { $marker = $raw | ConvertFrom-Json } catch {
         throw "Pending-state cleanup marker is malformed; preserving all durable state."
     }
+    $markerSchema = 0
     if (
         $marker.schema_version -is [bool] -or
         -not ($marker.schema_version -is [int] -or $marker.schema_version -is [long]) -or
-        [long]$marker.schema_version -ne 1 -or
+        -not [int]::TryParse([string]$marker.schema_version, [ref]$markerSchema) -or
+        $markerSchema -notin @(1, 2) -or
         [string]$marker.operation -cne "clear_after_verified_post_merge" -or
         -not ($marker.run_id -is [string]) -or
         [string]::IsNullOrWhiteSpace([string]$marker.run_id) -or
         -not ($marker.created_at -is [double] -or $marker.created_at -is [int] -or $marker.created_at -is [long]) -or
         [double]::IsNaN(($createdAt = [double]$marker.created_at)) -or [double]::IsInfinity($createdAt) -or $createdAt -le 0
     ) {
-        throw "Pending-state cleanup marker violates schema v1; preserving all durable state."
+        throw "Pending-state cleanup marker violates schema v1/v2; preserving all durable state."
+    }
+
+    if ($markerSchema -eq 2) {
+        $taskPath = Join-Path $StateDirectory "pending-manual-task.txt"
+        $ownerPath = Join-Path $StateDirectory "pending-manual-task-owner.json"
+        $prPath = Join-Path $StateDirectory "pending-autonomous-pr.json"
+        $taskExists = Test-Path -LiteralPath $taskPath -PathType Leaf
+        $ownerExists = Test-Path -LiteralPath $ownerPath -PathType Leaf
+        $prExists = Test-Path -LiteralPath $prPath -PathType Leaf
+        $fence = $marker.task_owner_fence
+
+        if ($null -eq $fence) {
+            if ($null -ne $marker.owner_sha256 -or $taskExists -or $ownerExists) {
+                throw "Unowned PR cleanup cannot delete task or owner metadata; preserving all state."
+            }
+        } else {
+            $epoch = [long]0
+            $ownerAttempt = [int]0
+            if (
+                -not ($fence.task_sha256 -is [string]) -or [string]$fence.task_sha256 -notmatch '^[0-9a-f]{64}$' -or
+                -not ($fence.owner_run_id -is [string]) -or [string]$fence.owner_run_id -notmatch '^[A-Za-z0-9_.-]{1,128}$' -or
+                -not [int]::TryParse([string]$fence.owner_attempt, [ref]$ownerAttempt) -or $ownerAttempt -lt 1 -or
+                -not [long]::TryParse([string]$fence.lease_epoch, [ref]$epoch) -or $epoch -lt 1 -or
+                -not ($fence.lease_expires_at -is [double] -or $fence.lease_expires_at -is [int] -or $fence.lease_expires_at -is [long]) -or
+                -not ($marker.owner_sha256 -is [string]) -or [string]$marker.owner_sha256 -notmatch '^[0-9a-f]{64}$'
+            ) {
+                throw "Pending-state cleanup fencing evidence is invalid; preserving all durable state."
+            }
+            if ($taskExists -and -not $ownerExists) {
+                throw "Cleanup found a task without its owner fence; preserving all durable state."
+            }
+            if ($taskExists) {
+                $taskValue = [System.IO.File]::ReadAllText($taskPath, [System.Text.Encoding]::UTF8)
+                if ((Get-AutonomousTaskDigest -Task $taskValue) -cne [string]$fence.task_sha256) {
+                    throw "Cleanup task digest changed after authorization; preserving all durable state."
+                }
+            }
+            if ($ownerExists) {
+                $bytes = [System.IO.File]::ReadAllBytes($ownerPath)
+                $sha = [System.Security.Cryptography.SHA256]::Create()
+                try {
+                    $actualOwnerSha = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace("-", "").ToLowerInvariant()
+                } finally { $sha.Dispose() }
+                if ($actualOwnerSha -cne [string]$marker.owner_sha256) {
+                    throw "Cleanup owner fencing record changed after authorization; preserving all durable state."
+                }
+                if ($taskExists) {
+                    $ownerRecord = Get-AutonomousTaskOwnerRecord -Path $ownerPath -Task $taskValue
+                    if (
+                        [string]$ownerRecord.task_sha256 -cne [string]$fence.task_sha256 -or
+                        [string]$ownerRecord.owner_run_id -cne [string]$fence.owner_run_id -or
+                        [long]$ownerRecord.owner_attempt -ne [long]$fence.owner_attempt -or
+                        [long]$ownerRecord.lease_epoch -ne $epoch -or
+                        [double]$ownerRecord.lease_expires_at -ne [double]$fence.lease_expires_at
+                    ) {
+                        throw "Cleanup owner epoch changed after authorization; preserving all durable state."
+                    }
+                }
+            }
+        }
+
+        if ($prExists) {
+            $pendingPr = Get-Content -LiteralPath $prPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($name in @("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")) {
+                if ($pendingPr.$name -ne $marker.pending_pr.$name) {
+                    throw "Cleanup PR ownership changed after authorization; preserving all durable state."
+                }
+            }
+            if ($null -eq $fence) {
+                if ($null -ne $pendingPr.task_owner_fence) {
+                    throw "Unowned cleanup marker does not match the current PR owner fence."
+                }
+            } elseif (
+                [string]$pendingPr.task_owner_fence.task_sha256 -cne [string]$fence.task_sha256 -or
+                [string]$pendingPr.task_owner_fence.owner_run_id -cne [string]$fence.owner_run_id -or
+                [long]$pendingPr.task_owner_fence.owner_attempt -ne [long]$fence.owner_attempt -or
+                [long]$pendingPr.task_owner_fence.lease_epoch -ne $epoch -or
+                [double]$pendingPr.task_owner_fence.lease_expires_at -ne [double]$fence.lease_expires_at
+            ) {
+                throw "Cleanup PR owner fencing epoch changed; preserving all durable state."
+            }
+        }
     }
 
     foreach ($name in @(
