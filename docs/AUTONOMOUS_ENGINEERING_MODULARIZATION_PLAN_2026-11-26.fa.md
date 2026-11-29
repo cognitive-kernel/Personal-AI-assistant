@@ -108,8 +108,11 @@ A green CI run does not waive target-host acceptance. The completion gate for th
   adapterها هنوز در Facade هستند؛ بنابراین تبدیل کامل آن به router composition باقی است.
 - مالکیت cache تشخیص jobهای progress از Facade خارج و به
   `app/autonomous_engineering_progress_service.py` منتقل شده است. Facade
-  فقط alias سازگاری `_RUN_PROGRESS_CACHE` را نگه می‌دارد تا تست‌ها و مصرف‌کننده‌های
-  قدیمی نشکنند؛ cache و lock آن در سرویس مالک ساخته می‌شوند.
+  فقط alias سازگاری `_RUN_PROGRESS_CACHE` را نگه می‌دارد.
+- بررسی Context، metadata و tool probe مدل Ollama در
+  `app/autonomous_engineering_ollama_adapter.py` قرار گرفته است؛ adapter از
+  referenceهای ماژول‌های `ollama` و `ollama_context` استفاده می‌کند تا seamهای
+  monkeypatch قبلی و تست‌های provider حفظ شوند.
 
 ### تست‌های Architecture Fitness افزوده‌شده
 
@@ -158,3 +161,9 @@ A green CI run does not waive target-host acceptance. The completion gate for th
   اکنون یک‌فراخوانی بودن wrapperهای Cleanup و Migration را enforce می‌کند.
 - تست‌های مستقل fail-closed برای عدم opt-in، عدم تأیید Pause، اجرای فعال و مسیر
   Legacy/native پاک‌سازی اضافه شده‌اند.
+
+
+- Adapter اختصاصی Ollama نیز از Facade جدا شد؛ منطق توصیهٔ Context و probe مدل
+  در `app/autonomous_engineering_ollama_adapter.py` قرار دارد و تست‌های موجود
+  برای `urllib.request.build_opener`، `ollama._request`، `psutil` و
+  `ollama_context.select_context_window` سازگار نگه داشته شده‌اند.
