@@ -145,3 +145,16 @@ def evaluate_learning_value(lesson: str, questions: list[Any], answer_key: list[
         "malformed_phrases": malformed_phrases,
         "reasons": reasons or ["از فیلتر ساختاری عبور کرد؛ این نتیجه تأیید علمی مستقل نیست."],
     }
+
+
+# The evidence gate is part of the same portable lesson-quality package.
+from .evidence_gate import (
+    GATE_VERSION,
+    evaluate_lesson_evidence,
+    is_allowlisted_primary_source,
+)
+
+__all__ = [
+    "evaluate_learning_value", "GATE_VERSION", "evaluate_lesson_evidence",
+    "is_allowlisted_primary_source",
+]
