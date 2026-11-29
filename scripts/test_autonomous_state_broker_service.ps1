@@ -1372,6 +1372,84 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         [System.IO.File]::WriteAllBytes($checkpointIndexPath, $savedCheckpointIndex)
     }
 
+    # Abruptly terminate the actual CI Windows Broker service process while a
+    # durable task and verified checkpoint coexist; then restart the same
+    # service against the same state root and prove both records are byte-exact.
+    $crashTaskPath = Join-Path $stateRoot "pending-manual-task.txt"
+    $crashOwnerPath = Join-Path $stateRoot "pending-manual-task-owner.json"
+    [System.IO.File]::WriteAllBytes($crashTaskPath, $taskBytes)
+    [System.IO.File]::WriteAllText(
+        $crashOwnerPath,
+        (ConvertTo-Json -InputObject $taskOwner -Depth 5 -Compress),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    $crashTaskBytes = [System.IO.File]::ReadAllBytes($crashTaskPath)
+    $crashOwnerBytes = [System.IO.File]::ReadAllBytes($crashOwnerPath)
+    $crashCheckpointBytes = [System.IO.File]::ReadAllBytes($checkpointPatch)
+    $crashMetadataBytes = [System.IO.File]::ReadAllBytes($checkpointMetadataPath)
+    $crashIndexBytes = [System.IO.File]::ReadAllBytes($checkpointIndexPath)
+
+    $serviceBeforeCrash = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+    if ($serviceBeforeCrash.ProcessId -le 0) {
+        throw "The Windows Broker service did not expose a running process ID for crash/restart acceptance."
+    }
+    Stop-Process -Id ([int]$serviceBeforeCrash.ProcessId) -Force -ErrorAction Stop
+    $crashDeadline = [DateTime]::UtcNow.AddSeconds(20)
+    do {
+        $serviceAfterCrash = Get-Service -Name $serviceName -ErrorAction Stop
+        if ($serviceAfterCrash.Status -eq [System.ServiceProcess.ServiceControllerStatus]::Stopped) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $crashDeadline)
+    if ($serviceAfterCrash.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+        throw "The broker service did not reach Stopped after forced process termination."
+    }
+    if (
+        -not [System.IO.File]::ReadAllBytes($crashTaskPath).SequenceEqual($crashTaskBytes) -or
+        -not [System.IO.File]::ReadAllBytes($crashOwnerPath).SequenceEqual($crashOwnerBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointPatch).SequenceEqual($crashCheckpointBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointMetadataPath).SequenceEqual($crashMetadataBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointIndexPath).SequenceEqual($crashIndexBytes)
+    ) {
+        throw "The durable task, owner epoch, or checkpoint changed during broker process termination."
+    }
+
+    Start-Service -Name $serviceName -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Running,
+        [TimeSpan]::FromSeconds(20)
+    )
+    $crashRestartHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    if ($crashRestartHealth.ready -ne $true -or $crashRestartHealth.storage_ready -ne $true) {
+        throw "The Windows Broker did not recover to healthy state after a forced process crash."
+    }
+    if (
+        -not [System.IO.File]::ReadAllBytes($crashTaskPath).SequenceEqual($crashTaskBytes) -or
+        -not [System.IO.File]::ReadAllBytes($crashOwnerPath).SequenceEqual($crashOwnerBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointPatch).SequenceEqual($crashCheckpointBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointMetadataPath).SequenceEqual($crashMetadataBytes) -or
+        -not [System.IO.File]::ReadAllBytes($checkpointIndexPath).SequenceEqual($crashIndexBytes)
+    ) {
+        throw "The Windows Broker restart changed the durable task, owner epoch, or checkpoint bytes."
+    }
+    $restartProbe = @'
+from pathlib import Path
+from app import autonomous_engineering_state_broker as broker
+
+snapshot = broker.request("GET", "/v1/tasks/pending")
+assert snapshot["available"] is True and len(snapshot["tasks"]) == 1
+task = snapshot["tasks"][0]
+assert task["lease_epoch"] == 1 and task["lease_active"] is False
+work = broker.pending_work()
+assert work["available"] is True and work["blocked"] is True
+assert work["checkpoint"]["available"] is True and work["checkpoint"]["verified"] is True
+assert work["checkpoint"]["run_id"] == "12345"
+assert work["checkpoint"]["patch_bytes"] > 0
+'@
+    $restartProbe | & python -
+    if ($LASTEXITCODE -ne 0) {
+        throw "The restarted Windows Broker could not read the unchanged task lease and checkpoint end-to-end."
+    }
+
     # Every worker must create its own pipe instance. Fail if any worker
     # recorded an exception, even when another worker served the sequential probes.
     $workerDiagnosticsPath = Join-Path $stateRoot "service-errors.log"
