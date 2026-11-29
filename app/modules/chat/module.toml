@@ -1,0 +1,14 @@
+[module]
+name = "chat"
+version = "0.1.0"
+api_version = 1
+standalone = true
+
+[dependencies]
+python = ">=3.11"
+external = []
+
+[storage]
+default = "sqlite"
+settings_path_env = "CHAT_MODULE_DB_PATH"
+audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
