@@ -168,3 +168,35 @@ def clean_when_idle(*, broker_owns_cleanup: bool, require_idle, clean_locked, re
             status_code=503,
             detail=f"قفل یا پاک‌سازی امن فضای عامل در دسترس نیست ({type(exc).__name__}).",
         ) from exc
+
+
+
+def cleanup_shared_state(
+    *,
+    native_state_enabled,
+    state_directory,
+    verify_remote_run,
+    ensure_remote_idle,
+    github_adapter,
+    cleanup_shared_progress_data,
+) -> dict[str, Any]:
+    """Run the authoritative state cleanup through its current state owner."""
+    if native_state_enabled():
+        from .autonomous_engineering_native_recovery import cleanup_native_progress
+
+        return cleanup_native_progress(
+            state_directory(),
+            verify_remote=verify_remote_run,
+            ensure_remote_idle=ensure_remote_idle,
+        )
+    return cleanup_shared_progress_data()
+
+
+def ensure_no_active_workflow(*, workflow_runs, authenticated_gh, active_run_states) -> None:
+    """Refuse cleanup while any remote engineering workflow remains active."""
+    runs = workflow_runs(authenticated_gh())
+    if any(item.get("status") in active_run_states for item in runs):
+        raise HTTPException(
+            status_code=409,
+            detail="عامل هنوز اجرای فعال یا در صف دارد؛ پاک‌سازی داده‌های موقت تا پایان اجرا مجاز نیست.",
+        )
