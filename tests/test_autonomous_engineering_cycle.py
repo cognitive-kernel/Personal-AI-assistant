@@ -84,7 +84,7 @@ def test_context_queue_preserves_steps_and_scales_optional_evidence(tmp_path):
 @pytest.mark.parametrize(
     "detail",
     [
-        r'Invalid switch - \\ENGINEERING_LOG.md',
+        r'Invalid switch - \ENGINEERING_LOG.md',
         "The syntax of the command is incorrect.",
         "'tool.exe' is not recognized as an internal or external command",
         "Unknown option --bad-flag",
