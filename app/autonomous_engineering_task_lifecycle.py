@@ -167,6 +167,10 @@ def list_pending(state: Path) -> list[dict[str, Any]]:
     owner = _safe_owner(task, owner_raw)
     assert owner_raw is not None
     blockers = _state_blockers(state)
+    lease_active = float(owner["lease_expires_at"]) > time.time()
+    if lease_active:
+        blockers.append("active_task_lease")
+    blockers = sorted(set(blockers))
     return [{
         "task_id": _digest(task + b"\0" + owner_raw),
         "revision": _revision(task, owner_raw, blockers),
@@ -174,6 +178,9 @@ def list_pending(state: Path) -> list[dict[str, Any]]:
         "created_at": owner.get("created_at"),
         "owner_run_id": owner.get("owner_run_id"),
         "owner_attempt": owner.get("owner_attempt"),
+        "lease_epoch": owner.get("lease_epoch"),
+        "lease_expires_at": owner.get("lease_expires_at"),
+        "lease_active": lease_active,
         "source": owner.get("source"),
         "blocked": bool(blockers),
         "blockers": blockers,
@@ -205,6 +212,9 @@ def list_archived(state: Path) -> list[dict[str, Any]]:
             "revision": _archive_revision(task, owner_raw, manifest),
             "status": "restored" if manifest.get("restored_at_ms") is not None else "archived",
             "created_at": owner.get("created_at"),
+            "lease_epoch": owner.get("lease_epoch"),
+            "lease_expires_at": owner.get("lease_expires_at"),
+            "lease_active": float(owner["lease_expires_at"]) > time.time(),
             "archived_at": manifest.get("archived_at_ms"),
             "source": owner.get("source"),
             "restorable": manifest.get("restored_at_ms") is None,
@@ -228,12 +238,16 @@ def archive_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
         manifest = _json(manifest_raw, "archive_manifest_invalid")
         if manifest.get("source_revision") != revision:
             raise LifecycleConflict("Archive retry revision is stale.", ["stale_revision"])
+        saved_owner_raw = saved_owner
+        saved_owner = _safe_owner(saved_task, saved_owner_raw)
+        if float(saved_owner["lease_expires_at"]) > time.time():
+            raise LifecycleConflict("Archive recovery cannot remove a task with an active worker lease.", ["active_task_lease"])
         blockers = _mutation_blockers(state, locks_held=locks_held)
         if blockers:
             raise LifecycleConflict("Archive recovery was refused by safety guards.", blockers)
         active_task = _regular(task_path, MAX_TASK_BYTES)
         active_owner = _regular(owner_path, 64 * 1024)
-        if active_task not in (None, saved_task) or active_owner not in (None, saved_owner):
+        if active_task not in (None, saved_task) or active_owner not in (None, saved_owner_raw):
             raise LifecycleConflict("Archive recovery found different pending state.", ["archive_collision"])
         if active_task is not None:
             task_path.unlink()
@@ -253,6 +267,9 @@ def archive_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
     owner_raw = _regular(owner_path, 64 * 1024)
     if task is None or owner_raw is None:
         raise LifecycleConflict("Pending task changed during archive.", ["task_changed"])
+    owner = _safe_owner(task, owner_raw)
+    if float(owner["lease_expires_at"]) > time.time():
+        raise LifecycleConflict("Task archive is forbidden while a worker lease is active.", ["active_task_lease"])
 
     stage = Path(tempfile.mkdtemp(prefix=".stage-", dir=str(root)))
     try:
@@ -292,20 +309,39 @@ def restore_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
     manifest_raw = _regular(package / "manifest.json", 64 * 1024)
     if task is None or owner_raw is None or manifest_raw is None:
         raise LifecycleConflict("Archived task package is incomplete.", ["archive_package_incomplete"])
-    _safe_owner(task, owner_raw)
+    owner = _safe_owner(task, owner_raw)
     manifest = _json(manifest_raw, "archive_manifest_invalid")
+
+    # A legacy archive may still contain a live worker lease. Revoke it by
+    # advancing the fencing epoch and expiring the active restored copy. The
+    # immutable archive package remains byte-for-byte unchanged.
+    restored_owner_raw = owner_raw
+    restore_now = time.time()
+    if float(owner["lease_expires_at"]) > restore_now:
+        from .autonomous_engineering_task_owner import MAX_FENCING_EPOCH
+
+        if restore_now < float(owner["claimed_at"]):
+            raise LifecycleConflict("System time is earlier than the archived task claim.", ["task_clock_invalid"])
+        if int(owner["lease_epoch"]) >= MAX_FENCING_EPOCH:
+            raise LifecycleConflict("Task fencing epoch is exhausted; archive restore is refused.", ["fencing_epoch_exhausted"])
+        next_epoch = int(owner["lease_epoch"]) + 1
+        owner["schema_version"] = 2
+        owner["lease_epoch"] = next_epoch
+        owner["claim_count"] = next_epoch
+        owner["lease_expires_at"] = restore_now
+        restored_owner_raw = _canonical(owner) + b"\n"
 
     active_task = _regular(state / TASK_FILE, MAX_TASK_BYTES)
     active_owner = _regular(state / OWNER_FILE, 64 * 1024)
-    if active_task not in (None, task) or active_owner not in (None, owner_raw):
+    if active_task not in (None, task) or active_owner not in (None, owner_raw, restored_owner_raw):
         raise LifecycleConflict("The pending task slot is occupied.", ["pending_slot_occupied"])
     blockers = _mutation_blockers(state, locks_held=locks_held)
     if blockers:
         raise LifecycleConflict("Task restore was refused by safety guards.", blockers)
     if active_task is None:
         _atomic_write(state / TASK_FILE, task)
-    if active_owner is None:
-        _atomic_write(state / OWNER_FILE, owner_raw)
+    if active_owner != restored_owner_raw:
+        _atomic_write(state / OWNER_FILE, restored_owner_raw)
     manifest["restored_at_ms"] = int(time.time() * 1000)
     _atomic_write(package / "manifest.json", _canonical(manifest) + b"\n")
     return {"task_id": task_id, "status": "restored", "preserved": True}

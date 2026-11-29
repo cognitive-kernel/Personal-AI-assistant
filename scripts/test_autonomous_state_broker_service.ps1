@@ -1242,7 +1242,7 @@ assert result["files_removed"] >= 1
             $taskHashProvider.Dispose()
         }
         $taskOwner = [ordered]@{
-            schema_version = 1
+            schema_version = 2
             task_sha256 = $taskHash
             submitted_run_id = "987654"
             submitted_attempt = 1
@@ -1251,6 +1251,8 @@ assert result["files_removed"] >= 1
             created_at = 1763500000.0
             claimed_at = 1763500000.0
             claim_count = 1
+            lease_epoch = 1
+            lease_expires_at = 1763521600.0
             source = "manual_dispatch"
         }
         [System.IO.File]::WriteAllBytes((Join-Path $stateRoot "pending-manual-task.txt"), $taskBytes)
@@ -1260,6 +1262,9 @@ assert result["files_removed"] >= 1
             [System.Text.UTF8Encoding]::new($false)
         )
         $lifecycleProbe = @'
+import hashlib
+import json
+import time
 from pathlib import Path
 from app.autonomous_engineering_state_broker import request, StateBrokerConflict
 
@@ -1284,12 +1289,32 @@ pending = request("GET", "/v1/tasks/pending")
 assert pending["available"] is True and len(pending["tasks"]) == 1
 item = pending["tasks"][0]
 assert item["status"] == "pending" and item["blocked"] is False
+assert item["lease_epoch"] == 1 and item["lease_active"] is False
 try:
     request("POST", "/v1/tasks/archive", body={"task_id": item["task_id"], "revision": "0" * 64})
 except StateBrokerConflict as exc:
     assert "stale_revision" in exc.blockers
 else:
     raise SystemExit("Windows broker accepted a stale task revision.")
+
+owner_value = json.loads(owner_only.read_text(encoding="utf-8"))
+now = time.time()
+active_owner = {**owner_value, "claimed_at": now - 1, "lease_expires_at": now + 60}
+owner_only.write_text(json.dumps(active_owner, sort_keys=True), encoding="utf-8")
+active_item = request("GET", "/v1/tasks/pending")["tasks"][0]
+assert active_item["lease_active"] is True
+try:
+    request("POST", "/v1/tasks/archive", body={"task_id": active_item["task_id"], "revision": active_item["revision"]})
+except StateBrokerConflict as exc:
+    assert "active_task_lease" in exc.blockers
+else:
+    raise SystemExit("Windows broker archived a task while its fencing lease was active.")
+assert task_path.read_bytes() == saved_task
+
+expired_owner = {**active_owner, "lease_expires_at": now - 0.5}
+owner_only.write_text(json.dumps(expired_owner, sort_keys=True), encoding="utf-8")
+item = request("GET", "/v1/tasks/pending")["tasks"][0]
+assert item["lease_active"] is False
 
 (state / "pending-autonomous-pr.json").write_text('{"number":123}', encoding="utf-8")
 try:
@@ -1303,19 +1328,36 @@ finally:
 
 archived = request("POST", "/v1/tasks/archive", body={"task_id": item["task_id"], "revision": item["revision"]})
 assert archived["status"] == "archived" and archived["preserved"] is True
-assert not (state / "pending-manual-task.txt").exists()
-assert not (state / "pending-manual-task-owner.json").exists()
+assert not task_path.exists()
+assert not owner_only.exists()
+package = state / "archived-pending-tasks" / item["task_id"]
+assert (package / "task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
+archive_owner_path = package / "owner.json"
+manifest_path = package / "manifest.json"
+archived_owner = json.loads(archive_owner_path.read_text(encoding="utf-8"))
+archived_now = time.time()
+archived_owner["claimed_at"] = archived_now - 1
+archived_owner["lease_expires_at"] = archived_now + 60
+archive_owner_raw = (json.dumps(archived_owner, sort_keys=True) + "\n").encode("utf-8")
+archive_owner_path.write_bytes(archive_owner_raw)
+manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+manifest["owner_sha256"] = hashlib.sha256(archive_owner_raw).hexdigest()
+manifest_path.write_text(json.dumps(manifest, sort_keys=True) + "\n", encoding="utf-8")
+
 saved = request("GET", "/v1/tasks/archived")["tasks"]
 assert len(saved) == 1 and saved[0]["task_id"] == item["task_id"]
 assert saved[0]["status"] == "archived"
 assert saved[0]["source"] == "manual_dispatch"
-package = state / "archived-pending-tasks" / item["task_id"]
-assert (package / "task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
-assert (package / "owner.json").is_file()
+assert saved[0]["lease_active"] is True
 
 restored = request("POST", "/v1/tasks/restore", body={"task_id": saved[0]["task_id"], "revision": saved[0]["revision"]})
 assert restored["status"] == "restored" and restored["preserved"] is True
-assert (state / "pending-manual-task.txt").read_bytes() == b"Windows broker lifecycle integration probe"
+assert task_path.read_bytes() == b"Windows broker lifecycle integration probe"
+restored_owner = json.loads(owner_only.read_text(encoding="utf-8"))
+assert restored_owner["lease_epoch"] == 2
+assert restored_owner["claim_count"] == 2
+assert restored_owner["lease_expires_at"] <= time.time()
+assert request("GET", "/v1/tasks/pending")["tasks"][0]["lease_active"] is False
 assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
 '@
         $lifecycleProbe | & python -
@@ -1328,6 +1370,178 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         [System.IO.File]::WriteAllBytes($checkpointPatch, $savedCheckpointPatch)
         [System.IO.File]::WriteAllBytes($checkpointMetadataPath, $savedCheckpointMetadata)
         [System.IO.File]::WriteAllBytes($checkpointIndexPath, $savedCheckpointIndex)
+    }
+
+    # Abruptly terminate the actual CI Windows Broker service process while a
+    # durable task and verified checkpoint coexist; then restart the same
+    # service against the same state root and prove both records are byte-exact.
+    # The cleanup scenario deactivated this index. Start crash recovery with
+    # the same verified, active checkpoint that the post-restart probe expects.
+    $checkpointIndex.active = $true
+    [System.IO.File]::WriteAllText(
+        $checkpointIndexPath,
+        (ConvertTo-Json -InputObject $checkpointIndex -Depth 5 -Compress),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    $crashTaskPath = Join-Path $stateRoot "pending-manual-task.txt"
+    $crashOwnerPath = Join-Path $stateRoot "pending-manual-task-owner.json"
+    [System.IO.File]::WriteAllBytes($crashTaskPath, $taskBytes)
+    [System.IO.File]::WriteAllText(
+        $crashOwnerPath,
+        (ConvertTo-Json -InputObject $taskOwner -Depth 5 -Compress),
+        [System.Text.UTF8Encoding]::new($false)
+    )
+    # Hosted Windows CI runs this script with an elevated token. Files created
+    # directly by that token can inherit BUILTIN\\Administrators as owner,
+    # which is intentionally outside the broker's state-owner allow-list.
+    # Normalize only this disposable CI state tree after all fixtures exist;
+    # never broaden the production owner manifest to include Administrators.
+    Stop-Service -Name $serviceName -Force -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Stopped,
+        [TimeSpan]::FromSeconds(20)
+    )
+    Set-AutonomousDirectoryTreeAcl -Path $stateRoot -ModifySids @(
+        $currentSid, $brokerSid
+    ) -OwnerSid $brokerSid -InstallerSid $currentSid
+    Start-Service -Name $serviceName -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Running,
+        [TimeSpan]::FromSeconds(20)
+    )
+    $preCrashHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    if ($preCrashHealth.ready -ne $true -or $preCrashHealth.storage_ready -ne $true -or $preCrashHealth.acl_ready -ne $true) {
+        throw "The broker did not pass ACL health after normalizing the disposable CI fixtures."
+    }
+
+    $crashTaskBytes = [System.IO.File]::ReadAllBytes($crashTaskPath)
+    $crashOwnerBytes = [System.IO.File]::ReadAllBytes($crashOwnerPath)
+    $crashCheckpointBytes = [System.IO.File]::ReadAllBytes($checkpointPatch)
+    $crashMetadataBytes = [System.IO.File]::ReadAllBytes($checkpointMetadataPath)
+    $crashIndexBytes = [System.IO.File]::ReadAllBytes($checkpointIndexPath)
+
+    function Test-AutonomousByteArraysEqual {
+        param(
+            [Parameter(Mandatory=$true)][byte[]]$Left,
+            [Parameter(Mandatory=$true)][byte[]]$Right
+        )
+        if ($Left.Length -ne $Right.Length) { return $false }
+        return [string]::Equals(
+            [Convert]::ToBase64String($Left),
+            [Convert]::ToBase64String($Right),
+            [StringComparison]::Ordinal
+        )
+    }
+
+    function Get-AutonomousStateAclOwnerInventory {
+        param([Parameter(Mandatory=$true)][string]$Root)
+        $items = @((Get-Item -LiteralPath $Root -Force -ErrorAction Stop))
+        $items += @(Get-ChildItem -LiteralPath $Root -Force -Recurse -ErrorAction Stop)
+        $inventory = foreach ($item in $items) {
+            $relative = if ($item.FullName -eq $Root) {
+                "."
+            } else {
+                $item.FullName.Substring($Root.Length).TrimStart([char]92, [char]47)
+            }
+            try {
+                $acl = Get-Acl -LiteralPath $item.FullName -ErrorAction Stop
+                $ownerSid = ([Security.Principal.NTAccount]$acl.Owner).Translate(
+                    [Security.Principal.SecurityIdentifier]
+                ).Value
+                "$relative=$ownerSid"
+            } catch {
+                "$relative=<unreadable:$($_.Exception.GetType().Name)>"
+            }
+        }
+        return @($inventory | Sort-Object)
+    }
+
+    $ownersBeforeCrash = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+    $allowedStateOwnerSids = @($currentSid, $brokerSid)
+    $unexpectedStateOwners = @(
+        $ownersBeforeCrash | Where-Object {
+            $ownerSid = $_.Substring($_.LastIndexOf("=") + 1)
+            $ownerSid -notin $allowedStateOwnerSids
+        }
+    )
+    if ($unexpectedStateOwners.Count -gt 0) {
+        throw "The disposable CI state tree still contains unexpected owners after ACL normalization: $($unexpectedStateOwners -join '; ')"
+    }
+    Write-Host ("Broker state ACL owners before forced crash: " + ($ownersBeforeCrash -join "; "))
+
+    $serviceBeforeCrash = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
+    if ($serviceBeforeCrash.ProcessId -le 0) {
+        throw "The Windows Broker service did not expose a running process ID for crash/restart acceptance."
+    }
+    Stop-Process -Id ([int]$serviceBeforeCrash.ProcessId) -Force -ErrorAction Stop
+    $crashDeadline = [DateTime]::UtcNow.AddSeconds(20)
+    do {
+        $serviceAfterCrash = Get-Service -Name $serviceName -ErrorAction Stop
+        if ($serviceAfterCrash.Status -eq [System.ServiceProcess.ServiceControllerStatus]::Stopped) { break }
+        Start-Sleep -Milliseconds 100
+    } while ([DateTime]::UtcNow -lt $crashDeadline)
+    if ($serviceAfterCrash.Status -ne [System.ServiceProcess.ServiceControllerStatus]::Stopped) {
+        throw "The broker service did not reach Stopped after forced process termination."
+    }
+    if (
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashTaskPath)) -Right $crashTaskBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashOwnerPath)) -Right $crashOwnerBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointPatch)) -Right $crashCheckpointBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointMetadataPath)) -Right $crashMetadataBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointIndexPath)) -Right $crashIndexBytes)
+    ) {
+        throw "The durable task, owner epoch, or checkpoint changed during broker process termination."
+    }
+
+    Start-Service -Name $serviceName -ErrorAction Stop
+    (Get-Service -Name $serviceName -ErrorAction Stop).WaitForStatus(
+        [System.ServiceProcess.ServiceControllerStatus]::Running,
+        [TimeSpan]::FromSeconds(20)
+    )
+    try {
+        $crashRestartHealth = Invoke-AutonomousStateBroker -Method GET -Path "/v1/health/verify" -TimeoutMilliseconds 30000
+    } catch {
+        $ownersAfterRestart = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+        throw (
+            "The restarted Windows Broker failed its health probe: " + $_.Exception.Message +
+            " ACL owner inventory before crash=[" + ($ownersBeforeCrash -join "; ") +
+            "] after restart=[" + ($ownersAfterRestart -join "; ") + "]."
+        )
+    }
+    if ($crashRestartHealth.ready -ne $true -or $crashRestartHealth.storage_ready -ne $true) {
+        $ownersAfterRestart = @(Get-AutonomousStateAclOwnerInventory -Root $stateRoot)
+        throw (
+            "The Windows Broker did not recover to healthy state after a forced process crash. " +
+            "ACL owner inventory before crash=[" + ($ownersBeforeCrash -join "; ") +
+            "] after restart=[" + ($ownersAfterRestart -join "; ") + "]."
+        )
+    }
+    if (
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashTaskPath)) -Right $crashTaskBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashOwnerPath)) -Right $crashOwnerBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointPatch)) -Right $crashCheckpointBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointMetadataPath)) -Right $crashMetadataBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointIndexPath)) -Right $crashIndexBytes)
+    ) {
+        throw "The Windows Broker restart changed the durable task, owner epoch, or checkpoint bytes."
+    }
+    $restartProbe = @'
+from pathlib import Path
+from app import autonomous_engineering_state_broker as broker
+
+snapshot = broker.request("GET", "/v1/tasks/pending")
+assert snapshot["available"] is True and len(snapshot["tasks"]) == 1
+task = snapshot["tasks"][0]
+assert task["lease_epoch"] == 1 and task["lease_active"] is False
+work = broker.pending_work()
+assert work["available"] is True and work["blocked"] is True
+assert work["checkpoint"]["available"] is True and work["checkpoint"]["verified"] is True
+assert work["checkpoint"]["run_id"] == "12345"
+assert work["checkpoint"]["patch_bytes"] > 0
+'@
+    $restartProbe | & python -
+    if ($LASTEXITCODE -ne 0) {
+        throw "The restarted Windows Broker could not read the unchanged task lease and checkpoint end-to-end."
     }
 
     # Every worker must create its own pipe instance. Fail if any worker

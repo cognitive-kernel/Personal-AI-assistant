@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -11,12 +12,41 @@ from scripts.autonomous_engineering_checkpoint_contract import metadata_confirms
 from scripts.autonomous_engineering_checkpoint_process import process_start_time
 
 
+def _seed_clear_queue_owner(tmp_path: Path, *, claimed_at: float, lease_expires_at: float) -> str:
+    import time
+    from app.autonomous_engineering_task_owner import task_digest
+
+    task = "previous task"
+    now = time.time()
+    owner = {
+        "schema_version": 2,
+        "task_sha256": task_digest(task),
+        "submitted_run_id": "old-run",
+        "submitted_attempt": 1,
+        "owner_run_id": "old-run",
+        "owner_attempt": 1,
+        "created_at": claimed_at,
+        "claimed_at": claimed_at,
+        "claim_count": 1,
+        "lease_epoch": 1,
+        "lease_expires_at": lease_expires_at,
+        "source": "manual_dispatch",
+    }
+    raw = json.dumps(owner, ensure_ascii=False, sort_keys=True)
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    (tmp_path / "pending-manual-task-owner.json").write_text(raw + "\n", encoding="utf-8")
+    return task
+
+
 def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch, tmp_path):
+    import time
     from scripts.autonomous_engineering_clear_queue import clear_queue
 
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 30000, lease_expires_at=now - 8400)
     saved = {
         "pending-manual-task.txt": "previous task",
-        "pending-manual-task-owner.json": "{}",
+        "pending-manual-task-owner.json": (tmp_path / "pending-manual-task-owner.json").read_text(encoding="utf-8"),
         "worktree-checkpoint-old-1.patch": "",
         "worktree-plan-old-1.json": "{}",
         "worktree-checkpoint.json": "{}",
@@ -25,7 +55,8 @@ def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch
         "pending-state-cleanup.json": "{}",
     }
     for name, contents in saved.items():
-        (tmp_path / name).write_text(contents, encoding="utf-8")
+        if name not in {"pending-manual-task.txt", "pending-manual-task-owner.json"}:
+            (tmp_path / name).write_text(contents, encoding="utf-8")
     (tmp_path / "history.jsonl").write_text("history\n", encoding="utf-8")
     monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
 
@@ -36,6 +67,63 @@ def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch
     assert (tmp_path / "history.jsonl").read_text(encoding="utf-8") == "history\n"
     assert checkpoint._latest_checkpoint() is None
 
+
+def test_clear_queue_refuses_live_task_lease_without_mutating_any_state(tmp_path):
+    import time
+    from scripts.autonomous_engineering_clear_queue import clear_queue
+
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 10, lease_expires_at=now + 300)
+    marker = tmp_path / "pending-autonomous-pr.json"
+    marker.write_text('{"number":42}', encoding="utf-8")
+    before = {
+        name: (tmp_path / name).read_bytes()
+        for name in ("pending-manual-task.txt", "pending-manual-task-owner.json", "pending-autonomous-pr.json")
+    }
+
+    with pytest.raises(RuntimeError, match="live fencing lease"):
+        clear_queue(tmp_path)
+
+    assert {
+        name: (tmp_path / name).read_bytes()
+        for name in before
+    } == before
+    assert not list(tmp_path.glob("retired-engineering-queue-*"))
+
+
+def test_authorized_clear_queue_advances_epoch_before_retiring_live_task_lease(tmp_path):
+    import json
+    import time
+    from scripts.autonomous_engineering_clear_queue import _clear_queue_under_operator_lock
+
+    now = time.time()
+    _seed_clear_queue_owner(tmp_path, claimed_at=now - 10, lease_expires_at=now + 300)
+
+    assert _clear_queue_under_operator_lock(tmp_path, allow_active_lease_revocation=True) == 2
+    archive, = tmp_path.glob("retired-engineering-queue-*")
+    revoked = json.loads((archive / "pending-manual-task-owner.json").read_text(encoding="utf-8"))
+    assert revoked["schema_version"] == 2
+    assert revoked["lease_epoch"] == revoked["claim_count"] == 2
+    assert revoked["lease_expires_at"] <= time.time()
+    assert (archive / "pending-manual-task.txt").read_text(encoding="utf-8") == "previous task"
+    assert not (tmp_path / "pending-manual-task.txt").exists()
+    assert not (tmp_path / "pending-manual-task-owner.json").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Creating symlinks may require elevated Windows privileges.")
+def test_clear_queue_rejects_symlinked_task_owner_before_read(tmp_path):
+    from scripts.autonomous_engineering_clear_queue import clear_queue
+
+    outside = tmp_path.parent / (tmp_path.name + "-outside-task.txt")
+    outside.write_text("do not follow a symlink", encoding="utf-8")
+    (tmp_path / "pending-manual-task.txt").symlink_to(outside)
+
+    with pytest.raises(RuntimeError, match="unsafe file entry"):
+        clear_queue(tmp_path)
+
+    assert outside.read_text(encoding="utf-8") == "do not follow a symlink"
+    assert (tmp_path / "pending-manual-task.txt").is_symlink()
+    assert not list(tmp_path.glob("retired-engineering-queue-*"))
 
 def test_checkpoint_git_uses_bounded_process_tree_runner(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     calls: list[tuple[list[str], dict[str, object]]] = []
@@ -219,6 +307,131 @@ def test_checkpoint_watcher_real_process_stops_before_restore(
             except Exception:
                 watcher.kill()
                 watcher.wait(timeout=5)
+
+
+
+def test_checkpoint_watcher_recovers_after_abrupt_process_kill_and_restores_same_patch(
+    monkeypatch: pytest.MonkeyPatch, checkpoint_workspace,
+):
+    import os
+    import subprocess
+    import sys
+    import sysconfig
+    import time
+
+    root = Path(__file__).resolve().parents[1]
+    repository, state, launcher, base_sha = checkpoint_workspace
+    tracked = repository / "app" / "tracked.py"
+    extra = repository / "app" / "second.py"
+    # Extend the disposable base with a second tracked file, then create the
+    # initial uncommitted work that the first watcher must persist.
+    tracked.write_bytes(b"value = 1\n")
+    extra.write_bytes(b"second = 0\n")
+    subprocess.run(["git", "add", "."], cwd=repository, check=True, capture_output=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+         "-c", "commit.gpgSign=false", "commit", "--quiet", "-m", "second baseline"],
+        cwd=repository, check=True, capture_output=True,
+    )
+    base_sha = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=repository, text=True,
+    ).strip()
+    tracked.write_bytes(b"value = 2\n")
+
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    run_id = f"watcher-crash-restart-{os.getpid()}"
+    first = autonomous_engineering_cycle_checkpoints.start_checkpoint_watcher(
+        base_sha, run_id, 1,
+        os_module=os, subprocess_module=subprocess, sys_module=sys,
+        sysconfig_module=sysconfig, time_module=time, root=root,
+        checkpoint_script=launcher,
+        execution_state_directory_fn=lambda: state,
+        process_start_time_fn=process_start_time,
+        metadata_confirms_watcher_ready_fn=metadata_confirms_watcher_ready,
+        programdata=None,
+    )
+    assert first is not None
+    metadata_path = state / f"worktree-checkpoint-{run_id}-1.json"
+    patch_path = state / f"worktree-checkpoint-{run_id}-1.patch"
+    try:
+        first_metadata = checkpoint.read_metadata(run_id, 1)
+        assert first_metadata["watcher_ready"] is True
+        assert first_metadata["watcher_pid"] == first.pid
+        assert b"value = 2" in patch_path.read_bytes()
+
+        # Kill the watcher without its stop protocol. The OS must release its
+        # checkpoint-store lock while leaving patch and metadata intact.
+        first.kill()
+        first.wait(timeout=10)
+        assert first.poll() is not None
+        saved_patch = patch_path.read_bytes()
+        saved_metadata = metadata_path.read_bytes()
+        assert b"value = 2" in saved_patch
+
+        second = autonomous_engineering_cycle_checkpoints.start_checkpoint_watcher(
+            base_sha, run_id, 1,
+            os_module=os, subprocess_module=subprocess, sys_module=sys,
+            sysconfig_module=sysconfig, time_module=time, root=root,
+            checkpoint_script=launcher,
+            execution_state_directory_fn=lambda: state,
+            process_start_time_fn=process_start_time,
+            metadata_confirms_watcher_ready_fn=metadata_confirms_watcher_ready,
+            programdata=None,
+        )
+        assert second is not None
+        second_metadata = checkpoint.read_metadata(run_id, 1)
+        assert second_metadata["watcher_ready"] is True
+        assert second_metadata["watcher_pid"] == second.pid
+        assert second.pid != first.pid
+
+        extra.write_bytes(b"second = 1\n")
+        deadline = time.monotonic() + 35
+        while time.monotonic() < deadline:
+            current_metadata = checkpoint.read_metadata(run_id, 1)
+            patch = patch_path.read_bytes()
+            if (
+                current_metadata["watcher_pid"] == second.pid
+                and b"second = 1" in patch
+            ):
+                break
+            time.sleep(0.25)
+        else:
+            pytest.fail("Restarted watcher did not persist the same task's post-restart work.")
+
+        final_metadata = checkpoint.read_metadata(run_id, 1)
+        final_patch = patch_path.read_bytes()
+        assert final_metadata["run_id"] == run_id
+        assert final_metadata["task"] == 1
+        assert final_metadata["watcher_pid"] == second.pid
+        assert b"value = 2" in final_patch
+        assert b"second = 1" in final_patch
+
+        checkpoint.stop_owned_watcher(final_metadata, script_path=launcher)
+        second.wait(timeout=10)
+        assert second.poll() is not None
+
+        # Simulate a lost worktree after process restart, then prove the
+        # durable checkpoint restores both pre- and post-restart task changes.
+        subprocess.run(
+            ["git", "reset", "--hard", base_sha],
+            cwd=repository, check=True, capture_output=True,
+        )
+        assert tracked.read_text(encoding="utf-8").splitlines() == ["value = 1"]
+        assert extra.read_text(encoding="utf-8").splitlines() == ["second = 0"]
+        assert checkpoint.restore(base_sha) is True
+        assert tracked.read_text(encoding="utf-8").splitlines() == ["value = 2"]
+        assert extra.read_text(encoding="utf-8").splitlines() == ["second = 1"]
+    finally:
+        if first.poll() is None:
+            first.kill()
+            first.wait(timeout=10)
+        if "second" in locals() and second is not None and second.poll() is None:
+            try:
+                metadata = checkpoint.read_metadata(run_id, 1)
+                checkpoint.stop_owned_watcher(metadata, script_path=launcher)
+            except Exception:
+                second.kill()
+                second.wait(timeout=10)
 
 
 def test_malformed_metadata_blocks_watcher_start_without_overwriting_files(

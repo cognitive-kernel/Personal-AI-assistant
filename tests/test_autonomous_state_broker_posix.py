@@ -359,7 +359,7 @@ def _write_pending_task_fixture(state_dir: Path, task: str = "preserve this task
     task_bytes = task.encode("utf-8")
     (state_dir / "pending-manual-task.txt").write_bytes(task_bytes)
     owner = {
-        "schema_version": 1,
+        "schema_version": 2,
         "task_sha256": hashlib.sha256(task_bytes).hexdigest(),
         "submitted_run_id": "12345",
         "submitted_attempt": 1,
@@ -368,6 +368,8 @@ def _write_pending_task_fixture(state_dir: Path, task: str = "preserve this task
         "created_at": 1763500000.0,
         "claimed_at": 1763500000.0,
         "claim_count": 1,
+        "lease_epoch": 1,
+        "lease_expires_at": 1763521600.0,
         "source": "manual_dispatch",
     }
     owner_raw = json.dumps(owner, sort_keys=True).encode("utf-8")
@@ -423,6 +425,95 @@ def test_posix_broker_pending_task_archive_restore_preserves_bytes(posix_broker)
     assert (state_dir / "pending-manual-task.txt").read_bytes() == task_bytes
     assert (state_dir / "pending-manual-task-owner.json").read_bytes() == owner_bytes
     assert broker.request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
+
+
+
+def test_posix_broker_blocks_active_lease_and_revokes_legacy_live_lease_on_restore(posix_broker):
+    import hashlib
+
+    state_dir, _socket_path, broker = posix_broker
+    task = "active task lease must not be archived"
+    task_bytes = task.encode("utf-8")
+    now = time.time()
+    owner_path = state_dir / "pending-manual-task-owner.json"
+    task_path = state_dir / "pending-manual-task.txt"
+    task_path.write_bytes(task_bytes)
+    owner = {
+        "schema_version": 2,
+        "task_sha256": hashlib.sha256(task_bytes).hexdigest(),
+        "submitted_run_id": "12400",
+        "submitted_attempt": 1,
+        "owner_run_id": "12400",
+        "owner_attempt": 1,
+        "created_at": now - 10,
+        "claimed_at": now - 1,
+        "claim_count": 4,
+        "lease_epoch": 4,
+        "lease_expires_at": now + 60,
+        "source": "manual_dispatch",
+    }
+    owner_path.write_text(json.dumps(owner, sort_keys=True), encoding="utf-8")
+
+    item = broker.request("GET", "/v1/tasks/pending")["tasks"][0]
+    assert item["lease_epoch"] == 4
+    assert item["lease_active"] is True
+    assert "active_task_lease" in item["blockers"]
+    with pytest.raises(broker.StateBrokerConflict) as conflict:
+        broker.request(
+            "POST", "/v1/tasks/archive",
+            body={"task_id": item["task_id"], "revision": item["revision"]},
+        )
+    assert "active_task_lease" in conflict.value.blockers
+    assert task_path.read_bytes() == task_bytes
+
+    # Simulate a legacy archive created before lease enforcement. Its owner
+    # record still contains a live lease, so restore must expire only the
+    # active copy and must not revive the original worker.
+    from app.autonomous_engineering_task_lifecycle import _archive_root, _digest
+
+    expired = {**owner, "lease_expires_at": now - 0.5}
+    owner_path.write_text(json.dumps(expired, sort_keys=True), encoding="utf-8")
+    expired_item = broker.request("GET", "/v1/tasks/pending")["tasks"][0]
+    archived = broker.request(
+        "POST", "/v1/tasks/archive",
+        body={"task_id": expired_item["task_id"], "revision": expired_item["revision"]},
+    )
+    assert archived["status"] == "archived"
+
+    package = _archive_root(state_dir) / expired_item["task_id"]
+    archived_owner = {
+        **expired,
+        "claimed_at": time.time() - 1,
+        "lease_expires_at": time.time() + 60,
+    }
+    archived_owner_raw = (json.dumps(archived_owner, sort_keys=True) + "\n").encode("utf-8")
+    (package / "owner.json").write_bytes(archived_owner_raw)
+    manifest_path = package / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["owner_sha256"] = hashlib.sha256(archived_owner_raw).hexdigest()
+    manifest["task_sha256"] = _digest(task_bytes)
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True) + "\n", encoding="utf-8")
+
+    archived_item = broker.request("GET", "/v1/tasks/archived")["tasks"][0]
+    assert archived_item["lease_active"] is True
+    restored = broker.request(
+        "POST", "/v1/tasks/restore",
+        body={"task_id": archived_item["task_id"], "revision": archived_item["revision"]},
+    )
+    assert restored["status"] == "restored"
+    active_owner = json.loads(owner_path.read_text(encoding="utf-8"))
+    assert active_owner["lease_epoch"] == 5
+    assert active_owner["claim_count"] == 5
+    assert active_owner["lease_expires_at"] <= time.time()
+    from app.autonomous_engineering_task_owner import validate_pending_task_owner_unlocked
+    from app.autonomous_engineering_state import durable_state_lock
+    with durable_state_lock(state_dir):
+        with pytest.raises(RuntimeError, match="fencing epoch is stale"):
+            validate_pending_task_owner_unlocked(
+                state_dir, task, "12400", 1, expected_lease_epoch=4,
+            )
+    active_item = broker.request("GET", "/v1/tasks/pending")["tasks"][0]
+    assert active_item["lease_active"] is False
 
 
 def test_posix_broker_task_archive_rejects_stale_revision_and_active_execution(posix_broker):

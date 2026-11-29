@@ -364,15 +364,18 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
             owner = new JavaScriptSerializer { MaxJsonLength = 65536 }.DeserializeObject(
                 new UTF8Encoding(false, true).GetString(ownerBytes)
             ) as Dictionary<string, object>;
-            // Validate UTF-8 task bytes before hashing or exposing metadata.
             new UTF8Encoding(false, true).GetString(taskBytes);
         }
         catch { throw new InvalidDataException("Pending task owner metadata is unreadable."); }
+
         object schema, taskHash, ownerRun, submittedRun, source, ownerAttempt, submittedAttempt,
             createdAt, claimedAt, claimCount;
+        long schemaVersion = 0;
         if (owner == null ||
             !owner.TryGetValue("schema_version", out schema) || schema is Boolean ||
-            (!(schema is Int32) && !(schema is Int64)) || Convert.ToInt32(schema) != 1 ||
+            (!(schema is Int32) && !(schema is Int64)) ||
+            !Int64.TryParse(Convert.ToString(schema, System.Globalization.CultureInfo.InvariantCulture), out schemaVersion) ||
+            (schemaVersion != 1 && schemaVersion != 2) ||
             !owner.TryGetValue("task_sha256", out taskHash) || !(taskHash is string) ||
             !IsLowerHex((string)taskHash, 64) ||
             !String.Equals((string)taskHash, Sha256(CanonicalTaskBytes(taskBytes)), StringComparison.Ordinal) ||
@@ -385,7 +388,8 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
             !owner.TryGetValue("claim_count", out claimCount) || !IsPositiveInteger(claimCount) ||
             !owner.TryGetValue("created_at", out createdAt) || !IsPositiveFiniteNumber(createdAt) ||
             !owner.TryGetValue("claimed_at", out claimedAt) || !IsPositiveFiniteNumber(claimedAt))
-            throw new InvalidDataException("Pending task owner metadata does not match schema v1.");
+            throw new InvalidDataException("Pending task owner metadata does not match schema v1/v2.");
+
         foreach (string key in new[] { "correlation_id", "submitted_correlation_id" })
         {
             object value;
@@ -393,6 +397,30 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                 (!(value is string) || !IsLowerHex((string)value, 32)))
                 throw new InvalidDataException("Pending task owner correlation metadata is invalid.");
         }
+
+        long epoch = Convert.ToInt64(claimCount, System.Globalization.CultureInfo.InvariantCulture);
+        double expiry = Convert.ToDouble(claimedAt, System.Globalization.CultureInfo.InvariantCulture) + 21600.0;
+        if (schemaVersion == 2)
+        {
+            object rawEpoch, rawExpiry;
+            if (!owner.TryGetValue("lease_epoch", out rawEpoch) || rawEpoch is Boolean ||
+                (!(rawEpoch is Int32) && !(rawEpoch is Int64)) ||
+                !owner.TryGetValue("lease_expires_at", out rawExpiry) || !IsPositiveFiniteNumber(rawExpiry))
+                throw new InvalidDataException("Pending task fencing epoch or expiry violates schema v2.");
+            epoch = Convert.ToInt64(rawEpoch, System.Globalization.CultureInfo.InvariantCulture);
+            expiry = Convert.ToDouble(rawExpiry, System.Globalization.CultureInfo.InvariantCulture);
+            if (epoch < 1 || epoch != Convert.ToInt64(claimCount, System.Globalization.CultureInfo.InvariantCulture))
+                throw new InvalidDataException("Pending task fencing epoch does not match claim_count.");
+        }
+
+        double claimed = Convert.ToDouble(claimedAt, System.Globalization.CultureInfo.InvariantCulture);
+        if (Double.IsNaN(expiry) || Double.IsInfinity(expiry) ||
+            expiry < claimed || expiry > claimed + 21601.0)
+            throw new InvalidDataException("Pending task lease expiry is outside its permitted window.");
+
+        // Normalize legacy v1 in memory. Readers never rewrite persisted bytes.
+        owner["lease_epoch"] = epoch;
+        owner["lease_expires_at"] = expiry;
         return owner;
     }
 
@@ -422,6 +450,9 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
         Buffer.BlockCopy(ownerBytes, 0, identityBytes, taskBytes.Length + 1, ownerBytes.Length);
         string taskId = Sha256(identityBytes);
         List<string> blockers = PendingTaskBlockers();
+        if (Convert.ToDouble(owner["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) >
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0)
+            blockers.Add("active_task_lease");
         blockers.Sort(StringComparer.Ordinal);
         string revision = Sha256(Encoding.UTF8.GetBytes(
             taskDigest + "|" + Sha256(ownerBytes) + "|" + String.Join(",", blockers.ToArray())
@@ -481,6 +512,8 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                     { "task_id", record["task_id"] }, { "revision", record["revision"] },
                     { "status", "pending" }, { "created_at", owner["created_at"] },
                     { "owner_run_id", owner["owner_run_id"] }, { "owner_attempt", owner["owner_attempt"] },
+                    { "lease_epoch", owner["lease_epoch"] }, { "lease_expires_at", owner["lease_expires_at"] },
+                    { "lease_active", Convert.ToDouble(owner["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 },
                     { "source", owner["source"] }, { "blocked", ((List<string>)record["blockers"]).Count > 0 },
                     { "blockers", ((List<string>)record["blockers"]).ToArray() }
                 }}}
@@ -539,6 +572,8 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                     { "task_id", id }, { "revision", revision },
                     { "status", manifest.ContainsKey("restored_at_ms") ? "restored" : "archived" },
                     { "created_at", ownerObject != null && ownerObject.ContainsKey("created_at") ? ownerObject["created_at"] : null },
+                    { "lease_epoch", ownerObject["lease_epoch"] }, { "lease_expires_at", ownerObject["lease_expires_at"] },
+                    { "lease_active", Convert.ToDouble(ownerObject["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0 },
                     { "source", ownerObject["source"] },
                     { "archived_at", manifest.ContainsKey("archived_at_ms") ? manifest["archived_at_ms"] : null },
                     { "restorable", !manifest.ContainsKey("restored_at_ms") }
@@ -610,7 +645,10 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                                 Convert.ToString(savedManifest.ContainsKey("task_sha256") ? savedManifest["task_sha256"] : "") != Sha256(savedTask) ||
                                 Convert.ToString(savedManifest.ContainsKey("owner_sha256") ? savedManifest["owner_sha256"] : "") != Sha256(savedOwner))
                                 throw new InvalidDataException("archive_retry_integrity_mismatch");
-                            ParseAndValidateTaskOwner(savedTask, savedOwner);
+                            Dictionary<string, object> savedOwnerRecord = ParseAndValidateTaskOwner(savedTask, savedOwner);
+                            if (Convert.ToDouble(savedOwnerRecord["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) >
+                                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0)
+                                throw new InvalidDataException("active_task_lease");
                             string recoveryActiveTaskPath = Path.Combine(_stateDirectory, "pending-manual-task.txt");
                             string recoveryActiveOwnerPath = Path.Combine(_stateDirectory, "pending-manual-task-owner.json");
                             if (SafeFileExists(recoveryActiveTaskPath) && !File.ReadAllBytes(recoveryActiveTaskPath).SequenceEqual(savedTask))
@@ -628,6 +666,10 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                             throw new InvalidDataException("stale_task");
                         if (Convert.ToString(record["revision"]) != revision)
                             throw new InvalidDataException("stale_revision");
+                        Dictionary<string, object> pendingOwner = (Dictionary<string, object>)record["owner"];
+                        double pendingLeaseExpiry = Convert.ToDouble(pendingOwner["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture);
+                        if (pendingLeaseExpiry > DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0)
+                            throw new InvalidDataException("active_task_lease");
                         List<string> blockers = (List<string>)record["blockers"];
                         if (blockers.Count > 0) throw new InvalidDataException(String.Join(",", blockers.ToArray()));
                         string root = EnsureTaskArchiveRoot();
@@ -731,15 +773,37 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                     ));
                     if (!String.Equals(currentRevision, revision, StringComparison.Ordinal))
                         throw new InvalidDataException("stale_revision");
-                    ParseAndValidateTaskOwner(task, owner);
+                    Dictionary<string, object> restoredOwner = ParseAndValidateTaskOwner(task, owner);
+                    double restoredExpiry = Convert.ToDouble(restoredOwner["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture);
+                    double restoreNow = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+                    byte[] activeOwnerBytes = owner;
+                    if (restoredExpiry > restoreNow)
+                    {
+                        double archivedClaimedAt = Convert.ToDouble(restoredOwner["claimed_at"], System.Globalization.CultureInfo.InvariantCulture);
+                        if (restoreNow < archivedClaimedAt)
+                            throw new InvalidDataException("task_clock_invalid");
+                        long previousEpoch = Convert.ToInt64(restoredOwner["lease_epoch"], System.Globalization.CultureInfo.InvariantCulture);
+                        if (previousEpoch >= Int64.MaxValue)
+                            throw new InvalidDataException("fencing_epoch_exhausted");
+                        long nextEpoch = previousEpoch + 1;
+                        restoredOwner["schema_version"] = 2;
+                        restoredOwner["lease_epoch"] = nextEpoch;
+                        restoredOwner["claim_count"] = nextEpoch;
+                        restoredOwner["lease_expires_at"] = restoreNow;
+                        activeOwnerBytes = Encoding.UTF8.GetBytes(_json.Serialize(restoredOwner) + "\n");
+                    }
                     string activeTaskPath = Path.Combine(_stateDirectory, "pending-manual-task.txt");
                     string activeOwnerPath = Path.Combine(_stateDirectory, "pending-manual-task-owner.json");
                     if (SafeFileExists(activeTaskPath) && !File.ReadAllBytes(activeTaskPath).SequenceEqual(task))
                         throw new InvalidDataException("pending_slot_occupied");
-                    if (SafeFileExists(activeOwnerPath) && !File.ReadAllBytes(activeOwnerPath).SequenceEqual(owner))
+                    byte[] existingActiveOwner = SafeFileExists(activeOwnerPath) ? File.ReadAllBytes(activeOwnerPath) : null;
+                    if (existingActiveOwner != null &&
+                        !existingActiveOwner.SequenceEqual(owner) &&
+                        !existingActiveOwner.SequenceEqual(activeOwnerBytes))
                         throw new InvalidDataException("pending_owner_slot_occupied");
                     if (!SafeFileExists(activeTaskPath)) WriteAtomic(activeTaskPath, task);
-                    if (!SafeFileExists(activeOwnerPath)) WriteAtomic(activeOwnerPath, owner);
+                    if (existingActiveOwner == null || !existingActiveOwner.SequenceEqual(activeOwnerBytes))
+                        WriteAtomic(activeOwnerPath, activeOwnerBytes);
                     manifest["restored_at_ms"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     WriteAtomic(manifestPath, Encoding.UTF8.GetBytes(_json.Serialize(manifest) + "\n"));
                     return new Dictionary<string, object> {

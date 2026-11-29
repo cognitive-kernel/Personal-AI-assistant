@@ -60,7 +60,7 @@ try:
         recover_pending_state_cleanup_unlocked,
     )
     from .autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from .autonomous_engineering_pending_task_state import WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked
+    from .autonomous_engineering_pending_task_state import (WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked, validate_pending_task_owner_unlocked, owner_fence)
 except ImportError:  # Direct script execution from the scripts directory.
     from autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
     from autonomous_engineering_checkpoint_process import process_start_time
@@ -80,7 +80,7 @@ except ImportError:  # Direct script execution from the scripts directory.
         recover_pending_state_cleanup_unlocked,
     )
     from autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from autonomous_engineering_pending_task_state import WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked
+    from autonomous_engineering_pending_task_state import (WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked, validate_pending_task_owner_unlocked, owner_fence)
 
 try:
     from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
@@ -429,10 +429,16 @@ def publish_pull_request(
     token: str, repo: str, branch: str, task_index: int, run_id: str, head_sha: str, base_sha: str,
     *, run_attempt: int = 1, claim_fingerprint: str = "unclaimed",
 ) -> dict[str, Any]:
-    def verify_claim(state_dir: Path) -> None:
+    def verify_claim(state_dir: Path) -> dict[str, Any] | None:
         current = pending_task_claim_fingerprint_unlocked(state_dir, run_id, run_attempt)
         if current != claim_fingerprint:
             raise RuntimeError("Pending task ownership changed before publication; preserving its state.")
+        task_path = state_dir / "pending-manual-task.txt"
+        if claim_fingerprint == "unclaimed" and not task_path.exists():
+            return None
+        task = task_path.read_text(encoding="utf-8")
+        record = validate_pending_task_owner_unlocked(state_dir, task, run_id, run_attempt)
+        return owner_fence(record)
 
     return _publish_pull_request(
         token, repo, branch, task_index, run_id, head_sha, base_sha,
@@ -509,11 +515,20 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                     return {}
                 raise
 
+        current_task_fence = None
+        task_path = state_dir / "pending-manual-task.txt"
+        if task_path.is_file():
+            task_text = task_path.read_text(encoding="utf-8")
+            current_owner = validate_pending_task_owner_unlocked(
+                state_dir, task_text, args.run_id, int(args.run_attempt),
+            )
+            current_task_fence = owner_fence(current_owner)
         saved_pending_pr = reconcile_pending_pr_state_unlocked(
             state_dir,
             repo,
             open_pull_requests,
             fetch_pending_pr,
+            task_owner_fence=current_task_fence,
         )
         if saved_pending_pr is None:
             claim_fingerprint = pending_task_claim_fingerprint_unlocked(

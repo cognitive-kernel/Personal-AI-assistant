@@ -102,15 +102,17 @@ def test_real_container_has_expected_docker_security_configuration(sandbox_confi
     def run():
         results["result"] = _run(
             sandbox_config,
-            "import time\ntime.sleep(4)\nprint('inspection-window')",
-            timeout=12,
+            "import time\nfrom pathlib import Path\n"
+            "while not Path('/tmp/inspection-complete').exists():\n    time.sleep(0.1)\n"
+            "print('inspection-window')",
+            timeout=60,
         )
 
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
+    container_id = None
     try:
-        container_id = None
-        deadline = time.monotonic() + 5
+        deadline = time.monotonic() + 30
         while time.monotonic() < deadline and thread.is_alive():
             listing = subprocess.run(
                 [
@@ -154,7 +156,14 @@ def test_real_container_has_expected_docker_security_configuration(sandbox_confi
         assert workspace_mount["RW"] is False
         assert image in config.get("Image", "") or record.get("Config", {}).get("Image") == image
     finally:
-        thread.join(timeout=15)
+        try:
+            if container_id:
+                subprocess.run(
+                    [str(docker), "exec", container_id, "touch", "/tmp/inspection-complete"],
+                    stdin=subprocess.DEVNULL, timeout=10, check=True,
+                )
+        finally:
+            thread.join(timeout=65)
 
     assert not thread.is_alive(), "sandbox integration worker did not finish"
     assert results["result"].status == "succeeded"

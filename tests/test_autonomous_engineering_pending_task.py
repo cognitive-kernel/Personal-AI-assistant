@@ -189,10 +189,15 @@ def test_manual_task_state_uses_one_cross_process_lock_and_capture_is_read_only(
     assert "AutonomousEngineeringTaskState.psm1" in script
     assert "pending-manual-task-owner.json" in script
     assert "Get-AutonomousTaskDigest" in task_state_module
-    assert 'Replace("`r`n", "`n").Replace("`r", "`n")' in task_state_module
+    assert "$cr = [string][char]13" in task_state_module
+    assert "$lf = [string][char]10" in task_state_module
+    assert "$Task.Replace($cr + $lf, $lf).Replace($cr, $lf)" in task_state_module
     assert "digest does not match the durable task" in task_state_module
     assert "Repair-AutonomousTaskOwnerRecord" in task_state_module
-    assert "schema_version = 1" in task_state_module
+    assert "schema_version = 2" in task_state_module
+    assert "lease_epoch" in task_state_module
+    assert "lease_expires_at" in task_state_module
+    assert "cannot safely fence" not in task_state_module
     assert "claim_count" in task_state_module
     assert "Repair-AutonomousPendingStateCleanup" in task_state_module
     assert "pending-state-cleanup.json" in task_state_module
