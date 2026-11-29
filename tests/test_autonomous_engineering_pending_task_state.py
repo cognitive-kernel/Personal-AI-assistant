@@ -261,6 +261,98 @@ def test_task_owner_schema_version_requires_a_json_integer(tmp_path):
         assert owner_path.read_text(encoding="utf-8") == invalid
 
 
+
+def test_task_owner_epoch_recovers_after_abrupt_worker_process_exit(tmp_path: Path):
+    task = "Recover the same durable task after a worker crash"
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    root = Path(__file__).resolve().parents[1]
+    code = f"""
+import os
+from pathlib import Path
+from scripts.autonomous_engineering_state_lock import durable_state_lock
+from app.autonomous_engineering_task_owner import claim_pending_task_owner_unlocked
+state = Path({str(tmp_path)!r})
+with durable_state_lock(state):
+    claim_pending_task_owner_unlocked(state, {task!r}, "7001", 1, source="manual_dispatch")
+    os._exit(73)
+"""
+    crashed = subprocess.run(
+        [os.sys.executable, "-c", code],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert crashed.returncode == 73
+
+    persisted = json.loads(pending_task_owner_path(tmp_path).read_text(encoding="utf-8"))
+    assert persisted["owner_run_id"] == "7001"
+    assert persisted["lease_epoch"] == 1
+    assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == task
+
+    with durable_state_lock(tmp_path):
+        recovered = reconcile_pending_task_owner_unlocked(
+            tmp_path, task, "7002", 1, source="recovery",
+        )
+        assert validate_pending_task_owner_unlocked(
+            tmp_path, task, "7002", 1, expected_lease_epoch=2,
+        ) == recovered
+        with pytest.raises(RuntimeError, match="does not own"):
+            validate_pending_task_owner_unlocked(tmp_path, task, "7001", 1)
+
+    assert recovered["lease_epoch"] == persisted["lease_epoch"] + 1
+    assert recovered["claim_count"] == recovered["lease_epoch"]
+    assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == task
+
+
+def test_crash_before_owner_atomic_replace_keeps_last_committed_epoch(tmp_path: Path):
+    task = "Do not promote an uncommitted ownership epoch"
+    (tmp_path / "pending-manual-task.txt").write_text(task, encoding="utf-8")
+    with durable_state_lock(tmp_path):
+        committed = claim_pending_task_owner_unlocked(
+            tmp_path, task, "7101", 1, source="manual_dispatch",
+        )
+
+    root = Path(__file__).resolve().parents[1]
+    code = f"""
+import os
+from pathlib import Path
+from scripts.autonomous_engineering_state_lock import durable_state_lock
+from app.autonomous_engineering_task_owner import claim_pending_task_owner_unlocked
+original_replace = Path.replace
+def crash_before_replace(self, target):
+    if self.name.startswith("pending-manual-task-owner.json.") and self.name.endswith(".tmp"):
+        os._exit(74)
+    return original_replace(self, target)
+Path.replace = crash_before_replace
+state = Path({str(tmp_path)!r})
+with durable_state_lock(state):
+    claim_pending_task_owner_unlocked(state, {task!r}, "7102", 1, source="recovery")
+"""
+    crashed = subprocess.run(
+        [os.sys.executable, "-c", code],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+    assert crashed.returncode == 74
+    committed_after_crash = json.loads(pending_task_owner_path(tmp_path).read_text(encoding="utf-8"))
+    assert committed_after_crash["lease_epoch"] == committed["lease_epoch"]
+    assert list(tmp_path.glob("pending-manual-task-owner.json.*.tmp"))
+
+    with durable_state_lock(tmp_path):
+        recovered = reconcile_pending_task_owner_unlocked(
+            tmp_path, task, "7102", 1, source="recovery",
+        )
+
+    assert recovered["lease_epoch"] == committed["lease_epoch"] + 1
+    assert json.loads(pending_task_owner_path(tmp_path).read_text(encoding="utf-8"))["lease_epoch"] == 2
+    assert (tmp_path / "pending-manual-task.txt").read_text(encoding="utf-8") == task
+
+
 def test_expired_worker_cannot_publish_and_new_attempt_preserves_task(tmp_path, monkeypatch):
     from app import autonomous_engineering_task_owner as owner
 
