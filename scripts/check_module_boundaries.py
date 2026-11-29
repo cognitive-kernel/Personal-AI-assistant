@@ -111,7 +111,7 @@ def scan_standalone_module_boundaries(repository_root: Path) -> tuple[int, list[
     module_packages: dict[str, list[Path]] = {}
 
     for module_dir in module_dirs:
-        for required in ("pyproject.toml", "README.md", "src", "tests"):
+        for required in ("pyproject.toml", "README.md", "LICENSE", "src", "tests"):
             if not (module_dir / required).exists():
                 violations.append(f"{module_dir.relative_to(repository_root)}: missing required {required}")
         src_root = module_dir / "src"

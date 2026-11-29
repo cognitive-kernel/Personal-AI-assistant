@@ -56,6 +56,7 @@ def test_shared_layer_cannot_import_module_implementation(tmp_path: Path) -> Non
 def test_standalone_module_allows_own_package_imports(tmp_path: Path) -> None:
     _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
     _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/LICENSE", "MIT\n")
     _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from alpha import api\n")
     _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
     _write(tmp_path, "modules/alpha/src/alpha/api.py", "from .domain import Item\n")
@@ -69,6 +70,7 @@ def test_standalone_module_rejects_host_and_sibling_package_imports(tmp_path: Pa
     for name in ("alpha", "beta"):
         _write(tmp_path, f"modules/{name}/pyproject.toml", f"[project]\nname='{name}'\n")
         _write(tmp_path, f"modules/{name}/README.md", f"# {name}\n")
+        _write(tmp_path, f"modules/{name}/LICENSE", "MIT\n")
         _write(tmp_path, f"modules/{name}/tests/test_{name}.py")
         _write(tmp_path, f"modules/{name}/src/{name}/__init__.py")
     _write(tmp_path, "modules/alpha/src/alpha/service.py",
@@ -83,6 +85,7 @@ def test_standalone_module_rejects_host_and_sibling_package_imports(tmp_path: Pa
 def test_standalone_module_rejects_relative_import_escape(tmp_path: Path) -> None:
     _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
     _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/LICENSE", "MIT\n")
     _write(tmp_path, "modules/alpha/tests/test_alpha.py")
     _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
     _write(tmp_path, "modules/alpha/src/alpha/service.py", "from ..outside import unsafe\n")
@@ -95,6 +98,7 @@ def test_standalone_module_rejects_relative_import_escape(tmp_path: Path) -> Non
 def test_standalone_module_rejects_host_imports_from_its_own_tests(tmp_path: Path) -> None:
     _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
     _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/LICENSE", "MIT\n")
     _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
     _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from app.db import connect\n")
     count, violations = scan_standalone_module_boundaries(tmp_path)
@@ -107,9 +111,20 @@ def test_standalone_module_rejects_sibling_imports_from_its_own_tests(tmp_path: 
     for name in ("alpha", "beta"):
         _write(tmp_path, f"modules/{name}/pyproject.toml", f"[project]\nname='{name}'\n")
         _write(tmp_path, f"modules/{name}/README.md", f"# {name}\n")
+        _write(tmp_path, f"modules/{name}/LICENSE", "MIT\n")
         _write(tmp_path, f"modules/{name}/src/{name}/__init__.py")
     _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from beta import api\n")
     count, violations = scan_standalone_module_boundaries(tmp_path)
     assert count == 2
     assert len(violations) == 1
     assert "test in module 'alpha' imports package 'beta' owned by module 'beta'" in violations[0]
+
+
+def test_standalone_module_requires_a_license_file(tmp_path: Path) -> None:
+    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
+    _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/tests/test_alpha.py")
+    _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
+    count, violations = scan_standalone_module_boundaries(tmp_path)
+    assert count == 1
+    assert any("missing required LICENSE" in item for item in violations)
