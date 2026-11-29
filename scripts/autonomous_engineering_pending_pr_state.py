@@ -83,13 +83,17 @@ def _cleanup_marker_path(state_dir: Path) -> Path:
 def _validate_task_owner_fence(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise RuntimeError("Pending PR is missing its task ownership fencing token.")
-    required = ("task_sha256", "owner_run_id", "owner_attempt", "lease_epoch", "lease_expires_at")
+    required = ("task_sha256", "created_at", "owner_run_id", "owner_attempt", "lease_epoch", "lease_expires_at")
     if (
         any(key not in value for key in required)
         or not isinstance(value.get("task_sha256"), str)
         or not re.fullmatch(r"[0-9a-f]{64}", value["task_sha256"])
         or not isinstance(value.get("owner_run_id"), str)
         or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", value["owner_run_id"])
+        or isinstance(value.get("created_at"), bool)
+        or not isinstance(value.get("created_at"), (int, float))
+        or not math.isfinite(float(value["created_at"]))
+        or float(value["created_at"]) <= 0
         or isinstance(value.get("owner_attempt"), bool)
         or not isinstance(value.get("owner_attempt"), int)
         or value["owner_attempt"] < 1
@@ -104,6 +108,7 @@ def _validate_task_owner_fence(value: Any) -> dict[str, Any]:
         raise RuntimeError("Pending PR task ownership fencing token is invalid.")
     return {
         "task_sha256": value["task_sha256"],
+        "created_at": float(value["created_at"]),
         "owner_run_id": value["owner_run_id"],
         "owner_attempt": value["owner_attempt"],
         "lease_epoch": value["lease_epoch"],
