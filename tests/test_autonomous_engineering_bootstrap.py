@@ -73,8 +73,9 @@ def test_autonomous_workflow_uses_the_selected_managed_python_for_execution():
     )[1].split("- name: Prepare bounded engineering instructions", 1)[0]
 
     managed_python = 'Join-Path $env:PAA_VENV_DIR "Scripts\\python.exe"'
-    assert managed_python in execution_step
-    assert '& $venvPython (Join-Path $env:GITHUB_WORKSPACE "scripts\\autonomous_engineering_cycle.py") run' in execution_step
-    assert '$env:GITHUB_WORKSPACE ".venv\\Scripts\\python.exe"' not in execution_step
+    assert 'shell: python {0}' in execution_step
+    assert 'Path(env["PAA_VENV_DIR"]) / "Scripts" / "python.exe"' in execution_step
+    assert 'str(python), str(workspace / "scripts" / "autonomous_engineering_cycle.py"), "run"' in execution_step
+    assert 'SystemExit(subprocess.run(command, cwd=workspace).returncode)' in execution_step
     assert managed_python in dev_dependencies_step
     assert '$env:GITHUB_WORKSPACE ".venv\\Scripts\\python.exe"' not in dev_dependencies_step
