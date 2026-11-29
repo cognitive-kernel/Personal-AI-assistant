@@ -55,6 +55,8 @@ def _has_call(value: ast.AST | None, expected_name: str) -> bool:
 def _initializer_matches(value: ast.AST | None, kind: str) -> bool:
     if kind == "dict":
         return isinstance(value, ast.Dict)
+    if kind == "none":
+        return isinstance(value, ast.Constant) and value.value is None
     constructors = {
         "lock": "Lock",
         "local": "local",
@@ -79,6 +81,7 @@ def test_mutable_singletons_have_exactly_one_declared_owner():
         "_RUN_PROGRESS_CACHE_LOCK": ("app.autonomous_engineering_progress_service", "lock"),
         "_LOCK": ("app.autonomous_engineering_model_pull", "lock"),
         "_JOBS": ("app.autonomous_engineering_model_pull", "dict"),
+        "_ACTIVE_JOB": ("app.autonomous_engineering_model_pull", "none"),
     }
 
     for symbol, (expected_module, kind) in expected_owners.items():
@@ -101,11 +104,11 @@ def test_router_facade_does_not_construct_shared_runtime_state():
     for symbol, value in _top_level_bindings(tree):
         if symbol.endswith("_CACHE") and isinstance(value, ast.Dict):
             forbidden.append((symbol, "mutable cache literal"))
-        if any(
+        if value is not None and any(
             isinstance(node, ast.Call)
             and _call_name(node.func).split(".")[-1]
             in {"Lock", "RLock", "BoundedSemaphore", "ThreadPoolExecutor", "local"}
-            for node in ast.walk(value) if value is not None
+            for node in ast.walk(value)
         ):
             forbidden.append((symbol, "runtime singleton constructor"))
     assert not forbidden, (
@@ -115,29 +118,56 @@ def test_router_facade_does_not_construct_shared_runtime_state():
 
 
 def test_state_lock_implementations_have_one_authoritative_module():
-    roots = (ROOT / "app", ROOT / "scripts")
+    app_dir = ROOT / "app"
     expected = {
         "execution_state_directory": "app.autonomous_engineering_state",
+        "exclusive_file_lock": "app.autonomous_engineering_state",
         "durable_state_lock": "app.autonomous_engineering_state",
         "repository_execution_lock": "app.autonomous_engineering_execution_lock",
         "checkpoint_store_lock": "app.autonomous_engineering_checkpoint_lock",
         "dispatch_admission_lock": "app.autonomous_engineering_dispatch_lock",
     }
     definitions = {}
-    for directory in roots:
-        package = "app" if directory.name == "app" else "scripts"
-        for path in directory.glob("autonomous_engineering*.py"):
-            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-            module = f"{package}.{path.stem}"
-            for node in tree.body:
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    definitions.setdefault(node.name, []).append(module)
+    for path in app_dir.glob("autonomous_engineering*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        module = f"app.{path.stem}"
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                definitions.setdefault(node.name, []).append(module)
 
     for function, expected_module in expected.items():
         assert definitions.get(function) == [expected_module], (
             f"{function} must be implemented only in {expected_module}; "
             f"found {definitions.get(function)!r}"
         )
+
+    # CLI-era modules are intentional compatibility adapters. They must call
+    # the app-owned OS lock/state implementations rather than recreate them.
+    script_lock = ast.parse(
+        (ROOT / "scripts" / "autonomous_engineering_file_lock.py").read_text(encoding="utf-8")
+    )
+    script_paths = ast.parse(
+        (ROOT / "scripts" / "autonomous_engineering_state_paths.py").read_text(encoding="utf-8")
+    )
+    script_state_lock = ast.parse(
+        (ROOT / "scripts" / "autonomous_engineering_state_lock.py").read_text(encoding="utf-8")
+    )
+    assert any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "app.autonomous_engineering_state"
+        and any(alias.name == "exclusive_file_lock" for alias in node.names)
+        for node in ast.walk(script_lock)
+    )
+    assert any(
+        isinstance(node, ast.ImportFrom)
+        and node.module == "app.autonomous_engineering_state"
+        and any(alias.name == "execution_state_directory" for alias in node.names)
+        for node in ast.walk(script_paths)
+    )
+    assert any(
+        isinstance(node, ast.Call) and _call_name(node.func).endswith("exclusive_file_lock")
+        for node in ast.walk(script_state_lock)
+    )
 
 
 def test_dispatch_and_run_application_services_own_their_orchestration():
