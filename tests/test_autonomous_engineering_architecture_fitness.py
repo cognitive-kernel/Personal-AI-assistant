@@ -473,3 +473,38 @@ def test_migration_service_fails_closed_when_pause_is_not_confirmed(monkeypatch)
             require_all_remote_runs_idle=lambda *args, **kwargs: pytest.fail("remote idle check must not run"),
         )
     assert error.value.status_code == 409
+
+
+def test_no_runtime_singleton_is_constructed_by_multiple_backend_modules():
+    trees = _backend_trees()
+    constructors = {
+        "Lock",
+        "RLock",
+        "BoundedSemaphore",
+        "Semaphore",
+        "ThreadPoolExecutor",
+        "ProcessPoolExecutor",
+        "local",
+    }
+    owners = {}
+    for module, (_path, tree) in trees.items():
+        for symbol, value in _top_level_bindings(tree):
+            is_lock_or_executor = any(
+                _has_call(value, constructor) for constructor in constructors
+            )
+            is_named_cache = (
+                (symbol.endswith("_CACHE") or symbol.endswith("_JOBS"))
+                and isinstance(value, ast.Dict)
+            )
+            if is_lock_or_executor or is_named_cache:
+                owners.setdefault(symbol, []).append(module)
+
+    duplicates = {
+        symbol: modules
+        for symbol, modules in owners.items()
+        if len(modules) != 1
+    }
+    assert not duplicates, (
+        "Every mutable Autonomous Engineering cache/lock/executor must have "
+        f"one module owner: {duplicates!r}"
+    )
