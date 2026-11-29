@@ -44,7 +44,10 @@ def test_powershell_reconciles_github_pr_state_before_rejecting_a_replacement_ta
     assert 'REPLACE_PENDING_TASK: ${{ inputs.replace_pending_task && \'true\' || \'false\' }}' in workflow
     assert 'replace_pending_task=true' in script
     assert 'quarantine-$replacementStamp' in script
-    assert 'compare/$mergeSha...main' in script
+    merged_recovery_guard = script.index("merged and awaiting exact post-merge validation")
+    assert pr_reconciliation < merged_recovery_guard < replacement_guard
+    assert "compare/$mergeSha...main" not in script
+    assert "clear_after_verified_post_merge" not in script
     assert 'Repair-AutonomousPendingStateCleanup -StateDirectory $stateDir' in script
     assert 'submitted_correlation_id' in script
     assert 'Add-Member -NotePropertyName correlation_id' in script

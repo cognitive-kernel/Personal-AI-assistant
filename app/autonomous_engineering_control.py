@@ -10,6 +10,7 @@ from typing import Any
 
 from fastapi import HTTPException
 
+from . import autonomous_engineering_github as _github_adapter
 from .autonomous_engineering_contracts import (
     ACTIVE_RUN_STATES,
     CORRELATION_ID_PATTERN as _CORRELATION_ID_PATTERN,
@@ -71,6 +72,54 @@ def dispatch_with_admission(payload: ManualTaskRequest | None, *, correlation_id
             ) from exc
     finally:
         _DISPATCH_REQUEST_LOCK.release()
+
+
+def clear_queue(
+    confirm: bool,
+    *,
+    authenticated_gh,
+    github_api_json,
+    has_open_autonomous_pr,
+    run_command,
+    repository,
+    workflow,
+    control_lock,
+    dispatch_admission_lock,
+) -> dict[str, Any]:
+    """Request an owner-confirmed queue reset under the dispatch admission lock."""
+    if confirm is not True:
+        raise HTTPException(status_code=422, detail="حذف کارهای قبلی از صف باید صریحاً تأیید شود.")
+    correlation_id = uuid.uuid4().hex
+
+    def dispatch_clear(_payload, *, correlation_id, resume_once):
+        gh = authenticated_gh()
+        _github_adapter.require_all_remote_runs_idle(gh, github_api_json=github_api_json)
+        if has_open_autonomous_pr(gh):
+            raise HTTPException(status_code=409, detail="ابتدا PR باز مهندسی را تعیین‌تکلیف کنید.")
+        result = run_command(
+            [gh, "workflow", "run", workflow, "--repo", repository(), "--ref", "main",
+             "--raw-field", "clear_pending_tasks=true", "--raw-field", f"correlation_id={correlation_id}"],
+            timeout=20,
+        )
+        if result is None:
+            raise HTTPException(
+                status_code=502,
+                detail="نتیجهٔ ارسال درخواست حذف از صف نامشخص است؛ سوابق اجرا را بازخوانی کنید.",
+                headers={"X-Correlation-ID": correlation_id, "X-Error-Code": "WORKFLOW_DISPATCH_OUTCOME_UNKNOWN", "X-Retryable": "false"},
+            )
+        if result.returncode != 0:
+            raise HTTPException(status_code=502, detail="GitHub درخواست حذف وظایف از صف را نپذیرفت.")
+        return {
+            "accepted": True,
+            "correlation_id": correlation_id,
+            "message": "درخواست حذف از صف ارسال شد. پس از موفقیت اجرای GitHub می‌توانید وظیفهٔ جدید ثبت کنید.",
+        }
+
+    return dispatch_with_admission(
+        None, correlation_id=correlation_id,
+        _DISPATCH_REQUEST_LOCK=control_lock, dispatch_admission_lock=dispatch_admission_lock,
+        _dispatch_autonomous_engineering_locked=dispatch_clear,
+    )
 
 
 def dispatch_locked(
