@@ -16,7 +16,6 @@ function Get-AutonomousTaskDigest {
 function Get-AutonomousTaskOwnerRecord {
     param(
         [Parameter(Mandatory=$true)][string]$Path,
-        # Empty Task requests structural validation only; a non-empty Task also verifies its digest.
         [Parameter(Mandatory=$true)][AllowEmptyString()][string]$Task
     )
     try {
@@ -34,16 +33,18 @@ function Get-AutonomousTaskOwnerRecord {
     try {
         $record = $raw | ConvertFrom-Json
     } catch {
-        throw "Pending task owner metadata is malformed. $($_.Exception.Message)"
+        throw "Pending task owner metadata is malformed."
     }
 
+    $schema = 0
     $ownerAttempt = 0
     $submittedAttempt = 0
     $claimCount = 0
     if (
         $record.schema_version -is [bool] -or
         -not ($record.schema_version -is [int] -or $record.schema_version -is [long]) -or
-        [long]$record.schema_version -ne 1 -or
+        -not [int]::TryParse([string]$record.schema_version, [ref]$schema) -or
+        $schema -notin @(1, 2) -or
         -not ($record.task_sha256 -is [string]) -or
         [string]$record.task_sha256 -notmatch '^[0-9a-f]{64}$' -or
         -not ($record.owner_run_id -is [string]) -or
@@ -66,19 +67,42 @@ function Get-AutonomousTaskOwnerRecord {
         -not ($record.source -is [string]) -or
         [string]$record.source -notin @("manual_dispatch", "recovery", "legacy_migration")
     ) {
-        throw "Pending task owner metadata violates schema v1; preserving it."
+        throw "Pending task owner metadata violates schema v$schema; preserving it."
     }
-    # Structural checks are independent from task identity checks. The caller may not
-    # have loaded the durable task yet; in that case preserve and validate the record only.
+
+    if ($schema -eq 1) {
+        $leaseEpoch = [long]$claimCount
+        $leaseExpiresAt = $claimedAt + 21600.0
+    } else {
+        $leaseEpoch = 0
+        if (
+            $record.lease_epoch -is [bool] -or
+            -not ($record.lease_epoch -is [int] -or $record.lease_epoch -is [long]) -or
+            -not [long]::TryParse([string]$record.lease_epoch, [ref]$leaseEpoch) -or
+            $leaseEpoch -lt 1 -or $leaseEpoch -ne $claimCount -or
+            -not ($record.lease_expires_at -is [double] -or $record.lease_expires_at -is [int] -or $record.lease_expires_at -is [long])
+        ) {
+            throw "Pending task fencing epoch or expiry violates schema v2; preserving it."
+        }
+        $leaseExpiresAt = [double]$record.lease_expires_at
+    }
+    if (
+        [double]::IsNaN($leaseExpiresAt) -or [double]::IsInfinity($leaseExpiresAt) -or
+        $leaseExpiresAt -lt $claimedAt -or $leaseExpiresAt -gt ($claimedAt + 21601.0)
+    ) {
+        throw "Pending task lease expiry is outside its permitted window; preserving it."
+    }
+
     if (-not [string]::IsNullOrEmpty($Task)) {
         $taskDigest = Get-AutonomousTaskDigest -Task $Task
         if ([string]$record.task_sha256 -cne $taskDigest) {
             throw "Pending task owner digest does not match the durable task; preserving both records."
         }
     }
+    $record | Add-Member -NotePropertyName lease_epoch -NotePropertyValue ([long]$leaseEpoch) -Force
+    $record | Add-Member -NotePropertyName lease_expires_at -NotePropertyValue ([double]$leaseExpiresAt) -Force
     return $record
 }
-
 
 function Repair-AutonomousTaskOwnerRecord {
     param(
@@ -187,7 +211,7 @@ function Write-AutonomousTaskOwnerRecord {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0
     if ($null -eq $Existing) {
         $record = [ordered]@{
-            schema_version = 1
+            schema_version = 2
             task_sha256 = Get-AutonomousTaskDigest -Task $Task
             submitted_run_id = $RunId
             submitted_attempt = $RunAttempt
@@ -196,19 +220,34 @@ function Write-AutonomousTaskOwnerRecord {
             created_at = $now
             claimed_at = $now
             claim_count = 1
+            lease_epoch = 1
+            lease_expires_at = $now + 21600.0
             source = $Source
         }
     } else {
         $record = $Existing
-        if (
-            [string]$record.owner_run_id -ne $RunId -or
-            [int]$record.owner_attempt -ne $RunAttempt
-        ) {
+        $sameOwner = (
+            [string]$record.owner_run_id -ceq $RunId -and
+            [int]$record.owner_attempt -eq $RunAttempt
+        )
+        if ($sameOwner -and $now -ge [double]$record.lease_expires_at) {
+            throw "The current task lease has expired; this workflow attempt cannot renew it."
+        }
+        if (-not $sameOwner) {
+            $nextEpoch = [long]$record.lease_epoch + 1
+            if ($nextEpoch -le 0) { throw "Task fencing epoch overflow; preserving the owner record." }
             $record.owner_run_id = $RunId
             $record.owner_attempt = $RunAttempt
             $record.claimed_at = $now
-            $record.claim_count = [int]$record.claim_count + 1
+            $record.claim_count = $nextEpoch
+            $record.lease_epoch = $nextEpoch
+            $record.lease_expires_at = $now + 21600.0
+        } else {
+            # Schema v1 is upgraded without renewing or extending the old lease.
+            $record.lease_epoch = [long]$record.lease_epoch
+            $record.lease_expires_at = [double]$record.lease_expires_at
         }
+        $record.schema_version = 2
     }
 
     $directory = Split-Path -Parent $Path
@@ -226,5 +265,4 @@ function Write-AutonomousTaskOwnerRecord {
     }
     return $record
 }
-
 Export-ModuleMember -Function Get-AutonomousTaskDigest, Get-AutonomousTaskOwnerRecord, Repair-AutonomousTaskOwnerRecord, Write-AutonomousTaskOwnerRecord, Repair-AutonomousPendingStateCleanup
