@@ -217,11 +217,14 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
     backend = (ROOT / "app" / "autonomous_engineering_progress_projection.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "autonomous_engineering_progress_service.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def enrich_progress_payload(" in backend
+    assert "def enrich_progress_from_github(" in service
+    assert "_progress_projection.enrich_progress_payload(current, jobs)" in service
     assert "def _enrich_progress_from_github(" in facade
-    assert "_progress_projection.enrich_progress_payload(current, jobs)" in facade
+    assert "_progress_service.enrich_progress_from_github(" in facade
     assert "subprocess" not in backend
     assert "import requests" not in backend
 
