@@ -25,7 +25,7 @@ A standalone, standard-library-only Python package that selects a safe Ollama co
     # or, after installation:
     ollama-context --input-file context-selection.json
 
-The context selector JSON fields are model_info, architecture, model_weight_bytes, available_memory_bytes, optional requested_context_tokens, optional reserve_bytes, model_is_loaded, and running_context_tokens. The lifecycle API exposes temporary_context_model_name and cleanup_temporary_context_model; the CLI is ollama-temporary-context.
+The context selector JSON fields are model_info, architecture, model_weight_bytes, available_memory_bytes, optional requested_context_tokens, optional reserve_bytes, model_is_loaded, and running_context_tokens. The lifecycle API exposes temporary_context_model_name and cleanup_temporary_context_model; the CLI is ollama-temporary-context. Legacy numeric aliases are audited by cleanup_legacy_context_variants; destructive deletion requires the explicit --delete-confirmed-legacy option and the default is audit-only.
 
 ## Boundaries
 
@@ -41,4 +41,5 @@ The context selector JSON fields are model_info, architecture, model_weight_byte
     python -m pytest -q tests
     python -m pip install build
     ollama-temporary-context --help
+    ollama-legacy-cleanup --help
     python -m build --wheel

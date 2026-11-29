@@ -82,6 +82,7 @@ jobs:
           "$RUNNER_TEMP/ollama-context-venv/bin/python" -c "from ollama_context import select_context_window, maximum_context_tokens; assert callable(select_context_window) and callable(maximum_context_tokens)"
           "$RUNNER_TEMP/ollama-context-venv/bin/python" -m ollama_context --help
           "$RUNNER_TEMP/ollama-context-venv/bin/ollama-temporary-context" --help
+          "$RUNNER_TEMP/ollama-context-venv/bin/ollama-legacy-cleanup" --help
 
   pinned-http-transport:
     name: pinned-http-transport isolated wheel

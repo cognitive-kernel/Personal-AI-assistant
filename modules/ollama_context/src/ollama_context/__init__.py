@@ -10,4 +10,5 @@ __all__ = [
     "OllamaModelMetadataError", "maximum_context_tokens",
     "resolve_model_architecture", "select_context_window", "supports_tool_calling",
     "OllamaTemporaryContextError", "cleanup_temporary_context_model", "temporary_context_model_name",
+    "OllamaCleanupError", "cleanup_legacy_context_variants",
 ]

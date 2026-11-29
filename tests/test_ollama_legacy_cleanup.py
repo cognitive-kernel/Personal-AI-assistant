@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.ollama_legacy_cleanup import (
+from ollama_context.legacy_cleanup import (
     OllamaCleanupError,
     cleanup_legacy_context_variants,
 )
@@ -238,7 +238,7 @@ def test_cleanup_defaults_to_audit_only_for_legacy_aliases():
 
 
 def test_legacy_cli_requires_explicit_delete_confirmation(monkeypatch, capsys):
-    import scripts.ollama_legacy_cleanup as cleanup
+    import ollama_context.legacy_cleanup as cleanup
 
     alias = "base:7b-codex-ctx8192"
     api = FakeOllama(
