@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -109,6 +110,7 @@ def test_authorized_clear_queue_advances_epoch_before_retiring_live_task_lease(t
     assert not (tmp_path / "pending-manual-task-owner.json").exists()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Creating symlinks may require elevated Windows privileges.")
 def test_clear_queue_rejects_symlinked_task_owner_before_read(tmp_path):
     from scripts.autonomous_engineering_clear_queue import clear_queue
 
