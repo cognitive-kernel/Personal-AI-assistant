@@ -512,11 +512,20 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                     return {}
                 raise
 
+        current_task_fence = None
+        task_path = state_dir / "pending-manual-task.txt"
+        if task_path.is_file():
+            task_text = task_path.read_text(encoding="utf-8")
+            current_owner = validate_pending_task_owner_unlocked(
+                state_dir, task_text, args.run_id, int(args.run_attempt),
+            )
+            current_task_fence = owner_fence(current_owner)
         saved_pending_pr = reconcile_pending_pr_state_unlocked(
             state_dir,
             repo,
             open_pull_requests,
             fetch_pending_pr,
+            task_owner_fence=current_task_fence,
         )
         if saved_pending_pr is None:
             claim_fingerprint = pending_task_claim_fingerprint_unlocked(
