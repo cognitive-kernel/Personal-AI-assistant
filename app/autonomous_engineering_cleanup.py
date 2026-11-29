@@ -177,7 +177,6 @@ def cleanup_shared_state(
     state_directory,
     verify_remote_run,
     ensure_remote_idle,
-    github_adapter,
     cleanup_shared_progress_data,
 ) -> dict[str, Any]:
     """Run the authoritative state cleanup through its current state owner."""
