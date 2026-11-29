@@ -1,4 +1,10 @@
 from datetime import datetime, timezone
+from pathlib import Path
+import sys
+
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
 
 from cloud_quota.kaggle_quota import parse_quota_csv
 from cloud_quota.oci_quota import parse_limits_json
