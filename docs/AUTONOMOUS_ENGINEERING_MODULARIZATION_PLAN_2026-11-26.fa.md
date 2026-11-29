@@ -167,3 +167,8 @@ A green CI run does not waive target-host acceptance. The completion gate for th
   در `app/autonomous_engineering_ollama_adapter.py` قرار دارد و تست‌های موجود
   برای `urllib.request.build_opener`، `ollama._request`، `psutil` و
   `ollama_context.select_context_window` سازگار نگه داشته شده‌اند.
+
+
+- انتخاب مسیر Native/Legacy برای Runner status، وضعیت Codex، snapshot مخزن و خواندن
+  pending-work در `app/autonomous_engineering_status_adapters.py` متمرکز شد.
+  Facade فقط adapterهای سازگار با مصرف‌کنندگان و تست‌های قدیمی را نگه می‌دارد.

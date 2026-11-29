@@ -49,6 +49,7 @@ from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
 from . import autonomous_engineering_native_config as _native_config
 from . import autonomous_engineering_migration_service as _migration_service
 from . import autonomous_engineering_ollama_adapter as _ollama_adapter
+from . import autonomous_engineering_status_adapters as _status_adapters
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -103,11 +104,10 @@ def _is_windows() -> bool:
 
 
 def _storage_and_pending_work_status() -> dict[str, Any]:
-    """Read broker health and durable work state in one bounded executor slot."""
-    return {
-        "accessible": storage_accessible(),
-        "pending_work": pending_work_status(),
-    }
+    return _status_adapters.collect_storage_pending_status(
+        storage_accessible=storage_accessible,
+        pending_work_status=pending_work_status,
+    )
 
 
 router = APIRouter(
@@ -173,21 +173,19 @@ def _ollama_status(model: str) -> dict[str, Any]:
     )
 
 def _codex_status() -> dict[str, Any]:
-    return _services.codex_status(shutil.which, _run)
+    return _status_adapters.collect_codex_status(which=shutil.which, run_command=_run)
 
 
 def _runner_status() -> dict[str, Any]:
-    from .autonomous_engineering_native_config import native_state_enabled
-
-    if native_state_enabled():
-        from .autonomous_engineering_native_runner import native_runner_status
-
-        return native_runner_status(execution_state_directory)
-    return _services.runner_status(psutil.process_iter)
+    return _status_adapters.collect_runner_status(
+        native_state_enabled=_native_config.native_state_enabled,
+        execution_state_directory=execution_state_directory,
+        process_iter=psutil.process_iter,
+    )
 
 
 def _github_snapshot() -> dict[str, Any]:
-    return _services.github_snapshot(
+    return _status_adapters.collect_github_snapshot(
         run_command=_run,
         which=shutil.which,
         repository=_repository(),

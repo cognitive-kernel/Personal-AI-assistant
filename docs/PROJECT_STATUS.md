@@ -812,3 +812,5 @@ The subsequent documentation-only evidence update does not change runtime code a
 - The modularization plan and prompt-conflict resolution are recorded in `docs/AUTONOMOUS_ENGINEERING_MODULARIZATION_PLAN_2026-11-26.fa.md`.
 - No task, checkpoint, Runner, Broker, Windows service, ACL, secret, repository variable, user database, model, or host state was changed during this audit.
 - Do not mark the module fixed or merge until backend decomposition/fitness tests, final exact-head CI, and real Windows target-host acceptance all pass.
+
+- Extracted Runner/Codex/GitHub/storage status-provider assembly into `app/autonomous_engineering_status_adapters.py`; the facade retains one-call compatibility wrappers.

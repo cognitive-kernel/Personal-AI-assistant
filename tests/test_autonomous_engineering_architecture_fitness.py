@@ -189,6 +189,10 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
         "stage_native_state_migration": "app.autonomous_engineering_migration_service",
         "collect_ollama_status": "app.autonomous_engineering_ollama_adapter",
+        "collect_storage_pending_status": "app.autonomous_engineering_status_adapters",
+        "collect_codex_status": "app.autonomous_engineering_status_adapters",
+        "collect_runner_status": "app.autonomous_engineering_status_adapters",
+        "collect_github_snapshot": "app.autonomous_engineering_status_adapters",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -225,6 +229,10 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "_ensure_no_active_workflow",
         "stage_autonomous_engineering_migration",
         "_ollama_status",
+        "_storage_and_pending_work_status",
+        "_codex_status",
+        "_runner_status",
+        "_github_snapshot",
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
