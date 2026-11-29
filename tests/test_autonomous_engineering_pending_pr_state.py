@@ -133,5 +133,5 @@ def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, shared_st
             retire_checkpoint=lambda: pytest.fail("must preserve checkpoint"),
         )
     assert json.loads(pending_path.read_text(encoding="utf-8")) == current
-    assert (state / "pending-manual-task.txt").read_text(encoding="utf-8") == "accepted task"
+    assert (state / "pending-manual-task.txt").read_text(encoding="utf-8") == "accepted task with an owner fence"
     assert not (state / "pending-state-cleanup.json").exists()
