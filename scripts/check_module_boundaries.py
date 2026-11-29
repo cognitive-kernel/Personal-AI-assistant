@@ -99,12 +99,87 @@ def scan_module_boundaries(app_root: Path) -> tuple[int, list[str]]:
     return len(module_dirs), sorted(set(violations))
 
 
+
+def scan_standalone_module_boundaries(repository_root: Path) -> tuple[int, list[str]]:
+    """Validate the portable package layout and prohibit host/sibling imports."""
+    modules_root = repository_root / "modules"
+    if not modules_root.is_dir():
+        return 0, []
+    module_dirs = sorted(p for p in modules_root.iterdir() if p.is_dir() and not p.name.startswith("_"))
+    violations: list[str] = []
+    package_owners: dict[str, str] = {}
+    module_packages: dict[str, list[Path]] = {}
+
+    for module_dir in module_dirs:
+        for required in ("pyproject.toml", "README.md", "src", "tests"):
+            if not (module_dir / required).exists():
+                violations.append(f"{module_dir.relative_to(repository_root)}: missing required {required}")
+        src_root = module_dir / "src"
+        packages = sorted(p for p in src_root.iterdir() if p.is_dir() and (p / "__init__.py").is_file()) if src_root.is_dir() else []
+        if not packages:
+            violations.append(f"{module_dir.relative_to(repository_root)}: src/ must contain an importable Python package")
+        module_packages[module_dir.name] = packages
+        for package in packages:
+            name = package.name
+            previous = package_owners.get(name)
+            if previous and previous != module_dir.name:
+                violations.append(f"{module_dir.relative_to(repository_root)}: package name '{name}' is already owned by module '{previous}'")
+            package_owners[name] = module_dir.name
+
+    for module_dir in module_dirs:
+        for package in module_packages[module_dir.name]:
+            package_name = package.name
+            for source in sorted(package.rglob("*.py")):
+                try:
+                    tree = ast.parse(source.read_text(encoding="utf-8"), filename=str(source))
+                except (OSError, UnicodeError, SyntaxError) as exc:
+                    violations.append(f"{source.relative_to(repository_root)}: cannot parse: {exc}")
+                    continue
+                rel = source.relative_to(package)
+                package_parts = [package_name, *rel.parent.parts]
+                if source.name == "__init__.py":
+                    current_package = package_parts
+                else:
+                    current_package = package_parts
+                for node in ast.walk(tree):
+                    if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                        continue
+                    targets: set[str] = set()
+                    if isinstance(node, ast.Import):
+                        targets.update(alias.name for alias in node.names)
+                    elif node.level == 0:
+                        if node.module:
+                            targets.add(node.module)
+                        if node.module in (None, ""):
+                            targets.update(alias.name for alias in node.names if alias.name != "*")
+                    else:
+                        remove = node.level - 1
+                        if remove >= len(current_package):
+                            violations.append(f"{source.relative_to(repository_root)}:{node.lineno}: relative import escapes its package")
+                            continue
+                        base_parts = current_package[: len(current_package) - remove]
+                        if node.module:
+                            base_parts.extend(node.module.split("."))
+                        targets.add(".".join(base_parts))
+                    for target in targets:
+                        root_name = target.split(".", 1)[0]
+                        if root_name in {"app", "modules"}:
+                            violations.append(f"{source.relative_to(repository_root)}:{node.lineno}: standalone module imports host/repository namespace '{target}'")
+                        owner = package_owners.get(root_name)
+                        if owner and owner != module_dir.name:
+                            violations.append(f"{source.relative_to(repository_root)}:{node.lineno}: module '{module_dir.name}' imports package '{root_name}' owned by module '{owner}'")
+    return len(module_dirs), sorted(set(violations))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app-root", type=Path, default=Path(__file__).resolve().parents[1] / "app")
     args = parser.parse_args()
     count, violations = scan_module_boundaries(args.app_root.resolve())
-    print(f"Scanned {count} migrated application module(s).")
+    repository_root = args.app_root.resolve().parent
+    standalone_count, standalone_violations = scan_standalone_module_boundaries(repository_root)
+    violations.extend(standalone_violations)
+    print(f"Scanned {count} migrated application module(s) and {standalone_count} standalone package module(s).")
     if count == 0:
         print("No app/modules packages exist yet; legacy flat modules are not covered by this gate.")
     if violations:
@@ -112,7 +187,7 @@ def main() -> int:
         for item in violations:
             print(f"  - {item}")
         return 1
-    print("No cross-module implementation imports detected.")
+    print("No cross-module implementation imports or standalone package boundary violations detected.")
     return 0
 
 
