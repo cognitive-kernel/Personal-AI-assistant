@@ -13,6 +13,8 @@ from app import autonomous_engineering_native_runner as native_runner
         (["verified", "verified"], "ambiguous"),
         (["verified", "unverifiable"], "unverifiable"),
         (["mismatch"], "mismatch"),
+        (["suspended"], "suspended"),
+        (["verified", "suspended"], "ambiguous"),
     ],
 )
 def test_native_runner_projects_local_ownership_without_enabling_workflow(tmp_path, monkeypatch, evidence, expected):
@@ -27,7 +29,11 @@ def test_native_runner_projects_local_ownership_without_enabling_workflow(tmp_pa
     assert set(result) == {"local_ownership", "running", "process_detected"}
 
 
-def test_native_runner_rechecks_creation_time_after_inspection(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("fresh_started_at", "fresh_status", "expected"),
+    [(200.0, "running", "unverifiable"), (100.0, native_runner.psutil.STATUS_STOPPED, "suspended")],
+)
+def test_native_runner_rechecks_process_after_inspection(tmp_path, monkeypatch, fresh_started_at, fresh_status, expected):
     process = SimpleNamespace(
         pid=53, create_time=lambda: 100.0, exe=lambda: str(tmp_path / "Runner.Listener"),
         status=lambda: "running", is_running=lambda: True,
@@ -37,8 +43,10 @@ def test_native_runner_rechecks_creation_time_after_inspection(tmp_path, monkeyp
         },
     )
     monkeypatch.setattr(native_runner, "_same_process_user", lambda process: True)
-    monkeypatch.setattr(native_runner.psutil, "Process", lambda pid: SimpleNamespace(create_time=lambda: 200.0))
-    assert native_runner._inspect_listener(process, tmp_path) == "unverifiable"
+    monkeypatch.setattr(native_runner.psutil, "Process", lambda _pid: SimpleNamespace(
+        create_time=lambda: fresh_started_at, is_running=lambda: True, status=lambda: fresh_status,
+    ))
+    assert native_runner._inspect_listener(process, tmp_path) == expected
 
 
 

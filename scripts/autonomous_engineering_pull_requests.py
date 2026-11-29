@@ -132,6 +132,9 @@ def complete_merged_pr(token: str, repo: str, pending: dict[str, Any], *, api: C
     number = pending.get("number")
     if not isinstance(number, int) or isinstance(number, bool):
         raise RuntimeError("The pending autonomous PR has no valid number.")
+    run_id, task = pending.get("run_id"), pending.get("task")
+    if not isinstance(run_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", run_id) or type(task) is not int or task < 1:
+        raise RuntimeError("The pending autonomous PR has no valid checkpoint owner; preserving task state.")
     current = api(token, repo, "GET", f"pulls/{number}")
     head = current.get("head") or {}
     base = current.get("base") or {}
@@ -172,8 +175,9 @@ def complete_merged_pr(token: str, repo: str, pending: dict[str, Any], *, api: C
         or (main_after_merge.get("commit") or {}).get("sha") != merge_sha
     ):
         raise RuntimeError("Post-merge validation changed or main no longer points to the reviewed merge.")
-    clear_checkpoint()
-    clear_pending_state()
+    clear_pending_state(
+        expected_pr=pending, retire_checkpoint=lambda: clear_checkpoint(run_id, task),
+    )
     return {
         "number": number,
         "url": pending.get("url"),

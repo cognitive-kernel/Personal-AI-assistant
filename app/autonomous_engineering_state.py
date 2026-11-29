@@ -292,22 +292,26 @@ def exclusive_file_lock(
     *,
     timeout_seconds: float,
     timeout_message: str,
+    create: bool = True,
 ) -> Iterator[None]:
     """Acquire an OS-managed exclusive byte-zero lock, released on process exit."""
     timeout = _validate_lock_timeout(timeout_seconds)
     path = Path(lock_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
+    if create:
+        path.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + timeout
 
     if path.is_symlink():
         raise OSError("State lock cannot be a symbolic link.")
-    descriptor = os.open(path, os.O_CREAT | os.O_RDWR | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    flags = os.O_RDWR | getattr(os, "O_NOFOLLOW", 0)
+    if create:
+        flags |= os.O_CREAT
+    descriptor = os.open(path, flags, 0o600)
     with os.fdopen(descriptor, "r+b") as handle:
         info = os.fstat(handle.fileno())
         if not stat.S_ISREG(info.st_mode) or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0):
             raise OSError("State lock must be a regular file.")
-        handle.seek(0, os.SEEK_END)
-        if handle.tell() == 0:
+        if create and info.st_size == 0:
             handle.write(b"\0")
             handle.flush()
 

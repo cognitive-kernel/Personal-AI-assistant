@@ -1687,8 +1687,13 @@ def test_complete_merged_pr_requires_owner_merge_and_post_merge_exact_sha_checks
     validations = []
     cleared = []
     monkeypatch.setattr(cycle, "dispatch_and_wait_all", lambda *args: validations.append(args))
-    monkeypatch.setattr(cycle, "clear_checkpoint", lambda *args: cleared.append("checkpoint"))
-    monkeypatch.setattr(cycle, "clear_pending_state", lambda: cleared.append("pending-state"))
+    monkeypatch.setattr(cycle, "clear_checkpoint", lambda *args: cleared.append(("checkpoint", *args)))
+    def fake_clear_pending_state(*, expected_pr, retire_checkpoint):
+        assert expected_pr == pending
+        retire_checkpoint()
+        cleared.append("pending-state")
+
+    monkeypatch.setattr(cycle, "clear_pending_state", fake_clear_pending_state)
 
     result = cycle.complete_merged_pr("token", "owner/repository", pending)
 
@@ -1696,7 +1701,7 @@ def test_complete_merged_pr_requires_owner_merge_and_post_merge_exact_sha_checks
     assert result["post_merge_validated"] is True
     assert result["merge_sha"] == merge_sha
     assert validations == [("token", "owner/repository", ("tests.yml", "browser-e2e.yml", "dependency-audit.yml"), "main", merge_sha)]
-    assert cleared == ["checkpoint", "pending-state"]
+    assert cleared == [("checkpoint", "88", 1), "pending-state"]
     assert not any(method == "PUT" and str(path).endswith("/merge") for method, path, _ in calls)
 
 

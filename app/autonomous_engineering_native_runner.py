@@ -12,7 +12,7 @@ import psutil
 
 from .autonomous_engineering_native_config import validate_native_state_root
 
-LocalOwnership = Literal["verified", "not_found", "mismatch", "ambiguous", "unverifiable"]
+LocalOwnership = Literal["verified", "not_found", "mismatch", "ambiguous", "unverifiable", "suspended"]
 _LISTENER_NAMES = {"runner.listener", "runner.listener.exe"}
 
 
@@ -129,8 +129,11 @@ def _inspect_listener(process: psutil.Process, state_root: Path) -> LocalOwnersh
         fresh = psutil.Process(process.pid)
         if fresh.create_time() != started_at or not fresh.is_running():
             return "unverifiable"
-        if fresh.status() in {psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD}:
+        status = fresh.status()
+        if status in {psutil.STATUS_ZOMBIE, psutil.STATUS_DEAD}:
             return "not_found"
+        if status in {psutil.STATUS_STOPPED, psutil.STATUS_TRACING_STOP}:
+            return "suspended"
         return "verified"
     except psutil.NoSuchProcess:
         return "not_found"
@@ -149,17 +152,22 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
     except (OSError, RuntimeError, ValueError):
         return {"running": False, "process_detected": False, "local_ownership": "unverifiable"}
 
-    evidence = [
-        _inspect_listener(process, state_root)
-        for process in psutil.process_iter(["name"])
-        if (process.info.get("name") or "").casefold() in _LISTENER_NAMES
-    ]
-    if evidence.count("verified") > 1:
+    try:
+        evidence = [
+            _inspect_listener(process, state_root)
+            for process in psutil.process_iter(["name"])
+            if (process.info.get("name") or "").casefold() in _LISTENER_NAMES
+        ]
+    except (psutil.Error, OSError, RuntimeError, ValueError):
+        return {"running": False, "process_detected": False, "local_ownership": "unverifiable"}
+    if evidence.count("verified") + evidence.count("suspended") > 1:
         ownership = "ambiguous"
     elif "unverifiable" in evidence:
         ownership = "unverifiable"
     elif "verified" in evidence:
         ownership = "verified"
+    elif "suspended" in evidence:
+        ownership = "suspended"
     elif "mismatch" in evidence:
         ownership = "mismatch"
     else:

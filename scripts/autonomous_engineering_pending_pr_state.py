@@ -7,7 +7,7 @@ import re
 import time
 from urllib.parse import urlsplit
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 try:
     from .autonomous_engineering_state_lock import durable_state_lock
@@ -202,10 +202,20 @@ def clear_pending_task() -> None:
         (state_dir / "pending-manual-task-owner.json").unlink(missing_ok=True)
 
 
-def clear_pending_state() -> None:
+def clear_pending_state(
+    *, expected_pr: dict[str, Any] | None = None,
+    retire_checkpoint: Callable[[], None] | None = None,
+) -> None:
     """Commit an idempotent cleanup intent, then clear accepted task/PR state."""
     state_dir = autonomous_state_directory()
     with durable_state_lock(state_dir):
         recover_pending_state_cleanup_unlocked(state_dir)
+        if expected_pr is not None:
+            current = load_pending_pr_unlocked(state_dir)
+            identity = ("number", "url", "head_sha", "base_sha", "branch", "run_id", "task")
+            if current is None or any(current[field] != expected_pr.get(field) for field in identity):
+                raise RuntimeError("Pending PR ownership changed after validation; preserving its state.")
+        if retire_checkpoint is not None:
+            retire_checkpoint()
         _write_cleanup_marker_unlocked(state_dir)
         recover_pending_state_cleanup_unlocked(state_dir)

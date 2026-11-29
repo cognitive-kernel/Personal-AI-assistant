@@ -665,3 +665,20 @@ def test_checkpoint_index_publication_rejects_unsupported_identity_without_delet
     assert state["patch"].read_bytes() == b"preserve source bytes"
     assert state["metadata"].is_file()
     assert not (tmp_path / checkpoint.CHECKPOINT_INDEX_NAME).exists()
+
+
+def test_retiring_exact_checkpoint_preserves_another_indexed_owner(monkeypatch, tmp_path):
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
+    monkeypatch.setattr(checkpoint, "stop_existing_watcher", lambda _metadata: None)
+    accepted = _write_indexed_checkpoint(tmp_path, "accepted-run", 100.0)
+    unrelated = _write_indexed_checkpoint(tmp_path, "different-run", 150.0)
+    checkpoint._write_checkpoint_index_unlocked(
+        json.loads(unrelated["metadata"].read_text(encoding="utf-8")), unrelated,
+    )
+
+    checkpoint.clear("accepted-run", 1)
+
+    assert not accepted["patch"].exists()
+    assert not accepted["metadata"].exists()
+    assert unrelated["patch"].read_bytes() == b"checkpoint patch for different-run"
+    assert checkpoint._latest_checkpoint()[0]["run_id"] == "different-run"

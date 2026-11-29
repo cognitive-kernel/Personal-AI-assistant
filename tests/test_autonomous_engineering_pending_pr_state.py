@@ -96,3 +96,24 @@ def test_pending_pr_loader_rejects_noncanonical_or_mismatched_urls(
 
     with pytest.raises(RuntimeError, match="durable contract"):
         load_pending_pr()
+
+
+def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, shared_state_tmp_path):
+    state = shared_state_tmp_path
+    _seed_pending_state(state)
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(state))
+    current = {
+        "number": 42, "url": "https://github.com/owner/repository/pull/42",
+        "head_sha": "a" * 40, "base_sha": "b" * 40,
+        "branch": "codex/local-engineering-new", "run_id": "123", "task": 1,
+    }
+    pending_path = state / "pending-autonomous-pr.json"
+    pending_path.write_text(json.dumps(current), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="Pending PR ownership changed"):
+        clear_pending_state(
+            expected_pr={**current, "run_id": "121"},
+            retire_checkpoint=lambda: pytest.fail("must preserve checkpoint"),
+        )
+    assert json.loads(pending_path.read_text(encoding="utf-8")) == current
+    assert (state / "pending-manual-task.txt").read_text(encoding="utf-8") == "accepted task"
+    assert not (state / "pending-state-cleanup.json").exists()
