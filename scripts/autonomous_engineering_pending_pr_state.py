@@ -203,6 +203,18 @@ def recover_pending_state_cleanup_unlocked(state_dir: Path) -> bool:
     ):
         raise RuntimeError("Pending-state cleanup marker violates schema v1/v2; preserving all state.")
 
+    if schema == 1:
+        legacy_task_path = state_dir / "pending-manual-task.txt"
+        legacy_owner_path = state_dir / "pending-manual-task-owner.json"
+        legacy_pr_path = state_dir / "pending-autonomous-pr.json"
+        if legacy_task_path.exists() or legacy_owner_path.exists():
+            raise RuntimeError(
+                "Legacy cleanup marker has no task fencing proof; preserving task and owner state."
+            )
+        if legacy_pr_path.exists():
+            current_pr = load_pending_pr_unlocked(state_dir)
+            if current_pr is None or current_pr.get("run_id") != record["run_id"]:
+                raise RuntimeError("Legacy cleanup marker does not match the current PR owner.")
     if schema == 2:
         raw_fence = record.get("task_owner_fence")
         fence = _validate_task_owner_fence(raw_fence) if raw_fence is not None else None
