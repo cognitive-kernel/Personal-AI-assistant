@@ -645,7 +645,10 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                                 Convert.ToString(savedManifest.ContainsKey("task_sha256") ? savedManifest["task_sha256"] : "") != Sha256(savedTask) ||
                                 Convert.ToString(savedManifest.ContainsKey("owner_sha256") ? savedManifest["owner_sha256"] : "") != Sha256(savedOwner))
                                 throw new InvalidDataException("archive_retry_integrity_mismatch");
-                            ParseAndValidateTaskOwner(savedTask, savedOwner);
+                            Dictionary<string, object> savedOwnerRecord = ParseAndValidateTaskOwner(savedTask, savedOwner);
+                            if (Convert.ToDouble(savedOwnerRecord["lease_expires_at"], System.Globalization.CultureInfo.InvariantCulture) >
+                                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0)
+                                throw new InvalidDataException("active_task_lease");
                             string recoveryActiveTaskPath = Path.Combine(_stateDirectory, "pending-manual-task.txt");
                             string recoveryActiveOwnerPath = Path.Combine(_stateDirectory, "pending-manual-task-owner.json");
                             if (SafeFileExists(recoveryActiveTaskPath) && !File.ReadAllBytes(recoveryActiveTaskPath).SequenceEqual(savedTask))
