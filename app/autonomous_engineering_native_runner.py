@@ -101,14 +101,20 @@ def _matches_native_environment(process: psutil.Process, state_root: Path) -> bo
     # needed for the comparison; never return or log the process environment.
     environment = process.environ()
     backend = environment.get("AUTONOMOUS_ENGINEERING_STATE_BACKEND", "")
-    configured = environment.get("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "")
+    configured = environment.get("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "").strip()
     del environment
-    path = Path(configured)
-    return (
-        backend.strip().casefold() == "native"
-        and path.is_absolute()
-        and path.resolve() == state_root
-    )
+    if configured:
+        path = Path(os.path.expandvars(configured))
+        if not path.is_absolute():
+            return False
+        expected_root = path.resolve()
+    else:
+        from platformdirs import user_data_path
+        expected_root = (
+            Path(user_data_path("PersonalAIAssistant", appauthor=False))
+            / "autonomous-engineering"
+        ).resolve()
+    return backend.strip().casefold() == "native" and expected_root == state_root
 
 
 def _inspect_listener(process: psutil.Process, state_root: Path) -> LocalOwnership:
