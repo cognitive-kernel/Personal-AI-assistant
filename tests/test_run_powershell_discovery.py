@@ -271,26 +271,25 @@ def test_windows_discovery_selects_an_installed_compatible_host():
     assert selected[1].startswith(("Core ", "Desktop "))
 
 
-def test_broker_startup_preflight_never_launches_elevation_or_installer(monkeypatch):
-    from app import autonomous_engineering_state_broker as broker
+def test_native_state_startup_does_not_discover_or_require_powershell(monkeypatch):
+    from app import autonomous_engineering_native_transport as native
 
-    monkeypatch.setattr(run.platform, "system", lambda: "Windows")
-    monkeypatch.setattr(broker, "health", lambda **kwargs: False)
     monkeypatch.setattr(
-        run,
-        "_find_compatible_powershell",
-        lambda: pytest.fail("Startup must not discover a shell or request elevation."),
+        run, "_find_compatible_powershell",
+        lambda: pytest.fail("Native state startup must not discover PowerShell."),
     )
-
-    assert run._ensure_state_broker() is False
-
-
-def test_broker_startup_preflight_returns_when_health_is_ready(monkeypatch):
-    from app import autonomous_engineering_state_broker as broker
-
-    monkeypatch.setattr(broker, "health", lambda **kwargs: True)
-
+    monkeypatch.setattr(native, "setup_native_state", lambda: {"ready": True, "runtime": "native-python"})
     assert run._ensure_state_broker() is True
+
+
+def test_native_state_startup_reports_storage_failure_without_broker_health(monkeypatch):
+    from app import autonomous_engineering_native_transport as native
+
+    monkeypatch.setattr(
+        native, "setup_native_state",
+        lambda: (_ for _ in ()).throw(PermissionError("write denied")),
+    )
+    assert run._ensure_state_broker() is False
 
 
 def test_run_ollama_preflight_rejects_missing_codex_context_variant_without_pull_or_setting_mutation(monkeypatch):
