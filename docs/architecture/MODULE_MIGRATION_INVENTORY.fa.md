@@ -388,3 +388,16 @@ app/
 `app/modules/platform_adapters/` اکنون شامل `hardware.py` و `windows_powershell.py` با import نسبی داخلی است. package فقط از stdlib استفاده می‌کند؛ `psutil` یک extra اختیاری برای telemetry بهتر است. تست‌های hardware و نصب/import ایزوله اضافه شدند. مسیرهای قدیمی `app/hardware.py` و `app/windows_powershell.py` aliasهای سازگاری هستند.
 
 این بسته به‌عنوان shared internal Platform برای ماژول‌های دیگر استفاده نخواهد شد؛ مطابق قرارداد، هر ماژول مصرف‌کننده در زمان مهاجرت نسخهٔ مستقل adapterهای موردنیازش را داخل پوشهٔ خودش خواهد داشت. config، usage metrics و bootstrap باقی مانده‌اند.
+
+
+## اجرای مهاجرت مرحله‌ای — Storage schema migration primitives
+
+بخش مستقل primitives مربوط به migrationهای SQLite به `app/modules/storage/` منتقل شد:
+
+- `schema_migrations.py`: اجرای transactional و versioned migrationها، checksum، fingerprint و baseline adoption صریح.
+- تست‌های رفتاری در `tests/test_schema_migrations.py` داخل خود بسته قرار گرفتند و import آن‌ها فقط از package مستقل انجام می‌شود.
+- `module.toml`، `pyproject.toml`، `requirements.txt` و README مستقل اضافه شدند؛ runtime dependency فقط کتابخانهٔ استاندارد Python است.
+- `app/schema_migrations.py` اکنون adapter سازگاری با alias همان module object است تا importهای قدیمی و هویت کلاس‌ها حفظ شوند.
+- CI اجرای تست‌های Storage مستقل را نیز به مرحلهٔ تست بسته‌های ماژولی اضافه کرد.
+
+این انتقال فقط موتور عمومی migration را پوشش می‌دهد؛ `schema_registry.py` و schemaهای اختصاصی، `db.py` و connection policy، backup/restore، health، routes و repositoryها هنوز منتقل نشده‌اند. بنابراین Storage کامل یا مستقل اعلام نمی‌شود. تست CI این commit هنوز باید اجرا و موفق شود.
