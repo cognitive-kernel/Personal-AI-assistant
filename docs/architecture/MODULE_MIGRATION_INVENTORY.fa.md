@@ -31,6 +31,7 @@
 | `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
 | `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
 | `modules/quality` | `answer_quality_dataset.py`، `answer_quality_evaluation.py` و benchmark داده‌ای نسخه‌دار (فقط dataset/lexical primitives؛ ارزیابی زنده، DB، Ollama، routes و UI باقی‌اند) |
+| `modules/research` | `web_sources.py` به‌همراه پیاده‌سازی مستقل `pinned_http.py` و تست‌های امنیتی/شبکه‌ای (فقط public source acquisition؛ planner، task orchestration، Chat integration، persistence، routes و UI باقی‌اند) |
 | `modules/task_runtime` | `task_*.py` |
 | `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
@@ -184,6 +185,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] برش مستقل Quality شامل اعتبارسنجی dataset دوزبانه و lexical diagnostics به بستهٔ قابل نصب منتقل شد.
 - [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Quality در CI هنوز باید تأیید شود.
+- [x] برش Research برای دریافت منبع عمومی با HTTPS، اعتبارسنجی IP، redirect امن و DNS-pinned transport در بستهٔ مستقل قرار گرفت.
+- [ ] انتقال planner، task handlers، orchestration چت، persistence، API و UI ماژول Research باقی است.
+- [ ] اجرای تست‌های امنیتی و نصب مستقل بستهٔ Research در CI هنوز باید تأیید شود.
 
 
 ## اجرای مهاجرت مرحله‌ای — Chat (برش ذخیره‌سازی)
@@ -322,3 +326,10 @@ app/
 بستهٔ `app/modules/quality/` شامل validator دادهٔ JSONL دوزبانه، lexical diagnostics و dataset نسخه‌دار benchmark است. تمام کدهای این برش فقط از کتابخانهٔ استاندارد Python استفاده می‌کنند و فایل داده داخل بسته قرار دارد. Manifest، requirements، README، pyproject و تست نصب/import در محیط ایزوله نیز اضافه شدند.
 
 مسیرهای قدیمی `app/answer_quality_dataset.py` و `app/answer_quality_evaluation.py` adapter سازگاری باقی می‌مانند. runner زندهٔ `scripts/run_answer_quality_eval.py` به علت اتصال به DB، Ollama و audit گفتگو هنوز منتقل نشده و باید همراه با adapterهای مستقل همان قابلیت‌ها در فاز بعدی جابه‌جا شود. `assessment_review.py` نیز جزو بخش‌های باقی‌مانده است.
+
+
+## اجرای مهاجرت مرحله‌ای — Research public sources
+
+بستهٔ `app/modules/research/` اکنون شامل `web_sources.py` و پیاده‌سازی اختصاصی `pinned_http.py` است. وابستگی HTTP pinning درون همین بسته قرار دارد؛ هیچ import از Host یا ماژول دیگری وجود ندارد. تست‌های parser، اعتبارسنجی URL، منع آدرس خصوصی، redirect، proxy isolation، DNS pinning، محدودیت پاسخ و diagnostics نیز داخل پوشهٔ بسته منتقل شدند. تست‌های وابسته به DB/Learning عمداً در تست‌های میزبان باقی ماندند، زیرا جزو orchestration مصرف‌کننده‌اند.
+
+`app/web_sources.py` به alias سازگاری برای حفظ identity ماژول و رفتار monkeypatch تبدیل شد. `app/pinned_http.py` برای مصرف‌کنندگان قدیمی دست‌نخورده باقی ماند؛ Research نسخهٔ مستقل خودش را دارد. این بسته فقط لایهٔ دریافت منابع را پوشش می‌دهد و کل Research مستقل اعلام نمی‌شود.
