@@ -52,7 +52,11 @@ from .autonomous_engineering_checkpoint_lock import checkpoint_store_lock
 from .autonomous_engineering_execution_lock import repository_execution_lock
 from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
 
-_RUN_PROGRESS_CACHE: dict[str, Any] = {}
+from . import autonomous_engineering_progress_service as _progress_service
+
+# Compatibility alias for existing integrations/tests; the service owns the cache.
+_RUN_PROGRESS_CACHE = _progress_service._RUN_PROGRESS_CACHE
+
 from . import autonomous_engineering_status_service as _status_service
 
 # Compatibility aliases; the executor and thread-local have one owner.
@@ -342,36 +346,15 @@ def autonomous_engineering_model_pull_status(job_id: str) -> dict[str, Any]:
 
 
 def _enrich_progress_from_github(current: dict[str, Any] | None) -> dict[str, Any] | None:
-    if not isinstance(current, dict):
-        return current
-    run_id = str(current.get("run_id", ""))
-    attempt = str(current.get("run_attempt", "1"))
-    if not re.fullmatch(r"[1-9][0-9]{0,19}", run_id) or not re.fullmatch(r"[1-9][0-9]{0,9}", attempt):
-        return current
-    repo = _repository()
-    identity = (repo, run_id, attempt)
-    now = time.monotonic()
-    cached = _RUN_PROGRESS_CACHE.get("jobs")
-    if cached and cached[0] == identity and now - cached[1] < 12:
-        return _progress_projection.enrich_progress_payload(current, cached[2])
-    gh = shutil.which("gh")
-    if not gh:
-        return current
-    result = _run(
-        [gh, "api", f"repos/{repo}/actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100"],
-        timeout=8,
+    # Preserve the old monkeypatch seam while keeping cache ownership outside
+    # the FastAPI facade.
+    return _progress_service.enrich_progress_from_github(
+        current,
+        repository=_repository,
+        which=shutil.which,
+        run_command=_run,
+        cache=_RUN_PROGRESS_CACHE,
     )
-    if not result or result.returncode != 0:
-        return current
-    try:
-        jobs = json.loads(result.stdout).get("jobs", [])
-    except (ValueError, AttributeError):
-        return current
-    if not isinstance(jobs, list) or not jobs:
-        return current
-    _RUN_PROGRESS_CACHE["jobs"] = (identity, now, jobs)
-    return _progress_projection.enrich_progress_payload(current, jobs)
-
 
 @router.get("/progress")
 def autonomous_engineering_progress(
