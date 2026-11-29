@@ -1,0 +1,14 @@
+[module]
+name = "llm-runtime"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "llm_runtime"
+standalone = true
+package = "portable-llm-runtime-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Explicit tool-calling capability detection", "JSON CLI input/output bridge"]
