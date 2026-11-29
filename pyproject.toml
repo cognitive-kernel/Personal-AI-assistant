@@ -24,10 +24,11 @@ markers = [
 
 [tool.setuptools.package-dir]
 answer_quality = "modules/answer_quality/src/answer_quality"
+pinned_http_transport = "modules/pinned_http_transport/src/pinned_http_transport"
 
 [tool.setuptools.packages.find]
-where = [".", "modules/answer_quality/src"]
-include = ["app*", "answer_quality*"]
+where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src"]
+include = ["app*", "answer_quality*", "pinned_http_transport*"]
 namespaces = false
 
 [tool.setuptools.package-data]

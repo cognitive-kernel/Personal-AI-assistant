@@ -1,14 +1,10 @@
-# ماژول‌های مستقل
+# Standalone modules
 
-هر پوشهٔ این مسیر باید یک بستهٔ مستقل و قابل نصب باشد. قرارداد الزام‌آور در [استاندارد ساختار ماژول‌ها](../docs/architecture/MODULE_DIRECTORY_LAYOUT.fa.md)، بخش «اصلاح معماری برای قابلیت انتقال و استفادهٔ مستقل» تعریف شده است.
+Each directory under this path is an independently installable and transferable package. Module-specific implementation, tests, documentation, assets and package metadata belong to that module. Runtime integration with the host application must use its public package API and injected adapters; importing `app.*` or another module's private implementation is prohibited.
 
-## قواعد
+Current packages:
 
-- هر ماژول در `<module-name>/` مالک تمام source، asset، تنظیمات، migration، تست، مستندات و ابزار اختصاصی خودش است.
-- بسته باید metadata نصب مستقل داشته باشد و در `src/<package-name>/` پیاده‌سازی شود.
-- هیچ وابستگی runtime به `app.*` یا پیاده‌سازی داخلی ماژول دیگر مجاز نیست.
-- وابستگی‌های میزبان از طریق Port/Protocol و Adapter قابل تزریق می‌شوند.
-- هر بسته باید به‌صورت مستقل نصب، import، تست و build شود و در یک پروژهٔ جداگانه smoke-test شود.
-- انتقال فایل‌های legacy به این مسیر فقط بعد از تکمیل import graph، Adapterها، تست‌ها و asset pathها انجام می‌شود.
+- [answer_quality](answer_quality/README.md): bilingual dataset validation and lexical diagnostics.
+- [pinned_http_transport](pinned_http_transport/README.md): standard-library urllib transport that pins connections to a caller-approved IP while retaining TLS hostname verification.
 
-در حال حاضر این پوشه صرفاً نقطهٔ استقرار بسته‌های مستقل است؛ وجود این README به معنی انتقال یا استقلال هیچ ماژول legacy نیست.
+A package is not considered portable merely because it is placed here: its own CI job installs it in isolation, runs its tests, builds a wheel, and smoke-tests the installed wheel.
