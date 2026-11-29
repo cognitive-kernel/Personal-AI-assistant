@@ -594,7 +594,10 @@ def test_runtime_github_authentication_fails_closed_and_returns_verified_cli():
 
 
 
-def test_facade_composes_routes_without_route_module_importing_facade():
+def test_facade_composes_and_exports_the_complete_route_table_without_reverse_imports():
+    from fastapi.routing import APIRoute
+    from app import autonomous_engineering_routes as route_module
+
     facade_path = ROOT / "app" / "autonomous_engineering.py"
     routes_path = ROOT / "app" / "autonomous_engineering_routes.py"
     facade = facade_path.read_text(encoding="utf-8")
@@ -605,8 +608,10 @@ def test_facade_composes_routes_without_route_module_importing_facade():
     facade_calls = [
         node for node in ast.walk(facade_tree) if isinstance(node, ast.Call)
     ]
-    assert any(_call_name(node.func) == "_routes.build_autonomous_engineering_router"
-               for node in facade_calls)
+    assert any(
+        _call_name(node.func) == "_routes.build_autonomous_engineering_router"
+        for node in facade_calls
+    )
     assert any(
         isinstance(node.func, ast.Attribute)
         and node.func.attr == "update"
@@ -615,7 +620,13 @@ def test_facade_composes_routes_without_route_module_importing_facade():
         and node.func.value.func.id == "globals"
         for node in facade_calls
     )
+    assert not any(line.startswith("@router.") for line in facade.splitlines())
 
+    router, exports = route_module.build_autonomous_engineering_router(
+        resolve_dependency=lambda _name: None,
+        route_class=APIRoute,
+        loopback_dependency=lambda: None,
+    )
     expected_routes = {
         "autonomous_engineering_status",
         "autonomous_engineering_setup_broker",
@@ -634,7 +645,27 @@ def test_facade_composes_routes_without_route_module_importing_facade():
         "delete_autonomous_engineering_run",
         "cleanup_autonomous_engineering_temporary_data",
     }
-    assert all(f'exports["{name}"]' in routes_source for name in expected_routes)
+    expected_paths = {
+        "/api/autonomous-engineering/status",
+        "/api/autonomous-engineering/broker/setup",
+        "/api/autonomous-engineering/state/migration/stage",
+        "/api/autonomous-engineering/models/pull",
+        "/api/autonomous-engineering/models/pull/{job_id}",
+        "/api/autonomous-engineering/progress",
+        "/api/autonomous-engineering/settings",
+        "/api/autonomous-engineering/dispatch",
+        "/api/autonomous-engineering/tasks/clear",
+        "/api/autonomous-engineering/pause",
+        "/api/autonomous-engineering/resume",
+        "/api/autonomous-engineering/cancel",
+        "/api/autonomous-engineering/runs",
+        "/api/autonomous-engineering/runs/{run_id}/logs",
+        "/api/autonomous-engineering/runs/{run_id}",
+        "/api/autonomous-engineering/cleanup",
+    }
+    assert set(exports) == expected_routes
+    assert all(callable(handler) for handler in exports.values())
+    assert {route.path for route in router.routes if isinstance(route, APIRoute)} == expected_paths
 
     for node in ast.walk(routes_tree):
         if isinstance(node, ast.ImportFrom) and node.module:
