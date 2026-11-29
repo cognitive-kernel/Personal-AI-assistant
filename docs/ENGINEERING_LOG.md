@@ -1,3 +1,15 @@
+## 2026-11-29 — PR #899 merged; Architecture Fitness gates completed
+
+- PR [#899](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/899) merged into `main` at `51c08a239061e779dfc26051e667bb3af64acfd9`; exact validated source head: `e524cf13a5fed341a15a44a9b3c47a4283c560be`.
+- Reduced `app/autonomous_engineering.py` from 607 to 338 lines. All 16 HTTP endpoints now live in the route factory; the facade retains router composition, dependency wiring and compatibility exports.
+- Completed the six code/architecture items: facade decomposition, Dispatch/Run ownership, feature-to-facade prohibition, static and runtime circular-import checks, unique singleton/state ownership, and Architecture Fitness coverage for the backend modules.
+- Exact-head Tests workflow [46243830040](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830040): Linux **2880 passed, 21 skipped, 83 deselected**; Windows **2872 passed, 29 skipped, 83 deselected**. Windows Storage regressions, Broker packaging, Python package and all managed-Python bootstrap jobs passed.
+- Exact-head Browser E2E [46243830032](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830032), CodeQL [46243830034](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830034), and Dependency Audit [46243830024](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46243830024) passed.
+- Remaining operational acceptance is separate: real Windows/non-admin host acceptance; service-free same-user Native Runner lifecycle; live Ollama/Codex dispatch and Pause/Resume/Cancel; crash/restart/checkpoint restore; independent security review. The Native migration remains staged and non-activating.
+- No active task/checkpoint, Runner/Broker state, service, ACL, secret, repository variable, user database or local model was changed.
+
+---
+
 - Route composition extraction: moved all FastAPI endpoint definitions into `app/autonomous_engineering_routes.py`. The application facade now builds and includes the feature router and re-exports handler aliases for legacy tests/integrations. The route module has no import dependency on the facade; a resolver closure preserves late-bound monkeypatch seams.
 - Further runtime extraction: moved repository validation, shell-free subprocess execution/error normalization, platform/context checks, runtime path resolution and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`. The Facade keeps one-call wrappers so current tests and integrations can still monkeypatch the historical seams. Broker cleanup-owner selection moved into the cleanup service.
 - Further status-provider extraction: moved Codex readiness, native/legacy Runner selection, GitHub workflow snapshot and storage/pending-work projection into `app/autonomous_engineering_status_adapters.py`. The Facade now delegates these providers through compatibility wrappers while the shared status service retains executor/thread-local ownership.
