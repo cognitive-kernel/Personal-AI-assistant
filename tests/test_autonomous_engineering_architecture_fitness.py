@@ -183,6 +183,8 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "cached_run_diagnostics": "app.autonomous_engineering_run_history",
         "run_logs": "app.autonomous_engineering_run_operations",
         "delete_run": "app.autonomous_engineering_run_operations",
+        "cleanup_shared_state": "app.autonomous_engineering_cleanup",
+        "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -214,6 +216,9 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "clear_autonomous_engineering_queue",
         "autonomous_engineering_run_logs",
         "delete_autonomous_engineering_run",
+        "_cleanup_shared_state",
+        "_cleanup_autonomous_engineering_temporary_data_locked",
+        "_ensure_no_active_workflow",
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
