@@ -1,3 +1,14 @@
+## 2026-11-29 — Autonomous Engineering architecture fitness remediation
+
+- Based the remediation on the latest `main` commit `16cb830e5b45806ca12d0d85bb6a6cb93bb88974`, not the stale November 26 architecture snapshot.
+- Moved GitHub job-progress enrichment and its mutable cache into `app/autonomous_engineering_progress_service.py`. The Facade now delegates enrichment and retains only a compatibility alias to the service-owned cache, preserving current tests and callers.
+- Added a dedicated architecture fitness suite covering mutable singleton ownership (Lock, Cache, Executor, Semaphore and thread-local), Facade state construction, canonical State/OS-lock ownership and compatibility delegation, dispatch/run service ownership, thin Facade adapters, and clean-process imports in forward/reverse order.
+- Existing static tests still cover import-graph cycles, feature-to-Facade direction, contracts dependency limits and explicit private-import compatibility exceptions.
+- Scope deliberately remains partial: the Facade still coordinates status/readiness, setup and migration routes, cleanup and provider adapters. Its full conversion to router composition is not claimed.
+- Changes are isolated to branch `refactor/autonomous-engineering-architecture-fitness-20261129`. Exact-head CI has not yet validated the newly added tests. No active task/checkpoint/Runner/Broker, service, ACL, secret, repository variable, user database, model or host state was modified.
+
+---
+
 ## 2026-11-26 — Engineering readiness, Broker permissions and Windows CI
 
 - An incomplete status probe could display a setup instruction or reset saved form values using fallback data. The dashboard now marks the affected checks as unverified, preserves confirmed settings and run controls, blocks dispatch while required checks are unknown, and shows the correlation ID. The stylesheet honors hidden controls. Chromium checks the incomplete response and the recovery to a healthy response.
