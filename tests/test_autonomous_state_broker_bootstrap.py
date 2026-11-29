@@ -8,12 +8,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_startup_uses_native_user_state_without_broker_or_shell():
     source = (ROOT / "run.py").read_text(encoding="utf-8")
-    bootstrap = source[source.index("def _ensure_state_broker"):source.index("\\ndef main()")]
+    bootstrap = source[source.index("def _ensure_state_broker"):source.index("\ndef main()")]
     main = source[source.index("def main()"):]
 
     assert "from app.autonomous_engineering_native_transport import setup_native_state" in bootstrap
     assert "setup_native_state()" in bootstrap
-    assert "AUTONOMOUS_ENGINEERING_STATE_BACKEND"] = "native" in main
+    assert 'os.environ["AUTONOMOUS_ENGINEERING_STATE_BACKEND"] = "native"' in main
     assert "ensure_autonomous_state_broker.ps1" not in bootstrap
     assert "ensure_autonomous_state_broker_posix.py" not in bootstrap
     assert "Start-Process" not in bootstrap
