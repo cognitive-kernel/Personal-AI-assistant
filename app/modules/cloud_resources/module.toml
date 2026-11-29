@@ -1,0 +1,14 @@
+[module]
+name = "cloud-resources"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "cloud_resources"
+standalone = true
+package = "portable-cloud-resource-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization"]
