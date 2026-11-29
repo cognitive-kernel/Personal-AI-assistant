@@ -9,6 +9,12 @@ description = "Standalone knowledge claim coverage and retrieval evaluation prim
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+knowledge-acceptance-eval = "knowledge.scripts.run_acceptance_eval:main"
+
 [tool.setuptools]
-packages = ["knowledge"]
+packages = ["knowledge", "knowledge.scripts"]
 package-dir = { knowledge = "." }
+
+[tool.setuptools.package-data]
+knowledge = ["benchmarks/v1/cases.jsonl"]
