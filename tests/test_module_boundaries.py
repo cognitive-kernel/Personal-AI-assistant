@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.check_module_boundaries import scan_module_boundaries
+from scripts.check_module_boundaries import scan_module_boundaries, scan_standalone_module_boundaries
 
 
 def _write(root: Path, relative: str, content: str = "") -> None:
@@ -16,11 +16,8 @@ def test_allows_imports_from_core_and_contracts(tmp_path: Path) -> None:
     _write(tmp_path, "modules/beta/__init__.py")
     _write(tmp_path, "core/__init__.py")
     _write(tmp_path, "contracts/__init__.py")
-    _write(
-        tmp_path,
-        "modules/alpha/service.py",
-        "from app.core.clock import Clock\nfrom app.contracts.events import Event\n",
-    )
+    _write(tmp_path, "modules/alpha/service.py",
+           "from app.core.clock import Clock\nfrom app.contracts.events import Event\n")
     count, violations = scan_module_boundaries(tmp_path)
     assert count == 2
     assert violations == []
@@ -56,29 +53,26 @@ def test_shared_layer_cannot_import_module_implementation(tmp_path: Path) -> Non
     assert "shared layer" in violations[0]
 
 
-def test_standalone_module_requires_package_layout_and_allows_own_package_imports(tmp_path: Path) -> None:
-    from scripts.check_module_boundaries import scan_standalone_module_boundaries
-
-    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\\nname='alpha'\\n")
-    _write(tmp_path, "modules/alpha/README.md", "# alpha\\n")
-    _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from alpha import api\\n")
+def test_standalone_module_allows_own_package_imports(tmp_path: Path) -> None:
+    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
+    _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
+    _write(tmp_path, "modules/alpha/tests/test_alpha.py", "from alpha import api\n")
     _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
-    _write(tmp_path, "modules/alpha/src/alpha/api.py", "from .domain import Item\\n")
-    _write(tmp_path, "modules/alpha/src/alpha/domain.py", "class Item: pass\\n")
+    _write(tmp_path, "modules/alpha/src/alpha/api.py", "from .domain import Item\n")
+    _write(tmp_path, "modules/alpha/src/alpha/domain.py", "class Item: pass\n")
     count, violations = scan_standalone_module_boundaries(tmp_path)
     assert count == 1
     assert violations == []
 
 
 def test_standalone_module_rejects_host_and_sibling_package_imports(tmp_path: Path) -> None:
-    from scripts.check_module_boundaries import scan_standalone_module_boundaries
-
     for name in ("alpha", "beta"):
-        _write(tmp_path, f"modules/{name}/pyproject.toml", f"[project]\\nname='{name}'\\n")
-        _write(tmp_path, f"modules/{name}/README.md", f"# {name}\\n")
+        _write(tmp_path, f"modules/{name}/pyproject.toml", f"[project]\nname='{name}'\n")
+        _write(tmp_path, f"modules/{name}/README.md", f"# {name}\n")
         _write(tmp_path, f"modules/{name}/tests/test_{name}.py")
         _write(tmp_path, f"modules/{name}/src/{name}/__init__.py")
-    _write(tmp_path, "modules/alpha/src/alpha/service.py", "from app.db import connect\\nimport beta\\n")
+    _write(tmp_path, "modules/alpha/src/alpha/service.py",
+           "from app.db import connect\nimport beta\n")
     count, violations = scan_standalone_module_boundaries(tmp_path)
     assert count == 2
     assert len(violations) == 2
@@ -87,13 +81,11 @@ def test_standalone_module_rejects_host_and_sibling_package_imports(tmp_path: Pa
 
 
 def test_standalone_module_rejects_relative_import_escape(tmp_path: Path) -> None:
-    from scripts.check_module_boundaries import scan_standalone_module_boundaries
-
-    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\\nname='alpha'\\n")
-    _write(tmp_path, "modules/alpha/README.md", "# alpha\\n")
+    _write(tmp_path, "modules/alpha/pyproject.toml", "[project]\nname='alpha'\n")
+    _write(tmp_path, "modules/alpha/README.md", "# alpha\n")
     _write(tmp_path, "modules/alpha/tests/test_alpha.py")
     _write(tmp_path, "modules/alpha/src/alpha/__init__.py")
-    _write(tmp_path, "modules/alpha/src/alpha/service.py", "from ..outside import unsafe\\n")
+    _write(tmp_path, "modules/alpha/src/alpha/service.py", "from ..outside import unsafe\n")
     count, violations = scan_standalone_module_boundaries(tmp_path)
     assert count == 1
     assert len(violations) == 1
