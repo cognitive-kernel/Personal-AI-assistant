@@ -51,6 +51,7 @@ from .autonomous_engineering_state_broker import StateBrokerConflict, StateBroke
 from .autonomous_engineering_checkpoint_lock import checkpoint_store_lock
 from .autonomous_engineering_execution_lock import repository_execution_lock
 from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
+from . import autonomous_engineering_native_config as _native_config
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -552,9 +553,8 @@ def delete_autonomous_engineering_run(run_id: int) -> dict[str, Any]:
 
 
 def _cleanup_shared_state() -> dict[str, Any]:
-    from .autonomous_engineering_native_config import native_state_enabled
     return _cleanup.cleanup_shared_state(
-        native_state_enabled=native_state_enabled,
+        native_state_enabled=_native_config.native_state_enabled,
         state_directory=execution_state_directory,
         verify_remote_run=lambda run_id: _verified_workflow_run(_authenticated_gh(), run_id),
         ensure_remote_idle=lambda: _github_adapter.require_all_remote_runs_idle(
