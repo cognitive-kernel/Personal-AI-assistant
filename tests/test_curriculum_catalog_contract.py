@@ -54,7 +54,7 @@ def test_curriculum_levels_preserve_every_topic_in_order():
 
 
 def test_curriculum_expansion_is_idempotent_and_deduplicates_case_insensitively():
-    from app.curricula_expansion import extend_curricula
+    from learning_catalog.expansion import extend_curricula
 
     catalog = {
         "python": {
@@ -74,7 +74,7 @@ def test_curriculum_expansion_is_idempotent_and_deduplicates_case_insensitively(
 
 
 def test_curriculum_expansion_skips_unknown_catalogs_and_blank_topics(monkeypatch):
-    import app.curricula_expansion as expansion
+    import learning_catalog.expansion as expansion
 
     monkeypatch.setattr(
         expansion,

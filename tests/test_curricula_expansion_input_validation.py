@@ -1,4 +1,4 @@
-import app.curricula_expansion as expansion
+import learning_catalog.expansion as expansion
 
 
 def test_curriculum_expansion_ignores_non_string_and_blank_topics(monkeypatch):
