@@ -576,11 +576,15 @@ def restore(base_sha: str) -> bool:
         return False
     metadata, state = latest
     stop_existing_watcher(metadata)
-    _atomic_write(state["stop"], "stop\n")
     with checkpoint_store_lock(state["directory"]):
+        selected = _read_checkpoint_index(state["directory"])
+        if selected is False or (selected and selected[1]["metadata"] != state["metadata"]):
+            raise RuntimeError("Checkpoint ownership changed during recovery; preserving all checkpoint data.")
         current_metadata = read_metadata(str(metadata["run_id"]), int(metadata["task"]), state=state)
         if current_metadata is None or current_metadata.get("base_sha") != metadata.get("base_sha"):
             raise RuntimeError("Checkpoint ownership changed during recovery; preserving all checkpoint data.")
+        metadata = current_metadata
+        _atomic_write(state["stop"], "stop\n")
         _write_checkpoint_index_unlocked(current_metadata, state)
         current_head = git("rev-parse", "HEAD").stdout.strip()
         if current_head != base_sha:

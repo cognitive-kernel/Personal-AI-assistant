@@ -715,3 +715,21 @@ def test_scoped_cleanup_rejects_foreign_metadata_before_stopping_watcher(monkeyp
         checkpoint.clear("first", 1)
 
     assert first["patch"].is_file() and other["patch"].is_file()
+
+
+def test_restore_preserves_new_owner_selected_before_lock(monkeypatch, tmp_path):
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
+    previous = _write_indexed_checkpoint(tmp_path, "first", 100.0)
+    following = _write_indexed_checkpoint(tmp_path, "second", 200.0)
+
+    def select(state):
+        metadata = json.loads(state["metadata"].read_bytes())
+        checkpoint._write_checkpoint_index_unlocked(metadata, state)
+
+    select(previous)
+    monkeypatch.setattr(checkpoint, "stop_existing_watcher", lambda _: select(following))
+    with pytest.raises(RuntimeError, match="ownership changed"):
+        checkpoint.restore("a" * 40)
+    assert checkpoint._latest_checkpoint()[0]["run_id"] == "second"
+    assert not previous["stop"].exists()
+    assert previous["patch"].exists() and following["patch"].exists()
