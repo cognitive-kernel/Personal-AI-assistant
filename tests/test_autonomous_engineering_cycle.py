@@ -873,28 +873,18 @@ def test_checkpoint_watcher_persists_initial_snapshot_error(monkeypatch: pytest.
     assert not (state / "worktree-checkpoint-104-1.ready").exists()
 
 
-def test_checkpoint_watcher_real_process_publishes_run_scoped_readiness(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
-):
-    import json
-    import os
+def test_checkpoint_watcher_real_process_publishes_run_scoped_readiness(checkpoint_workspace):
     import sys
+    import sysconfig
     import time
 
     from scripts import autonomous_engineering_checkpoint as checkpoint
 
     root = Path(__file__).resolve().parents[1]
-    base_sha = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
-        capture_output=True, text=True,
-    ).stdout.strip()
-    program_data = shared_state_tmp_path / "ProgramData"
-    state = program_data / "PersonalAIAssistant" / "autonomous-engineering"
-    monkeypatch.setenv("PROGRAMDATA", str(program_data))
-    monkeypatch.delenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", raising=False)
+    repository, state, launcher, base_sha = checkpoint_workspace
     env = os.environ.copy()
-    env.pop("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", None)
-    env["PROGRAMDATA"] = str(program_data)
+    runtime = sysconfig.get_paths()
+    env["PYTHONPATH"] = os.pathsep.join([str(root), runtime["purelib"], runtime["platlib"]])
     run_id = f"integration-{os.getpid()}"
     task = 91
     # Match the production launch path: on Windows, bypass the venv launcher
@@ -903,14 +893,14 @@ def test_checkpoint_watcher_real_process_publishes_run_scoped_readiness(
     process = subprocess.Popen(
         [
             watcher_executable,
-            str(root / "scripts" / "autonomous_engineering_checkpoint.py"),
+            str(launcher),
             "watch",
             "--base-sha", base_sha,
             "--run-id", run_id,
             "--task", str(task),
             "--interval", "5",
         ],
-        cwd=root,
+        cwd=repository,
         env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -1148,13 +1138,13 @@ def test_checkpoint_paths_are_isolated_for_each_run_and_task(monkeypatch: pytest
     assert first["plan"] != third["plan"]
 
 
-def test_repository_execution_lock_rejects_a_second_process(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path):
+def test_repository_execution_lock_rejects_a_second_process(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path, isolated_lock_child):
     import os
     import sys
     from scripts import autonomous_engineering_cycle as cycle
 
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(shared_state_tmp_path))
-    code = (
+    code = isolated_lock_child + (
         "from scripts.autonomous_engineering_cycle import repository_execution_lock; "
         "lock=repository_execution_lock('second-run','1'); lock.__enter__(); lock.__exit__(None,None,None)"
     )

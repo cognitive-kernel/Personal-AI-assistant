@@ -173,31 +173,18 @@ def _deactivate_checkpoint_index_unlocked(
     """Deactivate only the exact checkpoint being cleared; preserve other owners."""
     index_path = directory / CHECKPOINT_INDEX_NAME
     if not index_path.is_file():
-        # Establish an explicit empty state for pre-index snapshots so an older
-        # retained file cannot be selected again after this owner is cleared.
-        _atomic_write(
-            index_path,
-            json.dumps({
-                "schema_version": 1,
-                "active": False,
-                "updated_at": time.time(),
-            }, sort_keys=True) + "\n",
-        )
-        return
-    try:
-        current = json.loads(index_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise RuntimeError("Checkpoint index is unreadable; refusing to clear checkpoint data.") from exc
-    if (
-        not isinstance(current, dict)
-        or current.get("schema_version") != 1
-        or not isinstance(current.get("active"), bool)
-    ):
-        raise RuntimeError("Checkpoint index is malformed; refusing to clear checkpoint data.")
-    if current["active"] is False:
-        return
-    if str(current.get("run_id")) != str(run_id) or current.get("task") != task:
-        return
+        # The old shared-name layout takes precedence during recovery. Leave
+        # its migration to the existing restore path, outside this lock.
+        shared = (directory / "worktree-checkpoint.json", directory / "worktree-checkpoint.patch")
+        if any(path.exists() for path in shared):
+            raise RuntimeError("Legacy shared checkpoint must be reconciled before clearing a scoped checkpoint.")
+        latest = _latest_unindexed_checkpoint(directory)
+        if latest is None or (latest[0]["run_id"], latest[0]["task"]) != (run_id, task):
+            return
+    else:
+        indexed = _read_checkpoint_index(directory)
+        if not indexed or (indexed[0]["run_id"], indexed[0]["task"]) != (run_id, task):
+            return
     _atomic_write(
         index_path,
         json.dumps({
@@ -271,6 +258,8 @@ def read_metadata(
         raise RuntimeError(
             "Checkpoint metadata has an invalid shape; refusing to replace or recover unknown owner state."
         )
+    if (value.get("run_id"), value.get("task")) != (run_id, task):
+        raise RuntimeError("Checkpoint metadata belongs to a different run or task; preserving its files.")
     schema = value.get("schema_version")
     run_id = value.get("run_id")
     task = value.get("task")
@@ -515,6 +504,10 @@ def _latest_checkpoint() -> tuple[dict[str, Any], dict[str, Path]] | None:
         return None
     if indexed is not None:
         return indexed
+    return _latest_unindexed_checkpoint(directory)
+
+
+def _latest_unindexed_checkpoint(directory: Path) -> tuple[dict[str, Any], dict[str, Path]] | None:
     candidates = []
     for metadata_path in directory.glob("worktree-checkpoint-*.json"):
         try:
@@ -571,7 +564,9 @@ def _latest_checkpoint() -> tuple[dict[str, Any], dict[str, Path]] | None:
     # Legacy stores have no index. Do not acquire the watcher's lifetime lock
     # here: restore() first stops the prior watcher, then publishes the index
     # while holding that lock. Until then the broker uses current.json fallback.
-    _, metadata, state = max(candidates, key=lambda item: item[0])
+    newest, metadata, state = max(candidates, key=lambda item: item[0])
+    if sum(stamp == newest for stamp, _, _ in candidates) > 1:
+        raise RuntimeError("Legacy checkpoints have ambiguous timestamps; preserving all candidates.")
     return metadata, state
 
 

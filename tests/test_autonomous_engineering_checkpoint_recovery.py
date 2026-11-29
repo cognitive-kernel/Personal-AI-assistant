@@ -9,7 +9,6 @@ from scripts import autonomous_engineering_checkpoint as checkpoint
 from scripts import autonomous_engineering_cycle_checkpoints
 from scripts.autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
 from scripts.autonomous_engineering_checkpoint_process import process_start_time
-from scripts.autonomous_engineering_state_paths import execution_state_directory
 
 
 def test_clear_queue_retires_prior_checkpoints_and_preserves_history(monkeypatch, tmp_path):
@@ -166,7 +165,7 @@ def test_watcher_start_does_not_replace_state_when_previous_owner_is_ambiguous(
 
 
 def test_checkpoint_watcher_real_process_stops_before_restore(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch, checkpoint_workspace,
 ):
     import json
     import os
@@ -176,15 +175,9 @@ def test_checkpoint_watcher_real_process_stops_before_restore(
     import time
 
     root = Path(__file__).resolve().parents[1]
-    base_sha = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=root, check=True,
-        capture_output=True, text=True,
-    ).stdout.strip()
-    program_data = shared_state_tmp_path / "ProgramData"
-    state = program_data / "PersonalAIAssistant" / "autonomous-engineering"
+    repository, state, launcher, base_sha = checkpoint_workspace
+    tracked = repository / "app" / "tracked.py"
     run_id = f"real-stop-{os.getpid()}"
-    monkeypatch.setenv("PROGRAMDATA", str(program_data))
-    monkeypatch.delenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", raising=False)
     # Reproduce the clean Runner environment: the base interpreter must not
     # depend on an ambient PYTHONPATH entry to import the checked-out app package.
     monkeypatch.delenv("PYTHONPATH", raising=False)
@@ -199,28 +192,30 @@ def test_checkpoint_watcher_real_process_stops_before_restore(
         sysconfig_module=sysconfig,
         time_module=time,
         root=root,
-        checkpoint_script=root / "scripts" / "autonomous_engineering_checkpoint.py",
-        execution_state_directory_fn=execution_state_directory,
+        checkpoint_script=launcher,
+        execution_state_directory_fn=lambda: state,
         process_start_time_fn=process_start_time,
         metadata_confirms_watcher_ready_fn=metadata_confirms_watcher_ready,
-        programdata=str(program_data),
+        programdata=None,
     )
     assert watcher is not None
     metadata_path = state / f"worktree-checkpoint-{run_id}-1.json"
     try:
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
         assert metadata["watcher_ready"] is True
-        checkpoint.stop_existing_watcher(metadata)
+        checkpoint.stop_owned_watcher(metadata, script_path=launcher)
         watcher.wait(timeout=10)
         assert watcher.poll() is not None
         assert metadata_path.is_file()
         assert checkpoint.paths(run_id, 1)["patch"].is_file()
-        assert checkpoint.restore(base_sha) is False
+        tracked.write_bytes(b"value = 1\n")
+        assert checkpoint.restore(base_sha) is True
+        assert tracked.read_bytes().splitlines() == [b"value = 2"]
     finally:
         if watcher.poll() is None:
             try:
                 metadata = checkpoint.read_metadata(run_id, 1)
-                checkpoint.stop_existing_watcher(metadata)
+                checkpoint.stop_owned_watcher(metadata, script_path=launcher)
             except Exception:
                 watcher.kill()
                 watcher.wait(timeout=5)
@@ -682,3 +677,41 @@ def test_retiring_exact_checkpoint_preserves_another_indexed_owner(monkeypatch, 
     assert not accepted["metadata"].exists()
     assert unrelated["patch"].read_bytes() == b"checkpoint patch for different-run"
     assert checkpoint._latest_checkpoint()[0]["run_id"] == "different-run"
+
+
+@pytest.mark.parametrize("retired", ["accepted-run", "absent"])
+def test_retiring_older_unindexed_checkpoint_preserves_latest_owner(monkeypatch, tmp_path, retired):
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
+    _write_indexed_checkpoint(tmp_path, "accepted-run", 100.0)
+    newest = _write_indexed_checkpoint(tmp_path, "newer-run", 200.0)
+    expected = newest["patch"].read_bytes()
+
+    checkpoint.clear(retired, 1)
+
+    assert checkpoint._latest_checkpoint()[0]["run_id"] == "newer-run"
+    assert newest["patch"].read_bytes() == expected
+
+
+def test_ambiguous_unindexed_checkpoint_cleanup_preserves_both_owners(monkeypatch, tmp_path):
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
+    first = _write_indexed_checkpoint(tmp_path, "first", 100.0)
+    second = _write_indexed_checkpoint(tmp_path, "second", 100.0)
+
+    with pytest.raises(RuntimeError, match="ambiguous timestamps"):
+        checkpoint.clear("first", 1)
+
+    assert first["patch"].is_file() and second["patch"].is_file()
+    assert not (tmp_path / checkpoint.CHECKPOINT_INDEX_NAME).exists()
+
+
+def test_scoped_cleanup_rejects_foreign_metadata_before_stopping_watcher(monkeypatch, tmp_path):
+    monkeypatch.setattr(checkpoint, "store_dir", lambda: tmp_path)
+    first = _write_indexed_checkpoint(tmp_path, "first", 100.0)
+    other = _write_indexed_checkpoint(tmp_path, "other", 200.0)
+    first["metadata"].write_bytes(other["metadata"].read_bytes())
+    monkeypatch.setattr(checkpoint, "stop_existing_watcher", lambda _: pytest.fail("foreign watcher"))
+
+    with pytest.raises(RuntimeError, match="belongs to a different run"):
+        checkpoint.clear("first", 1)
+
+    assert first["patch"].is_file() and other["patch"].is_file()
