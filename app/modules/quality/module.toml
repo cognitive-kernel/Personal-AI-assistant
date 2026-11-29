@@ -1,0 +1,14 @@
+[module]
+name = "quality"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "answer_quality"
+standalone = true
+package = "portable-answer-quality-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries"]
