@@ -1389,6 +1389,19 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
     $crashMetadataBytes = [System.IO.File]::ReadAllBytes($checkpointMetadataPath)
     $crashIndexBytes = [System.IO.File]::ReadAllBytes($checkpointIndexPath)
 
+    function Test-AutonomousByteArraysEqual {
+        param(
+            [Parameter(Mandatory=$true)][byte[]]$Left,
+            [Parameter(Mandatory=$true)][byte[]]$Right
+        )
+        if ($Left.Length -ne $Right.Length) { return $false }
+        return [string]::Equals(
+            [Convert]::ToBase64String($Left),
+            [Convert]::ToBase64String($Right),
+            [StringComparison]::Ordinal
+        )
+    }
+
     $serviceBeforeCrash = Get-CimInstance -ClassName Win32_Service -Filter "Name='$serviceName'" -ErrorAction Stop
     if ($serviceBeforeCrash.ProcessId -le 0) {
         throw "The Windows Broker service did not expose a running process ID for crash/restart acceptance."
@@ -1404,11 +1417,11 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         throw "The broker service did not reach Stopped after forced process termination."
     }
     if (
-        -not [System.IO.File]::ReadAllBytes($crashTaskPath).SequenceEqual($crashTaskBytes) -or
-        -not [System.IO.File]::ReadAllBytes($crashOwnerPath).SequenceEqual($crashOwnerBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointPatch).SequenceEqual($crashCheckpointBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointMetadataPath).SequenceEqual($crashMetadataBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointIndexPath).SequenceEqual($crashIndexBytes)
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashTaskPath)) -Right $crashTaskBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashOwnerPath)) -Right $crashOwnerBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointPatch)) -Right $crashCheckpointBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointMetadataPath)) -Right $crashMetadataBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointIndexPath)) -Right $crashIndexBytes)
     ) {
         throw "The durable task, owner epoch, or checkpoint changed during broker process termination."
     }
@@ -1423,11 +1436,11 @@ assert request("GET", "/v1/tasks/archived")["tasks"][0]["status"] == "restored"
         throw "The Windows Broker did not recover to healthy state after a forced process crash."
     }
     if (
-        -not [System.IO.File]::ReadAllBytes($crashTaskPath).SequenceEqual($crashTaskBytes) -or
-        -not [System.IO.File]::ReadAllBytes($crashOwnerPath).SequenceEqual($crashOwnerBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointPatch).SequenceEqual($crashCheckpointBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointMetadataPath).SequenceEqual($crashMetadataBytes) -or
-        -not [System.IO.File]::ReadAllBytes($checkpointIndexPath).SequenceEqual($crashIndexBytes)
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashTaskPath)) -Right $crashTaskBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($crashOwnerPath)) -Right $crashOwnerBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointPatch)) -Right $crashCheckpointBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointMetadataPath)) -Right $crashMetadataBytes) -or
+        -not (Test-AutonomousByteArraysEqual -Left ([System.IO.File]::ReadAllBytes($checkpointIndexPath)) -Right $crashIndexBytes)
     ) {
         throw "The Windows Broker restart changed the durable task, owner epoch, or checkpoint bytes."
     }
