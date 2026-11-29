@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - "app/sandbox.py"
+      - "modules/**"
+      - "modules/**"
       - "app/sandbox_tasks.py"
       - "app/self_improvement.py"
       - "tests/test_sandbox.py"
