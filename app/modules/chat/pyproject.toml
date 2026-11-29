@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68,<85"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-chat-module"
+version = "0.1.0"
+description = "Standalone conversation history, feedback, and research audit persistence"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools]
+packages = ["chat"]
+package-dir = { chat = "." }
