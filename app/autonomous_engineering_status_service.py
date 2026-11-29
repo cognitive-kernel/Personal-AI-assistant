@@ -220,9 +220,14 @@ def collect_status(*, _STATUS_PROBE_TIMEOUT_SECONDS, _GITHUB_STATUS_PROBE_TIMEOU
         status["can_dispatch"] = False
     if native_state_enabled():
         status["state_backend"] = "native"
-        status["checks"]["native_runner_workflow_compatible"] = False
-        status["ready"] = False
-        status["can_dispatch"] = False
+        native_runner_verified = (
+            runner.get("running") is True
+            and runner.get("local_ownership") == "verified"
+        )
+        status["checks"]["native_runner_workflow_compatible"] = native_runner_verified
+        if not native_runner_verified:
+            status["ready"] = False
+            status["can_dispatch"] = False
     else:
         status["state_backend"] = "legacy_broker"
     return status
