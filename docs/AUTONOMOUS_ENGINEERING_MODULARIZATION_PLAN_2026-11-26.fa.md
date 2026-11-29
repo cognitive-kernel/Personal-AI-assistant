@@ -180,3 +180,9 @@ A green CI run does not waive target-host acceptance. The completion gate for th
   سازگاری را نگه می‌دارد و dependency seams تست‌ها را تزریق می‌کند.
 - تصمیم مالکیت پاک‌سازی Broker/Native نیز به `autonomous_engineering_cleanup.py`
   انتقال یافت.
+
+
+- انتقال Routeها: endpointهای Status، Broker Setup، Native Migration، Model Pull،
+  Progress، Settings، Dispatch، Pause/Resume/Cancel، Run management و Cleanup
+  به `app/autonomous_engineering_routes.py` منتقل شدند. Facade فقط Router را
+  با route factory ترکیب می‌کند و exportهای compatibility را حفظ می‌کند.

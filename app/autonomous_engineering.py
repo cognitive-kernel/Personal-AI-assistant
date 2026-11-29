@@ -47,6 +47,7 @@ from . import autonomous_engineering_migration_service as _migration_service
 from . import autonomous_engineering_ollama_adapter as _ollama_adapter
 from . import autonomous_engineering_status_adapters as _status_adapters
 from . import autonomous_engineering_runtime as _runtime
+from . import autonomous_engineering_routes as _routes
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -105,13 +106,6 @@ def _storage_and_pending_work_status() -> dict[str, Any]:
         pending_work_status=pending_work_status,
     )
 
-
-router = APIRouter(
-    prefix="/api/autonomous-engineering",
-    tags=["autonomous-engineering"],
-    route_class=AutonomousEngineeringAPIRoute,
-    dependencies=[Depends(require_loopback_client)],
-)
 
 _DEFAULT_REPOSITORY = "cognitive-kernel/Personal-AI-assistant"
 _WORKFLOW = "autonomous-codex-engineering.yml"
@@ -189,62 +183,6 @@ def collect_status() -> dict[str, Any]:
         _STATUS_PROBE_TIMEOUT_SECONDS=_STATUS_PROBE_TIMEOUT_SECONDS, _GITHUB_STATUS_PROBE_TIMEOUT_SECONDS=_GITHUB_STATUS_PROBE_TIMEOUT_SECONDS, _submit_status_probe=_submit_status_probe, _resolve_status_probe=_resolve_status_probe, _github_snapshot=_github_snapshot, _codex_status=_codex_status, _runner_status=_runner_status, _storage_and_pending_work_status=_storage_and_pending_work_status, _DEFAULT_INTERVAL_HOURS=_DEFAULT_INTERVAL_HOURS, _STATUS_PROBE_CONTEXT=_STATUS_PROBE_CONTEXT, _ollama_status=_ollama_status, _status_ollama_fallback=_status_ollama_fallback, _repository=_repository, _WORKFLOW=_WORKFLOW, _is_codex_context_variant=_is_codex_context_variant, which=shutil.which, platform_name=platform.platform()
     )
 
-@router.get("/status")
-def autonomous_engineering_status() -> dict[str, Any]:
-    return collect_status()
-
-
-@router.post("/broker/setup")
-def autonomous_engineering_setup_broker() -> dict[str, Any]:
-    """Provision the durable-state broker only after an explicit UI/operator action."""
-    from .autonomous_engineering_broker_setup import BrokerSetupError, setup_state_broker
-
-    try:
-        return setup_state_broker()
-    except BrokerSetupError as exc:
-        error = HTTPException(
-            status_code=exc.status_code,
-            detail=str(exc),
-            headers={
-                "X-Error-Code": exc.code,
-                "X-Retryable": "true" if exc.retryable else "false",
-            },
-        )
-        error.safe_details = exc.safe_details
-        raise error from exc
-
-
-@router.post("/state/migration/stage")
-def stage_autonomous_engineering_migration() -> dict[str, Any]:
-    return _migration_service.stage_native_state_migration(
-        native_state_enabled=_native_config.native_state_enabled,
-        authenticated_gh=_authenticated_gh,
-        run_command=_run,
-        repository=_repository,
-        is_windows=_is_windows,
-        machine_state_directory=machine_configured_state_directory,
-        github_api_json=_github_api_json,
-        require_all_remote_runs_idle=_github_adapter.require_all_remote_runs_idle,
-    )
-
-@router.post("/models/pull", status_code=202)
-def autonomous_engineering_pull_model(payload: ModelPullRequest) -> dict[str, Any]:
-    try:
-        return start_model_pull(payload.model)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except RuntimeError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-
-
-@router.get("/models/pull/{job_id}")
-def autonomous_engineering_model_pull_status(job_id: str) -> dict[str, Any]:
-    state = get_model_pull(job_id)
-    if state is None:
-        raise HTTPException(status_code=404, detail="شناسهٔ عملیات دانلود مدل معتبر یا موجود نیست.")
-    return state
-
-
 def _enrich_progress_from_github(current: dict[str, Any] | None) -> dict[str, Any] | None:
     # Preserve the old monkeypatch seam while keeping cache ownership outside
     # the FastAPI facade.
@@ -256,33 +194,11 @@ def _enrich_progress_from_github(current: dict[str, Any] | None) -> dict[str, An
         cache=_RUN_PROGRESS_CACHE,
     )
 
-@router.get("/progress")
-def autonomous_engineering_progress(
-    period: str = "daily", start_date: str | None = None, end_date: str | None = None
-) -> dict[str, Any]:
-    result = get_progress(period=period, start_date=start_date, end_date=end_date)
-    result["current"] = _enrich_progress_from_github(result.get("current"))
-    return result
-
-
 def _save_repository_variables(gh: str, updates: tuple[tuple[str, str], ...]) -> None:
     return _services.save_repository_variables(
         gh, updates, run_command=_run, repository=_repository()
     )
 
-
-@router.post("/settings", status_code=200)
-def save_autonomous_engineering_settings(payload: EngineeringSettings) -> dict[str, Any]:
-    return _settings_backend.save_settings(
-        payload,
-        model_pattern=_MODEL_PATTERN,
-        allowed_interval_hours=_ALLOWED_INTERVAL_HOURS,
-        is_codex_context_variant=_is_codex_context_variant,
-        ollama_status=_ollama_status,
-        which=shutil.which,
-        run_command=_run,
-        save_repository_variables=_save_repository_variables,
-    )
 
 def _has_open_autonomous_pr(gh: str) -> bool:
     return _pr_preflight.has_open_autonomous_pr(
@@ -294,30 +210,6 @@ def _dispatch_with_admission(payload: ManualTaskRequest | None, *, correlation_i
         payload, correlation_id=correlation_id, resume_once=resume_once,
         _DISPATCH_REQUEST_LOCK=_DISPATCH_REQUEST_LOCK, dispatch_admission_lock=dispatch_admission_lock, _dispatch_autonomous_engineering_locked=_dispatch_autonomous_engineering_locked
     )
-
-@router.post("/dispatch", status_code=202)
-def dispatch_autonomous_engineering(payload: ManualTaskRequest | None = None, request: Request = None) -> dict[str, Any]:
-    request_state = getattr(request, "state", None)
-    correlation_id = getattr(request_state, "correlation_id", None)
-    if not isinstance(correlation_id, str) or not _CORRELATION_ID_PATTERN.fullmatch(correlation_id):
-        correlation_id = uuid.uuid4().hex
-    return _dispatch_with_admission(payload, correlation_id=correlation_id)
-
-
-@router.post("/tasks/clear", status_code=202)
-def clear_autonomous_engineering_queue(payload: ClearEngineeringQueueRequest) -> dict[str, Any]:
-    return _control.clear_queue(
-        payload.confirm,
-        authenticated_gh=_authenticated_gh,
-        github_api_json=_github_api_json,
-        has_open_autonomous_pr=_has_open_autonomous_pr,
-        run_command=_run,
-        repository=_repository,
-        workflow=_WORKFLOW,
-        control_lock=_DISPATCH_REQUEST_LOCK,
-        dispatch_admission_lock=dispatch_admission_lock,
-    )
-
 
 def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
     return _control.set_pause(gh, paused, _run=_run, _repository=_repository)
@@ -331,35 +223,6 @@ def _dispatch_autonomous_engineering_locked(
         payload, correlation_id=correlation_id, resume_once=resume_once,
         collect_status=collect_status, pending_work_status=pending_work_status, _authenticated_gh=_authenticated_gh, _set_autonomous_engineering_pause=_set_autonomous_engineering_pause, _repository=_repository, _WORKFLOW=_WORKFLOW, _run=_run, _has_open_autonomous_pr=_has_open_autonomous_pr, _sanitize_workflow_log=_sanitize_workflow_log, which=shutil.which
     )
-
-@router.post("/pause")
-def pause_autonomous_engineering() -> dict[str, Any]:
-    return _control.pause(_DISPATCH_REQUEST_LOCK=_DISPATCH_REQUEST_LOCK, which=shutil.which, _run=_run, _repository=_repository)
-
-@router.post("/resume")
-def resume_autonomous_engineering(request: Request = None) -> dict[str, Any]:
-    request_state = getattr(request, "state", None)
-    correlation_id = getattr(request_state, "correlation_id", None)
-    if not isinstance(correlation_id, str) or not _CORRELATION_ID_PATTERN.fullmatch(correlation_id):
-        correlation_id = uuid.uuid4().hex
-    result = _dispatch_with_admission(None, correlation_id=correlation_id, resume_once=True)
-    result["message"] = (
-        "توقف برداشته شد و اجرای فعال ادامه می‌یابد؛ Workflow تکراری ارسال نشد."
-        if result.get("dispatch_status") == "existing_run_active"
-        else "ادامه از وضعیت ذخیره‌شده درخواست شد؛ در حالت زمان‌بندی‌شده این اجرا یک‌باره است."
-    )
-    return result
-
-
-@router.post("/cancel")
-def cancel_autonomous_engineering(payload: CancelRequest) -> dict[str, Any]:
-    if not _DISPATCH_REQUEST_LOCK.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="ثبت، ادامه یا لغو اجرای دیگری در حال انجام است؛ پس از پایان آن دوباره تلاش کنید.", headers={"X-Error-Code": "AUTONOMOUS_CANCEL_IN_PROGRESS", "X-Retryable": "false"})
-    try:
-        return _cancel_autonomous_engineering_locked(payload)
-    finally:
-        _DISPATCH_REQUEST_LOCK.release()
-
 
 def _cancel_autonomous_engineering_locked(payload: CancelRequest) -> dict[str, Any]:
     return _control.cancel_locked(payload, _authenticated_gh=_authenticated_gh, _verified_workflow_run=_verified_workflow_run, _run=_run, _repository=_repository)
@@ -431,21 +294,6 @@ def _sanitize_workflow_log(value: str) -> str:
     )
 
 
-@router.get("/runs")
-def autonomous_engineering_runs() -> dict[str, Any]:
-    gh = _authenticated_gh()
-    return {"runs": _workflow_runs(gh), "repository": _repository(), "workflow": _WORKFLOW}
-
-
-@router.get("/runs/{run_id}/logs")
-def autonomous_engineering_run_logs(run_id: int) -> dict[str, Any]:
-    return _run_operations.run_logs(run_id, _authenticated_gh=_authenticated_gh, _verified_workflow_run=_verified_workflow_run, _github_api_json=_github_api_json, _run=_run, _repository=_repository, _read_run_diagnostics=_read_run_diagnostics, _MAX_DASHBOARD_LOG_CHARS=_MAX_DASHBOARD_LOG_CHARS, _sanitize_workflow_log=_sanitize_workflow_log, _workflow_failure_summary=_workflow_failure_summary)
-
-@router.delete("/runs/{run_id}")
-def delete_autonomous_engineering_run(run_id: int) -> dict[str, Any]:
-    return _run_operations.delete_run(run_id, _authenticated_gh=_authenticated_gh, _verified_workflow_run=_verified_workflow_run, _run=_run, _repository=_repository)
-
-
 def _cleanup_shared_state() -> dict[str, Any]:
     return _cleanup.cleanup_shared_state(
         native_state_enabled=_native_config.native_state_enabled,
@@ -474,10 +322,16 @@ def _ensure_no_active_workflow() -> None:
     )
 
 
-@router.post("/cleanup")
-def cleanup_autonomous_engineering_temporary_data() -> dict[str, Any]:
-    return _cleanup.clean_when_idle(
-        broker_owns_cleanup=_broker_owns_cleanup(), require_idle=_ensure_no_active_workflow,
-        clean_locked=_cleanup_autonomous_engineering_temporary_data_locked,
-        repository_execution_lock=repository_execution_lock,
-    )
+
+
+def _resolve_route_dependency(name: str):
+    """Resolve facade adapters lazily so legacy monkeypatch seams remain live."""
+    return globals()[name]
+
+
+router, _ROUTE_HANDLER_EXPORTS = _routes.build_autonomous_engineering_router(
+    resolve_dependency=_resolve_route_dependency,
+    route_class=AutonomousEngineeringAPIRoute,
+    loopback_dependency=require_loopback_client,
+)
+globals().update(_ROUTE_HANDLER_EXPORTS)

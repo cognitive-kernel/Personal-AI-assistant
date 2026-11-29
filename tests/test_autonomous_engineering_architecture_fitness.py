@@ -199,6 +199,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "is_codex_context_variant": "app.autonomous_engineering_runtime",
         "agent_runtime_directory": "app.autonomous_engineering_runtime",
         "authenticated_github": "app.autonomous_engineering_runtime",
+        "build_autonomous_engineering_router": "app.autonomous_engineering_routes",
         "broker_owns_cleanup": "app.autonomous_engineering_cleanup",
     }
     definitions = {}
@@ -594,3 +595,26 @@ def test_runtime_github_authentication_fails_closed_and_returns_verified_cli():
         which=lambda _name: "gh",
         run_command=lambda *args, **kwargs: SimpleNamespace(returncode=0),
     ) == "gh"
+
+
+
+def test_facade_composes_routes_without_route_module_importing_facade():
+    import ast
+
+    facade_path = ROOT / "app" / "autonomous_engineering.py"
+    routes_path = ROOT / "app" / "autonomous_engineering_routes.py"
+    facade_tree = ast.parse(facade_path.read_text(encoding="utf-8"))
+    routes_tree = ast.parse(routes_path.read_text(encoding="utf-8"))
+
+    facade_calls = {
+        _call_name(node.func)
+        for node in ast.walk(facade_tree)
+        if isinstance(node, ast.Call)
+    }
+    assert "_routes.build_autonomous_engineering_router" in facade_calls
+    assert "globals.update" in facade_calls
+
+    for node in ast.walk(routes_tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            assert node.module != "app.autonomous_engineering"
+            assert not node.module.endswith(".autonomous_engineering")

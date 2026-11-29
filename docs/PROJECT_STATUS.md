@@ -816,3 +816,5 @@ The subsequent documentation-only evidence update does not change runtime code a
 - Extracted Runner/Codex/GitHub/storage status-provider assembly into `app/autonomous_engineering_status_adapters.py`; the facade retains one-call compatibility wrappers.
 
 - Extracted shared repository/process/host helpers and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`; the facade retains compatibility wrappers only. Broker cleanup-owner selection now belongs to the cleanup service.
+
+- Extracted HTTP endpoint definitions into `app/autonomous_engineering_routes.py`. The Facade now composes the router and re-exports historical route-handler names through compatibility aliases; feature routes resolve injected dependencies at request time so existing monkeypatch seams remain active.
