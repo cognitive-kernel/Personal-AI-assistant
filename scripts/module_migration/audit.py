@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Read-only migration audit: discover Python imports and path-sensitive code.
+
+This tool does not move or modify application files. It emits JSON so module
+ownership and dependency edges can be reviewed before any filesystem change.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SCAN_ROOTS = ("app", "tests", "scripts")
+PREFIX_OWNERS = {
+    "autonomous_engineering": "autonomous_engineering",
+    "ai_learning": "ai_learning",
+    "learning": "learning",
+    "curricula": "learning",
+    "curriculum_evolution": "learning",
+    "spaced_repetition": "learning",
+    "browser_learning": "learning",
+    "knowledge_base": "knowledge",
+    "knowledge_lifecycle": "knowledge",
+    "factual_": "knowledge",
+    "claim_": "knowledge",
+    "retrieval_evaluation": "knowledge",
+    "experience": "experience",
+    "research_": "research",
+    "chat_research": "research",
+    "web_sources": "research",
+    "chat_audit": "chat",
+    "chat_feedback": "chat",
+    "chat_history": "chat",
+    "programming_": "programming",
+    "sandbox": "sandbox",
+    "cloud_resource": "cloud_resources",
+    "cloud_provider_adapters": "cloud_resources",
+    "oci_quota": "cloud_resources",
+    "kaggle_quota": "cloud_resources",
+    "task_": "task_runtime",
+    "db": "storage",
+    "schema_": "storage",
+    "storage_": "storage",
+    "backup_scheduler": "storage",
+    "ollama": "llm_runtime",
+    "pinned_http": "llm_runtime",
+    "self_improvement": "self_improvement",
+    "answer_quality": "quality",
+    "assessment_review": "quality",
+    "config": "platform_adapters",
+    "hardware": "platform_adapters",
+    "windows_powershell": "platform_adapters",
+    "usage_metrics": "platform_adapters",
+}
+
+def owner_for_path(path: Path) -> str:
+    parts = path.parts
+    if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
+        return parts[2]
+    if len(parts) >= 2 and parts[0] == "app" and parts[1] == "ai_learning":
+        return "ai_learning"
+    if len(parts) >= 2 and parts[0] == "app":
+        stem = path.stem
+        for prefix, owner in PREFIX_OWNERS.items():
+            if stem.startswith(prefix):
+                return owner
+    return "unassigned"
+
+def owner_for_import(name: str) -> str:
+    parts = name.split(".")
+    if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
+        return parts[2]
+    if len(parts) >= 2 and parts[0] == "app":
+        if parts[1] == "ai_learning":
+            return "ai_learning"
+        for prefix, owner in PREFIX_OWNERS.items():
+            if parts[1].startswith(prefix):
+                return owner
+    return "external_or_unclassified"
+
+def module_name(path: Path) -> str:
+    rel = path.with_suffix("")
+    return ".".join(rel.parts)
+
+class ImportVisitor(ast.NodeVisitor):
+    def __init__(self):
+        self.imports = []
+        self.dynamic = []
+
+    def visit_Import(self, node):
+        for alias in node.names:
+            self.imports.append({"name": alias.name, "line": node.lineno, "kind": "import"})
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node):
+        base = "." * node.level + (node.module or "")
+        self.imports.append({"name": base, "line": node.lineno, "kind": "from"})
+        self.generic_visit(node)
+
+    def visit_Call(self, node):
+        name = ""
+        if isinstance(node.func, ast.Name):
+            name = node.func.id
+        elif isinstance(node.func, ast.Attribute):
+            name = node.func.attr
+        if name in {"__import__", "import_module", "spec_from_file_location"}:
+            self.dynamic.append({"call": name, "line": node.lineno})
+        self.generic_visit(node)
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="module-isolation-audit.json")
+    args = parser.parse_args()
+    files, edges, dynamic, parse_errors, path_sensitive = [], [], [], [], []
+    for root_name in SCAN_ROOTS:
+        base = ROOT / root_name
+        if not base.exists():
+            continue
+        for path in sorted(base.rglob("*.py")):
+            if any(part in {".venv", "venv", "__pycache__"} for part in path.parts):
+                continue
+            rel = path.relative_to(ROOT)
+            owner = owner_for_path(rel)
+            files.append({"path": rel.as_posix(), "owner": owner})
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(rel))
+            except (SyntaxError, UnicodeDecodeError) as exc:
+                parse_errors.append({"path": rel.as_posix(), "error": str(exc)})
+                continue
+            visitor = ImportVisitor()
+            visitor.visit(tree)
+            source_module = module_name(rel)
+            for item in visitor.imports:
+                target_owner = owner_for_import(item["name"].lstrip("."))
+                edges.append({
+                    "source": rel.as_posix(), "source_owner": owner,
+                    "target": item["name"], "target_owner": target_owner,
+                    "line": item["line"], "kind": item["kind"],
+                })
+            if visitor.dynamic:
+                dynamic.append({"path": rel.as_posix(), "calls": visitor.dynamic})
+            source = path.read_text(encoding="utf-8", errors="replace")
+            markers = ("__file__", "Path.cwd(", "os.getcwd(", "StaticFiles(", "FileResponse(", "sqlite", "checkpoint", "lease", "lock")
+            found = [marker for marker in markers if marker in source]
+            if found:
+                path_sensitive.append({"path": rel.as_posix(), "markers": found})
+    report = {
+        "schema_version": 1,
+        "purpose": "read-only preliminary inventory; ownership is heuristic until reviewed",
+        "file_count": len(files),
+        "files": files,
+        "import_edges": edges,
+        "dynamic_import_sites": dynamic,
+        "path_sensitive_sites": path_sensitive,
+        "parse_errors": parse_errors,
+        "unassigned_files": [item for item in files if item["owner"] == "unassigned"],
+        "candidate_cross_module_edges": [
+            edge for edge in edges
+            if edge["source_owner"] not in {"unassigned"}
+            and edge["target_owner"] not in {"external_or_unclassified", "unassigned", edge["source_owner"]}
+        ],
+    }
+    output = ROOT / args.output
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "output": output.relative_to(ROOT).as_posix(),
+        "file_count": report["file_count"],
+        "import_edges": len(edges),
+        "dynamic_import_files": len(dynamic),
+        "path_sensitive_files": len(path_sensitive),
+        "parse_errors": len(parse_errors),
+        "unassigned_files": len(report["unassigned_files"]),
+        "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
+    }, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
