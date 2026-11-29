@@ -39,7 +39,7 @@ function Get-AutonomousTaskOwnerRecord {
     $schema = 0
     $ownerAttempt = 0
     $submittedAttempt = 0
-    $claimCount = 0
+    $claimCount = [long]0
     if (
         $record.schema_version -is [bool] -or
         -not ($record.schema_version -is [int] -or $record.schema_version -is [long]) -or
@@ -58,7 +58,8 @@ function Get-AutonomousTaskOwnerRecord {
         -not [int]::TryParse([string]$record.submitted_attempt, [ref]$submittedAttempt) -or
         $submittedAttempt -lt 1 -or
         -not ($record.claim_count -is [int] -or $record.claim_count -is [long]) -or
-        -not [int]::TryParse([string]$record.claim_count, [ref]$claimCount) -or
+        $record.claim_count -gt [long]::MaxValue -or
+        -not [long]::TryParse([string]$record.claim_count, [ref]$claimCount) -or
         $claimCount -lt 1 -or
         -not ($record.created_at -is [double] -or $record.created_at -is [int] -or $record.created_at -is [long]) -or
         [double]::IsNaN(($createdAt = [double]$record.created_at)) -or [double]::IsInfinity($createdAt) -or $createdAt -le 0 -or
@@ -74,12 +75,12 @@ function Get-AutonomousTaskOwnerRecord {
         $leaseEpoch = [long]$claimCount
         $leaseExpiresAt = $claimedAt + 21600.0
     } else {
-        $leaseEpoch = 0
+        $leaseEpoch = [long]0
         if (
             $record.lease_epoch -is [bool] -or
             -not ($record.lease_epoch -is [int] -or $record.lease_epoch -is [long]) -or
             -not [long]::TryParse([string]$record.lease_epoch, [ref]$leaseEpoch) -or
-            $leaseEpoch -lt 1 -or $leaseEpoch -ne $claimCount -or
+            $leaseEpoch -lt 1 -or $leaseEpoch -gt [long]::MaxValue -or $leaseEpoch -ne $claimCount -or
             -not ($record.lease_expires_at -is [double] -or $record.lease_expires_at -is [int] -or $record.lease_expires_at -is [long])
         ) {
             throw "Pending task fencing epoch or expiry violates schema v2; preserving it."
@@ -195,8 +196,8 @@ function Write-AutonomousTaskOwnerRecord {
             owner_attempt = $RunAttempt
             created_at = $now
             claimed_at = $now
-            claim_count = 1
-            lease_epoch = 1
+            claim_count = [long]1
+            lease_epoch = [long]1
             lease_expires_at = $now + 21600.0
             source = $Source
         }
@@ -210,6 +211,7 @@ function Write-AutonomousTaskOwnerRecord {
             throw "The current task lease has expired; this workflow attempt cannot renew it."
         }
         if (-not $sameOwner) {
+            if ([long]$record.lease_epoch -ge [long]::MaxValue) { throw "Task fencing epoch exhausted; preserving the owner record." }
             $nextEpoch = [long]$record.lease_epoch + 1
             if ($nextEpoch -le 0) { throw "Task fencing epoch overflow; preserving the owner record." }
             $record.owner_run_id = $RunId
