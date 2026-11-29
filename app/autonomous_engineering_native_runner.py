@@ -186,3 +186,115 @@ def native_runner_status(state_root_provider) -> dict[str, bool | LocalOwnership
         "process_detected": any(item != "not_found" for item in evidence),
         "local_ownership": ownership,
     }
+
+
+
+def _configured_runner_root() -> Path:
+    configured = os.getenv("AUTONOMOUS_ENGINEERING_RUNNER_ROOT", "").strip()
+    if not configured:
+        raise RuntimeError(
+            "مسیر نصب GitHub Runner تنظیم نشده است؛ AUTONOMOUS_ENGINEERING_RUNNER_ROOT را به پوشه نصب Runner تنظیم کنید."
+        )
+    root = Path(os.path.expandvars(configured))
+    if not root.is_absolute():
+        raise RuntimeError("مسیر Runner باید مطلق باشد.")
+    info = root.lstat()
+    if not stat.S_ISDIR(info.st_mode) or stat.S_ISLNK(info.st_mode):
+        raise RuntimeError("مسیر Runner باید یک پوشه واقعی و بدون symlink باشد.")
+    if os.name == "nt":
+        if _windows_directory_owner_sid(root) != _windows_process_user_sid(os.getpid()):
+            raise PermissionError("پوشه Runner متعلق به حساب تعاملی فعلی نیست.")
+    elif info.st_uid != os.geteuid() or info.st_mode & 0o022:
+        raise PermissionError("پوشه Runner باید متعلق به کاربر فعلی و غیرقابل‌نوشتن برای سایر کاربران باشد.")
+    return root.resolve(strict=True)
+
+
+def _runner_launch_command(root: Path) -> list[str]:
+    import shutil
+
+    configuration = root / ".runner"
+    if not configuration.is_file() or configuration.is_symlink():
+        raise RuntimeError("این پوشه با GitHub Actions Runner پیکربندی نشده است؛ فایل .runner موجود نیست.")
+    try:
+        saved = __import__("json").loads(configuration.read_text(encoding="utf-8"))
+    except (OSError, ValueError, UnicodeError) as exc:
+        raise RuntimeError("پیکربندی Runner قابل خواندن نیست.") from exc
+    labels = saved.get("labels", []) if isinstance(saved, dict) else []
+    names = {
+        str(item.get("name", "")).casefold() if isinstance(item, dict) else str(item).casefold()
+        for item in labels
+    } if isinstance(labels, list) else set()
+    required = {"self-hosted", "windows", "x64", "ollama", "autonomous-state-owner"}
+    if not required.issubset(names):
+        raise RuntimeError("برچسب‌های Runner با Workflow مهندسی مطابقت ندارند.")
+    if os.name == "nt":
+        script = root / "run.cmd"
+        listener = root / "bin" / "Runner.Listener.exe"
+        command_shell = shutil.which("cmd.exe") or str(Path(os.environ.get("SystemRoot", r"C:\\Windows")) / "System32" / "cmd.exe")
+        if not script.is_file() or not listener.is_file() or not Path(command_shell).is_file():
+            raise RuntimeError("فایل‌های اجرای Windows Runner کامل نیستند.")
+        return [command_shell, "/d", "/s", "/c", str(script)]
+    script = root / "run.sh"
+    listener = root / "bin" / "Runner.Listener"
+    if not script.is_file() or not listener.is_file():
+        raise RuntimeError("فایل‌های اجرای POSIX Runner کامل نیستند.")
+    return ["/bin/bash", str(script)]
+
+
+def start_native_runner() -> dict[str, object]:
+    """Start the configured GitHub listener as a child of the interactive user."""
+    import subprocess
+    import time
+
+    current = native_runner_status(
+        lambda: __import__(
+            "app.autonomous_engineering_state", fromlist=["execution_state_directory"]
+        ).execution_state_directory()
+    )
+    if current.get("local_ownership") == "verified":
+        return {"started": False, "already_running": True, "ownership": "verified"}
+    if current.get("local_ownership") not in {"not_found"}:
+        raise RuntimeError("وضعیت Runner مبهم یا متعلق به فرایند دیگری است؛ برای جلوگیری از اجرای موازی، شروع متوقف شد.")
+
+    root = _configured_runner_root()
+    command = _runner_launch_command(root)
+    environment = dict(os.environ)
+    environment["AUTONOMOUS_ENGINEERING_STATE_BACKEND"] = "native"
+    options: dict[str, object] = {
+        "cwd": str(root),
+        "env": environment,
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+    if os.name == "nt":
+        options["creationflags"] = (
+            getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            | getattr(subprocess, "DETACHED_PROCESS", 0)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        )
+    else:
+        options["start_new_session"] = True
+
+    try:
+        process = subprocess.Popen(command, **options)
+    except OSError as exc:
+        raise RuntimeError(f"اجرای Runner ناموفق بود ({type(exc).__name__}).") from exc
+
+    deadline = time.monotonic() + 20.0
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"فرایند راه‌انداز Runner با کد {process.returncode} متوقف شد.")
+        status = native_runner_status(
+            lambda: __import__(
+                "app.autonomous_engineering_state", fromlist=["execution_state_directory"]
+            ).execution_state_directory()
+        )
+        if status.get("local_ownership") == "verified":
+            return {"started": True, "already_running": False, "ownership": "verified"}
+        if status.get("local_ownership") not in {"not_found"}:
+            raise RuntimeError("مالکیت فرایند Runner پس از شروع قابل تأیید نیست؛ اجرای جدید متوقف شد.")
+        time.sleep(0.25)
+
+    raise TimeoutError("Runner در مهلت ۲۰ ثانیه‌ای به وضعیت آماده نرسید.")
