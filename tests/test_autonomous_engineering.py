@@ -1419,6 +1419,17 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     assert "set `login` to `false`" in workflow
     assert "Do not use the default PowerShell shell" in workflow
     assert "git status --short --branch && git rev-parse HEAD" in workflow
+    assert "Windows cmd.exe command discipline:" in workflow
+    assert "git ls-files -- .agent-github-state.json docs/ENGINEERING_LOG.md" in workflow
+    assert 'type "docs\\ENGINEERING_LOG.md"' in workflow
+    assert "Do not use dir for repository discovery" in workflow
+    assert '"Invalid switch"' in workflow
+    assert "do not emit TASK_BLOCKED" in workflow
+    assert "Platform-correct command execution and tool-error diagnosis" in master_prompt
+    assert "A nonzero command exit code alone does not prove" in master_prompt
+    workspace_helpers = (root / "scripts" / "autonomous_engineering_cycle_workspace.py").read_text(encoding="utf-8")
+    assert "has_recoverable_command_usage_error" in cycle_controller
+    assert "invalid switch" in workspace_helpers
     assert "yield_time_ms to the" in workflow and "integer 10000" in workflow
     assert 'sandbox_permissions to "use_default"' in workflow
     assert "Omit justification, prefix_rule," in workflow
