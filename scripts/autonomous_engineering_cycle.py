@@ -894,7 +894,8 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                     detail=blocked_detail,
                 )
                 failure_feedback = (
-                    f"Attempt {attempt}: {invalid_blocker_reason}\n"
+                    f"Attempt {attempt}: TASK_BLOCKED is not accepted without a substantive explanation; "
+                    f"{invalid_blocker_reason}\n"
                     "Continue the SAME task and preserve all checkpoint/worktree changes. Do not switch tasks. "
                     "Either complete the task, or if it truly cannot be completed safely, explain: "
                     "the exact action attempted, the file/command/evidence involved, the concrete blocker, "
@@ -908,7 +909,7 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                     "git show HEAD:docs/ENGINEERING_LOG.md. Do not use dir with POSIX-style forward-slash "
                     "paths; an Invalid switch, command syntax, or option-parsing error is recoverable and "
                     "must be corrected, not reported as unavailable shell access. Include the exact command "
-                    "and corrected result.\n"
+                    "and error, then report the corrected result.\n"
                 )
                 record(
                     args.run_id, args.run_attempt, "retry",
