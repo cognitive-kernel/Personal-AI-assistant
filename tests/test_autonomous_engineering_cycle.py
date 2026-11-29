@@ -1762,22 +1762,40 @@ def test_codex_arguments_refuse_to_invent_context_without_ollama_preflight(monke
         progress.codex_arguments("qwen3:14b-codex-ctx32768", "codex-report.md")
 
 
-def test_clear_pending_state_removes_task_and_pr_in_one_transaction(
+def test_clear_pending_state_removes_task_and_pr_only_with_current_fence(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
 ):
+    import json
+    from scripts.autonomous_engineering_pending_pr_state import save_pending_pr_unlocked
+    from scripts.autonomous_engineering_pending_task_state import claim_pending_task_owner_unlocked, owner_fence
+    from scripts.autonomous_engineering_state_lock import durable_state_lock
+
     state_dir = shared_state_tmp_path / "durable-state"
     state_dir.mkdir()
-    (state_dir / "pending-manual-task.txt").write_text("task", encoding="utf-8")
-    (state_dir / "pending-autonomous-pr.json").write_text("{}", encoding="utf-8")
-    (state_dir / "pending-manual-task-owner.json").write_text("{}", encoding="utf-8")
+    task = "task"
+    (state_dir / "pending-manual-task.txt").write_text(task, encoding="utf-8")
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(state_dir))
+    with durable_state_lock(state_dir):
+        owner = claim_pending_task_owner_unlocked(
+            state_dir, task, "7300", 1, source="manual_dispatch",
+        )
+        pending = {
+            "number": 42,
+            "url": "https://github.com/owner/repository/pull/42",
+            "head_sha": "a" * 40,
+            "base_sha": "b" * 40,
+            "branch": "codex/local-engineering-7300-1-task-1",
+            "run_id": "7300",
+            "task": 1,
+            "task_owner_fence": owner_fence(owner),
+        }
+        save_pending_pr_unlocked(pending, "owner/repository", state_dir)
 
-    cycle.clear_pending_state()
+    cycle.clear_pending_state(expected_pr=pending)
 
     assert not (state_dir / "pending-manual-task.txt").exists()
     assert not (state_dir / "pending-autonomous-pr.json").exists()
     assert not (state_dir / "pending-manual-task-owner.json").exists()
-
 
 def test_recovered_open_pr_is_persisted_before_exact_sha_ci(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
