@@ -44,7 +44,6 @@ from .autonomous_engineering_progress import (
     read_run_diagnostics,
     storage_accessible,
 )
-from .ollama_context import maximum_context_tokens, resolve_model_architecture, supports_tool_calling
 from .autonomous_engineering_state import durable_state_lock, execution_state_directory, machine_configured_state_directory
 from .autonomous_engineering_dispatch_lock import DispatchAdmissionError, dispatch_admission_lock
 from .autonomous_engineering_state_broker import StateBrokerConflict, StateBrokerError
@@ -53,6 +52,7 @@ from .autonomous_engineering_execution_lock import repository_execution_lock
 from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
 from . import autonomous_engineering_native_config as _native_config
 from . import autonomous_engineering_migration_service as _migration_service
+from . import autonomous_engineering_ollama_adapter as _ollama_adapter
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -170,65 +170,11 @@ _NoRedirectHandler = _services.NoRedirectHandler
 
 
 def _ollama_status(model: str) -> dict[str, Any]:
-    from .ollama import _find_running_model_entry, _request as ollama_request
-    from .ollama_context import OllamaModelMetadataError, select_context_window
-
-    def _recommended_context(
-        selected_model: str,
-        model_info: dict[str, Any],
-        details: dict[str, Any],
-        model_entry: dict[str, Any],
-    ) -> int | str | None:
-        # Reuse /api/show and /api/tags data already fetched by ollama_status.
-        # model_details() repeats both requests and adds a separate /api/ps call,
-        # which made each dashboard refresh unnecessarily slow.
-        running_payload = ollama_request("/api/ps", timeout=4)
-        running = running_payload.get("models", []) if isinstance(running_payload, dict) else []
-        running_entry = _find_running_model_entry(running, selected_model)
-        architecture = resolve_model_architecture(model_info, details.get("family"))
-        weight_bytes = model_entry.get("size")
-        if type(weight_bytes) is not int or weight_bytes <= 0:
-            return "weight_metadata"
-        running_context = running_entry.get("context_length") if running_entry is not None else None
-        if running_entry is not None and (type(running_context) is not int or running_context <= 0):
-            return "resident_context"
-        available_bytes = psutil.virtual_memory().available
-        if available_bytes <= 0:
-            return None
-        try:
-            selection = select_context_window(
-                model_info=model_info,
-                architecture=architecture,
-                model_weight_bytes=weight_bytes,
-                available_memory_bytes=available_bytes,
-                model_is_loaded=running_entry is not None,
-                running_context_tokens=running_context,
-            )
-        except OllamaModelMetadataError:
-            return None
-        return selection["selected_context_tokens"]
-
-    def _tool_probe(payload: dict[str, Any]) -> dict[str, Any]:
-        try:
-            running = ollama_request("/api/ps", timeout=4).get("models", [])
-            if isinstance(running, list) and _find_running_model_entry(running, str(payload.get("model") or "")) is None:
-                payload["keep_alive"] = "0"
-        except Exception:
-            # Unknown residency is not permission to unload a model.
-            pass
-        return ollama_request("/api/chat", payload, timeout=45)
-
-    return _services.ollama_status(
+    return _ollama_adapter.ollama_status(
         model,
-        build_opener=urllib.request.build_opener,
-        maximum_context_fn=maximum_context_tokens,
-        supports_tool_calling_fn=supports_tool_calling,
-        is_context_variant=_is_codex_context_variant,
-        recommended_context_details_fn=_recommended_context,
-        tool_probe_fn=_tool_probe,
+        is_codex_context_variant=_is_codex_context_variant,
         allow_live_tool_probe=getattr(_STATUS_PROBE_CONTEXT, "allow_live_tool_probe", True),
     )
-
 
 def _codex_status() -> dict[str, Any]:
     return _services.codex_status(shutil.which, _run)
