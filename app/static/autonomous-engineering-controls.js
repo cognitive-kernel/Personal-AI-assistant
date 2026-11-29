@@ -164,21 +164,24 @@
     }
   });
 
-  const migrationButton = $("stage-native-migration");
-  let migrationActive = false;
-  migrationButton.addEventListener("click", async () => {
-    if (migrationActive || migrationButton.disabled) return;
-    if (!window.confirm("نسخهٔ بررسی‌شده از وضعیت قدیمی ایجاد شود؟ مسیر فعال، سرویس و داده‌های قبلی تغییر نمی‌کنند.")) return;
-    migrationActive = true;
-    migrationButton.disabled = true;
-    setMessage("در حال بررسی توقف اجرا، مالکیت قفل‌ها و تهیهٔ نسخه مهاجرت…");
+  const startRunnerButton = $("start-native-runner");
+  let runnerStartActive = false;
+  startRunnerButton.addEventListener("click", async () => {
+    if (runnerStartActive || startRunnerButton.disabled) return;
+    runnerStartActive = true;
+    startRunnerButton.disabled = true;
+    setMessage("در حال اجرای GitHub Runner با هویت کاربر فعلی…");
     try {
-      const result = await request("state/migration/stage", {method: "POST", timeoutMs: 300000});
-      setMessage(result.message || "نسخهٔ مهاجرت آماده شد؛ فعال‌سازی هنوز انجام نشده است.", "success");
+      const result = await request("runner/start", {method: "POST", timeoutMs: 30000});
+      await status.refresh(true);
+      setMessage(
+        result.already_running ? "Runner از قبل با هویت همین کاربر فعال است." : "Runner بومی با هویت کاربر فعلی اجرا شد.",
+        "success"
+      );
     } catch (error) {
-      setMessage(error.message || "مهاجرت متوقف شد؛ وضعیت قبلی حفظ شده است.", "error");
+      setMessage(error.message || "اجرای Runner بومی ناموفق بود.", "error");
     } finally {
-      migrationActive = false;
+      runnerStartActive = false;
       try { await status.refresh(true); } catch (_) {}
     }
   });
