@@ -79,7 +79,7 @@ def test_staged_snapshot_cannot_become_live_by_source_disappearance(tmp_path, mo
     monkeypatch.setattr("platformdirs.user_data_path", lambda *args, **kwargs: tmp_path)
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path / "empty-home")
     # Existing machine path is permitted only if it is not a staged snapshot.
-    with pytest.raises(RuntimeError, match="Staged migration"):
+    with pytest.raises(RuntimeError, match="current user's application-data directory"):
         resolve_native_state_directory(is_windows=True, machine_state=lambda: str(target))
 
 
