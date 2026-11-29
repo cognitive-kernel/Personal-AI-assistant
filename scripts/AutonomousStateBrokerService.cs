@@ -779,9 +779,16 @@ internal sealed class AutonomousStateBrokerService : ServiceBase
                     byte[] activeOwnerBytes = owner;
                     if (restoredExpiry > restoreNow)
                     {
+                        double archivedClaimedAt = Convert.ToDouble(restoredOwner["claimed_at"], System.Globalization.CultureInfo.InvariantCulture);
+                        if (restoreNow < archivedClaimedAt)
+                            throw new InvalidDataException("task_clock_invalid");
+                        long previousEpoch = Convert.ToInt64(restoredOwner["lease_epoch"], System.Globalization.CultureInfo.InvariantCulture);
+                        if (previousEpoch >= Int64.MaxValue)
+                            throw new InvalidDataException("fencing_epoch_exhausted");
+                        long nextEpoch = previousEpoch + 1;
                         restoredOwner["schema_version"] = 2;
-                        restoredOwner["lease_epoch"] = Convert.ToInt64(restoredOwner["lease_epoch"], System.Globalization.CultureInfo.InvariantCulture);
-                        restoredOwner["claim_count"] = Convert.ToInt64(restoredOwner["lease_epoch"], System.Globalization.CultureInfo.InvariantCulture);
+                        restoredOwner["lease_epoch"] = nextEpoch;
+                        restoredOwner["claim_count"] = nextEpoch;
                         restoredOwner["lease_expires_at"] = restoreNow;
                         activeOwnerBytes = Encoding.UTF8.GetBytes(_json.Serialize(restoredOwner) + "\n");
                     }
