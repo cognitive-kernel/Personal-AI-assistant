@@ -37,7 +37,7 @@ def test_declared_curriculum_references_are_safe_https_urls():
 
 
 def test_curriculum_levels_preserve_every_topic_in_order():
-    from app.curricula import get_curriculum
+    from learning_catalog import get_curriculum
 
     for slug, catalog_entry in CURRICULA.items():
         curriculum = get_curriculum(slug)
