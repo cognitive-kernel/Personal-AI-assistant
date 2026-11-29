@@ -13,5 +13,6 @@ Current packages:
 - [oci_quota](oci_quota/README.md): standalone OCI service-limit parser and explicitly consented read-only CLI adapter.
 - [learning_quality](learning_quality/README.md): dependency-free lesson-quality diagnostic heuristic.
 - [learning_prompt_registry](learning_prompt_registry/README.md): versioned prompt roles and canonical invocation fingerprints.
+- [learning_catalog](learning_catalog/README.md): portable curriculum catalog, aliases, prerequisites, and topic expansion.
 
 A package is not considered portable merely because it is placed here: its own CI job installs it in isolation, runs its tests, builds a wheel, and smoke-tests the installed wheel.

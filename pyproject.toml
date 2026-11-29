@@ -32,10 +32,11 @@ kaggle_quota = "modules/kaggle_quota/src/kaggle_quota"
 oci_quota = "modules/oci_quota/src/oci_quota"
 learning_quality = "modules/learning_quality/src/learning_quality"
 learning_prompt_registry = "modules/learning_prompt_registry/src/learning_prompt_registry"
+learning_catalog = "modules/learning_catalog/src/learning_catalog"
 
 [tool.setuptools.packages.find]
-where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src", "modules/retrieval_metrics/src", "modules/kaggle_quota/src", "modules/oci_quota/src", "modules/learning_quality/src", "modules/learning_prompt_registry/src"]
-include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*", "retrieval_metrics*", "kaggle_quota*", "oci_quota*", "learning_quality*", "learning_prompt_registry*"]
+where = [".", "modules/answer_quality/src", "modules/pinned_http_transport/src", "modules/cloud_resource_evidence/src", "modules/ollama_context/src", "modules/retrieval_metrics/src", "modules/kaggle_quota/src", "modules/oci_quota/src", "modules/learning_quality/src", "modules/learning_prompt_registry/src", "modules/learning_catalog/src"]
+include = ["app*", "answer_quality*", "pinned_http_transport*", "cloud_resource_evidence*", "ollama_context*", "retrieval_metrics*", "kaggle_quota*", "oci_quota*", "learning_quality*", "learning_prompt_registry*", "learning_catalog*"]
 namespaces = false
 
 [tool.setuptools.package-data]
