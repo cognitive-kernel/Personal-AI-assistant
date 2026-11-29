@@ -45,13 +45,14 @@ from .autonomous_engineering_progress import (
     storage_accessible,
 )
 from .ollama_context import maximum_context_tokens, resolve_model_architecture, supports_tool_calling
-from .autonomous_engineering_state import durable_state_lock, execution_state_directory
+from .autonomous_engineering_state import durable_state_lock, execution_state_directory, machine_configured_state_directory
 from .autonomous_engineering_dispatch_lock import DispatchAdmissionError, dispatch_admission_lock
 from .autonomous_engineering_state_broker import StateBrokerConflict, StateBrokerError
 from .autonomous_engineering_checkpoint_lock import checkpoint_store_lock
 from .autonomous_engineering_execution_lock import repository_execution_lock
 from .autonomous_engineering_model_pull import get_model_pull, start_model_pull
 from . import autonomous_engineering_native_config as _native_config
+from . import autonomous_engineering_migration_service as _migration_service
 
 from . import autonomous_engineering_progress_service as _progress_service
 
@@ -299,34 +300,16 @@ def autonomous_engineering_setup_broker() -> dict[str, Any]:
 
 @router.post("/state/migration/stage")
 def stage_autonomous_engineering_migration() -> dict[str, Any]:
-    from .autonomous_engineering_native_config import native_state_enabled, discover_migration_paths
-    from .autonomous_engineering_state import machine_configured_state_directory
-    from .autonomous_engineering_native_migration import stage_native_migration
-
-    if not native_state_enabled():
-        raise HTTPException(status_code=409, detail="ابتدا حالت بومی وضعیت را صریحاً انتخاب کنید.")
-    gh = _authenticated_gh()
-
-    def require_paused_and_idle():
-        result = _run([gh, "variable", "get", "AUTONOMOUS_ENGINEERING_PAUSED", "--repo", _repository(), "--json", "value"], timeout=12)
-        try:
-            paused = result is not None and result.returncode == 0 and json.loads(result.stdout).get("value") == "true"
-        except (ValueError, TypeError, AttributeError):
-            paused = False
-        if not paused:
-            raise HTTPException(status_code=409, detail="قبل از آماده‌سازی مهاجرت، توقف ایمن GitHub باید تأیید شود.")
-        _github_adapter.require_all_remote_runs_idle(gh, github_api_json=_github_api_json)
-
-    try:
-        source, target = discover_migration_paths(is_windows=_is_windows(), machine_state=machine_configured_state_directory)
-        return stage_native_migration(source, target, require_idle=require_paused_and_idle)
-    except (OSError, RuntimeError, ValueError, TimeoutError) as exc:
-        raise HTTPException(
-            status_code=409,
-            detail="آماده‌سازی مهاجرت تأیید نشد؛ داده‌ها و مسیر قدیمی حفظ شدند.",
-            headers={"X-Error-Code": "NATIVE_STATE_MIGRATION_BLOCKED", "X-Retryable": "false"},
-        ) from exc
-
+    return _migration_service.stage_native_state_migration(
+        native_state_enabled=_native_config.native_state_enabled,
+        authenticated_gh=_authenticated_gh,
+        run_command=_run,
+        repository=_repository,
+        is_windows=_is_windows,
+        machine_state_directory=machine_configured_state_directory,
+        github_api_json=_github_api_json,
+        require_all_remote_runs_idle=_github_adapter.require_all_remote_runs_idle,
+    )
 
 @router.post("/models/pull", status_code=202)
 def autonomous_engineering_pull_model(payload: ModelPullRequest) -> dict[str, Any]:
