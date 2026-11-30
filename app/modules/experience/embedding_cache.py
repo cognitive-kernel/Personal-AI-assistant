@@ -155,7 +155,6 @@ def cache_metrics() -> dict[str, int]:
 
 def import_legacy_learning_embeddings(source_path: str) -> int:
     """Idempotently transfer the former Learning-owned vector cache."""
-    _positive_int(1, "migration sentinel")
     schema.initialize_store()
     source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
