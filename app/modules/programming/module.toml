@@ -12,3 +12,10 @@ external = []
 
 [capabilities]
 items = ["Programming task type contract", "Bounded untrusted instruction and context validation"]
+
+[database]
+engine = "sqlite"
+environment = "PROGRAMMING_DB_PATH"
+default = "~/.programming/programming.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
