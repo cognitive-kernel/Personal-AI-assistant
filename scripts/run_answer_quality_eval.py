@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from app import chat_research, db, ollama
 from app.answer_quality_dataset import DEFAULT_DATASET, DATASET_VERSION, load_cases
 from app.answer_quality_evaluation import evaluate_answer_surface, summarize_surface_results
-from app.db import get_settings, learning_connection
+from app.db import get_settings
 
 
 def _sha256_bytes(value: bytes) -> str:
@@ -46,13 +46,7 @@ def _git_commit() -> str | None:
 
 def _audit_sources(question: str) -> list[dict[str, Any]]:
     """Read only source provenance metadata for the exact question hash."""
-    query_hash = _sha256_bytes(question[:12000].encode("utf-8"))
-    with learning_connection() as connection:
-        row = connection.execute(
-            """SELECT sources_json FROM chat_research_runs
-               WHERE query_sha256=? ORDER BY id DESC LIMIT 1""",
-            (query_hash,),
-        ).fetchone()
+    row = chat_audit.get_research_run_metadata(question)
     if row is None:
         return []
     try:
@@ -64,14 +58,7 @@ def _audit_sources(question: str) -> list[dict[str, Any]]:
 
 def _audit_diagnostics(question: str) -> dict[str, Any]:
     """Read bounded source-discovery/review status for the exact question hash."""
-    query_hash = _sha256_bytes(question[:12000].encode("utf-8"))
-    with learning_connection() as connection:
-        row = connection.execute(
-            """SELECT source_count, review_status, review_summary_json
-               FROM chat_research_runs
-               WHERE query_sha256=? ORDER BY id DESC LIMIT 1""",
-            (query_hash,),
-        ).fetchone()
+    row = chat_audit.get_research_run_metadata(question)
     if row is None:
         return {"research_review_status": "missing"}
     result: dict[str, Any] = {
