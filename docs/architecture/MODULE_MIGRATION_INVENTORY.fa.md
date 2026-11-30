@@ -495,7 +495,7 @@ app/
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] source sync/snapshot و task orchestration هنوز در DB مشترک Learning/Host هستند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
-| LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] registry/usage state باید از Host جدا شود؛ usage metrics فعلاً در Host است. |
+| LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و repository مستقل منتقل شد؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] persistence دامنه‌ای هنوز منتقل نشده است. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
@@ -545,3 +545,13 @@ app/
 - [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
 - [ ] factual claims، revisions، evidence، source revalidation و semantic review هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند.
+### LLM Runtime — انتقال model usage telemetry
+
+- [x] `app/modules/llm_runtime/usage_metrics.py` مالک context-local task correlation، ثبت token/duration metadata و query API شد.
+- [x] جدول `model_usage_events` با migration checksummed در دیتابیس مستقل `LLM_RUNTIME_DB_PATH` ایجاد شد؛ `task_id` فقط شناسهٔ correlation است و foreign key بین دیتابیس‌ها ندارد.
+- [x] مسیر قدیمی `app/usage_metrics.py` به adapter میزبان تبدیل شد؛ برآورد هزینه با تنظیمات فعلی Host محاسبه و به‌صورت مقدار اختیاری به ماژول تزریق می‌شود.
+- [x] `learning_capabilities.py` داده‌های task را از Learning و telemetry را از API مستقل LLM Runtime می‌خواند؛ join یا ATTACH بین دیتابیس‌ها انجام نمی‌شود.
+- [x] migration شمارهٔ ۵۰ جدول telemetry را از Learning DB حذف می‌کند؛ برای دیتابیس‌های نسخه‌دار، رکوردها پیش از حذف با connectionهای مستقل منتقل و تطبیق داده می‌شوند.
+- [x] تست‌های standalone و میزبان برای task correlation، عدم ذخیرهٔ prompt، عدم FK بین ماژولی و انتقال داده اضافه شدند.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+- [ ] Ollama API/client، lifecycle مدل، registry، hardware discovery، transport، process control، routes و UI هنوز باقی‌اند.
