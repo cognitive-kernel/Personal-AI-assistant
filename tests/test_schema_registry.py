@@ -900,7 +900,8 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
 
 
 
-def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp_path):
+def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
     path = _create_observed_legacy_learning_database(
         tmp_path / "learning.db", invalid_experience_status="unknown-status"
     )
