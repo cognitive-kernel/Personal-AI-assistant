@@ -1,5 +1,7 @@
 """Source-attributed local knowledge index using SQLite FTS5."""
 from __future__ import annotations
+
+from contextlib import closing
 import hashlib
 import ipaddress
 import re
@@ -237,7 +239,7 @@ def import_legacy_learning_index(source_path: str) -> dict[str, int]:
     """Idempotently move legacy Learning source-index rows without ATTACH or shared connections."""
     initialize_store()
     source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
         legacy.row_factory = sqlite3.Row
         tables = {
             row[0] for row in legacy.execute(
