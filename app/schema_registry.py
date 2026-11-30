@@ -1446,6 +1446,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE chat_research_runs",
         ),
     ),
+    Migration(
+        52,
+        "move-experience-source-check-history-to-experience-module",
+        (
+            "DROP TABLE learning_experience_source_checks",
+        ),
+    ),
 )
 
 
