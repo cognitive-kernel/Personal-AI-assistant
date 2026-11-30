@@ -1,6 +1,6 @@
 import pytest
 
-from experience import normalize_source_url
+from app.modules.experience import normalize_source_url
 
 
 def test_normalize_source_url_preserves_query_and_removes_fragment():
