@@ -11,7 +11,7 @@ package = "portable-knowledge-primitives"
 external = []
 
 [capabilities]
-items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark", "Independent source-attributed HTML index with FTS5 and DNS-pinned HTTPS transport", "Bounded factual-source freshness history with injected claim and network ports"]
+items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark", "Independent source-attributed HTML index with FTS5 and DNS-pinned HTTPS transport", "Bounded factual-source freshness history with injected claim and network ports", "Deterministic factual semantic review with injected model identity and inference ports"]
 
 [database]
 engine = "sqlite"
