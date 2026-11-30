@@ -1889,6 +1889,15 @@ CLOUD_RESOURCE_MIGRATIONS = (
             "CREATE INDEX idx_cloud_discovery_runs_task ON cloud_resource_discovery_runs(task_id, status)",
         ),
     ),
+    Migration(
+        9,
+        "move-kaggle-consent-and-quota-to-cloud-quota",
+        (
+            "DROP TABLE provider_quota_snapshots",
+            "DROP TABLE provider_access_consent_events",
+            "DROP TABLE provider_access_consents",
+        ),
+    ),
 
 
 )
