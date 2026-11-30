@@ -1467,6 +1467,20 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE learning_experience_embeddings",
         ),
     ),
+    Migration(
+        55,
+        "move-experience-version-history-to-experience-module",
+        (
+            "DROP TABLE learning_experience_versions",
+        ),
+    ),
+    Migration(
+        56,
+        "move-experience-records-to-experience-module",
+        (
+            "DROP TABLE learning_experiences",
+        ),
+    ),
 )
 
 
@@ -1493,8 +1507,6 @@ _LEGACY_COPY_ORDER = (
     "learning_paths",
     "learning_path_topics",
     "learning_jobs",
-    "learning_experiences",
-    "learning_experience_versions",
     "learning_evidence",
     "learning_source_text",
     "knowledge_items",
@@ -1674,7 +1686,7 @@ def _migrate_recognized_legacy_learning_database(
                         )
 
                 for table, expected_count in source_counts.items():
-                    if table in {"knowledge_sources", "knowledge_chunks"}:
+                    if table in {"knowledge_sources", "knowledge_chunks", "learning_experiences", "learning_experience_versions"}:
                         continue
                     actual_count = int(destination.execute(
                         f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
