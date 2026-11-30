@@ -1453,6 +1453,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE learning_experience_source_checks",
         ),
     ),
+    Migration(
+        53,
+        "move-experience-feedback-to-experience-module",
+        (
+            "DROP TABLE learning_experience_feedback",
+        ),
+    ),
 )
 
 
