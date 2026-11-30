@@ -12,7 +12,7 @@ external = []
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist", "Module-owned opt-in execution consent and audit history"]
 
 [database]
 engine = "sqlite"
