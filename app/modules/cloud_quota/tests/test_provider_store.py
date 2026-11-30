@@ -1,11 +1,17 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
+import sys
 
 import pytest
 
-from app.modules.cloud_quota import provider_store
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
+from cloud_quota import provider_store
 
 
 def _snapshot():
