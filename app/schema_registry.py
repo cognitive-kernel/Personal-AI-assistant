@@ -2149,6 +2149,40 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             if imported_usage != usage_count:
                 raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
 
+    if target.is_file() and migration_list == SETTINGS_MIGRATIONS:
+        with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+            table_names = {
+                row[0] for row in probe.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+            has_history = "schema_migrations" in table_names
+            current_version = (
+                probe.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+                if has_history else None
+            )
+            pending_settings_upgrade = (
+                has_history and current_version is not None
+                and int(current_version) < migration_list[-1].version
+            )
+            if pending_settings_upgrade and "sandbox_execution_consent" in table_names:
+                state = probe.execute(
+                    """SELECT enabled,policy_version,consented_at,revoked_at,updated_at
+                       FROM sandbox_execution_consent WHERE id=1"""
+                ).fetchone()
+                event_count = (
+                    int(probe.execute("SELECT COUNT(*) FROM sandbox_execution_consent_events").fetchone()[0])
+                    if "sandbox_execution_consent_events" in table_names else 0
+                )
+            else:
+                state = None
+                event_count = 0
+        if (state is not None and bool(state["enabled"])) or event_count:
+            from app.modules.sandbox import consent as sandbox_consent_store
+            imported_consent = sandbox_consent_store.import_legacy_settings_consent(str(target))
+            if imported_consent != {"events": event_count, "state": 1}:
+                raise RuntimeError("Settings-to-Sandbox consent transfer failed validation.")
+
     try:
         with closing(sqlite3.connect(str(target), timeout=10)) as connection:
             connection.execute("PRAGMA foreign_keys = ON")
