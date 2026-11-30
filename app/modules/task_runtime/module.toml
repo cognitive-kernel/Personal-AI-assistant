@@ -1,0 +1,14 @@
+[module]
+name = "task-runtime"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "task_runtime"
+standalone = true
+package = "portable-task-runtime-contracts"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts"]
