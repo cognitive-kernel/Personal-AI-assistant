@@ -1416,6 +1416,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE knowledge_sources",
         ),
     ),
+    Migration(
+        50,
+        "move-model-usage-telemetry-to-llm-runtime",
+        (
+            "DROP TABLE model_usage_events",
+        ),
+    ),
 )
 
 
@@ -2110,18 +2117,29 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 probe.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
                 if has_history else None
             )
-            if has_history and current_version is not None and int(current_version) < migration_list[-1].version and {
-                "knowledge_sources", "knowledge_chunks"
-            } <= table_names:
+            pending_learning_upgrade = (
+                has_history and current_version is not None
+                and int(current_version) < migration_list[-1].version
+            )
+            if pending_learning_upgrade and {"knowledge_sources", "knowledge_chunks"} <= table_names:
                 source_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0])
                 chunk_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0])
             else:
                 source_count = chunk_count = 0
+            usage_count = (
+                int(probe.execute("SELECT COUNT(*) FROM model_usage_events").fetchone()[0])
+                if pending_learning_upgrade and "model_usage_events" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
             if imported_index != {"sources": source_count, "chunks": chunk_count}:
                 raise RuntimeError("Learning-to-Knowledge source-index transfer failed validation.")
+        if usage_count:
+            from app.modules.llm_runtime import usage_metrics as llm_usage_metrics
+            imported_usage = llm_usage_metrics.import_legacy_learning_metrics(str(target))
+            if imported_usage != usage_count:
+                raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
 
     try:
         with closing(sqlite3.connect(str(target), timeout=10)) as connection:
