@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import re
+import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -470,3 +471,101 @@ def list_oci_limit_snapshots() -> list[dict[str, Any]]:
                ORDER BY resource_name,scope_type,scope_value""", (OCI_PROVIDER_ID,)
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+
+def import_legacy_cloud_resources(source_path: str) -> dict[str, int]:
+    """Idempotently transfer Kaggle and OCI consent/audit/snapshots from Cloud Resources."""
+    initialize_store()
+    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    specifications = {
+        "provider_access_consents": (
+            ("provider_id","enabled","user_consent","executable_path","consent_version","consented_at","revoked_at","updated_at"),
+            "provider_id",
+        ),
+        "provider_access_consent_events": (
+            ("id","provider_id","event_type","consent_version","created_at"),
+            "id",
+        ),
+        "provider_quota_snapshots": (
+            ("id","provider_id","resource","used_hours","remaining_hours","total_hours","observed_at","refresh_at","created_at"),
+            "id",
+        ),
+        "oci_limit_access_consents": (
+            ("provider_id","enabled","user_consent","executable_path","config_file","profile","region","compartment_id","consent_version","consented_at","revoked_at","updated_at"),
+            "provider_id",
+        ),
+        "oci_limit_consent_events": (
+            ("id","provider_id","event_type","consent_version","created_at"),
+            "id",
+        ),
+        "oci_limit_snapshots": (
+            ("id","provider_id","resource_name","limit_value","used_value","available_value","scope_type","scope_value","region","observed_at","created_at"),
+            "id",
+        ),
+    }
+    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
+        legacy.row_factory = sqlite3.Row
+        source_tables = {
+            row[0] for row in legacy.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        source_rows = {
+            table: (
+                legacy.execute(
+                    f"SELECT {','.join(columns)} FROM {table} ORDER BY {key}"
+                ).fetchall()
+                if table in source_tables else []
+            )
+            for table, (columns, key) in specifications.items()
+        }
+        sequences = {}
+        if "sqlite_sequence" in source_tables:
+            for table in (
+                "provider_access_consent_events","provider_quota_snapshots",
+                "oci_limit_consent_events","oci_limit_snapshots",
+            ):
+                row = legacy.execute(
+                    "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+                ).fetchone()
+                if row is not None:
+                    sequences[table] = int(row[0])
+    counts = {table: len(rows) for table, rows in source_rows.items()}
+    with database.connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        for table, rows in source_rows.items():
+            columns, key = specifications[table]
+            column_sql = ",".join(columns)
+            placeholders = ",".join("?" for _ in columns)
+            for row in rows:
+                values = tuple(row[column] for column in columns)
+                destination.execute(
+                    f"INSERT INTO {table}({column_sql}) VALUES ({placeholders}) ON CONFLICT DO NOTHING",
+                    values,
+                )
+                stored = destination.execute(
+                    f"SELECT {column_sql} FROM {table} WHERE {key}=?",
+                    (row[key],),
+                ).fetchone()
+                if stored is None or tuple(stored) != values:
+                    raise CloudQuotaStoreError(
+                        f"Legacy {table} row conflicts with module-owned Cloud Quota data."
+                    )
+        for table, sequence in sequences.items():
+            current = destination.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).fetchone()
+            if current is None:
+                destination.execute(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table,sequence)
+                )
+            elif int(current[0]) < sequence:
+                destination.execute(
+                    "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence,table)
+                )
+        integrity = destination.execute("PRAGMA integrity_check").fetchone()
+        violations = destination.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity is None or integrity[0] != "ok" or violations:
+            raise CloudQuotaStoreError("Cloud Quota database failed integrity validation after import.")
+    return counts
