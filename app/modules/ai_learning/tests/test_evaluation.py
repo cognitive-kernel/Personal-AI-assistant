@@ -1,4 +1,4 @@
-from ai_learning.evaluation import (
+from app.modules.ai_learning.evaluation import (
     evaluate_answer, evaluate_retrieval_case, normalize_text,
 )
 
