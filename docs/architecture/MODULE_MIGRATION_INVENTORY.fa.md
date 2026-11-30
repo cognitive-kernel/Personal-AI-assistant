@@ -491,7 +491,7 @@ app/
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] تجربه، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند؛ consent در Settings است. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
-| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] consent فعلاً در Settings است و state/audit باید منتقل شوند. |
+| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] source sync/snapshot و task orchestration هنوز در DB مشترک Learning/Host هستند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
@@ -555,3 +555,12 @@ app/
 - [x] تست‌های standalone و میزبان برای task correlation، عدم ذخیرهٔ prompt، عدم FK بین ماژولی و انتقال داده اضافه شدند.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
 - [ ] Ollama API/client، lifecycle مدل، registry، hardware discovery، transport، process control، routes و UI هنوز باقی‌اند.
+### Sandbox — انتقال رضایت اجرای کد
+
+- [x] `app/modules/sandbox/consent.py` مالک state رضایت و رویدادهای append-only اعطا/لغو شد.
+- [x] consent store از `SANDBOX_DB_PATH` و migration checksummed اختصاصی استفاده می‌کند؛ در خطای storage، `is_enabled()` fail-closed است.
+- [x] `app/sandbox_consent.py` به compatibility alias تبدیل شد؛ مصرف‌کنندگان فعلی API قبلی را حفظ می‌کنند.
+- [x] Settings migration شمارهٔ ۶ جداول consent را پس از انتقال state فعال و تاریخچهٔ audit از Settings DB حذف می‌کند؛ انتقال بدون `ATTACH` و با دو connection مستقل است.
+- [x] تست‌های standalone برای grant/revoke، audit و fail-closed و تست migration نسخه‌دار اضافه شدند.
+- [ ] task handlers، Task Ownership، API routes، UI و lifecycleهای میزبان هنوز باید به‌صورت مستقل منتقل شوند.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
