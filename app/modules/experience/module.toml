@@ -11,7 +11,7 @@ package = "portable-experience-primitives"
 external = []
 
 [capabilities]
-items = ["Persisted HTTPS source URL validation and normalization", "Module-owned opt-in auto-capture consent and audit history", "Independent bounded source revalidation history with injected parent and network ports", "Explicit retrieval feedback with injected experience-status lookup", "Bounded versioned embedding cache with independent persistence and legacy import port"]
+items = ["Persisted HTTPS source URL validation and normalization", "Module-owned opt-in auto-capture consent and audit history", "Independent bounded source revalidation history with injected parent and network ports", "Explicit retrieval feedback with injected experience-status lookup", "Bounded versioned embedding cache with independent persistence and legacy import port", "Versioned Experience records and snapshots with injected task mutation guard"]
 
 [database]
 engine = "sqlite"
