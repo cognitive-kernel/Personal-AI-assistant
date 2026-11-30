@@ -16,6 +16,8 @@ from app.sandbox import SandboxResult
 def local_client(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
