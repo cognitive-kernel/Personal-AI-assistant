@@ -22,3 +22,10 @@ Copy this directory into a project, then run `python -m pip install .` from this
 ## Test
 
 Run `python -m pytest tests` from this directory. Packaging/import isolation is tested without importing the host application.
+
+
+## Private database foundation
+
+This module owns its SQLite database path through `CLOUD_QUOTA_DB_PATH` (default: `~/.cloud-quota/cloud_quota.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
+
+The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
