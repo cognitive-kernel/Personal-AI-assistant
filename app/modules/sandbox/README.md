@@ -17,3 +17,10 @@ This is the execution-engine slice only. Consent persistence, task handlers, tas
 ## Tests
 
 Run `python -m pytest tests`. Tests use mocked Docker subprocesses and do not require a Docker daemon.
+
+
+## Private database foundation
+
+This module owns its SQLite database path through `SANDBOX_DB_PATH` (default: `~/.sandbox/sandbox.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
+
+The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
