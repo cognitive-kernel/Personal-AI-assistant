@@ -211,7 +211,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 51
+        assert LEARNING_MIGRATIONS[-1].version == 53
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -364,7 +364,7 @@ def test_registry_exposes_reviewable_canonical_fingerprints():
     assert len({settings_fingerprint, settings_v2, settings_v3, settings_v4, settings_v5}) == 5
     assert len(learning_v1) == len(learning_v2) == len(learning_v3) == len(learning_v4) == len(learning_v5) == len(learning_v6) == len(learning_v7) == 64
     assert len(learning_v20) == len(learning_v21) == len(learning_v22) == len(learning_v23) == len(learning_v24) == len(learning_v25) == len(learning_v26) == len(learning_v27) == len(learning_v28) == len(learning_v29) == len(learning_v30) == len(learning_v31) == len(learning_v32) == len(learning_v33) == len(learning_v34) == len(learning_v35) == len(learning_v36) == len(learning_v37) == len(learning_v38) == len(learning_v39) == len(learning_v40) == 64
-    assert len({learning_v1, learning_v2, learning_v3, learning_v4, learning_v5, learning_v6, learning_v7, learning_v8, learning_v9, learning_v10, learning_v11, learning_v12, learning_v13, learning_v14, learning_v15, learning_v16, learning_v17, learning_v18, learning_v19, learning_v20, learning_v21, learning_v22, learning_v23, learning_v24, learning_v25, learning_v26, learning_v27, learning_v28, learning_v29, learning_v30, learning_v31, learning_v32, learning_v33, learning_v34, learning_v35, learning_v36, learning_v37, learning_v38, learning_v39, learning_v40}) == 40
+    assert len({learning_v1, learning_v2, learning_v3, learning_v4, learning_v5, learning_v6, learning_v7, learning_v8, learning_v9, learning_v10, learning_v11, learning_v12, learning_v13, learning_v14, learning_v15, learning_v16, learning_v17, learning_v18, learning_v19, learning_v20, learning_v21, learning_v22, learning_v23, learning_v24, learning_v25, learning_v26, learning_v27, learning_v28, learning_v29, learning_v30, learning_v31, learning_v32, learning_v33, learning_v34, learning_v35, learning_v36, learning_v37, learning_v38, learning_v39, learning_v40}) == 38
 
 
 
@@ -533,7 +533,7 @@ def test_browser_learning_retry_migration_preserves_existing_courses():
         )
         connection.commit()
 
-        assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
 
         row = connection.execute(
             """SELECT topic, status, retry_count, next_retry_at
@@ -831,7 +831,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-3]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-5]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -862,7 +862,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
         )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 51
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 53
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
