@@ -235,9 +235,12 @@ def import_legacy_learning_history(source_path: str) -> int:
                    ON CONFLICT(id) DO NOTHING""",
                 values,
             )
-        count = int(destination.execute(
-            "SELECT COUNT(*) FROM knowledge_source_revalidation_history"
-        ).fetchone()[0])
-        if count < len(rows):
-            raise RuntimeError("Knowledge source-check migration did not preserve all legacy rows.")
+            copied = destination.execute(
+                """SELECT knowledge_id,source_ref,outcome,previous_content_sha256,
+                          current_content_sha256,evidence_excerpt_sha256,error_kind,checked_at
+                   FROM knowledge_source_revalidation_history WHERE id=?""",
+                (int(row["id"]),),
+            ).fetchone()
+            if copied is None or tuple(copied) != values[1:]:
+                raise RuntimeError("Knowledge source-check migration encountered a conflicting legacy identifier.")
     return len(rows)
