@@ -3,8 +3,8 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 
-from app.modules.chat import configure
-from app.modules.chat import audit, feedback, history, hooks
+from chat import configure
+from chat import audit, feedback, history, hooks
 
 
 def test_chat_module_runs_without_host_packages(tmp_path, monkeypatch):
