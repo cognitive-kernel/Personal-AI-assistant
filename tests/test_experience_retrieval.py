@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from app import db, experience, experience_feedback, ollama
 from app.db import learning_connection
+from app.modules.experience import embedding_cache
 from app.ollama import OllamaError
 from app import experience_retrieval
 
@@ -61,14 +62,13 @@ def test_hybrid_search_finds_semantic_match_without_lexical_overlap(tmp_path, mo
     assert [item["id"] for item in results] == [relevant["id"]]
     assert unrelated["id"] not in [item["id"] for item in results]
     assert len(calls) == 2  # one query batch and one batch for uncached experiences
-    with learning_connection() as connection:
-        cached = connection.execute(
-            "SELECT experience_id, experience_version, dimensions, embedding_json "
-            "FROM learning_experience_embeddings ORDER BY experience_id"
-        ).fetchall()
+    model = str(db.get_settings().get("ollama_embedding_model", "nomic-embed-text"))
+    cached = embedding_cache.get_cached_embeddings(
+        [(relevant["id"], relevant["version"]), (unrelated["id"], unrelated["version"])],
+        model,
+    )
     assert len(cached) == 2
-    assert all(row["dimensions"] == 2 for row in cached)
-    assert all(len(json.loads(row["embedding_json"])) == 2 for row in cached)
+    assert all(len(vector) == 2 for vector in cached.values())
 
     experience.search_relevant_experiences("semantic query about throughput")
     assert len(calls) == 3  # query re-embedded, experience vectors reused from cache
@@ -109,13 +109,11 @@ def test_embedding_cache_is_versioned_and_old_vectors_are_not_reused(tmp_path, m
     assert updated["version"] == item["version"] + 1
 
     experience.search_relevant_experiences("Database optimizer")
-    with learning_connection() as connection:
-        versions = connection.execute(
-            "SELECT experience_version FROM learning_experience_embeddings "
-            "WHERE experience_id=? ORDER BY experience_version",
-            (item["id"],),
-        ).fetchall()
-    assert [row[0] for row in versions] == [updated["version"]]
+    model = str(db.get_settings().get("ollama_embedding_model", "nomic-embed-text"))
+    cached = embedding_cache.get_cached_embeddings(
+        [(item["id"], item["version"]), (updated["id"], updated["version"])], model
+    )
+    assert list(cached) == [(updated["id"], updated["version"])]
     assert len(calls) == 4
 
 
@@ -134,12 +132,11 @@ def test_embedding_cache_reads_all_batches_over_sqlite_parameter_limit(tmp_path,
                 "SELECT id FROM learning_experiences ORDER BY id"
             ).fetchall()
         ]
-        connection.executemany(
-            """INSERT INTO learning_experience_embeddings
-                   (experience_id, experience_version, model, dimensions, embedding_json)
-               VALUES (?, 1, 'test-embedding-model', 2, '[1.0, 0.0]')""",
-            [(item_id,) for item_id in ids],
-        )
+    embedding_cache.save_embeddings(
+        [{"id": item_id, "version": 1} for item_id in ids],
+        [[1.0, 0.0] for _ in ids],
+        "test-embedding-model",
+    )
 
     from app.experience_retrieval import _cached_embeddings
 
@@ -221,10 +218,7 @@ def test_embedding_cache_enforces_row_limit(tmp_path, monkeypatch):
     metrics = experience_retrieval.embedding_cache_metrics()
     assert metrics["persistent_cache_rows"] == 3
     assert metrics["cache_row_limit"] == 3
-    with learning_connection() as connection:
-        assert connection.execute(
-            "SELECT COUNT(*) FROM learning_experience_embeddings"
-        ).fetchone()[0] == 3
+    assert embedding_cache.cache_metrics()["rows"] == 3
 
 
 
