@@ -10,5 +10,11 @@ package = "portable-ai-learning-evaluation"
 [dependencies]
 external = []
 
+[database]
+engine = "sqlite"
+environment = "AI_LEARNING_DB_PATH"
+default = "data/ai_learning.db"
+owned = true
+
 [capabilities]
 items = ["Persian/Arabic text normalization", "Deterministic retrieval evaluation", "Deterministic answer quality diagnostics", "Environment-based feature gates and database path configuration", "Private SQLite database with checksummed migrations and fail-closed schema validation"]
