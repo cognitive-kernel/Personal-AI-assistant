@@ -414,3 +414,18 @@ app/
 - تست بستهٔ Task Runtime به CI اضافه شد.
 
 این فقط برش قراردادهاست، نه انتقال کامل Task Runtime. queue repository، SQLite persistence، schema اختصاصی، lease/fencing، checkpoint، worker، scheduler، task handlers، API و UI هنوز در Host/ماژول‌های مصرف‌کننده هستند. انتقال آن‌ها نیازمند adapter ذخیره‌سازی مستقل و حذف وابستگی‌های Learning/Storage/Usage Metrics است؛ تا آن زمان Task Runtime مستقل کامل محسوب نمی‌شود.
+
+
+### Task Runtime — برش مستقل cursor صفحه‌بندی
+
+- [x] کدگذاری/رمزگشایی cursor نسخه‌دار keyset pagination از `task_queue_store.py` به `app/modules/task_runtime/contracts.py` منتقل شد.
+- [x] اعتبارسنجی نوع priority و شناسه، نسخهٔ schema، کلیدهای دقیق payload و محدودیت طول cursor در بستهٔ مستقل قرار گرفت.
+- [x] نام‌های خصوصی قبلی `_encode_task_cursor` و `_decode_task_cursor` در Host به adapterهای سازگاری متصل شدند؛ ترتیب و قرارداد pagination تغییر نکرد.
+- [x] تست round-trip، ورودی null، payload خراب/نسخهٔ ناشناخته و مقادیر نامعتبر به تست‌های مستقل Task Runtime اضافه شد.
+- [ ] تست CI این برش پس از آخرین commit باید سبز شود؛ Task Runtime همچنان به دلیل وابستگی صف، persistence، lease/fencing، worker و schema به Host مستقل کامل نیست.
+
+### اصلاح تست‌های معماری پس از جابه‌جایی‌های قبلی
+
+- [x] تست CLI مربوط به Ollama context اکنون منبع واقعی را در بستهٔ `llm_runtime` بررسی می‌کند، نه shim قدیمی.
+- [x] تست مالکیت run-log safety و بررسی importهای قرارداد Autonomous Engineering اکنون فایل‌های داخل بستهٔ مستقل را بررسی می‌کنند.
+- [ ] اجرای مجدد کامل CI برای تأیید رفع سه شکست قبلی.
