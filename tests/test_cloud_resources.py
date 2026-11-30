@@ -260,10 +260,13 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
             "provider_access_consents",
             "provider_access_consent_events",
             "provider_quota_snapshots",
+            "oci_limit_access_consents",
+            "oci_limit_consent_events",
+            "oci_limit_snapshots",
         } & tables
         assert connection.execute(
             "SELECT MAX(version) FROM schema_migrations"
-        ).fetchone()[0] == 9
+        ).fetchone()[0] == 10
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
@@ -1046,7 +1049,7 @@ def test_discovery_handler_keeps_daily_chain_when_pause_races_with_child_insert(
 def test_cloud_discovery_migrations_can_initialize_a_fresh_database():
     with sqlite3.connect(":memory:") as connection:
         from app.schema_migrations import MigrationRunner
-        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS).apply(connection) == 9
+        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS).apply(connection) == 10
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
@@ -1145,7 +1148,7 @@ def test_cloud_resource_v1_upgrade_invalidates_legacy_approval(tmp_path):
         )
         connection.commit()
 
-    assert initialize_database_file(path, CLOUD_RESOURCE_MIGRATIONS) == 9
+    assert initialize_database_file(path, CLOUD_RESOURCE_MIGRATIONS) == 10
     with sqlite3.connect(path) as connection:
         row = connection.execute(
             """SELECT review_status, availability_status, quota_json, terms_url,
