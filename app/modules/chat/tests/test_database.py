@@ -38,8 +38,8 @@ def test_exact_legacy_audit_schema_is_adopted_without_data_loss(tmp_path, monkey
             "SELECT query_sha256,review_status,duration_ms FROM chat_research_runs"
         ).fetchone()) == ("a" * 64,"passed",10)
         assert connection.execute(
-            "SELECT version FROM module_schema_migrations"
-        ).fetchone()[0] == 1
+            "SELECT MAX(version) FROM module_schema_migrations"
+        ).fetchone()[0] == 2
 
 
 def test_unrecognized_legacy_audit_schema_fails_closed(tmp_path, monkeypatch):
