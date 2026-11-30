@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from .db import get_settings
-from . import learning_cost_manager
+from .modules.llm_runtime import cost_estimation
 from .modules.llm_runtime import usage_metrics as _implementation
 
 capture_task = _implementation.capture_task
@@ -20,7 +20,7 @@ def record_ollama_response(
     if isinstance(response, dict) and isinstance(model, str):
         try:
             prompt_tokens, completion_tokens = _implementation.token_counts(response)
-            estimate = learning_cost_manager.estimate_model_usage(
+            estimate = cost_estimation.estimate_model_usage(
                 get_settings(), model.strip(), prompt_tokens, completion_tokens
             )
             estimated_cost = estimate.get("estimated_cost_microusd")
