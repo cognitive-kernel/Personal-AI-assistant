@@ -8,6 +8,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
     db.init_databases()
     with learning_connection() as connection:
         path_id = connection.execute(
