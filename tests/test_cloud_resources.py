@@ -271,6 +271,82 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
+def test_provider_consent_and_quota_rows_move_to_cloud_quota_database(tmp_path, monkeypatch):
+    from app.modules.cloud_quota import database as quota_database
+
+    cloud_path = tmp_path / "legacy-cloud-resources.db"
+    quota_path = tmp_path / "cloud-quota.sqlite3"
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(quota_path))
+    with sqlite3.connect(cloud_path) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS[:-2]).apply(connection) == 8
+        connection.execute(
+            """INSERT INTO provider_access_consents(
+                provider_id,enabled,user_consent,executable_path,consent_version,consented_at
+            ) VALUES ('kaggle',1,1,'/usr/bin/kaggle','kaggle-quota-readonly-v1','2026-11-30T07:00:00+00:00')"""
+        )
+        connection.execute(
+            """INSERT INTO provider_access_consent_events(
+                provider_id,event_type,consent_version
+            ) VALUES ('kaggle','consent_granted','kaggle-quota-readonly-v1')"""
+        )
+        connection.execute(
+            """INSERT INTO provider_quota_snapshots(
+                provider_id,resource,used_hours,remaining_hours,total_hours,observed_at,refresh_at
+            ) VALUES ('kaggle','GPU',1.0,9.0,10.0,'2026-11-30T07:00:00+00:00','2026-11-30T08:00:00+00:00')"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_access_consents(
+                provider_id,enabled,user_consent,executable_path,config_file,profile,
+                region,compartment_id,consent_version,consented_at
+            ) VALUES (
+                'oracle_cloud',1,1,'/usr/bin/oci','/home/test/.oci/config','DEFAULT',
+                'us-ashburn-1','ocid1.compartment.oc1..exampleuniqueID',
+                'oci-readonly-limits-v1','2026-11-30T07:01:00+00:00'
+            )"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_consent_events(
+                provider_id,event_type,consent_version
+            ) VALUES ('oracle_cloud','consent_granted','oci-readonly-limits-v1')"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_snapshots(
+                provider_id,resource_name,limit_value,used_value,available_value,
+                scope_type,scope_value,region,observed_at
+            ) VALUES (
+                'oracle_cloud','core-count',4,1,3,'AD','AD-1','us-ashburn-1',
+                '2026-11-30T07:01:00+00:00'
+            )"""
+        )
+
+    assert initialize_database_file(cloud_path, CLOUD_RESOURCE_MIGRATIONS) == 10
+    with sqlite3.connect(cloud_path) as cloud:
+        names = {
+            row[0] for row in cloud.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert not {
+            "provider_access_consents","provider_access_consent_events","provider_quota_snapshots",
+            "oci_limit_access_consents","oci_limit_consent_events","oci_limit_snapshots",
+        } & names
+    with quota_database.connection() as quota:
+        assert tuple(quota.execute(
+            "SELECT enabled,executable_path FROM provider_access_consents WHERE provider_id='kaggle'"
+        ).fetchone()) == (1,"/usr/bin/kaggle")
+        assert tuple(quota.execute(
+            "SELECT resource,used_hours,remaining_hours FROM provider_quota_snapshots"
+        ).fetchone()) == ("GPU",1.0,9.0)
+        assert tuple(quota.execute(
+            "SELECT enabled,region,compartment_id FROM oci_limit_access_consents WHERE provider_id='oracle_cloud'"
+        ).fetchone()) == (1,"us-ashburn-1","ocid1.compartment.oc1..exampleuniqueID")
+        assert tuple(quota.execute(
+            "SELECT resource_name,limit_value,available_value FROM oci_limit_snapshots"
+        ).fetchone()) == ("core-count",4.0,3.0)
+        assert quota.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
 def test_discovery_persists_provenance_and_keeps_candidates_unreviewed(
     tmp_path, monkeypatch
 ):
