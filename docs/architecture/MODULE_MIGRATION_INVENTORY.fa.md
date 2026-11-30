@@ -652,3 +652,14 @@ app/
 - [x] Learning migrationهای ۵۵ و ۵۶ پس از انتقال idempotent رکوردها و snapshotها، جداول قدیمی را حذف می‌کنند؛ مسیر مهاجرت legacy نیز مستقیماً به Experience انتقال می‌دهد.
 - [x] تست‌های CRUD، version history، rollback، stale fencing rollback، import legacy و انتقال یکپارچهٔ پنج مجموعه‌داده اضافه شدند.
 - [ ] اجرای CI روی آخرین commit و تأیید کامل Linux/Windows باقی است.
+
+
+### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
+
+- [x] `app/modules/knowledge/source_checks.py` مالک policy، ثبت history و queryهای revalidation شد؛ claim lookup، lifecycle transition و transport فقط از طریق callback تزریق می‌شوند.
+- [x] `knowledge_source_revalidation_history` در migration شمارهٔ ۲ دیتابیس مستقل Knowledge ایجاد می‌شود؛ `knowledge_id` شناسهٔ خارجی است و هیچ FK بین Knowledge و Learning وجود ندارد.
+- [x] migration شمارهٔ ۵۷ Learning، تاریخچهٔ قدیمی را با دو connection مستقل منتقل می‌کند، تعداد ردیف‌ها را اعتبارسنجی می‌کند و سپس جدول قدیمی را حذف می‌کند.
+- [x] adapter میزبان `app/factual_source_checks.py` API قبلی را حفظ می‌کند و هیچ SQL مستقیمی برای تاریخچهٔ revalidation در Learning اجرا نمی‌کند.
+- [x] تست‌های standalone برای baseline/unchanged/changed، URL مسدود، سقف سه منبع، خطای storage و نصب package اضافه شدند.
+- [ ] factual claim/evidence/test/review repositories، semantic reviewer، routes و task orchestration هنوز باید به Knowledge منتقل شوند.
+- [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود.
