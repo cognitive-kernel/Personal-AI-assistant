@@ -226,10 +226,9 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
         research_source_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_research_source_text)")}
         path_coverage_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_path_coverage)")}
         candidate_review_columns = {row[1] for row in connection.execute("PRAGMA table_info(knowledge_candidate_reviews)")}
-        experience_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_experiences)")}
         assert not {"model_usage_events", "chat_research_runs", "knowledge_sources", "knowledge_chunks"} & retired_tables
         assert {"candidate_id", "candidate_sha256", "review_kind", "verdict", "reviewer_id", "note"} <= candidate_review_columns
-        assert "originating_knowledge_id" in experience_columns
+        assert not {"learning_experiences", "learning_experience_versions"} & retired_tables
         assert {"source_knowledge_id", "target_knowledge_id", "relation_type", "source_url", "source_sha256", "status"} <= graph_columns
         assert {"topic", "cdp_url", "max_lessons", "status"} <= browser_columns
         assert {"applicability_json", "source_urls_json", "hierarchy_path", "depth"} <= topic_columns
@@ -782,10 +781,14 @@ def test_observed_legacy_learning_fixture_matches_reviewed_fingerprint(tmp_path)
 
 
 def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservation(tmp_path, monkeypatch):
+    from app.modules.experience import records
     path = _create_observed_legacy_learning_database(tmp_path / "learning.db")
     _seed_observed_legacy_learning_data(path)
     knowledge_path = tmp_path / "knowledge.sqlite3"
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
+    experience_path = tmp_path / "experience.sqlite3"
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
 
     version = initialize_database_file(path, LEARNING_MIGRATIONS)
 
@@ -809,9 +812,12 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
             )
         }
         assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts"} & remaining_tables
-        assert connection.execute(
-            "SELECT status, takeaway FROM learning_experiences"
-        ).fetchone() == ("verified", "keep")
+        remaining = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert not {"learning_experiences", "learning_experience_versions"} & remaining
         assert connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall() == [(migration_version,) for migration_version in range(1, version + 1)]
@@ -820,6 +826,9 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
         assert knowledge.execute(
             "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'legacychunk'"
         ).fetchone() == ("legacychunk searchable text",)
+    experience_record = records.get_experience(1)
+    assert experience_record["topic"] == "legacy experience"
+    assert experience_record["takeaway"] == "keep"
 
 
 def test_versioned_learning_database_moves_source_index_before_dropping_legacy_tables(tmp_path, monkeypatch):
@@ -913,12 +922,14 @@ def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp
 
 
 def test_application_database_initializer_migrates_observed_legacy_learning_store(tmp_path, monkeypatch):
+    from app.modules.experience import records
     """Exercise the exact db.init_databases() startup path with a disposable legacy DB."""
     settings_path = tmp_path / "settings.db"
     learning_path = _create_observed_legacy_learning_database(tmp_path / "learning.db")
     _seed_observed_legacy_learning_data(learning_path)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(settings_path))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(learning_path))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
 
     db.init_databases()
 
@@ -933,6 +944,7 @@ def test_application_database_initializer_migrates_observed_legacy_learning_stor
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
     assert list(tmp_path.glob("learning.db.pre-migration-*.bak"))
+    assert records.get_experience(1)["topic"] == "legacy experience"
     assert db.get_settings()
 
 
@@ -956,7 +968,7 @@ def test_release_watch_migration_seeds_existing_researched_curricula_without_cha
         )
         connection.commit()
 
-        assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         watch = connection.execute(
             "SELECT status, last_source_fingerprint, last_task_id FROM learning_release_watch WHERE path_id=?",
             (path_id,),
