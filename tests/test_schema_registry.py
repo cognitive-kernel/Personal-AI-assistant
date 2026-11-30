@@ -19,8 +19,8 @@ from app.schema_registry import (
 def test_settings_schema_can_be_created_from_versioned_migrations():
     with sqlite3.connect(":memory:") as connection:
         runner = MigrationRunner(SETTINGS_MIGRATIONS)
-        assert runner.apply(connection) == 6
-        assert runner.apply(connection) == 6
+        assert runner.apply(connection) == 7
+        assert runner.apply(connection) == 7
         columns = {row[1] for row in connection.execute("PRAGMA table_info(settings)")}
         assert {"key", "value_json", "updated_at"} <= columns
         settings_tables = {
@@ -29,13 +29,10 @@ def test_settings_schema_can_be_created_from_versioned_migrations():
             )
         }
         assert not {"sandbox_execution_consent", "sandbox_execution_consent_events"} & settings_tables
-        capture_columns = {
-            row[1] for row in connection.execute("PRAGMA table_info(experience_auto_capture_consent)")
-        }
-        assert {"enabled", "policy_version", "consented_at", "revoked_at"} <= capture_columns
-        assert connection.execute(
-            "SELECT enabled FROM experience_auto_capture_consent WHERE id=1"
-        ).fetchone() == (0,)
+        assert not {
+            "experience_auto_capture_consent",
+            "experience_auto_capture_consent_events",
+        } & settings_tables
         conversation_columns = {
             row[1] for row in connection.execute("PRAGMA table_info(chat_conversations)")
         }
@@ -46,7 +43,7 @@ def test_settings_schema_can_be_created_from_versioned_migrations():
         assert {"id", "conversation_id", "role", "content", "task_id"} <= message_columns
         assert connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        ).fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,)]
+        ).fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
@@ -103,12 +100,14 @@ def test_settings_v4_upgrade_preserves_messages_and_adds_feedback_storage():
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
-def test_versioned_settings_database_moves_sandbox_consent_to_module(tmp_path, monkeypatch):
+def test_versioned_settings_database_moves_sandbox_and_experience_consent_to_modules(tmp_path, monkeypatch):
     settings_path = tmp_path / "settings.db"
     sandbox_path = tmp_path / "sandbox.db"
+    experience_path = tmp_path / "experience.db"
     monkeypatch.setenv("SANDBOX_DB_PATH", str(sandbox_path))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
     with sqlite3.connect(settings_path) as connection:
-        assert MigrationRunner(SETTINGS_MIGRATIONS[:-1]).apply(connection) == 5
+        assert MigrationRunner(SETTINGS_MIGRATIONS[:-2]).apply(connection) == 5
         connection.execute(
             """UPDATE sandbox_execution_consent
                SET enabled=1,policy_version='sandbox-execution-v1',
@@ -120,16 +119,30 @@ def test_versioned_settings_database_moves_sandbox_consent_to_module(tmp_path, m
                    event_type,policy_version,created_at
                ) VALUES ('consent_granted','sandbox-execution-v1','2026-11-30T07:00:00+00:00')"""
         )
+        connection.execute(
+            """UPDATE experience_auto_capture_consent
+               SET enabled=1,policy_version='experience-auto-capture-v1',
+                   consented_at='2026-11-30T07:01:00+00:00',revoked_at=NULL,
+                   updated_at='2026-11-30T07:01:00+00:00' WHERE id=1"""
+        )
+        connection.execute(
+            """INSERT INTO experience_auto_capture_consent_events(
+                   event_type,policy_version,created_at
+               ) VALUES ('consent_granted','experience-auto-capture-v1','2026-11-30T07:01:00+00:00')"""
+        )
 
-    assert initialize_database_file(settings_path, SETTINGS_MIGRATIONS) == 6
+    assert initialize_database_file(settings_path, SETTINGS_MIGRATIONS) == 7
     with sqlite3.connect(settings_path) as settings:
         names = {
             row[0] for row in settings.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
         }
-        assert not {"sandbox_execution_consent", "sandbox_execution_consent_events"} & names
-        assert "experience_auto_capture_consent" in names
+        assert not {
+            "sandbox_execution_consent", "sandbox_execution_consent_events",
+            "experience_auto_capture_consent", "experience_auto_capture_consent_events",
+        } & names
+        assert "settings" in names
     with sqlite3.connect(sandbox_path) as sandbox_db:
         assert sandbox_db.execute(
             "SELECT enabled,consented_at FROM sandbox_execution_consent WHERE id=1"
@@ -137,6 +150,14 @@ def test_versioned_settings_database_moves_sandbox_consent_to_module(tmp_path, m
         assert sandbox_db.execute(
             "SELECT event_type FROM sandbox_execution_consent_events ORDER BY id"
         ).fetchall() == [("consent_granted",)]
+    with sqlite3.connect(experience_path) as experience_db:
+        assert experience_db.execute(
+            "SELECT enabled,consented_at FROM experience_auto_capture_consent WHERE id=1"
+        ).fetchone() == (1,"2026-11-30T07:01:00+00:00")
+        assert experience_db.execute(
+            "SELECT event_type FROM experience_auto_capture_consent_events ORDER BY id"
+        ).fetchall() == [("consent_granted",)]
+
 
 
 def test_learning_schema_migrates_from_v1_without_losing_rows():
