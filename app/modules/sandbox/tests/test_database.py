@@ -8,7 +8,7 @@ _MODULE_ROOT = Path(__file__).resolve().parents[1]
 if str(_MODULE_ROOT) not in sys.path:
     sys.path.insert(0, str(_MODULE_ROOT))
 
-from sandbox.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
+from sandbox_runner.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
 
 def test_sandbox_database_is_private_and_versioned(tmp_path,monkeypatch):
     path=tmp_path/"sandbox.sqlite3"; monkeypatch.setenv("SANDBOX_DB_PATH",str(path))
