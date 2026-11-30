@@ -49,7 +49,19 @@ MIGRATIONS = (
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
         "CREATE INDEX experience_source_checks_latest ON experience_source_checks(experience_id, source_url, checked_at DESC, id DESC)",
+    )),    Migration(4, "experience-versioned-embedding-cache", (
+        """CREATE TABLE experience_embedding_cache (
+            experience_id INTEGER NOT NULL CHECK(experience_id > 0),
+            experience_version INTEGER NOT NULL CHECK(experience_version >= 1),
+            model TEXT NOT NULL CHECK(length(trim(model)) BETWEEN 1 AND 200),
+            dimensions INTEGER NOT NULL CHECK(dimensions BETWEEN 1 AND 8192),
+            embedding_json TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(experience_id, experience_version, model)
+        )""",
+        "CREATE INDEX experience_embedding_cache_model ON experience_embedding_cache(model, experience_version)",
     )),
+
 )
 
 
