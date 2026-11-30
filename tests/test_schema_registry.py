@@ -739,11 +739,6 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert connection.execute("SELECT content FROM knowledge_items").fetchone() == ("legacy lesson",)
         assert connection.execute("SELECT correction FROM chat_feedback").fetchone() == ("corrected",)
-    with sqlite3.connect(knowledge_path) as knowledge:
-        assert knowledge.execute("SELECT content FROM knowledge_chunks").fetchone() == ("legacychunk searchable text",)
-        assert knowledge.execute(
-            "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'legacychunk'"
-        ).fetchone() == ("legacychunk searchable text",)
         assert connection.execute(
             "SELECT seq FROM sqlite_sequence WHERE name = 'chat_feedback'"
         ).fetchone() == (80,)
@@ -759,6 +754,11 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
         assert connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall() == [(migration_version,) for migration_version in range(1, version + 1)]
+    with sqlite3.connect(knowledge_path) as knowledge:
+        assert knowledge.execute("SELECT content FROM knowledge_chunks").fetchone() == ("legacychunk searchable text",)
+        assert knowledge.execute(
+            "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'legacychunk'"
+        ).fetchone() == ("legacychunk searchable text",)
 
 
 def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp_path):
