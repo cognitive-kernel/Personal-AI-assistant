@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import base64
-import binascii
-import json
 import sqlite3
 from datetime import datetime, timedelta
 from typing import Any
@@ -144,34 +141,11 @@ def list_tasks(*, statuses: list[str] | None = None, limit: int = 100) -> list[d
         rows = conn.execute(query, params).fetchall()
     return [_task(row) for row in rows]  # type: ignore[misc]
 
-def _encode_task_cursor(priority: int, task_id: int) -> str:
-    payload = json.dumps({"v": 1, "p": priority, "i": task_id}, separators=(",", ":")).encode("ascii")
-    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
-
-def _decode_task_cursor(cursor: str | None) -> tuple[int, int] | None:
-    if cursor is None:
-        return None
-    if not isinstance(cursor, str) or not cursor or len(cursor) > 256:
-        raise ValueError("cursor is invalid.")
-    try:
-        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
-        payload = json.loads(raw.decode("ascii"))
-    except (ValueError, UnicodeError, binascii.Error, json.JSONDecodeError) as exc:
-        raise ValueError("cursor is invalid.") from exc
-    if (
-        not isinstance(payload, dict)
-        or set(payload) != {"v", "p", "i"}
-        or isinstance(payload.get("v"), bool)
-        or not isinstance(payload.get("v"), int)
-        or payload.get("v") != 1
-        or isinstance(payload.get("p"), bool)
-        or not isinstance(payload.get("p"), int)
-        or isinstance(payload.get("i"), bool)
-        or not isinstance(payload.get("i"), int)
-        or payload["i"] < 1
-    ):
-        raise ValueError("cursor is invalid.")
-    return payload["p"], payload["i"]
+# Compatibility names; the portable codec is owned by Task Runtime.
+from app.modules.task_runtime.contracts import (
+    encode_page_cursor as _encode_task_cursor,
+    decode_page_cursor as _decode_task_cursor,
+)
 
 def list_tasks_page(
     *, statuses: list[str] | None = None, limit: int = 50, cursor: str | None = None
