@@ -10,5 +10,5 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["ai_learning"]
+packages = ["ai_learning", "ai_learning.infrastructure", "ai_learning.infrastructure.database", "ai_learning.infrastructure.database.tests"]
 package-dir = { ai_learning = "." }
