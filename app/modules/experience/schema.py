@@ -49,7 +49,8 @@ MIGRATIONS = (
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
         "CREATE INDEX experience_source_checks_latest ON experience_source_checks(experience_id, source_url, checked_at DESC, id DESC)",
-    )),    Migration(4, "experience-versioned-embedding-cache", (
+    )),
+    Migration(4, "experience-versioned-embedding-cache", (
         """CREATE TABLE experience_embedding_cache (
             experience_id INTEGER NOT NULL CHECK(experience_id > 0),
             experience_version INTEGER NOT NULL CHECK(experience_version >= 1),
