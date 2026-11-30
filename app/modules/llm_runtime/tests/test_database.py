@@ -1,6 +1,14 @@
 import sqlite3
+from pathlib import Path
+import sys
+
 import pytest
-from app.modules.llm_runtime.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
+
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
+from llm_runtime.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
 
 def test_llm_runtime_database_is_private_and_versioned(tmp_path, monkeypatch):
     path=tmp_path/"llm_runtime.sqlite3"
