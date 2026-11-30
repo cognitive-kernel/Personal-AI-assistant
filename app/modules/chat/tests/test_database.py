@@ -29,14 +29,14 @@ def test_exact_legacy_audit_schema_is_adopted_without_data_loss(tmp_path, monkey
                 query_sha256,answer_sha256,route,source_count,sources_json,
                 review_status,memory_refs_json,duration_ms
             ) VALUES (?,?,?,?,?,?,?,?)""",
-            ("a" * 64,"b" * 64,"research",0,"[]","passed","[]",10),
+            ("a" * 64,"b" * 64,"technical_research",0,"[]","passed_model_assisted","[]",10),
         )
 
     database.initialize_store()
     with database.connection() as connection:
         assert tuple(connection.execute(
             "SELECT query_sha256,review_status,duration_ms FROM chat_research_runs"
-        ).fetchone()) == ("a" * 64,"passed",10)
+        ).fetchone()) == ("a" * 64,"passed_model_assisted",10)
         assert connection.execute(
             "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0] == 2
