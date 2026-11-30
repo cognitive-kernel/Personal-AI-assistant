@@ -223,7 +223,7 @@ def record_research_run(
     memory: dict[str, Any] | None = None,
     duration_ms: int = 0,
 ) -> int:
-    """Persist a local audit row without storing raw query, answer, or source excerpt text."""
+    """Persist a Chat-owned audit row without storing raw query, answer, or source excerpt text."""
     if review_status not in _ALLOWED_REVIEW_STATUSES:
         raise ValueError("Unknown research review status.")
     if not isinstance(question, str) or not isinstance(answer, str):
