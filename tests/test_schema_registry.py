@@ -212,7 +212,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 56
+        assert LEARNING_MIGRATIONS[-1].version == 57
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -872,7 +872,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
         )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 56
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 57
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
@@ -1043,7 +1043,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
                 (experience_id,),
             )
 
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 56
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 57
 
     with closing(sqlite3.connect(learning_path)) as connection:
         tables = {
