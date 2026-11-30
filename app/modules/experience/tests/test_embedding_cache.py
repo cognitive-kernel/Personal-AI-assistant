@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -53,7 +54,7 @@ def test_embedding_cache_replaces_old_versions_and_prunes_to_configured_bound(tm
 def test_embedding_cache_imports_legacy_learning_rows_idempotently(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
     legacy = tmp_path / "learning.sqlite3"
-    with sqlite3.connect(legacy) as conn:
+    with closing(sqlite3.connect(legacy)) as conn:
         conn.execute(
             """CREATE TABLE learning_experience_embeddings (
                 experience_id INTEGER NOT NULL,
@@ -70,6 +71,7 @@ def test_embedding_cache_imports_legacy_learning_rows_idempotently(tmp_path, mon
                    experience_id,experience_version,model,dimensions,embedding_json
                ) VALUES (7,2,'legacy-model',2,'[1.0,0.0]')"""
         )
+        conn.commit()
 
     assert embedding_cache.import_legacy_learning_embeddings(str(legacy)) == 1
     assert embedding_cache.import_legacy_learning_embeddings(str(legacy)) == 1
