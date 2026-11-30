@@ -11,6 +11,7 @@ import re
 from typing import Any
 
 from .db import init_databases, learning_connection
+from .modules.llm_runtime import usage_metrics as llm_usage_metrics
 from . import learning_cost_manager
 
 _MAX_LIMIT = 500
@@ -228,32 +229,49 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         usage_by_topic: dict[int, dict[str, Any]] = {}
         if topic_ids:
             placeholders = ",".join("?" for _ in topic_ids)
-            usage_rows = connection.execute(
-                f"""SELECT j.path_topic_id AS topic_id, COUNT(u.id) AS model_call_count,
-                           SUM(u.prompt_tokens) AS prompt_tokens,
-                           SUM(u.completion_tokens) AS completion_tokens,
-                           SUM(u.total_duration_ns) AS total_duration_ns,
-                           SUM(u.estimated_cost_microusd) AS estimated_cost_microusd,
-                           COUNT(u.estimated_cost_microusd) AS cost_estimate_count,
-                           GROUP_CONCAT(DISTINCT u.model_name) AS models
-                    FROM model_usage_events u
-                    JOIN task_queue q ON q.id=u.task_id
+            task_rows = connection.execute(
+                f"""SELECT q.id AS task_id, j.path_topic_id AS topic_id
+                    FROM task_queue q
                     JOIN learning_jobs j ON j.id=CAST(json_extract(q.payload_json, '$.job_id') AS INTEGER)
-                    WHERE q.task_type = 'learning.run_job' AND j.path_topic_id IN ({placeholders})
-                    GROUP BY j.path_topic_id""",
+                    WHERE q.task_type='learning.run_job' AND j.path_topic_id IN ({placeholders})""",
                 topic_ids,
             ).fetchall()
+            task_to_topic = {
+                int(item["task_id"]): int(item["topic_id"]) for item in task_rows
+            }
+            usage_rows = llm_usage_metrics.list_usage_events(list(task_to_topic))
+            aggregates: dict[int, dict[str, Any]] = {}
+            for item in usage_rows:
+                topic_id = task_to_topic.get(int(item["task_id"]))
+                if topic_id is None:
+                    continue
+                aggregate = aggregates.setdefault(topic_id, {
+                    "model_call_count": 0, "prompt_tokens": 0,
+                    "completion_tokens": 0, "total_duration_ns": 0,
+                    "estimated_cost_microusd": 0, "cost_estimate_count": 0,
+                    "models": set(),
+                })
+                aggregate["model_call_count"] += 1
+                aggregate["prompt_tokens"] += int(item["prompt_tokens"] or 0)
+                aggregate["completion_tokens"] += int(item["completion_tokens"] or 0)
+                aggregate["total_duration_ns"] += int(item["total_duration_ns"] or 0)
+                aggregate["models"].add(str(item["model_name"]))
+                if item["estimated_cost_microusd"] is not None:
+                    aggregate["estimated_cost_microusd"] += int(item["estimated_cost_microusd"])
+                    aggregate["cost_estimate_count"] += 1
             usage_by_topic = {
-                int(item["topic_id"]): {
-                    "model_call_count": int(item["model_call_count"] or 0),
-                    "prompt_tokens": int(item["prompt_tokens"] or 0),
-                    "completion_tokens": int(item["completion_tokens"] or 0),
-                    "inference_duration_ms": round(int(item["total_duration_ns"] or 0) / 1_000_000, 2),
-                    "models_used": sorted(set(str(item["models"] or "").split(",")) - {""}),
-                    "estimated_cost_microusd": int(item["estimated_cost_microusd"]) if item["estimated_cost_microusd"] is not None else None,
-                    "cost_estimate_count": int(item["cost_estimate_count"] or 0),
+                topic_id: {
+                    "model_call_count": item["model_call_count"],
+                    "prompt_tokens": item["prompt_tokens"],
+                    "completion_tokens": item["completion_tokens"],
+                    "inference_duration_ms": round(item["total_duration_ns"] / 1_000_000, 2),
+                    "models_used": sorted(item["models"]),
+                    "estimated_cost_microusd": (
+                        item["estimated_cost_microusd"] if item["cost_estimate_count"] else None
+                    ),
+                    "cost_estimate_count": item["cost_estimate_count"],
                 }
-                for item in usage_rows
+                for topic_id, item in aggregates.items()
             }
 
         score_history: dict[int, list[float]] = {}
