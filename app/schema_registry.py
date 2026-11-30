@@ -2185,11 +2185,28 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             else:
                 state = None
                 event_count = 0
+            if pending_settings_upgrade and "experience_auto_capture_consent" in table_names:
+                experience_state = probe.execute(
+                    """SELECT enabled,policy_version,consented_at,revoked_at,updated_at
+                       FROM experience_auto_capture_consent WHERE id=1"""
+                ).fetchone()
+                experience_event_count = (
+                    int(probe.execute("SELECT COUNT(*) FROM experience_auto_capture_consent_events").fetchone()[0])
+                    if "experience_auto_capture_consent_events" in table_names else 0
+                )
+            else:
+                experience_state = None
+                experience_event_count = 0
         if (state is not None and bool(state["enabled"])) or event_count:
             from app.modules.sandbox import consent as sandbox_consent_store
             imported_consent = sandbox_consent_store.import_legacy_settings_consent(str(target))
             if imported_consent != {"events": event_count, "state": 1}:
                 raise RuntimeError("Settings-to-Sandbox consent transfer failed validation.")
+        if (experience_state is not None and bool(experience_state["enabled"])) or experience_event_count:
+            from app.modules.experience import consent as experience_consent_store
+            imported_experience = experience_consent_store.import_legacy_settings_consent(str(target))
+            if imported_experience != {"events": experience_event_count, "state": 1}:
+                raise RuntimeError("Settings-to-Experience consent transfer failed validation.")
 
     try:
         with closing(sqlite3.connect(str(target), timeout=10)) as connection:
