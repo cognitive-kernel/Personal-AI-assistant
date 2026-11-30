@@ -155,7 +155,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 49
+        assert LEARNING_MIGRATIONS[-1].version == 50
         usage_columns = {row[1] for row in connection.execute("PRAGMA table_info(model_usage_events)")}
         graph_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_knowledge_graph_edges)")}
         browser_columns = {row[1] for row in connection.execute("PRAGMA table_info(browser_learning_courses)")}
@@ -762,14 +762,14 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
 
 
 def test_versioned_learning_database_moves_source_index_before_dropping_legacy_tables(tmp_path, monkeypatch):
-    from app.modules.knowledge import source_index
-
     path = tmp_path / "learning-versioned.db"
     knowledge_path = tmp_path / "knowledge-versioned.db"
+    llm_runtime_path = tmp_path / "llm-runtime-versioned.db"
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
+    monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(llm_runtime_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-1]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-2]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -782,15 +782,25 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             "INSERT INTO knowledge_chunks_fts(rowid,content) VALUES (?,?)",
             (chunk_id, "versioned source chunk"),
         )
+        task_id = connection.execute(
+            "INSERT INTO task_queue(task_type,payload_json) VALUES ('test.telemetry','{}')"
+        ).lastrowid
+        connection.execute(
+            """INSERT INTO model_usage_events(
+                   task_id,purpose,model_name,prompt_tokens,completion_tokens,
+                   total_duration_ns,estimated_cost_microusd
+               ) VALUES (?,?,?,?,?,?,?)""",
+            (task_id,"chat","legacy-model",11,7,123456,19),
+        )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 49
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 50
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
         }
-        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts"} & names
+        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts", "model_usage_events"} & names
     with sqlite3.connect(knowledge_path) as knowledge:
         assert knowledge.execute(
             "SELECT title FROM knowledge_sources WHERE url=?",
@@ -799,6 +809,12 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
         assert knowledge.execute(
             "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'versioned'",
         ).fetchone() == ("versioned source chunk",)
+    with sqlite3.connect(llm_runtime_path) as llm_runtime:
+        assert llm_runtime.execute(
+            "SELECT task_id,model_name,prompt_tokens,completion_tokens,estimated_cost_microusd FROM model_usage_events"
+        ).fetchone() == (task_id,"legacy-model",11,7,19)
+        assert llm_runtime.execute("PRAGMA foreign_key_list(model_usage_events)").fetchall() == []
+
 
 
 def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp_path):
