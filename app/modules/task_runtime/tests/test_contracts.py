@@ -49,3 +49,24 @@ def test_task_row_deserialization_preserves_nullable_fields():
 def test_public_error_types_keep_task_manager_hierarchy():
     assert issubclass(TaskNotFoundError, TaskManagerError)
     assert MAX_TASK_PAYLOAD_BYTES == 1024 * 1024
+
+
+from task_runtime import decode_page_cursor, encode_page_cursor
+
+
+def test_page_cursor_round_trip_and_none():
+    token = encode_page_cursor(-12, 42)
+    assert decode_page_cursor(token) == (-12, 42)
+    assert decode_page_cursor(None) is None
+
+
+@pytest.mark.parametrize("value", ["", "not-a-cursor", "e30", "eyJ2IjoyLCJwIjoxLCJpIjoxfQ"])
+def test_page_cursor_rejects_invalid_or_unsupported_payloads(value):
+    with pytest.raises(ValueError, match="cursor is invalid"):
+        decode_page_cursor(value)
+
+
+@pytest.mark.parametrize(("priority", "item_id"), [(True, 1), (1, True), (1, 0), ("1", 1)])
+def test_page_cursor_encoder_rejects_invalid_values(priority, item_id):
+    with pytest.raises(ValueError):
+        encode_page_cursor(priority, item_id)
