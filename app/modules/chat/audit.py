@@ -253,6 +253,22 @@ def record_research_run(
         return int(cursor.lastrowid)
 
 
+def get_research_run_metadata(question: str) -> dict[str, Any] | None:
+    """Return bounded audit metadata for a question without exposing raw content."""
+    if not isinstance(question, str):
+        raise TypeError("Question must be a string.")
+    query_hash = _sha256(question[:12000])
+    database.initialize_store()
+    with database.connection() as connection:
+        row = connection.execute(
+            """SELECT source_count, sources_json, review_status, review_summary_json
+               FROM chat_research_runs
+               WHERE query_sha256=? ORDER BY id DESC LIMIT 1""",
+            (query_hash,),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
 
 def import_legacy_learning_runs(source_path: str) -> int:
     """Import the former Learning-owned audit table into Chat's private audit database."""
