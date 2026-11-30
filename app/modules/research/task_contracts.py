@@ -14,24 +14,28 @@ _MAX_HISTORY_ITEMS = 30
 _MAX_HISTORY_ITEM_CHARS = 5000
 
 
+class ResearchTaskValidationError(ValueError):
+    """Invalid untrusted task input or conversation identity."""
+
+
 def validate_payload(payload: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
     if not isinstance(payload, dict) or set(payload) - _ALLOWED_KEYS:
-        raise ValueError("Research task payload contains unsupported fields.")
+        raise ResearchTaskValidationError("Research task payload contains unsupported fields.")
     message = payload.get("message")
     if not isinstance(message, str) or not message.strip() or len(message) > _MAX_MESSAGE_CHARS:
-        raise ValueError("message must contain 1–12000 characters.")
+        raise ResearchTaskValidationError("message must contain 1–12000 characters.")
     history = payload.get("history", [])
     if not isinstance(history, list) or len(history) > _MAX_HISTORY_ITEMS:
-        raise ValueError("history must be a list containing at most 30 messages.")
+        raise ResearchTaskValidationError("history must be a list containing at most 30 messages.")
     normalized: list[dict[str, str]] = []
     for item in history:
         if not isinstance(item, dict) or set(item) != {"role", "content"}:
-            raise ValueError("Each history item must contain only role and content.")
+            raise ResearchTaskValidationError("Each history item must contain only role and content.")
         role, content = item.get("role"), item.get("content")
         if not isinstance(role, str) or role not in {"user", "assistant"}:
-            raise ValueError("History role must be user or assistant.")
+            raise ResearchTaskValidationError("History role must be user or assistant.")
         if not isinstance(content, str) or len(content) > _MAX_HISTORY_ITEM_CHARS:
-            raise ValueError("History content must be text up to 5000 characters.")
+            raise ResearchTaskValidationError("History content must be text up to 5000 characters.")
         normalized.append({"role": role, "content": content})
     return message, normalized
 
@@ -51,7 +55,7 @@ def run_research_task(
         or not isinstance(conversation_id, int)
         or conversation_id < 1
     ):
-        raise ValueError("conversation_id must be a positive integer when provided.")
+        raise ResearchTaskValidationError("conversation_id must be a positive integer when provided.")
     message_hash = hashlib.sha256(message.encode("utf-8")).hexdigest()
 
     def save_phase(state: dict[str, Any]) -> None:
@@ -72,7 +76,7 @@ def run_research_task(
     reply = answer(message, history, checkpoint=save_phase)
     checkpoint({"phase": "research_task_completed", "message_sha256": message_hash})
     if not isinstance(reply, str) or not reply.strip():
-        raise ValueError("Research executor returned an empty response.")
+        raise RuntimeError("Research executor returned an empty response.")
     if conversation_id is not None and persist_reply is not None:
         persist_reply(conversation_id, reply, payload)
     return {"reply": reply, "message_sha256": message_hash}
