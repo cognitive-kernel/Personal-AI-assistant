@@ -49,6 +49,7 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "chat_message_feedback",
     }
     assert {"key", "value_json", "updated_at"} <= settings_columns
+    assert "chat_research_runs" not in learning_tables
     assert {
         "learning_jobs",
         "learning_evidence",
