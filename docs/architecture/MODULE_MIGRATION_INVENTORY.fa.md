@@ -497,7 +497,7 @@ app/
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
-| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] persistence دامنه‌ای هنوز منتقل نشده است. |
+| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، assessment review، routes و UI باقی‌اند. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
 
@@ -628,3 +628,13 @@ app/
 - [x] retrieval adapter و benchmark runner دیگر مستقیماً جدول cache در Learning را نمی‌خوانند؛ فقط API ماژول Experience را مصرف می‌کنند.
 - [x] تست‌های standalone برای vector validation، نسخه‌بندی، pruning، عدم FK، انتقال legacy و نصب بسته اضافه شدند.
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Linux/Windows باقی است.
+
+
+### Quality — انتقال runner ارزیابی قابل‌حمل
+
+- [x] اجرای benchmark به `app/modules/quality/runner.py` منتقل شد؛ اجرای مستقل به Host، Chat، DB یا Ollama import وابسته نیست.
+- [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
+- [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
+- [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
+- [ ] ارزیابی semantic، persistence دامنه‌ای، assessment review، routes و UI هنوز در Host باقی‌اند.
+- [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
