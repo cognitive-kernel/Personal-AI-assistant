@@ -36,3 +36,8 @@ The module-owned database stores auto-capture consent and audit events, explicit
 ## Independent vector cache
 
 `embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
+
+
+## Independent Experience records
+
+`records.py` owns Experience records, immutable version snapshots, evolution reports, rollback, and warning retrieval. The records and snapshots live in the Experience database; Knowledge and consensus IDs are external references without cross-database foreign keys. For asynchronous controlled mutations, the host injects a task-ownership context manager. It holds the Task Runtime transaction lock across the Experience transaction and revalidates the owner/epoch/expiry before commit; the package does not import Task Runtime or Host code.
