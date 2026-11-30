@@ -492,7 +492,7 @@ app/
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] auto-capture consent و audit history به DB مستقل منتقل شدند؛ [ ] تجربه‌ها، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
-| Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] source sync/snapshot و task orchestration هنوز در DB مشترک Learning/Host هستند. |
+| Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
@@ -589,3 +589,11 @@ app/
 - [x] `app/research_planner.py` به adapter میزبان برای تزریق Ollama و اجرای task/checkpoint تبدیل شد.
 - [x] تست standalone برای validation، parsing، حدود خروجی و inference port اضافه شد.
 - [ ] task execution، checkpoint persistence، research session store، API routes و UI هنوز باید منتقل شوند.
+
+### Research — قرارداد قابل‌حمل اجرای Task
+
+- [x] اعتبارسنجی payload و اجرای جریان Task به `app/modules/research/task_contracts.py` منتقل شد.
+- [x] checkpoint، اجرای پاسخ و ذخیرهٔ اختیاری مکالمه از طریق callback تزریق می‌شوند؛ بسته به Task Worker، Ollama، Chat History یا DB میزبان import ندارد.
+- [x] adapter میزبان در `app/research_tasks.py` مسئول نگاشت خطاهای Ollama به retry/permanent و تزریق کنترل Task Ownership باقی مانده است.
+- [x] تست مستقل برای ورودی نامعتبر، شناسهٔ مکالمه، checkpoint بدون متن خام، تزریق قابلیت‌ها و ذخیرهٔ اختیاری اضافه شد.
+- [ ] انتقال source sync/snapshot، persistence دامنه‌ای، task ownership/fencing، route و UI و اثبات نصب/اجرای مستقل کل Research باقی است.
