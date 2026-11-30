@@ -117,7 +117,7 @@ def refresh_experience_sources(
         try:
             normalized = normalize_url(url)
             validate_url(normalized)
-        except (ValueError, Exception) as exc:
+        except Exception as exc:
             # The validator is a security boundary: any rejection is fail-closed.
             results.append(_record(
                 experience_id=experience_id, version=version, source_url=url,
