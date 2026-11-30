@@ -4,19 +4,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from . import database
-from .database import Migration
-
-MIGRATIONS = (
-    Migration(1, "experience-explicit-feedback", (
-        """CREATE TABLE experience_feedback (
-            experience_id INTEGER PRIMARY KEY CHECK(experience_id > 0),
-            rating INTEGER NOT NULL CHECK(rating IN (-1, 1)),
-            updated_at TEXT NOT NULL
-        )""",
-        "CREATE INDEX experience_feedback_rating ON experience_feedback(rating, updated_at DESC)",
-    )),
-)
+from . import database, schema
 
 
 def _now() -> str:
@@ -39,7 +27,7 @@ def set_feedback(
     if get_experience_status(experience_id) != "verified":
         raise ValueError("Feedback can only be recorded for a verified experience.")
     updated_at = _now()
-    database.initialize_store(MIGRATIONS)
+    schema.initialize_store()
     with database.connection() as conn:
         conn.execute(
             """INSERT INTO experience_feedback(experience_id, rating, updated_at)
