@@ -1,8 +1,14 @@
 import sqlite3
+from pathlib import Path
+import sys
 
 import pytest
 
-from app.modules.experience.database import (
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
+from experience.database import (
     Migration, ModuleDatabaseError, UntrackedSchemaError,
     connection, database_path, initialize_store,
 )
