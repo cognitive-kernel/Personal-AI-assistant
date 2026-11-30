@@ -13,3 +13,10 @@ services = ["Docker Engine/CLI (optional; required only when executing container
 
 [capabilities]
 items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist"]
+
+[database]
+engine = "sqlite"
+environment = "SANDBOX_DB_PATH"
+default = "~/.sandbox/sandbox.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
