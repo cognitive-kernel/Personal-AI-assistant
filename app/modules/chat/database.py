@@ -40,7 +40,7 @@ class Migration:
 
 _MIGRATIONS = (
     Migration(1, "privacy-preserving-chat-research-audit", (
-        """CREATE TABLE chat_research_runs (
+        """CREATE TABLE IF NOT EXISTS chat_research_runs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             query_sha256 TEXT NOT NULL,
             answer_sha256 TEXT NOT NULL,
@@ -53,8 +53,8 @@ _MIGRATIONS = (
             duration_ms INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
-        "CREATE INDEX idx_chat_research_runs_created ON chat_research_runs(created_at DESC,id DESC)",
-        "CREATE INDEX idx_chat_research_runs_review ON chat_research_runs(review_status,created_at DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_chat_research_runs_created ON chat_research_runs(created_at DESC,id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_chat_research_runs_review ON chat_research_runs(review_status,created_at DESC)",
     )),
 )
 
@@ -101,9 +101,21 @@ def initialize_store() -> None:
             (_MIGRATION_TABLE,),
         ).fetchall()
         if not has_history and tables:
-            raise UntrackedSchemaError(
-                "Chat audit database contains untracked tables; no changes were made."
-            )
+            recognized_legacy = False
+            if {str(row["name"]) for row in tables} == {"chat_research_runs"}:
+                columns = tuple(
+                    str(row["name"]) for row in conn.execute("PRAGMA table_info(chat_research_runs)")
+                )
+                expected_columns = (
+                    "id","query_sha256","answer_sha256","route","source_count","sources_json",
+                    "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
+                )
+                integrity = conn.execute("PRAGMA integrity_check").fetchone()
+                recognized_legacy = columns == expected_columns and integrity is not None and integrity[0] == "ok"
+            if not recognized_legacy:
+                raise UntrackedSchemaError(
+                    "Chat audit database contains an unrecognized schema; no changes were made."
+                )
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
             version INTEGER PRIMARY KEY,migration_name TEXT NOT NULL,checksum TEXT NOT NULL,
