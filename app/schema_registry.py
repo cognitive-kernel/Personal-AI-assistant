@@ -1898,6 +1898,15 @@ CLOUD_RESOURCE_MIGRATIONS = (
             "DROP TABLE provider_access_consents",
         ),
     ),
+    Migration(
+        10,
+        "move-oci-consent-and-limits-to-cloud-quota",
+        (
+            "DROP TABLE oci_limit_snapshots",
+            "DROP TABLE oci_limit_consent_events",
+            "DROP TABLE oci_limit_access_consents",
+        ),
+    ),
 
 
 )
