@@ -6,37 +6,13 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from . import database
+from . import database, schema
 
 POLICY_VERSION = "experience-auto-capture-v1"
 
-_MIGRATIONS = (
-    database.Migration(1, "experience-auto-capture-consent", (
-        """CREATE TABLE experience_auto_capture_consent (
-            id INTEGER PRIMARY KEY CHECK(id = 1),
-            enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
-            policy_version TEXT NOT NULL DEFAULT 'experience-auto-capture-v1',
-            consented_at TEXT,
-            revoked_at TEXT,
-            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            CHECK(enabled = 0 OR (consented_at IS NOT NULL AND revoked_at IS NULL))
-        )""",
-        """CREATE TABLE experience_auto_capture_consent_events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_type TEXT NOT NULL CHECK(event_type IN ('consent_granted','consent_revoked')),
-            policy_version TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )""",
-        """INSERT INTO experience_auto_capture_consent(
-            id,enabled,policy_version,updated_at
-        ) VALUES (1,0,'experience-auto-capture-v1',CURRENT_TIMESTAMP)""",
-        "CREATE INDEX idx_experience_consent_events_created ON experience_auto_capture_consent_events(created_at DESC,id DESC)",
-    )),
-)
-
 
 def initialize_store() -> None:
-    database.initialize_store(_MIGRATIONS)
+    schema.initialize_store()
 
 
 def _now() -> str:
