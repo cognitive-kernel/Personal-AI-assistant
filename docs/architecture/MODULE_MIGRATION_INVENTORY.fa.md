@@ -467,3 +467,12 @@ app/
 - [x] DB اختصاصی AI Learning که قبلاً در `app/ai_learning/db.py` بود، به `app/modules/ai_learning/infrastructure/database/store.py` منتقل شد؛ مسیر قدیمی shim سازگاری است.
 - [x] مسیر دیتابیس AI Learning با `AI_LEARNING_DB_PATH` مستقل است؛ migrationهای checksummed و fail-closed برای schema ناشناخته حفظ شدند و تست‌های lifecycle/isolated schema افزوده شدند.
 - [ ] دیتابیس‌های اختصاصی سایر ماژول‌ها هنوز باید ایجاد/منتقل شوند. تا زمانی که هر ماژول DB و repository خودش را در تست نصب ایزوله اثبات نکند، معیار استقلال DB آن کامل نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Self Improvement database
+
+- [x] جداول proposal و event از دیتابیس مشترک Learning به دیتابیس مستقل Self Improvement منتقل شدند؛ schema شامل static-check provenance و eventهای مربوط است.
+- [x] مسیر DB مستقل با `SELF_IMPROVEMENT_DB_PATH`، migration checksum، transaction و fail-closed برای schema ناشناخته پیاده‌سازی شد.
+- [x] مصرف‌کنندهٔ Host برای initialize و transaction به DB اختصاصی Self Improvement متصل شد؛ تست‌های دامنه به مسیر DB مستقل تغییر کردند.
+- [x] تست‌های نصب/رفتار DB به CI اضافه شدند.
+- [ ] منطق proposal هنوز به Sandbox و کد Host وابسته است؛ فقط مالکیت DB منتقل شده و استقلال کامل Self Improvement اثبات نشده است.
