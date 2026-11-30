@@ -59,12 +59,13 @@ def test_experience_default_database_path_is_module_scoped(monkeypatch):
 
 def test_all_experience_features_share_one_ordered_migration_history(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
-    from experience import consent, feedback, source_checks
+    from experience import consent, feedback, source_checks, embedding_cache
     from experience.database import connection
 
     consent.get_consent()
     feedback.get_feedback_map()
     source_checks.list_source_checks(1)
+    embedding_cache.cache_metrics()
 
     with connection() as conn:
         versions = [
