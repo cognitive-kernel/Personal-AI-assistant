@@ -10,6 +10,7 @@ import json
 import re
 from typing import Any
 
+from . import experience
 from .db import init_databases, learning_connection
 from .modules.llm_runtime import usage_metrics as llm_usage_metrics
 from . import learning_cost_manager
@@ -18,33 +19,28 @@ _MAX_LIMIT = 500
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
-def _practical_evidence_map(connection, topics: set[str]) -> dict[str, dict[str, Any]]:
-    """Count distinct successful sandbox exercises with live source provenance."""
+def _practical_evidence_map(
+    experiences: list[dict[str, Any]], topics: set[str]
+) -> dict[str, dict[str, Any]]:
+    """Count distinct successful sandbox exercises from the Experience API."""
     result_map: dict[str, dict[str, Any]] = {}
     if not topics:
         return result_map
-    rows = connection.execute(
-        """SELECT topic, test_results_json FROM learning_experiences
-           WHERE status='verified' ORDER BY id DESC LIMIT 5000"""
-    ).fetchall()
     valid_by_topic: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
-    for row in rows:
-        topic = str(row["topic"]).strip().casefold()
+    for item in experiences:
+        topic = str(item.get("topic", "")).strip().casefold()
         if topic not in topics:
             continue
-        try:
-            results = json.loads(row["test_results_json"])
-        except (TypeError, json.JSONDecodeError):
-            continue
+        results = item.get("test_results", [])
         if not isinstance(results, list):
             continue
-        for item in results:
-            if not isinstance(item, dict) or item.get("passed") is not True or item.get("runner") != "docker-sandbox":
+        for result in results:
+            if not isinstance(result, dict) or result.get("passed") is not True or result.get("runner") != "docker-sandbox":
                 continue
-            test_name, source_hash = item.get("test"), item.get("source_sha256")
+            test_name, source_hash = result.get("test"), result.get("source_sha256")
             if not isinstance(test_name, str) or not test_name.strip() or not isinstance(source_hash, str) or not _SHA256.fullmatch(source_hash):
                 continue
-            sources = item.get("source_evidence")
+            sources = result.get("source_evidence")
             if not isinstance(sources, list) or not sources:
                 continue
             if not all(
@@ -58,7 +54,7 @@ def _practical_evidence_map(connection, topics: set[str]) -> dict[str, dict[str,
                 for source in sources
             ):
                 continue
-            valid_by_topic.setdefault(topic, {})[(test_name.strip(), source_hash)] = item
+            valid_by_topic.setdefault(topic, {})[(test_name.strip(), source_hash)] = result
     for topic in topics:
         valid = valid_by_topic.get(topic.casefold(), {})
         hashes = {source_hash for _, source_hash in valid}
@@ -72,42 +68,53 @@ def _practical_evidence_map(connection, topics: set[str]) -> dict[str, dict[str,
     return result_map
 
 
-
-def _transfer_evidence_map(connection, topics: set[str]) -> dict[str, dict[str, Any]]:
-    """Count repeatable transfer cases only when they descend from retained knowledge."""
+def _transfer_evidence_map(
+    connection,
+    topics: set[str],
+    experiences: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Join Experience external knowledge IDs to Knowledge through the host boundary."""
     if not topics:
         return {}
-    rows = connection.execute(
-        """SELECT e.topic, e.problem, e.originating_knowledge_id, e.test_results_json,
-                  k.topic AS knowledge_topic, k.status AS knowledge_status
-           FROM learning_experiences e
-           JOIN knowledge_items k ON k.id=e.originating_knowledge_id
-           WHERE e.status='verified' AND k.status='retained_after_review'
-           ORDER BY e.id DESC LIMIT 5000"""
+    knowledge_ids = sorted({
+        int(item["originating_knowledge_id"])
+        for item in experiences
+        if isinstance(item.get("originating_knowledge_id"), int)
+        and not isinstance(item.get("originating_knowledge_id"), bool)
+        and int(item["originating_knowledge_id"]) > 0
+    })
+    if not knowledge_ids:
+        return {}
+    placeholders = ",".join("?" for _ in knowledge_ids)
+    knowledge_rows = connection.execute(
+        f"""SELECT id,topic,status FROM knowledge_items
+            WHERE id IN ({placeholders}) AND status='retained_after_review'""",
+        knowledge_ids,
     ).fetchall()
+    knowledge_by_id = {int(row["id"]): dict(row) for row in knowledge_rows}
+
     by_topic: dict[str, dict[int, set[tuple[str, str, str]]]] = {}
-    # Exact hashes alone treat trivial paraphrases as separate transfer cases.
-    # Canonicalize highly overlapping token sets so near-duplicate problem statements
-    # cannot inflate the provisional transfer signal.
     scenario_tokens: dict[str, dict[int, dict[str, set[str]]]] = {}
-    for row in rows:
-        topic = str(row["knowledge_topic"]).strip().casefold()
-        knowledge_id = row["originating_knowledge_id"]
-        problem = row["problem"]
-        if topic not in topics or not isinstance(knowledge_id, int) or not isinstance(problem, str) or len(problem.strip()) < 20:
+    for item in experiences:
+        knowledge_id = item.get("originating_knowledge_id")
+        if not isinstance(knowledge_id, int) or isinstance(knowledge_id, bool):
             continue
-        try:
-            results = json.loads(row["test_results_json"])
-        except (TypeError, json.JSONDecodeError):
+        knowledge = knowledge_by_id.get(knowledge_id)
+        if knowledge is None:
             continue
+        topic = str(knowledge["topic"]).strip().casefold()
+        problem = item.get("problem")
+        if topic not in topics or not isinstance(problem, str) or len(problem.strip()) < 20:
+            continue
+        results = item.get("test_results", [])
         if not isinstance(results, list):
             continue
-        normalized_problem = re.sub(r"\s+", " ", problem).strip().casefold()
+        normalized_problem = re.sub(r"\\s+", " ", problem).strip().casefold()
         scenario_hash = hashlib.sha256(normalized_problem.encode("utf-8")).hexdigest()
-        tokens = set(re.findall(r"[a-z0-9]+|[\u0600-\u06FF]+", normalized_problem))
+        tokens = set(re.findall(r"[a-z0-9]+|[\\u0600-\\u06FF]+", normalized_problem))
         if len(tokens) < 4:
             continue
-        known_scenarios = scenario_tokens.setdefault(topic, {}).setdefault(int(knowledge_id), {})
+        known_scenarios = scenario_tokens.setdefault(topic, {}).setdefault(knowledge_id, {})
         canonical_scenario_hash = scenario_hash
         scenario_already_known = False
         for existing_hash, existing_tokens in known_scenarios.items():
@@ -118,11 +125,11 @@ def _transfer_evidence_map(connection, topics: set[str]) -> dict[str, dict[str, 
                 scenario_already_known = True
                 break
         scenario_registered = False
-        for item in results:
-            if not isinstance(item, dict) or item.get("passed") is not True or item.get("runner") != "docker-sandbox":
+        for result in results:
+            if not isinstance(result, dict) or result.get("passed") is not True or result.get("runner") != "docker-sandbox":
                 continue
-            test_name, source_hash = item.get("test"), item.get("source_sha256")
-            sources = item.get("source_evidence")
+            test_name, source_hash = result.get("test"), result.get("source_sha256")
+            sources = result.get("source_evidence")
             if not isinstance(test_name, str) or not test_name.strip() or not isinstance(source_hash, str) or not _SHA256.fullmatch(source_hash):
                 continue
             if not isinstance(sources, list) or not sources or not all(
@@ -136,13 +143,11 @@ def _transfer_evidence_map(connection, topics: set[str]) -> dict[str, dict[str, 
                 for source in sources
             ):
                 continue
-            # Only evidence-backed, passing runs may reserve a scenario identity.
-            # An unprovenanced experience must not suppress a later valid case.
             if not scenario_registered:
                 if not scenario_already_known:
                     known_scenarios[canonical_scenario_hash] = tokens
                 scenario_registered = True
-            by_topic.setdefault(topic, {}).setdefault(int(knowledge_id), set()).add(
+            by_topic.setdefault(topic, {}).setdefault(knowledge_id, set()).add(
                 (test_name.strip(), source_hash, canonical_scenario_hash)
             )
     result: dict[str, dict[str, Any]] = {}
@@ -159,9 +164,8 @@ def _transfer_evidence_map(connection, topics: set[str]) -> dict[str, dict[str, 
             repeatable, _scenario_count, _attempt_count, _negative_id, best_knowledge_id, best = max(candidates)
         else:
             repeatable, best_knowledge_id, best = False, None, set()
-        scenario_hashes = {scenario for _name, _source, scenario in best}
         result[topic] = {
-            "transfer_case_count": len(scenario_hashes),
+            "transfer_case_count": len({scenario for _name, _source, scenario in best}),
             "transfer_attempt_count": len(best),
             "transfer_repeatable": bool(repeatable),
             "transfer_novelty_method": "token_set_jaccard",
@@ -223,8 +227,9 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         params.append(limit)
         rows = [dict(row) for row in connection.execute(sql, params).fetchall()]
         topic_keys = {str(row["topic"]).strip().casefold() for row in rows}
-        practical_by_topic = _practical_evidence_map(connection, topic_keys)
-        transfer_by_topic = _transfer_evidence_map(connection, topic_keys)
+        experience_rows = experience.list_experiences(status="verified", limit=5000)
+        practical_by_topic = _practical_evidence_map(experience_rows, topic_keys)
+        transfer_by_topic = _transfer_evidence_map(connection, topic_keys, experience_rows)
         topic_ids = [int(row["topic_id"]) for row in rows]
         usage_by_topic: dict[int, dict[str, Any]] = {}
         if topic_ids:
