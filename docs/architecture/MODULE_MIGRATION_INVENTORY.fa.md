@@ -489,7 +489,7 @@ app/
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
-| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] auto-capture consent/audit، source-check history و feedback به DB مستقل منتقل شدند؛ [ ] تجربه‌ها و نسخه‌ها هنوز در DB مشترک Learning هستند. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source-check history، feedback و cache بردارهای نسخه‌دار به DB مستقل منتقل شدند؛ [ ] رکوردهای تجربه و snapshot نسخه‌ها هنوز در DB مشترک Learning هستند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
@@ -617,3 +617,14 @@ app/
 - [x] migration شمارهٔ ۵۳ جدول legacy بازخورد را از Learning DB حذف می‌کند؛ migrationهای قبلی بازنویسی نشده‌اند.
 - [x] تست‌های standalone و تست‌های میزبان برای ثبت، جایگزینی، حذف، شناسه/امتیاز نامعتبر و منع بازخورد برای تجربهٔ تأییدنشده به مسیر دیتابیس مستقل هدایت شدند.
 - [ ] CI این تغییر هنوز باید روی Linux و Windows تأیید شود.
+
+
+### Experience — انتقال cache بردارهای retrieval
+
+- [x] `app/modules/experience/embedding_cache.py` مالک خواندن/نوشتن cache، اعتبارسنجی vectorها، metrics و pruning محدود به ۵۰۰۰ ردیف شد.
+- [x] cache در دیتابیس مستقل Experience با شناسهٔ تجربهٔ خارجی ذخیره می‌شود؛ هیچ FK یا join بین Learning و Experience وجود ندارد.
+- [x] consent، feedback، source checks و embedding cache از یک migration stream یکتا و ترتیبی در Experience استفاده می‌کنند؛ تداخل شمارهٔ migration بین repositoryهای داخلی رفع شد.
+- [x] Learning migration شمارهٔ ۵۴، cache قدیمی را پس از انتقال idempotent و تطبیق داده‌ها از DB Learning حذف می‌کند.
+- [x] retrieval adapter و benchmark runner دیگر مستقیماً جدول cache در Learning را نمی‌خوانند؛ فقط API ماژول Experience را مصرف می‌کنند.
+- [x] تست‌های standalone برای vector validation، نسخه‌بندی، pruning، عدم FK، انتقال legacy و نصب بسته اضافه شدند.
+- [ ] اجرای CI روی آخرین commit و تأیید تست‌های Linux/Windows باقی است.
