@@ -78,11 +78,7 @@ def test_test_failure_experience_persists_direct_relationships(candidate_store):
         related_consensus_id=456,
     )
     assert result["created"] is True
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id, related_consensus_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == 123
     assert row["related_consensus_id"] == 456
 
