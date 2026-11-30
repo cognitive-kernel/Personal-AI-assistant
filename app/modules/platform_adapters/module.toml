@@ -13,3 +13,10 @@ optional = ["psutil>=5.9 (enhanced CPU/memory information)"]
 
 [capabilities]
 items = ["Windows PowerShell executable discovery", "Cross-platform CPU/memory/GPU discovery", "Runtime resource budget calculation"]
+
+[database]
+engine = "sqlite"
+environment = "PLATFORM_ADAPTERS_DB_PATH"
+default = "~/.platform-adapters/platform_adapters.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
