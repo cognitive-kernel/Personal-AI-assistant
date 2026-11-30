@@ -269,19 +269,16 @@ def import_legacy_learning_index(source_path: str) -> dict[str, int]:
         for row in source_rows:
             destination.execute(
                 """INSERT INTO knowledge_sources(url,title,content_hash,license_note,status,fetched_at,created_at)
-                   VALUES (?,?,?,?,?,?,?)
-                   ON CONFLICT(url) DO UPDATE SET title=excluded.title,
-                       content_hash=excluded.content_hash,license_note=excluded.license_note,
-                       status=excluded.status,fetched_at=excluded.fetched_at""",
+                   VALUES (?,?,?,?,?,?,?) ON CONFLICT(url) DO NOTHING""",
                 tuple(row[key] for key in (
                     "url","title","content_hash","license_note","status","fetched_at","created_at"
                 )),
             )
             mapped = destination.execute(
-                "SELECT id FROM knowledge_sources WHERE url=?", (row["url"],)
+                "SELECT id,content_hash FROM knowledge_sources WHERE url=?", (row["url"],)
             ).fetchone()
-            if mapped is None:
-                raise RuntimeError("Legacy knowledge source was not persisted.")
+            if mapped is None or mapped["content_hash"] != row["content_hash"]:
+                raise RuntimeError("Legacy Knowledge source conflicts with an existing module-owned source.")
             source_ids[int(row["id"])] = int(mapped["id"])
         for row in chunk_rows:
             mapped_source = source_ids.get(int(row["source_id"]))
@@ -289,12 +286,17 @@ def import_legacy_learning_index(source_path: str) -> dict[str, int]:
                 raise RuntimeError("Legacy knowledge chunk references a missing source.")
             destination.execute(
                 """INSERT INTO knowledge_chunks(source_id,chunk_index,content,embedding_json,embedding_model)
-                   VALUES (?,?,?,?,?)
-                   ON CONFLICT(source_id,chunk_index) DO UPDATE SET
-                       content=excluded.content,embedding_json=excluded.embedding_json,
-                       embedding_model=excluded.embedding_model""",
+                   VALUES (?,?,?,?,?) ON CONFLICT(source_id,chunk_index) DO NOTHING""",
                 (mapped_source,row["chunk_index"],row["content"],row["embedding_json"],row["embedding_model"]),
             )
+            stored = destination.execute(
+                "SELECT content,embedding_json,embedding_model FROM knowledge_chunks WHERE source_id=? AND chunk_index=?",
+                (mapped_source,row["chunk_index"]),
+            ).fetchone()
+            if stored is None or tuple(stored) != (
+                row["content"],row["embedding_json"],row["embedding_model"]
+            ):
+                raise RuntimeError("Legacy Knowledge chunk conflicts with existing module-owned content.")
         destination.execute("DELETE FROM knowledge_chunks_fts")
         destination.execute(
             "INSERT INTO knowledge_chunks_fts(rowid,content) SELECT id,content FROM knowledge_chunks ORDER BY id"
@@ -311,9 +313,26 @@ def import_legacy_learning_index(source_path: str) -> dict[str, int]:
                 destination.execute(
                     "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence,table)
                 )
-        destination_count = destination.execute(
-            "SELECT COUNT(*) AS n FROM knowledge_chunks"
-        ).fetchone()["n"]
-        if int(destination_count) < len(chunk_rows):
-            raise RuntimeError("Legacy knowledge chunk migration row-count validation failed.")
+        stored_source_count = int(destination.execute(
+            "SELECT COUNT(*) FROM knowledge_sources WHERE url IN (" +
+            ",".join("?" for _ in source_rows) + ")",
+            tuple(row["url"] for row in source_rows),
+        ).fetchone()[0]) if source_rows else 0
+        stored_chunk_count = 0
+        for old_source_id, new_source_id in source_ids.items():
+            stored_chunk_count += int(destination.execute(
+                "SELECT COUNT(*) FROM knowledge_chunks WHERE source_id=?",
+                (new_source_id,),
+            ).fetchone()[0])
+        fts_count = int(destination.execute(
+            "SELECT COUNT(*) FROM knowledge_chunks_fts"
+        ).fetchone()[0])
+        if stored_source_count != len(source_rows) or stored_chunk_count < len(chunk_rows) or fts_count != int(
+            destination.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0]
+        ):
+            raise RuntimeError("Legacy Knowledge source-index migration failed row-count validation.")
+        integrity = destination.execute("PRAGMA integrity_check").fetchone()
+        violations = destination.execute("PRAGMA foreign_key_check").fetchall()
+        if integrity is None or integrity[0] != "ok" or violations:
+            raise RuntimeError("Knowledge module database failed integrity validation after legacy import.")
     return {"sources": len(source_rows), "chunks": len(chunk_rows)}
