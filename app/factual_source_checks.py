@@ -9,6 +9,12 @@ from .modules.knowledge import source_checks as knowledge_source_checks
 
 
 MAX_SOURCES_PER_CLAIM_REFRESH = knowledge_source_checks.MAX_SOURCES_PER_CLAIM_REFRESH
+
+
+class SourcePolicyRejected(ValueError):
+    pass
+
+
 _NORMALIZE = knowledge_source_checks.normalize_https_url
 
 
@@ -48,7 +54,10 @@ def _mark_needs_review(knowledge_id: int) -> None:
 
 
 def _validate_public_url(url: str) -> None:
-    web_sources._validate_public_url(url)
+    try:
+        web_sources._validate_public_url(url)
+    except Exception as exc:
+        raise SourcePolicyRejected(str(exc)) from exc
 
 
 def _fetch_document(url: str, _user_agent: str, *, max_chars: int):
