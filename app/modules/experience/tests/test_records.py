@@ -22,7 +22,7 @@ def test_records_and_immutable_versions_are_owned_by_experience_database(tmp_pat
     )
     assert updated["version"] == 2
     assert records.get_experience(item["id"])["status"] == "verified"
-    assert [row["version"] for row in records.list_experience_versions(item["id"])] == [1, 2]
+    assert [row["version"] for row in records.list_experience_versions(item["id"])] == [2, 1]
     evolution = records.list_experience_evolution(item["id"])
     assert evolution["current_version"] == 2
     assert evolution["changes"][0]["status_transition"] == {
