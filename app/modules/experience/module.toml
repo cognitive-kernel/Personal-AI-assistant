@@ -11,7 +11,7 @@ package = "portable-experience-primitives"
 external = []
 
 [capabilities]
-items = ["Persisted HTTPS source URL validation and normalization"]
+items = ["Persisted HTTPS source URL validation and normalization", "Module-owned opt-in auto-capture consent and audit history"]
 
 [database]
 engine = "sqlite"
