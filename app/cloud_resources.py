@@ -23,6 +23,7 @@ from .cloud_resource_policy import assess_candidate
 from .schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_file
 from . import task_manager, web_sources
 from .task_worker import TaskInterrupted
+from .modules.cloud_quota import provider_store as _cloud_quota_store
 
 CLOUD_DISCOVERY_TASK_TYPE = "cloud.discover_resources"
 MAX_RESULTS_PER_QUERY = 5
@@ -203,8 +204,6 @@ def _reconcile_abandoned_discovery_runs() -> int:
         connection.commit()
     return len(abandoned)
 
-
-from .modules.cloud_quota import provider_store as _cloud_quota_store
 
 KAGGLE_PROVIDER_ID = _cloud_quota_store.KAGGLE_PROVIDER_ID
 KAGGLE_QUOTA_CONSENT_VERSION = _cloud_quota_store.KAGGLE_QUOTA_CONSENT_VERSION
