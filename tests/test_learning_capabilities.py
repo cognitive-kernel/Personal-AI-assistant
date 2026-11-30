@@ -340,11 +340,7 @@ def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(t
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     # This later-created record resembles both valid scenarios but has no source
     # provenance in its test result, so it must not reserve their canonical identity.
@@ -363,11 +359,7 @@ def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(t
         }],
         _controlled_run=True,
     )
-    with learning_connection() as connection:
-        connection.execute(
-            "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-            (knowledge_id, invalid["id"]),
-        )
+    experience.records.set_originating_knowledge_id(invalid["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
