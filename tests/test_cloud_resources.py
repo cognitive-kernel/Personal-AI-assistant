@@ -15,6 +15,7 @@ from app.schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_f
 
 
 def _configure_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(tmp_path / "cloud_quota.db"))
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(
