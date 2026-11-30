@@ -437,4 +437,5 @@ app/
 - [x] بستهٔ standalone شامل manifest، pyproject، requirements، README و تست‌های رفتاری و نصب ایزوله ایجاد شد؛ وابستگی runtime فقط استاندارد Python است.
 - [x] مسیر قدیمی `app/ai_learning/evaluation.py` به alias سازگاری با حفظ هویت module تبدیل شد.
 - [x] تست‌های بستهٔ AI Learning به CI اضافه شدند.
+- [x] feature gateهای محیطی و تعیین مسیر DB در `app/modules/ai_learning/config.py` مستقل شدند؛ مسیر قدیمی به alias سازگاری تبدیل شد.
 - [ ] DB، browser automation، service، integration، routes، UI و assets AI Learning هنوز منتقل نشده‌اند؛ این برش به‌تنهایی استقلال کل AI Learning را اثبات نمی‌کند.
