@@ -1,0 +1,64 @@
+from types import SimpleNamespace
+
+import pytest
+
+from experience import source_checks
+
+
+def _experience(urls=None):
+    return {
+        "id": 7, "version": 2,
+        "source_evidence": [
+            {"url": url, "claim": "Saved evidence"} for url in (
+                urls or ["https://docs.example.org/guide"]
+            )
+        ],
+    }
+
+
+def _deps(item, fetch):
+    return {
+        "get_experience": lambda _id: item,
+        "normalize_url": lambda url: url.split("#", 1)[0] if url.startswith("https://") else (_ for _ in ()).throw(ValueError("HTTPS required")),
+        "validate_url": lambda _url: None,
+        "fetch_document": fetch,
+    }
+
+
+def test_source_checks_persist_baseline_unchanged_and_changed(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    item = _experience()
+    body = {"text": "A technical page body " * 8}
+    deps = _deps(item, lambda url, hint, **kw: SimpleNamespace(title="Guide", text=body["text"]))
+    first = source_checks.refresh_experience_sources(7, **deps)
+    second = source_checks.refresh_experience_sources(7, **deps)
+    body["text"] = "Changed technical page body " * 8
+    third = source_checks.refresh_experience_sources(7, **deps)
+    assert [first["checks"][0]["outcome"], second["checks"][0]["outcome"], third["checks"][0]["outcome"]] == ["baseline", "unchanged", "changed"]
+    assert third["checks"][0]["previous_content_sha256"] == second["checks"][0]["content_sha256"]
+    assert len(source_checks.list_source_checks(7)) == 3
+    assert third["verified"] is False and third["experience_mutated"] is False
+
+
+def test_source_checks_block_rejected_urls_without_fetching(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    item = _experience(["http://internal.example/"])
+    deps = _deps(item, lambda *args, **kwargs: pytest.fail("blocked URL must not be fetched"))
+    result = source_checks.refresh_experience_sources(7, **deps)
+    assert result["checks"][0]["outcome"] == "blocked"
+
+
+def test_source_checks_are_bounded_to_three_sources(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    item = _experience([f"https://docs.example.org/{i}" for i in range(5)])
+    calls = []
+    deps = _deps(item, lambda url, hint, **kw: (calls.append(url) or SimpleNamespace(title="Guide", text="x " * 20)))
+    result = source_checks.refresh_experience_sources(7, **deps)
+    assert len(calls) == 3
+    assert len(result["checks"]) == 3
+
+
+def test_source_checks_reject_invalid_identifiers(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    with pytest.raises(ValueError):
+        source_checks.list_source_checks(True)
