@@ -15,4 +15,9 @@ Run `python -m pytest tests`.
 
 This module owns its SQLite database path through `EXPERIENCE_DB_PATH` (default: `~/.experience/experience.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The module-owned database now stores auto-capture consent state and audit events. Other Experience domain tables and repositories remain to be migrated.
+
+
+## Independent auto-capture consent
+
+`consent.py` owns opt-in research-chat capture consent and append-only grant/revoke audit events in the `EXPERIENCE_DB_PATH` database. It fails closed when the private store is unavailable. Settings migration 7 transfers any active consent and audit history through independent SQLite connections before removing the legacy Settings tables.
