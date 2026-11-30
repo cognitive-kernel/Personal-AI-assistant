@@ -9,6 +9,18 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     target = tmp_path / "site"
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
-    subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)], check=True, capture_output=True, text=True, env=env)
-    probe = subprocess.run([sys.executable, "-c", "import experience; print(experience.normalize_source_url(\"https://example.com/#x\"))"], check=True, capture_output=True, text=True, env={**env, "PYTHONPATH": str(target)})
-    assert probe.stdout.strip() == "https://example.com/"
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)],
+        check=True, capture_output=True, text=True, env=env,
+    )
+    probe = subprocess.run(
+        [
+            sys.executable, "-c",
+            "import experience; from experience import source_checks; "
+            "print(experience.normalize_source_url('https://example.com/#x')); "
+            "print(callable(source_checks.refresh_experience_sources))",
+        ],
+        check=True, capture_output=True, text=True,
+        env={**env, "PYTHONPATH": str(target), "EXPERIENCE_DB_PATH": str(tmp_path / "standalone.sqlite3")},
+    )
+    assert probe.stdout.splitlines() == ["https://example.com/", "True"]
