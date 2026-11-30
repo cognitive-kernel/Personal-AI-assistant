@@ -12,3 +12,10 @@ external = []
 
 [capabilities]
 items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries"]
+
+[database]
+engine = "sqlite"
+environment = "QUALITY_DB_PATH"
+default = "~/.quality/quality.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
