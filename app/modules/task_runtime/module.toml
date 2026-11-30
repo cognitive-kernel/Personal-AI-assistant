@@ -11,4 +11,4 @@ package = "portable-task-runtime-contracts"
 external = []
 
 [capabilities]
-items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts"]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec"]
