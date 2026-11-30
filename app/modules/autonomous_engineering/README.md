@@ -13,3 +13,10 @@ This is not the full Autonomous Engineering module. Task ownership/fencing, leas
 ## Tests
 
 Run `python -m pytest tests`.
+
+
+## Private database foundation
+
+This module owns its SQLite database path through `AUTONOMOUS_ENGINEERING_DB_PATH` (default: `~/.autonomous-engineering/autonomous_engineering.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
+
+The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
