@@ -10,6 +10,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
+from pathlib import Path
 from typing import Any
 from . import database
 from .pinned_http import PinnedHTTPSHandler
@@ -236,7 +237,7 @@ def list_sources() -> list[dict[str, Any]]:
 def import_legacy_learning_index(source_path: str) -> dict[str, int]:
     """Idempotently move legacy Learning source-index rows without ATTACH or shared connections."""
     initialize_store()
-    source_uri = "file:" + urllib.parse.quote(str(source_path)) + "?mode=ro"
+    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
     with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
         legacy.row_factory = sqlite3.Row
         tables = {
