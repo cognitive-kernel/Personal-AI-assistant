@@ -12,7 +12,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Host integration
 
-A host may call `configure(settings_connection_factory=..., learning_connection_factory=..., learning_database_path=...)` and register an optional candidate sink through `hooks.configure_candidate_sink`. These are callable protocol ports; this package does not import host code. The host remains responsible for applying its existing database migrations before injecting existing databases.
+Transitional limitation: this repository's legacy adapters still inject Host-owned connection factories and the task worker database for fenced writes. That path is not compliant with the independent-database contract and must be removed by replacing the cross-database task ownership check with a versioned external protocol. Standalone use creates the module-owned databases and does not require Host storage.
 
 ## Data ownership
 
