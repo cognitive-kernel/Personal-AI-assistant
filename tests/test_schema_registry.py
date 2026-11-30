@@ -211,8 +211,12 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 50
-        usage_columns = {row[1] for row in connection.execute("PRAGMA table_info(model_usage_events)")}
+        assert LEARNING_MIGRATIONS[-1].version == 51
+        retired_tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
         graph_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_knowledge_graph_edges)")}
         browser_columns = {row[1] for row in connection.execute("PRAGMA table_info(browser_learning_courses)")}
         topic_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_path_topics)")}
@@ -222,7 +226,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
         path_coverage_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_path_coverage)")}
         candidate_review_columns = {row[1] for row in connection.execute("PRAGMA table_info(knowledge_candidate_reviews)")}
         experience_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_experiences)")}
-        assert {"task_id", "purpose", "model_name", "estimated_cost_microusd"} <= usage_columns
+        assert not {"model_usage_events", "chat_research_runs", "knowledge_sources", "knowledge_chunks"} & retired_tables
         assert {"candidate_id", "candidate_sha256", "review_kind", "verdict", "reviewer_id", "note"} <= candidate_review_columns
         assert "originating_knowledge_id" in experience_columns
         assert {"source_knowledge_id", "target_knowledge_id", "relation_type", "source_url", "source_sha256", "status"} <= graph_columns
@@ -821,11 +825,13 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     path = tmp_path / "learning-versioned.db"
     knowledge_path = tmp_path / "knowledge-versioned.db"
     llm_runtime_path = tmp_path / "llm-runtime-versioned.db"
+    chat_audit_path = tmp_path / "chat-audit-versioned.db"
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(llm_runtime_path))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-2]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-3]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -848,15 +854,22 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
                ) VALUES (?,?,?,?,?,?,?)""",
             (task_id,"chat","legacy-model",11,7,123456,19),
         )
+        connection.execute(
+            """INSERT INTO chat_research_runs(
+                   query_sha256,answer_sha256,route,source_count,sources_json,
+                   review_status,review_summary_json,memory_refs_json,duration_ms
+               ) VALUES (?,?,?,?,?,?,?,?,?)""",
+            ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
+        )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 50
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 51
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
         }
-        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts", "model_usage_events"} & names
+        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts", "model_usage_events", "chat_research_runs"} & names
     with sqlite3.connect(knowledge_path) as knowledge:
         assert knowledge.execute(
             "SELECT title FROM knowledge_sources WHERE url=?",
@@ -870,6 +883,10 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             "SELECT task_id,model_name,prompt_tokens,completion_tokens,estimated_cost_microusd FROM model_usage_events"
         ).fetchone() == (task_id,"legacy-model",11,7,19)
         assert llm_runtime.execute("PRAGMA foreign_key_list(model_usage_events)").fetchall() == []
+    with sqlite3.connect(chat_audit_path) as chat_audit:
+        assert chat_audit.execute(
+            "SELECT query_sha256,answer_sha256,review_status,duration_ms FROM chat_research_runs"
+        ).fetchone() == ("a" * 64,"b" * 64,"passed_model_assisted",25)
 
 
 
