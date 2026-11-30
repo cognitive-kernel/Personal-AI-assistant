@@ -6,5 +6,5 @@ from . import semantic_review, source_checks
 __all__ = [
     "CLAIM_TEST_COVERAGE_VERSION", "evaluate_claim_test_coverage", "extract_candidate_claims",
     "evaluate_ranked_queries", "precision_at_k", "recall_at_k", "reciprocal_rank",
-    "source_checks",
+    "source_checks", "semantic_review",
 ]
