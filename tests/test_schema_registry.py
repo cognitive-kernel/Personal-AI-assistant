@@ -761,6 +761,46 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
         ).fetchone() == ("legacychunk searchable text",)
 
 
+def test_versioned_learning_database_moves_source_index_before_dropping_legacy_tables(tmp_path, monkeypatch):
+    from app.modules.knowledge import source_index
+
+    path = tmp_path / "learning-versioned.db"
+    knowledge_path = tmp_path / "knowledge-versioned.db"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
+    with sqlite3.connect(path) as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-1]).apply(connection) == 48
+        source_id = connection.execute(
+            "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
+            ("https://example.test/versioned", "Versioned source", "versioned-hash"),
+        ).lastrowid
+        chunk_id = connection.execute(
+            "INSERT INTO knowledge_chunks(source_id,chunk_index,content) VALUES (?,?,?)",
+            (source_id, 0, "versioned source chunk"),
+        ).lastrowid
+        connection.execute(
+            "INSERT INTO knowledge_chunks_fts(rowid,content) VALUES (?,?)",
+            (chunk_id, "versioned source chunk"),
+        )
+
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 49
+    with sqlite3.connect(path) as learning:
+        names = {
+            row[0] for row in learning.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts"} & names
+    with sqlite3.connect(knowledge_path) as knowledge:
+        assert knowledge.execute(
+            "SELECT title FROM knowledge_sources WHERE url=?",
+            ("https://example.test/versioned",),
+        ).fetchone() == ("Versioned source",)
+        assert knowledge.execute(
+            "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'versioned'",
+        ).fetchone() == ("versioned source chunk",)
+
+
 def test_legacy_learning_migration_failure_preserves_original_database_bytes(tmp_path):
     path = _create_observed_legacy_learning_database(
         tmp_path / "learning.db", invalid_experience_status="unknown-status"
