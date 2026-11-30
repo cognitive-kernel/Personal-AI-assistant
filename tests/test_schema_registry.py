@@ -155,7 +155,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 48
+        assert LEARNING_MIGRATIONS[-1].version == 49
         usage_columns = {row[1] for row in connection.execute("PRAGMA table_info(model_usage_events)")}
         graph_columns = {row[1] for row in connection.execute("PRAGMA table_info(learning_knowledge_graph_edges)")}
         browser_columns = {row[1] for row in connection.execute("PRAGMA table_info(browser_learning_courses)")}
@@ -720,9 +720,11 @@ def test_observed_legacy_learning_fixture_matches_reviewed_fingerprint(tmp_path)
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
-def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservation(tmp_path):
+def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservation(tmp_path, monkeypatch):
     path = _create_observed_legacy_learning_database(tmp_path / "learning.db")
     _seed_observed_legacy_learning_data(path)
+    knowledge_path = tmp_path / "knowledge.sqlite3"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
 
     version = initialize_database_file(path, LEARNING_MIGRATIONS)
 
@@ -737,13 +739,20 @@ def test_observed_legacy_learning_schema_migrates_with_backup_and_row_preservati
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
         assert connection.execute("SELECT content FROM knowledge_items").fetchone() == ("legacy lesson",)
         assert connection.execute("SELECT correction FROM chat_feedback").fetchone() == ("corrected",)
+    with sqlite3.connect(knowledge_path) as knowledge:
+        assert knowledge.execute("SELECT content FROM knowledge_chunks").fetchone() == ("legacychunk searchable text",)
+        assert knowledge.execute(
+            "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'legacychunk'"
+        ).fetchone() == ("legacychunk searchable text",)
         assert connection.execute(
             "SELECT seq FROM sqlite_sequence WHERE name = 'chat_feedback'"
         ).fetchone() == (80,)
-        assert connection.execute("SELECT content FROM knowledge_chunks").fetchone() == ("legacychunk searchable text",)
-        assert connection.execute(
-            "SELECT content FROM knowledge_chunks_fts WHERE knowledge_chunks_fts MATCH 'legacychunk'"
-        ).fetchone() == ("legacychunk searchable text",)
+        remaining_tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert not {"knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts"} & remaining_tables
         assert connection.execute(
             "SELECT status, takeaway FROM learning_experiences"
         ).fetchone() == ("verified", "keep")
