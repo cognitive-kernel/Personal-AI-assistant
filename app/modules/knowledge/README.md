@@ -37,3 +37,8 @@ The former Learning database tables are removed by Learning migration 49. During
 `source_checks.py` owns bounded revalidation history in the same private Knowledge database. It receives claim lookup, lifecycle transition, URL validation, and document-fetch operations as injected ports; it does not import Learning, Research, or Host code. Only up to three saved official/source-code URLs are checked per request. A changed, missing, blocked, or unavailable source can request a lifecycle transition to `needs_review`; the module never upgrades evidence levels or claims truth.
 
 Learning migration 57 copies the former `factual_source_revalidation_history` rows into Knowledge using separate read-only/source and destination connections, validates the transferred row count, then drops the old Learning-owned table. The claim/evidence records themselves remain in Learning for a later, separately tested migration.
+
+
+## Independent semantic review contract
+
+`semantic_review.py` owns the deterministic factual-review rubric, documentation-version matching, strict response validation, and final fail-closed adjudication. Settings lookup, model identity, and model inference are injected callables. The portable package does not import Ollama, the Host configuration layer, or another module. A model review remains advisory evidence: it is not proof of truth, and unattested model weights cannot approve a claim.
