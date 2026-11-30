@@ -102,6 +102,7 @@ def run_evaluation(
         try:
             sources, audit = _read_audit(case["prompt"], audit_lookup)
         except Exception as exc:
+            entry["source_audit_status"] = "unavailable"
             sources, audit = [], {
                 "research_audit_status": "unavailable",
                 "research_audit_error_type": type(exc).__name__,
@@ -131,6 +132,9 @@ def run_evaluation(
         model_inventory_error = type(exc).__name__
     else:
         model_inventory_error = None
+    if not isinstance(inventory, list):
+        inventory = []
+        model_inventory_error = "InvalidInventory"
     matching_model = next(
         (item for item in inventory if isinstance(item, dict) and item.get("name") == model_name),
         None,
