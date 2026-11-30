@@ -6,7 +6,7 @@ from .database import Migration
 
 MIGRATIONS = (
     Migration(1, "experience-auto-capture-consent", (
-        """CREATE TABLE experience_auto_capture_consent (
+        """CREATE TABLE IF NOT EXISTS experience_auto_capture_consent (
             id INTEGER PRIMARY KEY CHECK(id = 1),
             enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
             policy_version TEXT NOT NULL DEFAULT 'experience-auto-capture-v1',
@@ -15,27 +15,27 @@ MIGRATIONS = (
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             CHECK(enabled = 0 OR (consented_at IS NOT NULL AND revoked_at IS NULL))
         )""",
-        """CREATE TABLE experience_auto_capture_consent_events (
+        """CREATE TABLE IF NOT EXISTS experience_auto_capture_consent_events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             event_type TEXT NOT NULL CHECK(event_type IN ('consent_granted','consent_revoked')),
             policy_version TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
-        """INSERT INTO experience_auto_capture_consent(
+        """INSERT OR IGNORE INTO experience_auto_capture_consent(
             id,enabled,policy_version,updated_at
         ) VALUES (1,0,'experience-auto-capture-v1',CURRENT_TIMESTAMP)""",
-        "CREATE INDEX idx_experience_consent_events_created ON experience_auto_capture_consent_events(created_at DESC,id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_experience_consent_events_created ON experience_auto_capture_consent_events(created_at DESC,id DESC)",
     )),
     Migration(2, "experience-explicit-feedback", (
-        """CREATE TABLE experience_feedback (
+        """CREATE TABLE IF NOT EXISTS experience_feedback (
             experience_id INTEGER PRIMARY KEY CHECK(experience_id > 0),
             rating INTEGER NOT NULL CHECK(rating IN (-1, 1)),
             updated_at TEXT NOT NULL
         )""",
-        "CREATE INDEX experience_feedback_rating ON experience_feedback(rating, updated_at DESC)",
+        "CREATE INDEX IF NOT EXISTS experience_feedback_rating ON experience_feedback(rating, updated_at DESC)",
     )),
     Migration(3, "experience-source-check-history", (
-        """CREATE TABLE experience_source_checks (
+        """CREATE TABLE IF NOT EXISTS experience_source_checks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             experience_id INTEGER NOT NULL CHECK(experience_id > 0),
             experience_version INTEGER NOT NULL CHECK(experience_version >= 1),
@@ -48,10 +48,10 @@ MIGRATIONS = (
             checked_at TEXT NOT NULL,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
-        "CREATE INDEX experience_source_checks_latest ON experience_source_checks(experience_id, source_url, checked_at DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS experience_source_checks_latest ON experience_source_checks(experience_id, source_url, checked_at DESC, id DESC)",
     )),
     Migration(4, "experience-versioned-embedding-cache", (
-        """CREATE TABLE experience_embedding_cache (
+        """CREATE TABLE IF NOT EXISTS experience_embedding_cache (
             experience_id INTEGER NOT NULL CHECK(experience_id > 0),
             experience_version INTEGER NOT NULL CHECK(experience_version >= 1),
             model TEXT NOT NULL CHECK(length(trim(model)) BETWEEN 1 AND 200),
@@ -60,7 +60,7 @@ MIGRATIONS = (
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY(experience_id, experience_version, model)
         )""",
-        "CREATE INDEX experience_embedding_cache_model ON experience_embedding_cache(model, experience_version)",
+        "CREATE INDEX IF NOT EXISTS experience_embedding_cache_model ON experience_embedding_cache(model, experience_version)",
     )),
 
 )
@@ -68,4 +68,4 @@ MIGRATIONS = (
 
 def initialize_store() -> None:
     """Initialize all Experience-owned tables through one monotonic migration history."""
-    database.initialize_store(MIGRATIONS)
+    database.initialize_store(MIGRATIONS, migration_table="experience_schema_migrations")
