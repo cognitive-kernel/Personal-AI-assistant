@@ -4,7 +4,7 @@ from __future__ import annotations
 from . import db
 from .modules.chat import configure
 from .modules.chat import audit as _implementation
-from .modules.chat.audit import record_research_run
+from .modules.chat.audit import get_research_run_metadata, record_research_run
 
 configure(
     settings_connection_factory=db.settings_connection,
@@ -20,4 +20,4 @@ _review_model_provenance = _implementation._review_model_provenance
 _memory_references = _implementation._memory_references
 _sha256 = _implementation._sha256
 
-__all__ = ["record_research_run"]
+__all__ = ["get_research_run_metadata", "record_research_run"]
