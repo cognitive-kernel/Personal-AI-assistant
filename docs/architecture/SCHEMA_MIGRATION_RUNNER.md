@@ -123,3 +123,8 @@ Migration `learning-experience-embedding-cache` adds a rebuildable local embeddi
 ## Learning schema version 7
 
 Migration `chat-research-audit-metadata` adds `chat_research_runs`. It stores hashes of the user query and final answer, source URL/title and content hashes, review status/summary, references to experience IDs and versions, duration, and timestamp. Raw questions, answers, and source excerpts are deliberately excluded. This is audit metadata, not a conversation archive.
+
+
+## Learning schema version 54
+
+Migration `move-experience-embedding-cache-to-experience-module` removes the legacy `learning_experience_embeddings` table after the versioned initializer has transferred any existing vectors into the Experience module's independent database. The import is idempotent and verifies row contents before the Learning migration commits. The Experience package owns the cache through its own checksummed migration stream; the cache uses external experience IDs and no cross-database foreign key.
