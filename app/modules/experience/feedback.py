@@ -45,7 +45,7 @@ def set_feedback(
 
 def get_feedback_map(experience_ids: list[int] | None = None) -> dict[int, dict[str, Any]]:
     """Return explicit feedback for selected records, or all feedback when omitted."""
-    database.initialize_store(MIGRATIONS)
+    schema.initialize_store()
     with database.connection() as conn:
         if experience_ids is None:
             rows = conn.execute(
@@ -86,3 +86,40 @@ def delete_feedback(
             (experience_id,),
         )
     return cursor.rowcount > 0
+
+
+def import_legacy_learning_feedback(source_path: str) -> int:
+    """Idempotently transfer the former Learning-owned feedback rows."""
+    from contextlib import closing
+    import sqlite3
+    from pathlib import Path
+
+    schema.initialize_store()
+    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
+        legacy.row_factory = sqlite3.Row
+        exists = legacy.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_experience_feedback'"
+        ).fetchone()
+        if exists is None:
+            return 0
+        rows = legacy.execute(
+            "SELECT experience_id,rating,updated_at FROM learning_experience_feedback ORDER BY experience_id"
+        ).fetchall()
+
+    with database.connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        for row in rows:
+            values = (row["experience_id"], row["rating"], row["updated_at"])
+            destination.execute(
+                """INSERT INTO experience_feedback(experience_id,rating,updated_at)
+                   VALUES (?,?,?) ON CONFLICT(experience_id) DO NOTHING""",
+                values,
+            )
+            stored = destination.execute(
+                "SELECT experience_id,rating,updated_at FROM experience_feedback WHERE experience_id=?",
+                (values[0],),
+            ).fetchone()
+            if stored is None or tuple(stored) != values:
+                raise RuntimeError("Legacy Experience feedback conflicts with module-owned data.")
+    return len(rows)
