@@ -38,11 +38,11 @@ def test_experience_database_rejects_untracked_schema_without_mutation(tmp_path,
     with pytest.raises(UntrackedSchemaError):
         initialize_store()
     conn = sqlite3.connect(path)
-    tables = {{row[0] for row in conn.execute(
+    tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
     )}}
     conn.close()
-    assert tables == {{"foreign_schema"}}
+    assert tables == {"foreign_schema"}
 
 
 def test_experience_database_rejects_changed_migration_checksum(tmp_path, monkeypatch):
@@ -77,10 +77,11 @@ def test_all_experience_features_share_one_ordered_migration_history(tmp_path, m
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
         }
-    assert versions == [1, 2, 3]
+    assert versions == [1, 2, 3, 4]
     assert {
         "experience_auto_capture_consent",
         "experience_auto_capture_consent_events",
         "experience_feedback",
         "experience_source_checks",
+        "experience_embedding_cache",
     } <= tables
