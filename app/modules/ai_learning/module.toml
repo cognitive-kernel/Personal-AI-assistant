@@ -11,4 +11,4 @@ package = "portable-ai-learning-evaluation"
 external = []
 
 [capabilities]
-items = ["Persian/Arabic text normalization", "Deterministic retrieval evaluation", "Deterministic answer quality diagnostics"]
+items = ["Persian/Arabic text normalization", "Deterministic retrieval evaluation", "Deterministic answer quality diagnostics", "Environment-based feature gates and database path configuration"]
