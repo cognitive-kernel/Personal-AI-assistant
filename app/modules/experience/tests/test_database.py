@@ -70,7 +70,7 @@ def test_all_experience_features_share_one_ordered_migration_history(tmp_path, m
     with connection() as conn:
         versions = [
             row["version"] for row in conn.execute(
-                "SELECT version FROM module_schema_migrations ORDER BY version"
+                "SELECT version FROM experience_schema_migrations ORDER BY version"
             )
         ]
         tables = {
