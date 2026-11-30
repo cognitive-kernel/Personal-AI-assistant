@@ -5,6 +5,7 @@ import html
 import ipaddress
 import re
 import socket
+import sqlite3
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -229,3 +230,89 @@ def list_sources() -> list[dict[str, Any]]:
             s.fetched_at, COUNT(c.id) AS chunk_count FROM knowledge_sources s
             LEFT JOIN knowledge_chunks c ON c.source_id=s.id GROUP BY s.id ORDER BY s.fetched_at DESC, s.id DESC""").fetchall()
     return [dict(row) for row in rows]
+
+
+
+def import_legacy_learning_index(source_path: str) -> dict[str, int]:
+    """Idempotently move legacy Learning source-index rows without ATTACH or shared connections."""
+    initialize_store()
+    source_uri = "file:" + urllib.parse.quote(str(source_path)) + "?mode=ro"
+    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
+        legacy.row_factory = sqlite3.Row
+        tables = {
+            row[0] for row in legacy.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        if not {"knowledge_sources", "knowledge_chunks"} <= tables:
+            return {"sources": 0, "chunks": 0}
+        source_rows = legacy.execute(
+            """SELECT id,url,title,content_hash,license_note,status,fetched_at,created_at
+               FROM knowledge_sources ORDER BY id"""
+        ).fetchall()
+        chunk_rows = legacy.execute(
+            """SELECT id,source_id,chunk_index,content,embedding_json,embedding_model
+               FROM knowledge_chunks ORDER BY id"""
+        ).fetchall()
+        sequences = {}
+        if "sqlite_sequence" in tables:
+            sequences = {
+                row["name"]: int(row["seq"])
+                for row in legacy.execute(
+                    "SELECT name,seq FROM sqlite_sequence WHERE name IN ('knowledge_sources','knowledge_chunks')"
+                )
+            }
+    source_ids: dict[int, int] = {}
+    with database.connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        for row in source_rows:
+            destination.execute(
+                """INSERT INTO knowledge_sources(url,title,content_hash,license_note,status,fetched_at,created_at)
+                   VALUES (?,?,?,?,?,?,?)
+                   ON CONFLICT(url) DO UPDATE SET title=excluded.title,
+                       content_hash=excluded.content_hash,license_note=excluded.license_note,
+                       status=excluded.status,fetched_at=excluded.fetched_at""",
+                tuple(row[key] for key in (
+                    "url","title","content_hash","license_note","status","fetched_at","created_at"
+                )),
+            )
+            mapped = destination.execute(
+                "SELECT id FROM knowledge_sources WHERE url=?", (row["url"],)
+            ).fetchone()
+            if mapped is None:
+                raise RuntimeError("Legacy knowledge source was not persisted.")
+            source_ids[int(row["id"])] = int(mapped["id"])
+        for row in chunk_rows:
+            mapped_source = source_ids.get(int(row["source_id"]))
+            if mapped_source is None:
+                raise RuntimeError("Legacy knowledge chunk references a missing source.")
+            destination.execute(
+                """INSERT INTO knowledge_chunks(source_id,chunk_index,content,embedding_json,embedding_model)
+                   VALUES (?,?,?,?,?)
+                   ON CONFLICT(source_id,chunk_index) DO UPDATE SET
+                       content=excluded.content,embedding_json=excluded.embedding_json,
+                       embedding_model=excluded.embedding_model""",
+                (mapped_source,row["chunk_index"],row["content"],row["embedding_json"],row["embedding_model"]),
+            )
+        destination.execute("DELETE FROM knowledge_chunks_fts")
+        destination.execute(
+            "INSERT INTO knowledge_chunks_fts(rowid,content) SELECT id,content FROM knowledge_chunks ORDER BY id"
+        )
+        for table, sequence in sequences.items():
+            current = destination.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).fetchone()
+            if current is None:
+                destination.execute(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table,sequence)
+                )
+            elif int(current["seq"]) < sequence:
+                destination.execute(
+                    "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence,table)
+                )
+        destination_count = destination.execute(
+            "SELECT COUNT(*) AS n FROM knowledge_chunks"
+        ).fetchone()["n"]
+        if int(destination_count) < len(chunk_rows):
+            raise RuntimeError("Legacy knowledge chunk migration row-count validation failed.")
+    return {"sources": len(source_rows), "chunks": len(chunk_rows)}
