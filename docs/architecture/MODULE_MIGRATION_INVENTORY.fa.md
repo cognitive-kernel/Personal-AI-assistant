@@ -574,3 +574,11 @@ app/
 - [x] تست‌های standalone و میزبان برای grant/revoke، audit، fail-closed و migration نسخه‌دار اضافه شدند.
 - [ ] persistence تجربه‌ها، نسخه‌ها، feedback، source checks، task handlers و API/UI هنوز باید منتقل شوند.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Chat — انتقال research audit به دیتابیس مستقل
+
+- [x] `app/modules/chat/database.py` دیتابیس audit مستقل و checksummed با مسیر `CHAT_MODULE_AUDIT_DB_PATH` را مالک شد.
+- [x] `app/modules/chat/audit.py` دیگر از Learning connection استفاده نمی‌کند؛ داده‌های hash/provenance/review به دیتابیس Chat نوشته می‌شوند و متن خام پرسش، پاسخ یا excerpt ذخیره نمی‌شود.
+- [x] Learning migration شمارهٔ ۵۱ جدول قدیمی `chat_research_runs` را حذف می‌کند؛ رکوردهای موجود پیش از حذف با connection مستقل منتقل و تطبیق داده می‌شوند.
+- [x] تست‌های audit به دیتابیس مستقل Chat تغییر کردند و مرز مالکیت Learning DB نیز آزموده می‌شود.
+- [ ] conversations، messages و feedback هنوز از Settings DB استفاده می‌کنند؛ انتقال آن‌ها باید همراه طراحی ایمن Task Ownership/Fencing انجام شود تا race یا TOCTOU ایجاد نشود.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
