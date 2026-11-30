@@ -63,6 +63,51 @@ MIGRATIONS = (
         "CREATE INDEX IF NOT EXISTS experience_embedding_cache_model ON experience_embedding_cache(model, experience_version)",
     )),
 
+    Migration(5, "experience-records-and-version-history", (
+        """CREATE TABLE IF NOT EXISTS experience_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic TEXT NOT NULL,
+            problem TEXT NOT NULL,
+            hypothesis TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'identified'
+                CHECK(status IN ('identified','researching','ready_to_test','testing','verified','failed','needs_review')),
+            source_evidence_json TEXT NOT NULL DEFAULT '[]',
+            test_plan_json TEXT NOT NULL DEFAULT '[]',
+            test_results_json TEXT NOT NULL DEFAULT '[]',
+            takeaway TEXT NOT NULL DEFAULT '',
+            version INTEGER NOT NULL DEFAULT 1 CHECK(version >= 1),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "CREATE INDEX IF NOT EXISTS experience_records_topic ON experience_records(topic, id DESC)",
+        "CREATE INDEX IF NOT EXISTS experience_records_status ON experience_records(status, id DESC)",
+        """CREATE TABLE IF NOT EXISTS experience_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            experience_id INTEGER NOT NULL REFERENCES experience_records(id) ON DELETE CASCADE,
+            version INTEGER NOT NULL CHECK(version >= 1),
+            topic TEXT NOT NULL,
+            problem TEXT NOT NULL,
+            hypothesis TEXT NOT NULL,
+            status TEXT NOT NULL,
+            source_evidence_json TEXT NOT NULL,
+            test_plan_json TEXT NOT NULL,
+            test_results_json TEXT NOT NULL,
+            takeaway TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(experience_id, version)
+        )""",
+        "CREATE INDEX IF NOT EXISTS experience_versions_lookup ON experience_versions(experience_id, version DESC)",
+    )),
+    Migration(6, "experience-external-domain-relationships", (
+        "ALTER TABLE experience_records ADD COLUMN related_knowledge_id INTEGER CHECK(related_knowledge_id IS NULL OR related_knowledge_id > 0)",
+        "ALTER TABLE experience_records ADD COLUMN related_consensus_id INTEGER CHECK(related_consensus_id IS NULL OR related_consensus_id > 0)",
+        "CREATE INDEX IF NOT EXISTS experience_records_related_knowledge ON experience_records(related_knowledge_id, id DESC)",
+        "CREATE INDEX IF NOT EXISTS experience_records_related_consensus ON experience_records(related_consensus_id, id DESC)",
+    )),
+    Migration(7, "experience-originating-knowledge-reference", (
+        "ALTER TABLE experience_records ADD COLUMN originating_knowledge_id INTEGER CHECK(originating_knowledge_id IS NULL OR originating_knowledge_id > 0)",
+        "CREATE INDEX IF NOT EXISTS experience_records_originating_knowledge ON experience_records(originating_knowledge_id, id DESC)",
+    )),
 )
 
 
