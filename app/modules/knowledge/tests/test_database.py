@@ -1,8 +1,14 @@
 import sqlite3
+from pathlib import Path
+import sys
 
 import pytest
 
-from app.modules.knowledge.database import (
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
+from knowledge.database import (
     Migration, ModuleDatabaseError, UntrackedSchemaError,
     connection, database_path, initialize_store,
 )
@@ -32,11 +38,11 @@ def test_knowledge_database_rejects_untracked_schema_without_mutation(tmp_path, 
     with pytest.raises(UntrackedSchemaError):
         initialize_store()
     conn = sqlite3.connect(path)
-    tables = {{row[0] for row in conn.execute(
+    tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
-    )}}
+    )}
     conn.close()
-    assert tables == {{"foreign_schema"}}
+    assert tables == {"foreign_schema"}
 
 
 def test_knowledge_database_rejects_changed_migration_checksum(tmp_path, monkeypatch):
