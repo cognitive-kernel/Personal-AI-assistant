@@ -582,3 +582,10 @@ app/
 - [x] تست‌های audit به دیتابیس مستقل Chat تغییر کردند و مرز مالکیت Learning DB نیز آزموده می‌شود.
 - [ ] conversations، messages و feedback هنوز از Settings DB استفاده می‌کنند؛ انتقال آن‌ها باید همراه طراحی ایمن Task Ownership/Fencing انجام شود تا race یا TOCTOU ایجاد نشود.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Research — انتقال قراردادهای research planner
+
+- [x] `app/modules/research/planner.py` مالک payload validation، bounded plan schema، duplicate detection، JSON parsing و plan generation شد.
+- [x] مدل inference از طریق callable تزریقی دریافت می‌شود؛ Research package به Ollama، Chat، Task Runtime یا Host import وابسته نیست.
+- [x] `app/research_planner.py` به adapter میزبان برای تزریق Ollama و اجرای task/checkpoint تبدیل شد.
+- [x] تست standalone برای validation، parsing، حدود خروجی و inference port اضافه شد.
+- [ ] task execution، checkpoint persistence، research session store، API routes و UI هنوز باید منتقل شوند.
