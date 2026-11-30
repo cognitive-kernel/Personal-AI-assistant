@@ -178,3 +178,27 @@ def import_legacy_learning_metrics(source_path: str) -> int:
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("LLM Runtime database integrity check failed after telemetry import.")
     return len(rows)
+
+
+
+def list_usage_events(task_ids: list[int]) -> list[dict[str, Any]]:
+    """Read telemetry for caller-supplied external task IDs without joining another module's DB."""
+    if not isinstance(task_ids, list) or any(
+        isinstance(value, bool) or not isinstance(value, int) or value < 1
+        for value in task_ids
+    ):
+        raise ValueError("task_ids must be a list of positive integers.")
+    unique_ids = sorted(set(task_ids))
+    if not unique_ids:
+        return []
+    initialize_store()
+    placeholders = ",".join("?" for _ in unique_ids)
+    with database.connection() as connection:
+        rows = connection.execute(
+            f"""SELECT id,task_id,purpose,model_name,prompt_tokens,completion_tokens,
+                       total_duration_ns,estimated_cost_microusd,created_at
+                FROM model_usage_events WHERE task_id IN ({placeholders})
+                ORDER BY id""",
+            unique_ids,
+        ).fetchall()
+    return [dict(row) for row in rows]
