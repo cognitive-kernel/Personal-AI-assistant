@@ -495,7 +495,7 @@ app/
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] source sync/snapshot و task orchestration هنوز در DB مشترک Learning/Host هستند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
-| LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و repository مستقل منتقل شد؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
+| LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] persistence دامنه‌ای هنوز منتقل نشده است. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
@@ -553,6 +553,7 @@ app/
 - [x] `learning_capabilities.py` داده‌های task را از Learning و telemetry را از API مستقل LLM Runtime می‌خواند؛ join یا ATTACH بین دیتابیس‌ها انجام نمی‌شود.
 - [x] migration شمارهٔ ۵۰ جدول telemetry را از Learning DB حذف می‌کند؛ برای دیتابیس‌های نسخه‌دار، رکوردها پیش از حذف با connectionهای مستقل منتقل و تطبیق داده می‌شوند.
 - [x] تست‌های standalone و میزبان برای task correlation، عدم ذخیرهٔ prompt، عدم FK بین ماژولی و انتقال داده اضافه شدند.
+- [x] model cost/energy estimation و اعتبارسنجی rate profile به `cost_estimation.py` منتقل شد؛ `learning_cost_manager.py` اکنون estimator عمومی LLM Runtime را مصرف می‌کند و telemetry adapter به Learning cost manager وابسته نیست.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
 - [ ] Ollama API/client، lifecycle مدل، registry، hardware discovery، transport، process control، routes و UI هنوز باقی‌اند.
 ### Sandbox — انتقال رضایت اجرای کد
