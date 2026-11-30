@@ -4,7 +4,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
+from app import db, experience, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
 from app.learning_review_tasks import handle_candidate_review
 from app.main import app
 from app.task_worker import TaskContext
@@ -14,6 +14,7 @@ from app.task_worker import TaskContext
 def review_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     db.init_databases()
     return TestClient(app, client=("127.0.0.1", 12345))
@@ -722,16 +723,13 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
             "SELECT channel, status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experience = connection.execute(
-            "SELECT status, problem, test_results_json FROM learning_experiences WHERE id=?",
-            (result["failure_experience"]["experience_id"],),
-        ).fetchone()
+    experience_record = experience.get_experience(result["failure_experience"]["experience_id"])
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert attempt["status"] == "failed"
     assert tuple(ledger_run) == ("sandbox", "failed")
-    assert experience["status"] == "failed"
-    assert f"Candidate {candidate_id}" in experience["problem"]
-    assert json.loads(experience["test_results_json"])[0]["passed"] is False
+    assert experience_record["status"] == "failed"
+    assert f"Candidate {candidate_id}" in experience_record["problem"]
+    assert experience_record["test_results"][0]["passed"] is False
     from app.experience import search_relevant_failures
     warnings = search_relevant_failures("sandbox test candidate", limit=5)
     assert any(item["id"] == result["failure_experience"]["experience_id"] for item in warnings)
@@ -783,10 +781,10 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT id, topic, problem, status FROM learning_experiences WHERE problem LIKE ? ORDER BY id",
-            (f"Candidate {candidate_id} %",),
-        ).fetchall()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert len(experiences) == 2
     assert all(item["status"] == "failed" for item in experiences)
@@ -1215,14 +1213,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
             "SELECT status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT COUNT(*) AS n FROM learning_experiences WHERE problem LIKE ?",
-            (f"Candidate {candidate_id} %",),
-        ).fetchone()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
         candidate = connection.execute(
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
     assert ledger["status"] == "failed"
-    assert experiences["n"] == 1
+    assert len(experiences) == 1
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
