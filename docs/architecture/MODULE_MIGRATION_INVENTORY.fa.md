@@ -496,7 +496,7 @@ app/
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] registry/usage state باید از Host جدا شود؛ usage metrics فعلاً در Host است. |
-| Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] quota snapshots هنوز در Cloud Resources DB هستند و باید به DB مستقل منتقل شوند. |
+| Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle consent، audit events و quota snapshots به `provider_store.py` و migration اختصاصی منتقل شدند؛ [ ] OCI consent/snapshots و تکمیل تست‌های CI باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] persistence دامنه‌ای هنوز منتقل نشده است. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
@@ -517,3 +517,14 @@ app/
 - [ ] Chat هنوز به‌طور کامل از connection factoryهای Host و `ATTACH` به Task Runtime جدا نشده است.
 - [ ] در ۱۴ ماژول دارای adapter پایه، schema دامنه‌ای و repositoryها هنوز باید از DB مشترک فعلی منتقل شوند؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
 - [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
+
+### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
+
+- [x] repository مستقل `app/modules/cloud_quota/provider_store.py` برای رضایت Kaggle، رویدادهای audit و quota snapshots اضافه شد.
+- [x] schema با migration checksummed داخل دیتابیس مستقل `CLOUD_QUOTA_DB_PATH` ایجاد می‌شود؛ اتصال یا repository از Cloud Resources/Storage مصرف نمی‌شود.
+- [x] `app/cloud_resources.py` فقط facade سازگاری برای API قدیمی باقی مانده و عملیات persistence را به Cloud Quota واگذار می‌کند.
+- [x] migration شمارهٔ ۹ در Cloud Resources جداول قدیمی Kaggle را پس از حفظ تاریخچهٔ migrationهای قبلی حذف می‌کند؛ مالکیت schema دیگر در DB آن ماژول نیست.
+- [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
+- [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
+- [ ] اجرای workflowهای GitHub Actions برای commit فعلی هنوز در صف است و نتیجهٔ سبز هنوز تأیید نشده است.
+- [ ] OCI consent، audit و limit snapshots هنوز در Cloud Resources DB هستند و باید با migration مستقل بعدی منتقل شوند.
