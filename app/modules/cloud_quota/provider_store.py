@@ -419,15 +419,24 @@ def save_oci_limit_snapshot(snapshot: Any, *, expected_consent: dict[str, Any] |
         scope_value = getattr(item, "scope_value", None) or ""
         if not isinstance(name, str) or not name.strip() or len(name) > 200:
             raise CloudQuotaStoreError("OCI limit name is invalid.")
+        normalized = {}
         for field, number in (("value",value),("used",used),("available",available)):
             if number is None and field != "value":
+                normalized[field] = None
                 continue
-            if isinstance(number, bool) or not isinstance(number,(int,float)) or not math.isfinite(number) or number < 0:
+            if isinstance(number, bool) or not isinstance(number,(int,float)):
                 raise CloudQuotaStoreError(f"OCI limit {field} must be finite and non-negative.")
+            try:
+                finite = math.isfinite(float(number))
+            except (OverflowError, TypeError, ValueError):
+                finite = False
+            if not finite or number < 0:
+                raise CloudQuotaStoreError(f"OCI limit {field} must be finite and non-negative.")
+            normalized[field] = float(number)
         if not isinstance(scope_type,str) or not isinstance(scope_value,str):
             raise CloudQuotaStoreError("OCI limit scope fields must be strings.")
-        rows.append((name.strip(),float(value),None if used is None else float(used),
-                     None if available is None else float(available),scope_type[:80],scope_value[:200]))
+        rows.append((name.strip(),normalized["value"],normalized["used"],
+                     normalized["available"],scope_type[:80],scope_value[:200]))
     observed_at = snapshot.observed_at.astimezone(timezone.utc).isoformat()
     initialize_store()
     with database.connection() as connection:
