@@ -31,3 +31,8 @@ The database foundation is in place; domain tables and repositories must still b
 ## Research planning
 
 `planner.py` validates bounded, unique research steps and parses strict JSON plans. `build_plan()` receives a caller-supplied chat callable; it does not import Ollama, Chat, Task Runtime, or Host code. The host task handler remains an adapter that injects the model and source-backed research executor.
+
+
+## Portable task contract
+
+`task_contracts.py` contains bounded research-task payload validation and execution orchestration. It receives checkpoint, answer, and optional conversation-persistence callbacks from the embedding application. It does not import the host task worker, model client, chat history store, or application database. Host-specific retry classification and task-ownership enforcement remain in the host adapter.
