@@ -2231,6 +2231,7 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
 
     if target.is_file() and migration_list == SETTINGS_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+            probe.row_factory = sqlite3.Row
             table_names = {
                 row[0] for row in probe.execute(
                     "SELECT name FROM sqlite_master WHERE type='table'"
