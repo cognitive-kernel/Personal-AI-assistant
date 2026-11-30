@@ -2215,6 +2215,14 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM learning_experience_versions").fetchone()[0])
                 if pending_learning_upgrade and "learning_experience_versions" in table_names else 0
             )
+            experience_source_check_count = (
+                int(probe.execute("SELECT COUNT(*) FROM learning_experience_source_checks").fetchone()[0])
+                if pending_learning_upgrade and "learning_experience_source_checks" in table_names else 0
+            )
+            experience_feedback_count = (
+                int(probe.execute("SELECT COUNT(*) FROM learning_experience_feedback").fetchone()[0])
+                if pending_learning_upgrade and "learning_experience_feedback" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2235,6 +2243,16 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             imported_embeddings = experience_embedding_cache.import_legacy_learning_embeddings(str(target))
             if imported_embeddings != embedding_cache_count:
                 raise RuntimeError("Learning-to-Experience embedding cache transfer failed validation.")
+        if experience_source_check_count:
+            from app.modules.experience import source_checks as experience_source_checks
+            imported_checks = experience_source_checks.import_legacy_learning_source_checks(str(target))
+            if imported_checks != experience_source_check_count:
+                raise RuntimeError("Learning-to-Experience source-check transfer failed row-count validation.")
+        if experience_feedback_count:
+            from app.modules.experience import feedback as experience_feedback_store
+            imported_feedback = experience_feedback_store.import_legacy_learning_feedback(str(target))
+            if imported_feedback != experience_feedback_count:
+                raise RuntimeError("Learning-to-Experience feedback transfer failed row-count validation.")
         if experience_record_count or experience_version_count:
             from app.modules.experience import records as experience_records
             imported_records = experience_records.import_legacy_learning_records(str(target))
