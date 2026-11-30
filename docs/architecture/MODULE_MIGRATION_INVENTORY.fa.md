@@ -572,7 +572,8 @@ app/
 - [x] `app/experience_capture_consent.py` به compatibility alias تبدیل شد؛ routeها و مصرف‌کنندگان فعلی API قبلی را حفظ می‌کنند.
 - [x] Settings migration شمارهٔ ۷ جداول consent قدیمی را حذف می‌کند؛ در صورت وجود رضایت فعال یا audit history، state پیش از حذف با connection مستقل به Experience منتقل می‌شود.
 - [x] تست‌های standalone و میزبان برای grant/revoke، audit، fail-closed و migration نسخه‌دار اضافه شدند.
-- [ ] persistence تجربه‌ها، نسخه‌ها، feedback، source checks، task handlers و API/UI هنوز باید منتقل شوند.
+- [x] رکوردها، نسخه‌ها، feedback، source checks و cache بردارها در برش‌های بعدی همین شاخه به دیتابیس مستقل Experience منتقل شدند؛ جزئیات و migrationها در بخش‌های پایین آمده است.
+- [ ] task handlers، API/UI و تکمیل integration میزبان هنوز باقی‌اند.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
 ### Chat — انتقال research audit به دیتابیس مستقل
 
