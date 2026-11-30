@@ -16,11 +16,11 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     probe = subprocess.run(
         [
             sys.executable, "-c",
-            "import experience; from experience import source_checks; "
+            "import experience; from experience import source_checks, feedback; "
             "print(experience.normalize_source_url('https://example.com/#x')); "
-            "print(callable(source_checks.refresh_experience_sources))",
+            "print(callable(source_checks.refresh_experience_sources)); print(callable(feedback.set_feedback))",
         ],
         check=True, capture_output=True, text=True,
         env={**env, "PYTHONPATH": str(target), "EXPERIENCE_DB_PATH": str(tmp_path / "standalone.sqlite3")},
     )
-    assert probe.stdout.splitlines() == ["https://example.com/", "True"]
+    assert probe.stdout.splitlines() == ["https://example.com/", "True", "True"]
