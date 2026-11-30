@@ -2173,6 +2173,48 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             if imported_chat_audit != chat_audit_count:
                 raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
 
+    if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
+        with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+            table_names = {
+                row[0] for row in probe.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+            has_history = "schema_migrations" in table_names
+            if has_history:
+                current_version = probe.execute(
+                    "SELECT MAX(version) FROM schema_migrations"
+                ).fetchone()[0]
+            else:
+                observed_fingerprint = schema_fingerprint(probe)
+                current_version = next(
+                    (
+                        migration.version for migration in migration_list
+                        if fingerprint_for_version(migration_list, migration.version) == observed_fingerprint
+                    ),
+                    None,
+                )
+            pending_cloud_upgrade = (
+                current_version is not None
+                and int(current_version) < migration_list[-1].version
+            )
+            cloud_quota_tables = (
+                "provider_access_consents","provider_access_consent_events","provider_quota_snapshots",
+                "oci_limit_access_consents","oci_limit_consent_events","oci_limit_snapshots",
+            )
+            legacy_counts = {
+                table: (
+                    int(probe.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+                    if pending_cloud_upgrade and table in table_names else 0
+                )
+                for table in cloud_quota_tables
+            }
+        if any(legacy_counts.values()):
+            from app.modules.cloud_quota import provider_store as cloud_quota_store
+            imported_counts = cloud_quota_store.import_legacy_cloud_resources(str(target))
+            if imported_counts != legacy_counts:
+                raise RuntimeError("Cloud Resources-to-Cloud Quota persistence transfer failed validation.")
+
     if target.is_file() and migration_list == SETTINGS_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
             table_names = {
