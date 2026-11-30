@@ -8,6 +8,7 @@ from app import db, experience, ollama
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
 
@@ -85,9 +86,7 @@ def test_invalid_hypothesis_output_fails_closed_without_creating_records(
     with pytest.raises(ValueError):
         experience.propose_hypotheses("Topic", "A reproducible problem.")
 
-    with db.learning_connection() as connection:
-        count = connection.execute("SELECT COUNT(*) FROM learning_experiences").fetchone()[0]
-    assert count == 0
+    assert experience.list_experiences(limit=10) == []
 
 
 @pytest.mark.parametrize(
@@ -127,11 +126,7 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
     assert items[0]["originating_knowledge_id"] == knowledge_id
     assert items[0]["originating_knowledge_version"] == 1
     assert items[0]["status"] == "identified"
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT originating_knowledge_id FROM learning_experiences WHERE id=?",
-            (items[0]["id"],),
-        ).fetchone()
+    row = experience.get_experience(items[0]["id"])
     assert row["originating_knowledge_id"] == knowledge_id
 
 
