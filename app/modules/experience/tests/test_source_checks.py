@@ -38,6 +38,16 @@ def test_source_checks_persist_baseline_unchanged_and_changed(tmp_path, monkeypa
     assert third["checks"][0]["previous_content_sha256"] == second["checks"][0]["content_sha256"]
     assert len(source_checks.list_source_checks(7)) == 3
     assert third["verified"] is False and third["experience_mutated"] is False
+    from experience.database import connection
+    with connection() as conn:
+        tables = {row["name"] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )}
+        assert "experience_source_checks" in tables
+        assert "learning_experience_source_checks" not in tables
+        assert conn.execute(
+            "PRAGMA foreign_key_list(experience_source_checks)"
+        ).fetchall() == []
 
 
 def test_source_checks_block_rejected_urls_without_fetching(tmp_path, monkeypatch):
