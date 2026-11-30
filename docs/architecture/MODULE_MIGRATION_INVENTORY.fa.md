@@ -439,3 +439,13 @@ app/
 - [x] تست‌های بستهٔ AI Learning به CI اضافه شدند.
 - [x] feature gateهای محیطی و تعیین مسیر DB در `app/modules/ai_learning/config.py` مستقل شدند؛ مسیر قدیمی به alias سازگاری تبدیل شد.
 - [ ] DB، browser automation، service، integration، routes، UI و assets AI Learning هنوز منتقل نشده‌اند؛ این برش به‌تنهایی استقلال کل AI Learning را اثبات نمی‌کند.
+
+
+## اجرای مهاجرت مرحله‌ای — Programming task contracts
+
+- [x] قرارداد نوع task و اعتبارسنجی instruction/context محدودشده به بستهٔ مستقل `app/modules/programming/` منتقل شد.
+- [x] حد طول context به‌صورت پارامتر تزریق می‌شود؛ بسته به تنظیمات یا کد Host وابستگی ندارد.
+- [x] manifest، pyproject، requirements، README، تست‌های رفتاری و تست نصب ایزوله اضافه شدند.
+- [x] handler قدیمی فقط تنظیم Host را می‌خواند و اعتبارسنجی را به بستهٔ مستقل واگذار می‌کند؛ رفتار تنظیم‌شده حفظ شد.
+- [x] تست‌های standalone Programming به CI اضافه شدند.
+- [ ] handler مدل، task queue/worker، checkpoint، route و UI هنوز منتقل نشده‌اند؛ کل Programming مستقل کامل نیست.
