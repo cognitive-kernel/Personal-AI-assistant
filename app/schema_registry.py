@@ -1481,6 +1481,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE learning_experiences",
         ),
     ),
+    Migration(
+        57,
+        "move-factual-source-revalidation-history-to-knowledge-module",
+        (
+            "DROP TABLE factual_source_revalidation_history",
+        ),
+    ),
 )
 
 
@@ -2223,6 +2230,10 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM learning_experience_feedback").fetchone()[0])
                 if pending_learning_upgrade and "learning_experience_feedback" in table_names else 0
             )
+            factual_source_revalidation_count = (
+                int(probe.execute("SELECT COUNT(*) FROM factual_source_revalidation_history").fetchone()[0])
+                if pending_learning_upgrade and "factual_source_revalidation_history" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2261,6 +2272,11 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 "versions": experience_version_count,
             }:
                 raise RuntimeError("Learning-to-Experience record transfer failed row-count validation.")
+        if factual_source_revalidation_count:
+            from app.modules.knowledge import source_checks as knowledge_source_checks
+            imported_history = knowledge_source_checks.import_legacy_learning_history(str(target))
+            if imported_history != factual_source_revalidation_count:
+                raise RuntimeError("Learning-to-Knowledge source-revalidation history transfer failed row-count validation.")
 
     if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
