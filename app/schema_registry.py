@@ -2105,7 +2105,14 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                     "SELECT name FROM sqlite_master WHERE type='table'"
                 )
             }
-            if {"knowledge_sources", "knowledge_chunks"} <= table_names:
+            has_history = "schema_migrations" in table_names
+            current_version = (
+                probe.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+                if has_history else None
+            )
+            if has_history and current_version is not None and int(current_version) < migration_list[-1].version and {
+                "knowledge_sources", "knowledge_chunks"
+            } <= table_names:
                 source_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0])
                 chunk_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0])
             else:
