@@ -12,3 +12,10 @@ external = ["pydantic>=2"]
 
 [capabilities]
 items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction"]
+
+[database]
+engine = "sqlite"
+environment = "AUTONOMOUS_ENGINEERING_DB_PATH"
+default = "~/.autonomous-engineering/autonomous_engineering.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
