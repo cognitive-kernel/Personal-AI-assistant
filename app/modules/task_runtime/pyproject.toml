@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-task-runtime-contracts"
+version = "0.1.0"
+description = "Standalone task runtime contracts and serialization primitives"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["task_runtime"]
+package-dir = { task_runtime = "." }
