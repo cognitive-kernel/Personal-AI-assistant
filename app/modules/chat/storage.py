@@ -88,6 +88,10 @@ def _default_settings_connection():
 
 @contextmanager
 def _default_learning_connection():
+    # Keep the standalone task-ownership port compatible while ensuring the
+    # shared audit schema is initialized by Chat's checksummed database owner.
+    from . import database
+    database.initialize_store()
     with _connect(_default_path("CHAT_MODULE_AUDIT_DB_PATH", "chat-audit.sqlite3"), audit=True) as connection:
         yield connection
 
