@@ -832,3 +832,16 @@ def test_release_watch_migration_seeds_existing_researched_curricula_without_cha
         assert saved["outline_sha256"] == "a" * 64
     finally:
         connection.close()
+
+
+
+def test_learning_database_no_longer_owns_self_improvement_tables():
+    with sqlite3.connect(":memory:") as connection:
+        MigrationRunner(LEARNING_MIGRATIONS).apply(connection)
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+    assert "self_improvement_proposals" not in tables
+    assert "self_improvement_events" not in tables
