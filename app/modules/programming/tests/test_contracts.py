@@ -1,6 +1,6 @@
 import pytest
 
-from programming import PROGRAMMING_TASK_TYPE, validate_payload
+from app.modules.programming import PROGRAMMING_TASK_TYPE, validate_payload
 
 
 def test_valid_payload_is_normalized_without_mutating_input():
