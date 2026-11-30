@@ -489,7 +489,7 @@ app/
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
-| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source-check history، feedback و cache بردارهای نسخه‌دار به DB مستقل منتقل شدند؛ [ ] رکوردهای تجربه و snapshot نسخه‌ها هنوز در DB مشترک Learning هستند. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها و snapshotهای نسخه‌دار به DB مستقل منتقل شدند؛ روابط Knowledge/Consensus فقط شناسهٔ خارجی‌اند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
@@ -638,3 +638,16 @@ app/
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
 - [ ] ارزیابی semantic، persistence دامنه‌ای، assessment review، routes و UI هنوز در Host باقی‌اند.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
+
+
+### Experience — انتقال کامل persistence دامنه‌ای
+
+- [x] `records.py` مالک CRUD رکوردهای تجربه، snapshotهای immutable، تاریخچهٔ evolution، rollback و جست‌وجوی failureها شد.
+- [x] `experience_records` و `experience_versions` در دیتابیس مستقل Experience قرار گرفتند؛ FK فقط بین record و snapshotهای همان دیتابیس است.
+- [x] `related_knowledge_id`، `related_consensus_id` و `originating_knowledge_id` شناسه‌های خارجی باقی ماندند و هیچ FK یا join بین دیتابیس‌های ماژول‌ها ایجاد نشد.
+- [x] adapter میزبان `app/experience.py` فقط LLM/Knowledge integration و compatibility API را نگه می‌دارد؛ SQL مربوط به Experience از آن حذف شد.
+- [x] `learning_candidate_experiences.py`، `learning_capabilities.py`، retrieval، routes و test callers از API مالک Experience استفاده می‌کنند؛ SQL مستقیم روی جداول قدیمی Learning حذف شد.
+- [x] برای mutationهای کنترل‌شده، Host یک task-ownership context manager تزریق می‌کند که transaction/lock مالکیت Task را در تمام مدت تراکنش Experience نگه می‌دارد و پیش و پس از mutation epoch/expiry را دوباره بررسی می‌کند؛ ماژول Experience هیچ import مستقیمی از Task Runtime ندارد.
+- [x] Learning migrationهای ۵۵ و ۵۶ پس از انتقال idempotent رکوردها و snapshotها، جداول قدیمی را حذف می‌کنند؛ مسیر مهاجرت legacy نیز مستقیماً به Experience انتقال می‌دهد.
+- [x] تست‌های CRUD، version history، rollback، stale fencing rollback، import legacy و انتقال یکپارچهٔ پنج مجموعه‌داده اضافه شدند.
+- [ ] اجرای CI روی آخرین commit و تأیید کامل Linux/Windows باقی است.
