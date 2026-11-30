@@ -1460,6 +1460,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE learning_experience_feedback",
         ),
     ),
+    Migration(
+        54,
+        "move-experience-embedding-cache-to-experience-module",
+        (
+            "DROP TABLE learning_experience_embeddings",
+        ),
+    ),
 )
 
 
@@ -2171,6 +2178,10 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM chat_research_runs").fetchone()[0])
                 if pending_learning_upgrade and "chat_research_runs" in table_names else 0
             )
+            embedding_cache_count = (
+                int(probe.execute("SELECT COUNT(*) FROM learning_experience_embeddings").fetchone()[0])
+                if pending_learning_upgrade and "learning_experience_embeddings" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2186,6 +2197,11 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             imported_chat_audit = chat_audit_store.import_legacy_learning_runs(str(target))
             if imported_chat_audit != chat_audit_count:
                 raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
+        if embedding_cache_count:
+            from app.modules.experience import embedding_cache as experience_embedding_cache
+            imported_embeddings = experience_embedding_cache.import_legacy_learning_embeddings(str(target))
+            if imported_embeddings != embedding_cache_count:
+                raise RuntimeError("Learning-to-Experience embedding cache transfer failed validation.")
 
     if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
