@@ -1,0 +1,14 @@
+[module]
+name = "ai-learning"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "ai_learning"
+standalone = true
+package = "portable-ai-learning-evaluation"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Persian/Arabic text normalization", "Deterministic retrieval evaluation", "Deterministic answer quality diagnostics"]
