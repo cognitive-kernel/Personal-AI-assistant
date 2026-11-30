@@ -59,13 +59,14 @@ def test_experience_default_database_path_is_module_scoped(monkeypatch):
 
 def test_all_experience_features_share_one_ordered_migration_history(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
-    from experience import consent, feedback, source_checks, embedding_cache
+    from experience import consent, feedback, source_checks, embedding_cache, records
     from experience.database import connection
 
     consent.get_consent()
     feedback.get_feedback_map()
     source_checks.list_source_checks(1)
     embedding_cache.cache_metrics()
+    records.list_experiences(limit=1)
 
     with connection() as conn:
         versions = [
@@ -78,13 +79,15 @@ def test_all_experience_features_share_one_ordered_migration_history(tmp_path, m
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
         }
-    assert versions == [1, 2, 3, 4]
+    assert versions == [1, 2, 3, 4, 5, 6, 7]
     assert {
         "experience_auto_capture_consent",
         "experience_auto_capture_consent_events",
         "experience_feedback",
         "experience_source_checks",
         "experience_embedding_cache",
+        "experience_records",
+        "experience_versions",
     } <= tables
 
 
