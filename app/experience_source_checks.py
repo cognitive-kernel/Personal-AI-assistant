@@ -20,19 +20,7 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def _normalized_source_url(url: str) -> str:
-    if not isinstance(url, str) or len(url) > 2048:
-        raise ValueError("Saved source URL is invalid.")
-    parsed = urlparse(url)
-    if parsed.scheme.lower() != "https" or not parsed.hostname:
-        raise ValueError("Only saved HTTPS source URLs can be revalidated.")
-    if parsed.username or parsed.password:
-        raise ValueError("Saved source URLs containing credentials are blocked.")
-    try:
-        parsed.port
-    except ValueError as exc:
-        raise ValueError("Saved source URL has an invalid port.") from exc
-    return urlunparse(parsed._replace(fragment=""))
+from .modules.experience.source_urls import normalize_source_url as _normalized_source_url
 
 
 def _latest_hash(experience_id: int, source_url: str) -> str | None:
