@@ -12,3 +12,10 @@ external = []
 
 [capabilities]
 items = ["Persisted HTTPS source URL validation and normalization"]
+
+[database]
+engine = "sqlite"
+environment = "EXPERIENCE_DB_PATH"
+default = "~/.experience/experience.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
