@@ -401,3 +401,16 @@ app/
 - CI اجرای تست‌های Storage مستقل را نیز به مرحلهٔ تست بسته‌های ماژولی اضافه کرد.
 
 این انتقال فقط موتور عمومی migration را پوشش می‌دهد؛ `schema_registry.py` و schemaهای اختصاصی، `db.py` و connection policy، backup/restore، health، routes و repositoryها هنوز منتقل نشده‌اند. بنابراین Storage کامل یا مستقل اعلام نمی‌شود. تست CI این commit هنوز باید اجرا و موفق شود.
+
+
+## اجرای مهاجرت مرحله‌ای — Task Runtime contracts
+
+برش مستقل اولیهٔ قراردادهای عمومی Task Runtime در `app/modules/task_runtime/` ایجاد شد:
+
+- ثابت‌های وضعیت و retry، محدودیت‌های ورودی، خطاهای عمومی و توابع timestamp/JSON serialization و deserialization به `contracts.py` منتقل شدند.
+- `module.toml`، `pyproject.toml`، requirements و README مستقل اضافه شدند؛ وابستگی runtime فقط کتابخانهٔ استاندارد Python است.
+- تست‌های مستقل قرارداد و تست نصب در محیط ایزوله اضافه شدند.
+- `app/task_manager_core.py` به alias سازگاری تبدیل شد تا importهای فعلی و هویت exceptionها/توابع حفظ شوند.
+- تست بستهٔ Task Runtime به CI اضافه شد.
+
+این فقط برش قراردادهاست، نه انتقال کامل Task Runtime. queue repository، SQLite persistence، schema اختصاصی، lease/fencing، checkpoint، worker، scheduler، task handlers، API و UI هنوز در Host/ماژول‌های مصرف‌کننده هستند. انتقال آن‌ها نیازمند adapter ذخیره‌سازی مستقل و حذف وابستگی‌های Learning/Storage/Usage Metrics است؛ تا آن زمان Task Runtime مستقل کامل محسوب نمی‌شود.
