@@ -12,3 +12,10 @@ external = []
 
 [capabilities]
 items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark"]
+
+[database]
+engine = "sqlite"
+environment = "KNOWLEDGE_DB_PATH"
+default = "~/.knowledge/knowledge.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
