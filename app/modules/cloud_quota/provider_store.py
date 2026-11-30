@@ -45,7 +45,6 @@ _MIGRATIONS = (
         "CREATE INDEX idx_provider_consent_events_created ON provider_access_consent_events(provider_id, created_at DESC, id DESC)",
         "CREATE INDEX idx_provider_quota_latest ON provider_quota_snapshots(provider_id, resource, observed_at DESC, id DESC)",
     )),
-    )),
     database.Migration(2, "oci-provider-consent-and-limit-snapshots", (
         """CREATE TABLE oci_limit_access_consents (
             provider_id TEXT PRIMARY KEY CHECK(provider_id = 'oracle_cloud'),
