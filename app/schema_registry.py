@@ -1439,6 +1439,13 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE model_usage_events",
         ),
     ),
+    Migration(
+        51,
+        "move-chat-research-audit-to-chat-module",
+        (
+            "DROP TABLE chat_research_runs",
+        ),
+    ),
 )
 
 
@@ -2146,6 +2153,10 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM model_usage_events").fetchone()[0])
                 if pending_learning_upgrade and "model_usage_events" in table_names else 0
             )
+            chat_audit_count = (
+                int(probe.execute("SELECT COUNT(*) FROM chat_research_runs").fetchone()[0])
+                if pending_learning_upgrade and "chat_research_runs" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2156,6 +2167,11 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             imported_usage = llm_usage_metrics.import_legacy_learning_metrics(str(target))
             if imported_usage != usage_count:
                 raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
+        if chat_audit_count:
+            from app.modules.chat import audit as chat_audit_store
+            imported_chat_audit = chat_audit_store.import_legacy_learning_runs(str(target))
+            if imported_chat_audit != chat_audit_count:
+                raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
 
     if target.is_file() and migration_list == SETTINGS_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
