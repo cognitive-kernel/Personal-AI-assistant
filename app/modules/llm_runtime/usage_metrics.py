@@ -65,6 +65,13 @@ def _metric(response: dict[str, Any], key: str) -> int:
     return min(value, _MAX_SQLITE_INT)
 
 
+def token_counts(response: dict[str, Any]) -> tuple[int, int]:
+    """Return bounded prompt/completion token counts from a provider response."""
+    if not isinstance(response, dict):
+        return 0, 0
+    return _metric(response, "prompt_eval_count"), _metric(response, "eval_count")
+
+
 def record_ollama_response(
     *, purpose: str, model: str, response: dict[str, Any],
     task_id: int | None = None, estimated_cost_microusd: int | None = None,
