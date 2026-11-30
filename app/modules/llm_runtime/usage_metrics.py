@@ -4,7 +4,6 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 import logging
-import math
 import sqlite3
 from typing import Any, Iterator
 from pathlib import Path
