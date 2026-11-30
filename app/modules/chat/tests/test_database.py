@@ -26,10 +26,10 @@ def test_exact_legacy_audit_schema_is_adopted_without_data_loss(tmp_path, monkey
         )
         connection.execute(
             """INSERT INTO chat_research_runs(
-                query_sha256,answer_sha256,route,source_count,sources_json,
+                id,query_sha256,answer_sha256,route,source_count,sources_json,
                 review_status,memory_refs_json,duration_ms
-            ) VALUES (?,?,?,?,?,?,?,?)""",
-            ("a" * 64,"b" * 64,"technical_research",0,"[]","passed_model_assisted","[]",10),
+            ) VALUES (?,?,?,?,?,?,?,?,?)""",
+            (8,"a" * 64,"b" * 64,"technical_research",0,"[]","passed_model_assisted","[]",10),
         )
 
     database.initialize_store()
@@ -40,6 +40,9 @@ def test_exact_legacy_audit_schema_is_adopted_without_data_loss(tmp_path, monkey
         assert connection.execute(
             "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0] == 2
+        assert connection.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
+        ).fetchone()[0] == 8
 
 
 def test_unrecognized_legacy_audit_schema_fails_closed(tmp_path, monkeypatch):
