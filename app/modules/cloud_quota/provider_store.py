@@ -269,7 +269,7 @@ OCI_PROVIDER_ID = "oracle_cloud"
 OCI_LIMIT_CONSENT_VERSION = "oci-readonly-limits-v1"
 _OCI_PROFILE = re.compile(r"[A-Za-z0-9_-]{1,64}")
 _OCI_REGION = re.compile(r"[a-z0-9][a-z0-9-]{1,78}[a-z0-9]")
-_OCI_OCID = re.compile(r"ocid1\\.(?:tenancy|compartment)\\.[A-Za-z0-9-]+\\.[A-Za-z0-9._-]+")
+_OCI_OCID = re.compile(r"ocid1\.(?:tenancy|compartment)\.[A-Za-z0-9-]+\.[A-Za-z0-9._-]+")
 
 
 def get_oci_limit_consent() -> dict[str, Any]:
