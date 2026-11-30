@@ -12,3 +12,10 @@ external = []
 
 [capabilities]
 items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas"]
+
+[database]
+engine = "sqlite"
+environment = "STORAGE_DB_PATH"
+default = "~/.storage-module/storage.sqlite3"
+owned = true
+migration_table = "storage_module_migrations"
