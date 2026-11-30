@@ -211,7 +211,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 53
+        assert LEARNING_MIGRATIONS[-1].version == 54
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -831,7 +831,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-5]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-6]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -862,7 +862,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
         )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 53
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 54
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
