@@ -1,0 +1,14 @@
+[module]
+name = "experience"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "experience"
+standalone = true
+package = "portable-experience-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Persisted HTTPS source URL validation and normalization"]
