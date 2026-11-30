@@ -7,6 +7,11 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from . import db, task_manager_core as _core
+from .modules.task_runtime.contracts import (
+    encode_page_cursor as _encode_task_cursor,
+    decode_page_cursor as _decode_task_cursor,
+)
+
 from .task_manager_core import (
     ACTIVE_STATUSES,
     TERMINAL_STATUSES,
@@ -140,12 +145,6 @@ def list_tasks(*, statuses: list[str] | None = None, limit: int = 100) -> list[d
     with db.learning_connection() as conn:
         rows = conn.execute(query, params).fetchall()
     return [_task(row) for row in rows]  # type: ignore[misc]
-
-# Compatibility names; the portable codec is owned by Task Runtime.
-from app.modules.task_runtime.contracts import (
-    encode_page_cursor as _encode_task_cursor,
-    decode_page_cursor as _decode_task_cursor,
-)
 
 def list_tasks_page(
     *, statuses: list[str] | None = None, limit: int = 50, cursor: str | None = None
