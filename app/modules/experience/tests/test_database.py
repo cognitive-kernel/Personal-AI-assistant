@@ -55,3 +55,32 @@ def test_experience_database_rejects_changed_migration_checksum(tmp_path, monkey
 def test_experience_default_database_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("EXPERIENCE_DB_PATH", raising=False)
     assert database_path().name == "experience.sqlite3"
+
+
+def test_all_experience_features_share_one_ordered_migration_history(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    from experience import consent, feedback, source_checks
+    from experience.database import connection
+
+    consent.get_consent()
+    feedback.get_feedback_map()
+    source_checks.list_source_checks(1)
+
+    with connection() as conn:
+        versions = [
+            row["version"] for row in conn.execute(
+                "SELECT version FROM module_schema_migrations ORDER BY version"
+            )
+        ]
+        tables = {
+            row["name"] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+    assert versions == [1, 2, 3]
+    assert {
+        "experience_auto_capture_consent",
+        "experience_auto_capture_consent_events",
+        "experience_feedback",
+        "experience_source_checks",
+    } <= tables
