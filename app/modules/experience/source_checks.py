@@ -38,7 +38,7 @@ def _record(*, experience_id: int, version: int, source_url: str,
             outcome: str, checked_at: str, content_sha256: str | None = None,
             previous_content_sha256: str | None = None, title: str = "",
             error_kind: str = "") -> dict[str, Any]:
-    database.initialize_store(MIGRATIONS)
+    schema.initialize_store()
     with database.connection() as conn:
         cursor = conn.execute(
             """INSERT INTO experience_source_checks(
@@ -168,3 +168,67 @@ def list_source_checks(experience_id: int, limit: int = 30) -> list[dict[str, An
             (experience_id, max(1, min(100, limit))),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def import_legacy_learning_source_checks(source_path: str) -> int:
+    """Idempotently transfer the former Learning-owned source-check history."""
+    from contextlib import closing
+    import sqlite3
+    from pathlib import Path
+
+    schema.initialize_store()
+    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    columns = (
+        "id", "experience_id", "experience_version", "source_url", "outcome",
+        "content_sha256", "previous_content_sha256", "title", "error_kind",
+        "checked_at", "created_at",
+    )
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
+        legacy.row_factory = sqlite3.Row
+        exists = legacy.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_experience_source_checks'"
+        ).fetchone()
+        if exists is None:
+            return 0
+        rows = legacy.execute(
+            "SELECT " + ",".join(columns) + " FROM learning_experience_source_checks ORDER BY id"
+        ).fetchall()
+        sequence_row = legacy.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='learning_experience_source_checks'"
+        ).fetchone()
+        old_sequence = int(sequence_row[0]) if sequence_row else 0
+
+    with database.connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        for row in rows:
+            values = tuple(row[key] for key in columns)
+            destination.execute(
+                """INSERT INTO experience_source_checks(
+                       id,experience_id,experience_version,source_url,outcome,
+                       content_sha256,previous_content_sha256,title,error_kind,checked_at,created_at
+                   ) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
+                values,
+            )
+            stored = destination.execute(
+                """SELECT id,experience_id,experience_version,source_url,outcome,
+                          content_sha256,previous_content_sha256,title,error_kind,checked_at,created_at
+                   FROM experience_source_checks WHERE id=?""",
+                (row["id"],),
+            ).fetchone()
+            if stored is None or tuple(stored) != values:
+                raise RuntimeError("Legacy Experience source check conflicts with module-owned data.")
+        if old_sequence:
+            current = destination.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name='experience_source_checks'"
+            ).fetchone()
+            if current is None:
+                destination.execute(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES ('experience_source_checks',?)",
+                    (old_sequence,),
+                )
+            elif int(current[0]) < old_sequence:
+                destination.execute(
+                    "UPDATE sqlite_sequence SET seq=? WHERE name='experience_source_checks'",
+                    (old_sequence,),
+                )
+    return len(rows)
