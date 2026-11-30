@@ -107,6 +107,7 @@ def run_evaluation(
                 "research_audit_error_type": type(exc).__name__,
             }
         else:
+            entry["source_audit_status"] = "completed"
             entry["research_audit_status"] = "completed"
         sources_by_case_id[case["id"]] = sources
         entry.update(audit)
