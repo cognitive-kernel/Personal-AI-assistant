@@ -15,7 +15,7 @@ Run `python -m pytest tests`.
 
 This module owns its SQLite database path through `EXPERIENCE_DB_PATH` (default: `~/.experience/experience.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The module-owned database stores auto-capture consent and audit events, explicit feedback, bounded source-check history, and a rebuildable embedding cache. These repositories share one monotonic checksummed migration stream; the module database adapter rejects untracked schemas.
+The module-owned database stores auto-capture consent and audit events, explicit feedback, bounded source-check history, and a rebuildable embedding cache. These repositories share one monotonic checksummed migration stream in `experience_schema_migrations`; the module database adapter rejects untracked schemas and adopts recognized earlier feature-local migration histories without rewriting them.
 
 
 ## Independent auto-capture consent
