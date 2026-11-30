@@ -73,6 +73,9 @@ _MIGRATIONS = (
             duration_ms INTEGER NOT NULL CHECK(duration_ms >= 0),
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""",
+        "CREATE TABLE chat_research_runs_sequence_backup(seq INTEGER)",
+        """INSERT INTO chat_research_runs_sequence_backup(seq)
+           SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'""",
         """INSERT INTO chat_research_runs_v2(
             id,query_sha256,answer_sha256,route,source_count,sources_json,
             review_status,review_summary_json,memory_refs_json,duration_ms,created_at
@@ -81,6 +84,14 @@ _MIGRATIONS = (
           FROM chat_research_runs ORDER BY id""",
         "DROP TABLE chat_research_runs",
         "ALTER TABLE chat_research_runs_v2 RENAME TO chat_research_runs",
+        """UPDATE sqlite_sequence SET seq=MAX(seq,COALESCE(
+            (SELECT MAX(seq) FROM chat_research_runs_sequence_backup),0
+        )) WHERE name='chat_research_runs'""",
+        """INSERT INTO sqlite_sequence(name,seq)
+           SELECT 'chat_research_runs',MAX(seq) FROM chat_research_runs_sequence_backup
+           WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='chat_research_runs')
+             AND EXISTS (SELECT 1 FROM chat_research_runs_sequence_backup)""",
+        "DROP TABLE chat_research_runs_sequence_backup",
         "CREATE INDEX idx_chat_research_runs_created ON chat_research_runs(created_at DESC,id DESC)",
         "CREATE INDEX idx_chat_research_runs_review ON chat_research_runs(review_status,created_at DESC)",
     )),
