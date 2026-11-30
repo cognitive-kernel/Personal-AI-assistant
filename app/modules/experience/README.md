@@ -15,7 +15,7 @@ Run `python -m pytest tests`.
 
 This module owns its SQLite database path through `EXPERIENCE_DB_PATH` (default: `~/.experience/experience.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The module-owned database now stores auto-capture consent state and audit events. Other Experience domain tables and repositories remain to be migrated.
+The module-owned database stores auto-capture consent and audit events, explicit feedback, bounded source-check history, and a rebuildable embedding cache. These repositories share one monotonic checksummed migration stream; the module database adapter rejects untracked schemas.
 
 
 ## Independent auto-capture consent
@@ -31,3 +31,8 @@ The module-owned database now stores auto-capture consent state and audit events
 ## Independent retrieval feedback
 
 `feedback.py` owns explicit positive/negative retrieval feedback in the Experience database. It stores the experience ID as an external identifier without a cross-database foreign key. The host injects a status lookup before writes/deletes; the package itself has no dependency on the host or the experience-record repository.
+
+
+## Independent vector cache
+
+`embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
