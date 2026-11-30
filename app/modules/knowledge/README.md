@@ -31,3 +31,9 @@ The database foundation is in place; domain tables and repositories must still b
 The source-attributed HTML index is implemented in `source_index.py` and uses this module's `KNOWLEDGE_DB_PATH` SQLite database. Its schema, FTS5 index, migrations, chunking, search, and source metadata are owned by Knowledge. The module carries its own DNS-pinned HTTPS transport in `pinned_http.py`; it does not import Research, Host, or Learning internals.
 
 The former Learning database tables are removed by Learning migration 49. During upgrade, source rows and chunks are copied through separate SQLite connections into the Knowledge database, validated, and only then removed from Learning. No cross-database `ATTACH` or shared connection is used.
+
+## Factual source freshness history
+
+`source_checks.py` owns bounded revalidation history in the same private Knowledge database. It receives claim lookup, lifecycle transition, URL validation, and document-fetch operations as injected ports; it does not import Learning, Research, or Host code. Only up to three saved official/source-code URLs are checked per request. A changed, missing, blocked, or unavailable source can request a lifecycle transition to `needs_review`; the module never upgrades evidence levels or claims truth.
+
+Learning migration 57 copies the former `factual_source_revalidation_history` rows into Knowledge using separate read-only/source and destination connections, validates the transferred row count, then drops the old Learning-owned table. The claim/evidence records themselves remain in Learning for a later, separately tested migration.
