@@ -501,3 +501,9 @@ app/
 | Storage | پایگاه عملیاتی خود Storage در صورت نیاز | `STORAGE_DB_PATH` | [ ] فعلاً migration primitives مستقل دارد، نه دیتابیس عملیاتی دامنه‌ای؛ نباید DB سایر ماژول‌ها را مالک شود. |
 
 **قاعدهٔ مهم:** نام مسیرهای مقصد برای ماژول‌هایی که هنوز مهاجرت DB آن‌ها انجام نشده، قرارداد مقصد است و به معنی وجود implementation فعلی نیست. هیچ ماژولی حق ندارد DB دیگری را با `ATTACH`, foreign key بین فایل‌ها یا repository مشترک مصرف کند. در زمان انتقال، schema هر دامنه باید به DB مالک خودش منتقل شود؛ schema مشترک Learning باید به migrationهای مستقل Learning، Knowledge، Experience، Task Runtime، Research، Chat و Self Improvement تفکیک شود.
+
+
+### Chat database status correction
+
+- [x] Standalone Chat already creates module-local SQLite files for conversations and audit metadata under `~/.chat-module/` or the two explicit `CHAT_MODULE_*_DB_PATH` settings.
+- [ ] Legacy Host adapters still inject shared Settings/Learning DB connections; assistant task writes also attach the Task Runtime DB for fencing. This is a known architecture violation and must be removed before Chat's DB independence can be accepted.
