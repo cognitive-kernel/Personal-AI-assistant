@@ -84,8 +84,14 @@ def connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-def initialize_store(migrations: Iterable[Migration] = ()) -> None:
-    """Apply only the caller module's ordered, checksummed migrations."""
+def initialize_store(
+    migrations: Iterable[Migration] = (),
+    *,
+    migration_table: str = _MIGRATION_TABLE,
+) -> None:
+    """Apply ordered, checksummed migrations to a validated module history table."""
+    if migration_table not in {_MIGRATION_TABLE, "experience_schema_migrations"}:
+        raise ValueError("Unsupported module migration table name.")
     ordered = tuple(migrations)
     versions = [item.version for item in ordered]
     if versions != sorted(set(versions)):
@@ -97,20 +103,53 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     try:
         history_exists = conn.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            (migration_table,),
+        ).fetchone() is not None
+        legacy_history_exists = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
             (_MIGRATION_TABLE,),
         ).fetchone() is not None
-        user_tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>?",
-            (_MIGRATION_TABLE,),
-        ).fetchall()
-        if not history_exists and user_tables:
-            raise UntrackedSchemaError(
-                f"{_MODULE_NAME} database has tables without trusted migration history; no changes were made."
+        user_tables = {
+            str(row["name"]) for row in conn.execute(
+                """SELECT name FROM sqlite_master
+                   WHERE type='table' AND name NOT LIKE 'sqlite_%'
+                     AND name NOT IN (?, ?)""",
+                (_MIGRATION_TABLE, "experience_schema_migrations"),
             )
+        }
+        if not history_exists and user_tables:
+            known_legacy_tables = {
+                "experience_auto_capture_consent",
+                "experience_auto_capture_consent_events",
+                "experience_feedback",
+                "experience_source_checks",
+                "experience_embedding_cache",
+            }
+            legacy_names = set()
+            if legacy_history_exists:
+                legacy_names = {
+                    str(row["migration_name"]) for row in conn.execute(
+                        f"SELECT migration_name FROM {_MIGRATION_TABLE}"
+                    )
+                }
+            known_legacy_migrations = {
+                "experience-auto-capture-consent",
+                "experience-explicit-feedback",
+                "experience-source-check-history",
+            }
+            if (
+                not legacy_history_exists
+                or not legacy_names
+                or not legacy_names <= known_legacy_migrations
+                or not user_tables <= known_legacy_tables
+            ):
+                raise UntrackedSchemaError(
+                    f"{_MODULE_NAME} database has tables without trusted migration history; no changes were made."
+                )
 
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
-            f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
+            f"""CREATE TABLE IF NOT EXISTS "{migration_table}" (
                 version INTEGER PRIMARY KEY,
                 migration_name TEXT NOT NULL,
                 checksum TEXT NOT NULL,
@@ -120,7 +159,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
         applied = {
             int(row["version"]): (str(row["migration_name"]), str(row["checksum"]))
             for row in conn.execute(
-                f"SELECT version, migration_name, checksum FROM {_MIGRATION_TABLE}"
+                f"SELECT version, migration_name, checksum FROM \"{migration_table}\""
             )
         }
         for migration in ordered:
@@ -139,7 +178,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             for statement in migration.statements:
                 conn.execute(statement)
             conn.execute(
-                f"INSERT INTO {_MIGRATION_TABLE}(version, migration_name, checksum) VALUES (?, ?, ?)",
+                f"INSERT INTO \"{migration_table}\"(version, migration_name, checksum) VALUES (?, ?, ?)",
                 (migration.version, migration.name, migration.checksum),
             )
             applied[migration.version] = expected
