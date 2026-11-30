@@ -126,6 +126,14 @@ SETTINGS_MIGRATIONS = (
             "DROP TABLE sandbox_execution_consent",
         ),
     ),
+    Migration(
+        7,
+        "move-experience-consent-to-experience-module",
+        (
+            "DROP TABLE experience_auto_capture_consent_events",
+            "DROP TABLE experience_auto_capture_consent",
+        ),
+    ),
 )
 
 LEARNING_MIGRATIONS = (
