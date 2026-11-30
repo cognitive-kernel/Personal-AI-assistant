@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from contextlib import closing
 
 import pytest
 
@@ -993,20 +994,21 @@ def test_versioned_learning_database_moves_experience_embedding_cache_before_dro
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
     assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-1]) == 53
 
-    with sqlite3.connect(learning_path) as connection:
-        experience_id = connection.execute(
-            "INSERT INTO learning_experiences(topic, problem) VALUES ('cache migration', 'preserve vector')"
-        ).lastrowid
-        connection.execute(
-            """INSERT INTO learning_experience_embeddings(
-                   experience_id, experience_version, model, dimensions, embedding_json
-               ) VALUES (?, 1, 'legacy-model', 2, '[0.25,0.75]')""",
-            (experience_id,),
-        )
+    with closing(sqlite3.connect(learning_path)) as connection:
+        with connection:
+            experience_id = connection.execute(
+                "INSERT INTO learning_experiences(topic, problem) VALUES ('cache migration', 'preserve vector')"
+            ).lastrowid
+            connection.execute(
+                """INSERT INTO learning_experience_embeddings(
+                       experience_id, experience_version, model, dimensions, embedding_json
+                   ) VALUES (?, 1, 'legacy-model', 2, '[0.25,0.75]')""",
+                (experience_id,),
+            )
 
     assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 54
 
-    with sqlite3.connect(learning_path) as connection:
+    with closing(sqlite3.connect(learning_path)) as connection:
         tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
