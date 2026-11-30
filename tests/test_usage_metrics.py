@@ -35,7 +35,7 @@ def test_model_usage_rejects_invalid_values_and_unbound_context(tmp_path, monkey
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
     db.init_databases()
-    llm_runtime_database.initialize_store()
+    usage_metrics.initialize_store()
     task = task_manager.create_task("test.task", {})
     with usage_metrics.capture_task(task["id"]):
         assert usage_metrics.record_ollama_response(purpose="unknown", model="model", response={"eval_count": 10}) is False
