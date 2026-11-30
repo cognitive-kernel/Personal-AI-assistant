@@ -56,7 +56,7 @@ def test_settings_v3_upgrade_preserves_preferences_and_adds_chat_history():
             ("ollama_model", '"custom-local-model"'),
         )
         connection.commit()
-        assert MigrationRunner(SETTINGS_MIGRATIONS).apply(connection) == 6
+        assert MigrationRunner(SETTINGS_MIGRATIONS).apply(connection) == 7
         assert connection.execute(
             "SELECT value_json FROM settings WHERE key='ollama_model'"
         ).fetchone() == ('"custom-local-model"',)
@@ -82,7 +82,7 @@ def test_settings_v4_upgrade_preserves_messages_and_adds_feedback_storage():
         ).lastrowid
         connection.commit()
 
-        assert MigrationRunner(SETTINGS_MIGRATIONS).apply(connection) == 6
+        assert MigrationRunner(SETTINGS_MIGRATIONS).apply(connection) == 7
         assert connection.execute(
             "SELECT content FROM chat_messages WHERE id=?", (message_id,)
         ).fetchone() == ("answer to preserve",)
