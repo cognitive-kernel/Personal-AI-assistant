@@ -86,3 +86,29 @@ def test_all_experience_features_share_one_ordered_migration_history(tmp_path, m
         "experience_source_checks",
         "experience_embedding_cache",
     } <= tables
+
+
+def test_unified_schema_adopts_recognized_legacy_feature_history_without_rewriting_it(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    from experience import schema
+    from experience.database import Migration, connection, initialize_store
+
+    legacy = Migration(
+        1,
+        "experience-source-check-history",
+        schema.MIGRATIONS[2].statements,
+    )
+    initialize_store((legacy,))
+    schema.initialize_store()
+
+    with connection() as conn:
+        old_history = conn.execute(
+            "SELECT migration_name, checksum FROM module_schema_migrations WHERE version=1"
+        ).fetchone()
+        new_versions = [
+            row["version"] for row in conn.execute(
+                "SELECT version FROM experience_schema_migrations ORDER BY version"
+            )
+        ]
+    assert tuple(old_history) == (legacy.name, legacy.checksum)
+    assert new_versions == [1, 2, 3, 4]
