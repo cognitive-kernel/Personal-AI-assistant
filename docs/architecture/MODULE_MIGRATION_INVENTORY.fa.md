@@ -429,3 +429,12 @@ app/
 - [x] تست CLI مربوط به Ollama context اکنون منبع واقعی را در بستهٔ `llm_runtime` بررسی می‌کند، نه shim قدیمی.
 - [x] تست مالکیت run-log safety و بررسی importهای قرارداد Autonomous Engineering اکنون فایل‌های داخل بستهٔ مستقل را بررسی می‌کنند.
 - [ ] اجرای مجدد کامل CI برای تأیید رفع سه شکست قبلی.
+
+
+## اجرای مهاجرت مرحله‌ای — AI Learning evaluation primitives
+
+- [x] منطق مستقل نرمال‌سازی متن فارسی/عربی و ارزیابی پاسخ/بازیابی به `app/modules/ai_learning/evaluation.py` منتقل شد.
+- [x] بستهٔ standalone شامل manifest، pyproject، requirements، README و تست‌های رفتاری و نصب ایزوله ایجاد شد؛ وابستگی runtime فقط استاندارد Python است.
+- [x] مسیر قدیمی `app/ai_learning/evaluation.py` به alias سازگاری با حفظ هویت module تبدیل شد.
+- [x] تست‌های بستهٔ AI Learning به CI اضافه شدند.
+- [ ] DB، browser automation، service، integration، routes، UI و assets AI Learning هنوز منتقل نشده‌اند؛ این برش به‌تنهایی استقلال کل AI Learning را اثبات نمی‌کند.
