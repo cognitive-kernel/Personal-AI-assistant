@@ -130,7 +130,7 @@ def test_autonomous_engineering_selector_contract_matches_the_page():
 
  
 def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "autonomous_engineering_run_log_safety.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_log_safety.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def sanitize_workflow_log(" in backend
@@ -315,7 +315,7 @@ def test_autonomous_engineering_feature_modules_do_not_import_the_router_facade(
 def test_autonomous_engineering_contracts_remain_dependency_independent():
     import ast
 
-    contracts_path = ROOT / "app" / "autonomous_engineering_contracts.py"
+    contracts_path = ROOT / "app" / "modules" / "autonomous_engineering" / "contracts.py"
     tree = ast.parse(contracts_path.read_text(encoding="utf-8"), filename=str(contracts_path))
     allowed_roots = {"__future__", "collections", "dataclasses", "enum", "re", "typing", "pydantic"}
     violations = set()
