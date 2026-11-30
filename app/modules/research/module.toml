@@ -11,7 +11,7 @@ package = "portable-research-sources"
 external = []
 
 [capabilities]
-items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics"]
+items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with injected inference port"]
 
 [database]
 engine = "sqlite"
