@@ -1,0 +1,30 @@
+import sqlite3
+import pytest
+
+from self_improvement.database import ProposalStoreError, connection, initialize_store
+
+
+def test_self_improvement_database_is_private_and_versioned(tmp_path, monkeypatch):
+    path = tmp_path / "self-improvement.sqlite3"
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(path))
+    initialize_store()
+    with connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM self_improvement_migrations").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM self_improvement_proposals").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM self_improvement_events").fetchone()[0] == 0
+    assert path.is_file()
+
+
+def test_self_improvement_database_fails_closed_on_unknown_schema(tmp_path, monkeypatch):
+    path = tmp_path / "unknown.sqlite3"
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(path))
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ProposalStoreError, match="untracked schema"):
+        initialize_store()
+    conn = sqlite3.connect(path)
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    conn.close()
+    assert tables == {"unrelated"}
