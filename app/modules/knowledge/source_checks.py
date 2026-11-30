@@ -36,11 +36,11 @@ def normalize_https_url(value: str) -> str:
 
 
 def _normalized_text(value: str) -> str:
-    return re.sub(r"\\s+", " ", value).strip().casefold()
+    return re.sub(r"\s+", " ", value).strip().casefold()
 
 
 def _fingerprint(title: str, text: str) -> str:
-    normalized = title.strip() + "\\n" + " ".join(text.split())
+    normalized = title.strip() + "\n" + " ".join(text.split())
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
 
 
