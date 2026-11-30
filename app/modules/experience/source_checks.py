@@ -110,8 +110,11 @@ def refresh_experience_sources(
     if not urls:
         raise ValueError("Experience has no revalidatable source URLs.")
 
+    raw_version = item.get("version", 1)
+    if isinstance(raw_version, bool) or not isinstance(raw_version, int) or raw_version < 1:
+        raise ValueError("Experience version must be a positive integer.")
+    version = raw_version
     checked_at = _now()
-    version = int(item.get("version", 1))
     results: list[dict[str, Any]] = []
     for url, title_hint in urls:
         try:
@@ -130,25 +133,33 @@ def refresh_experience_sources(
             document = fetch_document(normalized, title_hint, max_chars=6000)
             if not isinstance(getattr(document, "title", None), str) or not isinstance(getattr(document, "text", None), str):
                 raise SourceCheckError("Source fetch returned an invalid document.")
-            fingerprint = hashlib.sha256(
-                (document.title.strip() + "\n" + " ".join(document.text.split())).encode("utf-8")
-            ).hexdigest()
-            outcome = "baseline" if previous_hash is None else (
-                "unchanged" if previous_hash == fingerprint else "changed"
-            )
-            results.append(_record(
-                experience_id=experience_id, version=version, source_url=normalized,
-                outcome=outcome, content_sha256=fingerprint,
-                previous_content_sha256=previous_hash, title=document.title,
-                checked_at=checked_at,
-            ))
-        except Exception as exc:
+        except SourceCheckError:
             results.append(_record(
                 experience_id=experience_id, version=version, source_url=normalized,
                 outcome="unavailable", previous_content_sha256=previous_hash,
-                error_kind="SourceFetchError" if type(exc).__name__ != "SourceCheckError" else "InvalidDocument",
-                checked_at=checked_at,
+                error_kind="InvalidDocument", checked_at=checked_at,
             ))
+            continue
+        except Exception:
+            results.append(_record(
+                experience_id=experience_id, version=version, source_url=normalized,
+                outcome="unavailable", previous_content_sha256=previous_hash,
+                error_kind="SourceFetchError", checked_at=checked_at,
+            ))
+            continue
+
+        fingerprint = hashlib.sha256(
+            (document.title.strip() + "\\n" + " ".join(document.text.split())).encode("utf-8")
+        ).hexdigest()
+        outcome = "baseline" if previous_hash is None else (
+            "unchanged" if previous_hash == fingerprint else "changed"
+        )
+        results.append(_record(
+            experience_id=experience_id, version=version, source_url=normalized,
+            outcome=outcome, content_sha256=fingerprint,
+            previous_content_sha256=previous_hash, title=document.title,
+            checked_at=checked_at,
+        ))
 
     counts: dict[str, int] = {}
     for result in results:
