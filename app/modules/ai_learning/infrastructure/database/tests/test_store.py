@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from ai_learning.infrastructure.database.store import (
+from app.modules.ai_learning.infrastructure.database.store import (
     StoreSchemaError, connection, connect, initialize_store,
 )
 
