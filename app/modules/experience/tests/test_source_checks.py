@@ -72,3 +72,29 @@ def test_source_checks_reject_invalid_identifiers(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
     with pytest.raises(ValueError):
         source_checks.list_source_checks(True)
+
+
+def test_source_check_storage_failure_is_not_misreported_as_fetch_failure(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    item = _experience()
+    deps = _deps(
+        item,
+        lambda url, hint, **kw: SimpleNamespace(title="Guide", text="Technical body " * 8),
+    )
+
+    def fail_record(**kwargs):
+        raise RuntimeError("database write failed")
+
+    monkeypatch.setattr(source_checks, "_record", fail_record)
+    with pytest.raises(RuntimeError, match="database write failed"):
+        source_checks.refresh_experience_sources(7, **deps)
+
+
+def test_source_checks_reject_invalid_experience_version(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    item = _experience()
+    item["version"] = True
+    with pytest.raises(ValueError, match="version"):
+        source_checks.refresh_experience_sources(
+            7, **_deps(item, lambda *args, **kwargs: pytest.fail("must not fetch"))
+        )
