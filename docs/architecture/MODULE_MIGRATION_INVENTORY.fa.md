@@ -489,7 +489,7 @@ app/
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
-| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] تجربه، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند؛ consent در Settings است. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] auto-capture consent و audit history به DB مستقل منتقل شدند؛ [ ] تجربه‌ها، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] source sync/snapshot و task orchestration هنوز در DB مشترک Learning/Host هستند. |
@@ -563,4 +563,13 @@ app/
 - [x] Settings migration شمارهٔ ۶ جداول consent را پس از انتقال state فعال و تاریخچهٔ audit از Settings DB حذف می‌کند؛ انتقال بدون `ATTACH` و با دو connection مستقل است.
 - [x] تست‌های standalone برای grant/revoke، audit و fail-closed و تست migration نسخه‌دار اضافه شدند.
 - [ ] task handlers، Task Ownership، API routes، UI و lifecycleهای میزبان هنوز باید به‌صورت مستقل منتقل شوند.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Experience — انتقال رضایت auto-capture
+
+- [x] `app/modules/experience/consent.py` مالک state رضایت opt-in و رویدادهای audit اعطا/لغو شد.
+- [x] consent store از `EXPERIENCE_DB_PATH` و migration checksummed اختصاصی استفاده می‌کند؛ در خطای storage، `is_enabled()` fail-closed است.
+- [x] `app/experience_capture_consent.py` به compatibility alias تبدیل شد؛ routeها و مصرف‌کنندگان فعلی API قبلی را حفظ می‌کنند.
+- [x] Settings migration شمارهٔ ۷ جداول consent قدیمی را حذف می‌کند؛ در صورت وجود رضایت فعال یا audit history، state پیش از حذف با connection مستقل به Experience منتقل می‌شود.
+- [x] تست‌های standalone و میزبان برای grant/revoke، audit، fail-closed و migration نسخه‌دار اضافه شدند.
+- [ ] persistence تجربه‌ها، نسخه‌ها، feedback، source checks، task handlers و API/UI هنوز باید منتقل شوند.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
