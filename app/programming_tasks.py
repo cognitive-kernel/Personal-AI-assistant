@@ -7,24 +7,15 @@ from typing import Any
 from . import ollama
 from .db import get_settings
 from .task_worker import PermanentTaskError, RetryableTaskError, TaskContext
-
-PROGRAMMING_TASK_TYPE = "programming.assist"
-_ALLOWED_KEYS = {"instruction", "context"}
+from .modules.programming.contracts import (
+    PROGRAMMING_TASK_TYPE,
+    validate_payload as _validate_programming_payload,
+)
 
 
 def validate_payload(payload: dict[str, Any]) -> tuple[str, str]:
-    if not isinstance(payload, dict) or set(payload) - _ALLOWED_KEYS:
-        raise ValueError("Programming task payload contains unsupported fields.")
-    instruction = payload.get("instruction")
-    context = payload.get("context", "")
-    if not isinstance(instruction, str) or not instruction.strip() or len(instruction) > 6000:
-        raise ValueError("instruction must contain 1–6000 characters.")
-    if not isinstance(context, str):
-        raise ValueError("context must be text.")
     limit = int(get_settings().get("programming_source_max_chars", 12000))
-    if len(context) > limit:
-        raise ValueError(f"context exceeds the configured programming source limit of {limit} characters.")
-    return instruction.strip(), context
+    return _validate_programming_payload(payload, max_context_chars=limit)
 
 
 def handle_programming_task(
