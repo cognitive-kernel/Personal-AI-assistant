@@ -1,7 +1,6 @@
 """Source-attributed local knowledge index using SQLite FTS5."""
 from __future__ import annotations
 import hashlib
-import html
 import ipaddress
 import re
 import socket
