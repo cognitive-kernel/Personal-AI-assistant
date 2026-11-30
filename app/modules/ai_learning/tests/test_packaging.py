@@ -4,15 +4,13 @@ import sys
 from pathlib import Path
 
 
-def test_package_installs_and_imports_without_host_sources():
+def test_package_installs_and_imports_without_host_sources(tmp_path):
     module_root = Path(__file__).resolve().parents[1]
-    target = Path(__file__).resolve().parents[2] / '.test-install-target'
+    target = tmp_path / "site"
     env = os.environ.copy()
     env.pop('PYTHONPATH', None)
-    try:
-        subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-deps', '--target', str(target), str(module_root)], check=True, capture_output=True, text=True, env=env)
-        probe = subprocess.run([sys.executable, '-c', 'import ai_learning; print(ai_learning.normalize_text("آزمون"))'], check=True, capture_output=True, text=True, env={**env, 'PYTHONPATH': str(target)})
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '--no-deps', '--target', str(target), str(module_root)], check=True, capture_output=True, text=True, env=env)
+    probe = subprocess.run([sys.executable, '-c', 'import ai_learning; print(ai_learning.normalize_text("آزمون"))'], check=True, capture_output=True, text=True, env={**env, 'PYTHONPATH': str(target)})
         assert probe.stdout.strip() == "آزمون"
     finally:
-        import shutil
-        shutil.rmtree(target, ignore_errors=True)
+                shutil.rmtree(target, ignore_errors=True)
