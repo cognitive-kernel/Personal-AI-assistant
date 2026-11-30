@@ -174,6 +174,7 @@ def import_legacy_learning_metrics(source_path: str) -> int:
                     "UPDATE sqlite_sequence SET seq=? WHERE name='model_usage_events'",
                     (old_sequence,),
                 )
-        if int(destination.execute("PRAGMA integrity_check").fetchone()[0] != "ok"):
+        integrity = destination.execute("PRAGMA integrity_check").fetchone()
+        if integrity is None or integrity[0] != "ok":
             raise RuntimeError("LLM Runtime database integrity check failed after telemetry import.")
     return len(rows)
