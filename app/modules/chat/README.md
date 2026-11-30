@@ -17,3 +17,8 @@ Transitional limitation: this repository's legacy adapters still inject Host-own
 ## Data ownership
 
 The module creates its own SQLite schema when used standalone. When host factories are injected, schema lifecycle remains the host's responsibility and no schema is silently migrated in the host database.
+
+
+## Independent research audit persistence
+
+`audit.py` stores privacy-preserving hashes, source provenance, bounded review metadata, and memory references in the Chat module's checksummed audit database. It never stores raw questions, answers, or source excerpts. Learning migration 51 transfers existing audit rows through separate SQLite connections and then removes the old Learning-owned table. Conversation/message persistence remains on the host Settings adapter while task-fencing integration is migrated separately.
