@@ -57,8 +57,6 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "knowledge_items",
         "assessment_attempts",
         "assessment_semantic_reviews",
-        "self_improvement_proposals",
-        "self_improvement_events",
         "learning_review_schedule",
         "learning_review_events",
         "lesson_reviews",
@@ -67,7 +65,7 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "task_queue",
     } <= learning_tables
     assert {"quality_json", "path_topic_id"} <= columns["learning_jobs"]
-    assert {"static_check_json", "static_checked_at"} <= columns["self_improvement_proposals"]
+    assert not {"self_improvement_proposals", "self_improvement_events"} & learning_tables
     assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= columns["task_queue"]
     assert {
         "idx_task_queue_ready",
