@@ -10,4 +10,4 @@ def test_package_installs_and_imports_without_host(tmp_path):
     target.mkdir()
     subprocess.run([sys.executable,"-m","pip","install","--no-deps","--no-build-isolation","--target",str(target),str(root)],check=True,capture_output=True,text=True)
     env = os.environ.copy(); env.pop("PYTHONPATH", None)
-    subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0, r'%s'); import answer_quality; cases=answer_quality.load_cases(); assert len(cases)>=8; assert answer_quality.evaluate_answer_surface" % target],check=True,capture_output=True,text=True,env=env)
+    subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0, r'%s'); import answer_quality; cases=answer_quality.load_cases(); assert len(cases)>=8; assert answer_quality.evaluate_answer_surface; assert answer_quality.run_evaluation" % target],check=True,capture_output=True,text=True,env=env)
