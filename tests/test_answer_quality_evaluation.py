@@ -153,6 +153,7 @@ def test_cli_summary_distinguishes_generation_from_quality_status(tmp_path, monk
 def test_runner_reports_source_discovery_failure_type_from_private_audit_metadata(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.db"))
     db.init_databases()
     dataset = tmp_path / "cases.jsonl"
     dataset.write_text("{}\n", encoding="utf-8")
