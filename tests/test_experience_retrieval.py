@@ -2,7 +2,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from app import db, experience, experience_feedback, ollama
-from app.db import learning_connection
+from app.modules.experience import records
 from app.modules.experience import embedding_cache
 from app.ollama import OllamaError
 from app import experience_retrieval
@@ -119,16 +119,17 @@ def test_embedding_cache_is_versioned_and_old_vectors_are_not_reused(tmp_path, m
 
 def test_embedding_cache_reads_all_batches_over_sqlite_parameter_limit(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    with learning_connection() as connection:
+    experience.init_experience_tables()
+    with records.database.connection() as connection:
         connection.executemany(
-            """INSERT INTO learning_experiences (topic, problem, status, version)
+            """INSERT INTO experience_records (topic, problem, status, version)
                VALUES (?, ?, 'verified', 1)""",
             [(f"Cache item {index}", "Batch cache regression fixture") for index in range(405)],
         )
         ids = [
             int(row["id"])
             for row in connection.execute(
-                "SELECT id FROM learning_experiences ORDER BY id"
+                "SELECT id FROM experience_records ORDER BY id"
             ).fetchall()
         ]
     embedding_cache.save_embeddings(
