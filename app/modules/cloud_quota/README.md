@@ -28,9 +28,14 @@ Run `python -m pytest tests` from this directory. Packaging/import isolation is 
 
 This module owns its SQLite database path through `CLOUD_QUOTA_DB_PATH` (default: `~/.cloud-quota/cloud_quota.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The module-owned database now stores Kaggle consent/audit/quota snapshots and OCI consent/audit/service-limit snapshots through checksummed migrations. The persistence boundary for these two provider domains is module-owned; other Cloud Quota capabilities must still be reviewed independently.
 
 
 ## Persisted Kaggle quota state
 
 `provider_store.py` owns Kaggle provider consent, consent audit events, and quota snapshots. Its checksummed schema migrations run only against this module's `CLOUD_QUOTA_DB_PATH` database. The legacy Cloud Resources API is a compatibility facade and delegates to this repository. OCI consent and limit snapshots have not yet been migrated and remain owned by Cloud Resources.
+
+
+## Persisted OCI service-limit state
+
+`provider_store.py` also owns OCI consent scope, consent audit events, and service-limit snapshots. The complete CLI/config/profile/region/compartment identity and consent generation are checked atomically before a snapshot is stored. Changing the scope or revoking consent clears cached limits. All tables are created in the Cloud Quota database, never in Cloud Resources.
