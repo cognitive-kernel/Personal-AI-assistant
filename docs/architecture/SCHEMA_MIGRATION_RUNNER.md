@@ -128,3 +128,11 @@ Migration `chat-research-audit-metadata` adds `chat_research_runs`. It stores ha
 ## Learning schema version 54
 
 Migration `move-experience-embedding-cache-to-experience-module` removes the legacy `learning_experience_embeddings` table after the versioned initializer has transferred any existing vectors into the Experience module's independent database. The import is idempotent and verifies row contents before the Learning migration commits. The Experience package owns the cache through its own checksummed migration stream; the cache uses external experience IDs and no cross-database foreign key.
+
+
+## Learning schema versions 55–56
+
+- Migration 55 removes the legacy `learning_experience_versions` table.
+- Migration 56 removes the legacy `learning_experiences` table.
+- Before either drop, the versioned initializer imports Experience records and snapshots into the Experience-owned database, validates each imported row and preserves AUTOINCREMENT high-water marks. The recognized legacy-fingerprint conversion follows the same transfer path rather than recreating Experience tables in Learning.
+- Experience source-check history, explicit feedback, vector cache, records and snapshots are now module-owned. Knowledge and consensus relationships are stored as external IDs with no cross-database foreign keys.
