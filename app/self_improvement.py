@@ -20,8 +20,7 @@ import urllib.request
 from typing import Any
 
 from . import db, sandbox, sandbox_consent, sandbox_tasks
-from .schema_registry import initialize_database_file
-from .db import learning_connection
+from .modules.self_improvement.database import connection, initialize_store
 
 _MAX_PATCH_BYTES = 256 * 1024
 _MAX_FILES = 20
@@ -277,9 +276,9 @@ def create_proposal(title: str, rationale: str, patch: str) -> dict[str, Any]:
     base_commit = head.stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40,64}", base_commit):
         raise ProposalError("Git returned an invalid commit identifier.")
-    db.init_databases()
+    initialize_store()
     now = _now()
-    with learning_connection() as conn:
+    with connection() as conn:
         cursor = conn.execute(
             """INSERT INTO self_improvement_proposals(
                    title, rationale, patch_text, patch_sha256, status, base_commit_sha,
@@ -301,8 +300,8 @@ def create_proposal(title: str, rationale: str, patch: str) -> dict[str, Any]:
 def get_proposal(proposal_id: int) -> dict[str, Any] | None:
     if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
         raise ProposalError("proposal_id must be a positive integer.")
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
     return _proposal(row, include_patch=True) if row else None
 
@@ -310,8 +309,8 @@ def get_proposal(proposal_id: int) -> dict[str, Any] | None:
 def list_proposals(limit: int = 50) -> list[dict[str, Any]]:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ProposalError("limit must be an integer from 1 to 100.")
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         rows = conn.execute(
             "SELECT * FROM self_improvement_proposals ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
@@ -439,8 +438,8 @@ def validate_proposal(proposal_id: int) -> dict[str, Any]:
     }
     if checked.returncode != 0:
         raise ProposalError("Patch does not apply cleanly to the recorded base; no files were changed.")
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         updated = conn.execute(
             """UPDATE self_improvement_proposals
                SET status='validated', validation_report_json=?, validated_at=?, updated_at=?
@@ -573,8 +572,8 @@ def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
             shutil.rmtree(workspace, ignore_errors=True)
 
     report["completed_at"] = _now()
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         updated = conn.execute(
             """UPDATE self_improvement_proposals
                SET static_check_json=?, static_checked_at=?, updated_at=?
@@ -613,8 +612,8 @@ def approve_for_pr(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
     ):
         raise ProposalError("Isolated syntax-check evidence does not match this patch and base commit.")
     now = _now()
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         updated = conn.execute(
             """UPDATE self_improvement_proposals
                SET status='approved_for_pr', approved_at=?, updated_at=?
@@ -783,8 +782,8 @@ def open_review_pull_request(proposal_id: int, *, confirm: bool) -> dict[str, An
                 "merged": False,
                 "deployed": False,
             }
-            db.init_databases()
-            with learning_connection() as conn:
+            initialize_store()
+            with connection() as conn:
                 _append_event(conn, proposal_id, "approved_for_pr", {
                     **details,
                     "publication": "pr_opened",
@@ -994,8 +993,8 @@ def open_rollback_pull_request(proposal_id: int, *, confirm: bool) -> dict[str, 
             "merged": False,
             "deployed": False,
         }
-        db.init_databases()
-        with learning_connection() as conn:
+        initialize_store()
+        with connection() as conn:
             _append_event(conn, proposal_id, "approved_for_pr", {**details, "confirm": True})
         return {"proposal_id": proposal_id, **details, "already_opened": False}
     except Exception:
@@ -1019,8 +1018,8 @@ def reject_proposal(proposal_id: int, *, confirm: bool, reason: str = "") -> dic
     if proposal["status"] not in {"proposed", "validated"}:
         raise ProposalError("Only proposed or validated changes can be rejected.")
     now = _now()
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         updated = conn.execute(
             """UPDATE self_improvement_proposals
                SET status='rejected', rejected_at=?, updated_at=?
@@ -1037,8 +1036,8 @@ def reject_proposal(proposal_id: int, *, confirm: bool, reason: str = "") -> dic
 def proposal_events(proposal_id: int) -> list[dict[str, Any]]:
     if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
         raise ProposalError("proposal_id must be a positive integer.")
-    db.init_databases()
-    with learning_connection() as conn:
+    initialize_store()
+    with connection() as conn:
         if conn.execute("SELECT 1 FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone() is None:
             raise KeyError(proposal_id)
         rows = conn.execute(
