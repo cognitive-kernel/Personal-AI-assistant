@@ -489,7 +489,7 @@ app/
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
-| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] auto-capture consent و audit history به DB مستقل منتقل شدند؛ [ ] تجربه‌ها، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] auto-capture consent/audit و source-check history به DB مستقل منتقل شدند؛ [ ] تجربه‌ها، نسخه‌ها و feedback هنوز در DB مشترک Learning هستند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
@@ -597,3 +597,14 @@ app/
 - [x] adapter میزبان در `app/research_tasks.py` مسئول نگاشت خطاهای Ollama به retry/permanent و تزریق کنترل Task Ownership باقی مانده است.
 - [x] تست مستقل برای ورودی نامعتبر، شناسهٔ مکالمه، checkpoint بدون متن خام، تزریق قابلیت‌ها و ذخیرهٔ اختیاری اضافه شد.
 - [ ] انتقال source sync/snapshot، persistence دامنه‌ای، task ownership/fencing، route و UI و اثبات نصب/اجرای مستقل کل Research باقی است.
+
+
+### Experience — انتقال تاریخچهٔ بازبینی منابع
+
+- [x] `app/modules/experience/source_checks.py` مالک schema، migration و repository تاریخچهٔ بررسی منبع شد.
+- [x] شناسهٔ تجربه در دیتابیس Experience به‌عنوان شناسهٔ خارجی ذخیره می‌شود؛ هیچ foreign key یا join بین دیتابیس‌های Experience و Learning وجود ندارد.
+- [x] Host adapter فقط parent lookup و transport امن Research را از طریق callback تزریق می‌کند؛ بستهٔ Experience به Host یا Research import ندارد.
+- [x] migration شمارهٔ ۵۲ جدول قدیمی source checks را از Learning DB حذف می‌کند؛ migrationهای قبلی بدون بازنویسی حفظ شده‌اند.
+- [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
+- [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
+- [ ] تجربه‌ها، نسخه‌ها، feedback و روابط Knowledge هنوز از Learning DB خوانده/نوشته می‌شوند و باید در برش‌های جداگانه منتقل شوند.
