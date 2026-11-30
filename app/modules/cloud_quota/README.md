@@ -33,7 +33,7 @@ The module-owned database now stores Kaggle consent/audit/quota snapshots and OC
 
 ## Persisted Kaggle quota state
 
-`provider_store.py` owns Kaggle provider consent, consent audit events, and quota snapshots. Its checksummed schema migrations run only against this module's `CLOUD_QUOTA_DB_PATH` database. The legacy Cloud Resources API is a compatibility facade and delegates to this repository. OCI consent and limit snapshots have not yet been migrated and remain owned by Cloud Resources.
+`provider_store.py` owns Kaggle provider consent, consent audit events, and quota snapshots. Its checksummed schema migrations run only against this module's `CLOUD_QUOTA_DB_PATH` database. The legacy Cloud Resources API is a compatibility facade and delegates both Kaggle and OCI consent/snapshot operations to this repository.
 
 
 ## Persisted OCI service-limit state
