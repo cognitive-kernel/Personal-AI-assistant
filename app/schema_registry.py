@@ -1407,6 +1407,15 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_task_queue_lease_owner_epoch ON task_queue(lease_owner, lease_epoch)",
         ),
     ),
+    Migration(
+        49,
+        "move-knowledge-source-index-to-knowledge-module",
+        (
+            "DROP TABLE knowledge_chunks_fts",
+            "DROP TABLE knowledge_chunks",
+            "DROP TABLE knowledge_sources",
+        ),
+    ),
 )
 
 
