@@ -11,7 +11,7 @@ package = "portable-llm-runtime-primitives"
 external = []
 
 [capabilities]
-items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Explicit tool-calling capability detection", "JSON CLI input/output bridge"]
+items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Module-owned numeric model usage telemetry with external task correlation"]
 
 [database]
 engine = "sqlite"
