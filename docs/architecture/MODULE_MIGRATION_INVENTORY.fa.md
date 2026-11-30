@@ -496,7 +496,7 @@ app/
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] registry/usage state باید از Host جدا شود؛ usage metrics فعلاً در Host است. |
-| Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle consent، audit events و quota snapshots به `provider_store.py` و migration اختصاصی منتقل شدند؛ [ ] OCI consent/snapshots و تکمیل تست‌های CI باقی است. |
+| Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] persistence دامنه‌ای هنوز منتقل نشده است. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
@@ -527,4 +527,9 @@ app/
 - [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
 - [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
 - [ ] اجرای workflowهای GitHub Actions برای commit فعلی هنوز در صف است و نتیجهٔ سبز هنوز تأیید نشده است.
-- [ ] OCI consent، audit و limit snapshots هنوز در Cloud Resources DB هستند و باید با migration مستقل بعدی منتقل شوند.
+- [x] OCI consent، audit و limit snapshots نیز با migration شمارهٔ ۲ به دیتابیس مستقل Cloud Quota منتقل شدند؛ migration شمارهٔ ۱۰ جداول قدیمی OCI را از Cloud Resources حذف می‌کند.
+
+- [x] OCI provider consent، audit و service-limit snapshot repository به `app/modules/cloud_quota/provider_store.py` منتقل شد؛ تغییر profile/config/region/compartment هویت رضایت را عوض می‌کند، snapshotهای قبلی را پاک می‌کند و نوشتن با generation قدیمی را رد می‌کند.
+- [x] migration شمارهٔ ۱۰ در Cloud Resources جداول OCI قدیمی را حذف می‌کند؛ تاریخچهٔ migrationهای قبلی بدون بازنویسی حفظ شده است.
+- [x] تست‌های مستقل Cloud Quota برای OCI grant/revoke، تغییر scope، stale consent generation و منع ذخیره بدون رضایت اضافه شدند.
+- [ ] workflowهای GitHub Actions باید برای آخرین commit به نتیجه برسند؛ تست‌ها هنوز سبز اعلام نشده‌اند.
