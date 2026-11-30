@@ -10,7 +10,7 @@ import hashlib
 import json
 from typing import Any
 
-from .storage import learning_connection
+from . import database
 
 _ALLOWED_REVIEW_STATUSES = {
     "no_sources",
@@ -232,7 +232,8 @@ def record_research_run(
     source_rows = _source_metadata(sources if isinstance(sources, list) else [])
     review_row = _review_summary(review)
     memory_rows = _memory_references(memory)
-    with learning_connection() as connection:
+    database.initialize_store()
+    with database.connection() as connection:
         cursor = connection.execute(
             """INSERT INTO chat_research_runs(
                    query_sha256, answer_sha256, route, source_count, sources_json,
@@ -250,3 +251,9 @@ def record_research_run(
             ),
         )
         return int(cursor.lastrowid)
+
+
+
+def import_legacy_learning_runs(source_path: str) -> int:
+    """Import the former Learning-owned audit table into Chat's private audit database."""
+    return database.import_legacy_learning_runs(source_path)
