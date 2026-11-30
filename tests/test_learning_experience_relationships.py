@@ -3,13 +3,14 @@ import json
 
 import pytest
 
-from app import db, learning, learning_candidate_experiences
+from app import db, experience, learning, learning_candidate_experiences
 
 
 @pytest.fixture
 def candidate_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     job = learning.create_job("Relationship test", source_text="Reference text.")
     content = "A staged lesson whose failures remain auditable."
@@ -40,11 +41,7 @@ def test_channel_failure_experience_persists_direct_relationships(candidate_stor
         related_consensus_id=72,
     )
     assert result["created"] is True
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id, related_consensus_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == 41
     assert row["related_consensus_id"] == 72
 
@@ -129,9 +126,5 @@ def test_failure_experience_auto_links_to_same_job_lesson(candidate_store):
         channel="peer_ai",
         status="unavailable",
     )
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == knowledge_id
