@@ -40,7 +40,7 @@ def test_experience_database_rejects_untracked_schema_without_mutation(tmp_path,
     conn = sqlite3.connect(path)
     tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
-    )}}
+    )}
     conn.close()
     assert tables == {"foreign_schema"}
 
