@@ -1450,8 +1450,6 @@ _LEGACY_COPY_ORDER = (
     "assessment_attempts",
     "lesson_reviews",
     "chat_feedback",
-    "knowledge_sources",
-    "knowledge_chunks",
 )
 
 
@@ -1624,14 +1622,9 @@ def _migrate_recognized_legacy_learning_database(
                             (sequence_value, sequence_name),
                         )
 
-                # This is a standalone FTS5 table, not an external-content index.
-                # Populate it from canonical chunks instead of issuing the external-content
-                # 'rebuild' command, which would rebuild from its currently empty content table.
-                destination.execute(
-                    "INSERT INTO knowledge_chunks_fts(content) "
-                    "SELECT content FROM knowledge_chunks ORDER BY id"
-                )
                 for table, expected_count in source_counts.items():
+                    if table in {"knowledge_sources", "knowledge_chunks"}:
+                        continue
                     actual_count = int(destination.execute(
                         f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
                     ).fetchone()[0])
@@ -1640,11 +1633,6 @@ def _migrate_recognized_legacy_learning_database(
                             f"Row-count validation failed for {table}: "
                             f"expected {expected_count}, got {actual_count}."
                         )
-                fts_count = int(destination.execute(
-                    "SELECT COUNT(*) FROM knowledge_chunks_fts"
-                ).fetchone()[0])
-                if fts_count != source_counts["knowledge_chunks"]:
-                    raise RuntimeError("FTS rebuild row-count validation failed.")
                 integrity = destination.execute("PRAGMA integrity_check").fetchall()
                 violations = destination.execute("PRAGMA foreign_key_check").fetchall()
                 if [row[0] for row in integrity] != ["ok"] or violations:
@@ -1657,6 +1645,16 @@ def _migrate_recognized_legacy_learning_database(
                 if schema_fingerprint(destination) != expected_fingerprint:
                     raise RuntimeError("Migrated learning schema does not match the registered current schema.")
                 destination.commit()
+
+        # Move the source index into Knowledge's own database using two
+        # independent connections; never ATTACH or share the Learning connection.
+        from app.modules.knowledge import source_index as knowledge_source_index
+        imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
+        if imported_index != {
+            "sources": source_counts["knowledge_sources"],
+            "chunks": source_counts["knowledge_chunks"],
+        }:
+            raise RuntimeError("Legacy Knowledge source-index transfer failed row-count validation.")
 
         # The destination handle is closed above. Close the read-only source
         # connection explicitly as well: Windows may refuse replacement while
@@ -2099,6 +2097,24 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                     f"Original database remains at {target}; verified backup: {verified_backup}. "
                     "No replacement was installed. Review the migration failure before retrying."
                 ) from exc
+
+    if target.is_file() and migration_list == LEARNING_MIGRATIONS:
+        with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+            table_names = {
+                row[0] for row in probe.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'"
+                )
+            }
+            if {"knowledge_sources", "knowledge_chunks"} <= table_names:
+                source_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_sources").fetchone()[0])
+                chunk_count = int(probe.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0])
+            else:
+                source_count = chunk_count = 0
+        if source_count or chunk_count:
+            from app.modules.knowledge import source_index as knowledge_source_index
+            imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
+            if imported_index != {"sources": source_count, "chunks": chunk_count}:
+                raise RuntimeError("Learning-to-Knowledge source-index transfer failed validation.")
 
     try:
         with closing(sqlite3.connect(str(target), timeout=10)) as connection:
