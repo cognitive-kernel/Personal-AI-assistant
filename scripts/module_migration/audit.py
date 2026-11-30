@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +113,55 @@ class ImportVisitor(ast.NodeVisitor):
             self.dynamic.append({"call": name, "line": node.lineno})
         self.generic_visit(node)
 
+def database_contract_report() -> list[dict[str, object]]:
+    """Check that every module owns a DB adapter, unique path setting and DB tests."""
+    modules_root = ROOT / "app" / "modules"
+    report: list[dict[str, object]] = []
+    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+        manifest_path = module_dir / "module.toml"
+        errors: list[str] = []
+        manifest: dict[str, object] = {}
+        if not manifest_path.is_file():
+            errors.append("missing module.toml")
+        else:
+            try:
+                manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+            except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
+                errors.append(f"invalid module.toml: {type(exc).__name__}")
+        database = manifest.get("database", {})
+        if not isinstance(database, dict):
+            database = {}
+            errors.append("missing [database] table")
+        env_name = database.get("environment") or database.get("settings_path_env")
+        if not isinstance(env_name, str) or not env_name.strip():
+            errors.append("missing module-specific database environment variable")
+        adapter_candidates = (
+            module_dir / "database.py",
+            module_dir / "storage.py",
+            module_dir / "infrastructure" / "database" / "store.py",
+        )
+        adapters = [path.relative_to(ROOT).as_posix() for path in adapter_candidates if path.is_file()]
+        if not adapters:
+            errors.append("missing module-owned database adapter")
+        tests_root = module_dir / "tests"
+        test_candidates = (
+            list(tests_root.rglob("test_database.py"))
+            + list(tests_root.rglob("test_store.py"))
+            + list(tests_root.rglob("test_standalone.py"))
+        ) if tests_root.is_dir() else []
+        if not test_candidates:
+            errors.append("missing module-owned database isolation tests")
+        report.append({
+            "module": module_dir.name,
+            "database_environment": env_name if isinstance(env_name, str) else None,
+            "adapters": adapters,
+            "test_files": [path.relative_to(ROOT).as_posix() for path in sorted(set(test_candidates))],
+            "errors": errors,
+            "passed": not errors,
+        })
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="module-isolation-audit.json")
@@ -161,9 +211,12 @@ def main():
             found = [marker for marker in markers if marker in source]
             if found:
                 path_sensitive.append({"path": rel.as_posix(), "markers": found})
+    database_contracts = database_contract_report()
     report = {
-        "schema_version": 1,
-        "purpose": "read-only preliminary inventory; ownership is heuristic until reviewed",
+        "schema_version": 2,
+        "purpose": "read-only dependency inventory plus mandatory per-module database ownership checks",
+        "database_contracts": database_contracts,
+        "database_contract_failures": [item for item in database_contracts if not item["passed"]],
         "file_count": len(files),
         "files": files,
         "import_edges": edges,
@@ -189,7 +242,11 @@ def main():
         "parse_errors": len(parse_errors),
         "unassigned_files": len(report["unassigned_files"]),
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
+        "database_contracts": len(database_contracts),
+        "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
+    if report["database_contract_failures"]:
+        raise SystemExit(1)
 
 if __name__ == "__main__":
     main()
