@@ -12,7 +12,7 @@ Docker Engine/CLI is optional for importing and testing. It is required only to 
 
 ## Scope
 
-This is the execution-engine slice only. Consent persistence, task handlers, task ownership, routes, UI, learning practical assessments, and host policy wiring remain outside this package and will be migrated separately.
+This is the execution-engine slice only. Consent persistence and audit history are now owned by this package. Task handlers, task ownership, routes, UI, learning practical assessments, and host policy wiring remain outside this package and will be migrated separately.
 
 ## Tests
 
@@ -24,3 +24,8 @@ Run `python -m pytest tests`. Tests use mocked Docker subprocesses and do not re
 This module owns its SQLite database path through `SANDBOX_DB_PATH` (default: `~/.sandbox/sandbox.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
 
 The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+
+
+## Independent execution consent
+
+`consent.py` owns the opt-in execution-consent state and append-only grant/revoke audit events in the `SANDBOX_DB_PATH` database. It fails closed if its private store is unavailable. The legacy Settings consent tables are removed by Settings migration 6 after any active consent and audit history have been copied and validated through independent SQLite connections.
