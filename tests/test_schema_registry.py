@@ -983,3 +983,36 @@ def test_learning_database_no_longer_owns_self_improvement_tables():
         }
     assert "self_improvement_proposals" not in tables
     assert "self_improvement_events" not in tables
+
+
+def test_versioned_learning_database_moves_experience_embedding_cache_before_drop(tmp_path, monkeypatch):
+    from app.modules.experience import embedding_cache
+
+    learning_path = tmp_path / "learning.sqlite3"
+    experience_path = tmp_path / "experience.sqlite3"
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-1]) == 53
+
+    with sqlite3.connect(learning_path) as connection:
+        experience_id = connection.execute(
+            "INSERT INTO learning_experiences(topic, problem) VALUES ('cache migration', 'preserve vector')"
+        ).lastrowid
+        connection.execute(
+            """INSERT INTO learning_experience_embeddings(
+                   experience_id, experience_version, model, dimensions, embedding_json
+               ) VALUES (?, 1, 'legacy-model', 2, '[0.25,0.75]')""",
+            (experience_id,),
+        )
+
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 54
+
+    with sqlite3.connect(learning_path) as connection:
+        tables = {
+            row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+    assert "learning_experience_embeddings" not in tables
+    assert embedding_cache.get_cached_embeddings(
+        [(int(experience_id), 1)], "legacy-model"
+    ) == {(int(experience_id), 1): [0.25, 0.75]}
