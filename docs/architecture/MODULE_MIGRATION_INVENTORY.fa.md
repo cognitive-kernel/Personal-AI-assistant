@@ -654,6 +654,14 @@ app/
 - [ ] اجرای CI روی آخرین commit و تأیید کامل Linux/Windows باقی است.
 
 
+### Knowledge — انتقال قرارداد بازبینی معنایی factual
+
+- [x] rubric قطعی، استخراج نسخه از URL، سازگاری نسخه‌ها، اعتبارسنجی پاسخ و adjudication به `app/modules/knowledge/semantic_review.py` منتقل شد.
+- [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
+- [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
+- [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
+- [ ] claim/evidence/test repositories، orchestration، routes و UI هنوز در Host/Learning هستند و باید در انتقال‌های جداگانه بررسی شوند.
+
 ### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
 
 - [x] `app/modules/knowledge/source_checks.py` مالک policy، ثبت history و queryهای revalidation شد؛ claim lookup، lifecycle transition و transport فقط از طریق callback تزریق می‌شوند.
