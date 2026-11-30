@@ -11,7 +11,7 @@ package = "portable-answer-quality-primitives"
 external = []
 
 [capabilities]
-items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries"]
+items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with injected inference, audit, and model-inventory ports"]
 
 [database]
 engine = "sqlite"
