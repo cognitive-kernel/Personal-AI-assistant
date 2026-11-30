@@ -25,3 +25,8 @@ Model usage telemetry now has a module-owned repository and checksummed schema m
 ## Usage telemetry
 
 `usage_metrics.py` records bounded numeric token/duration metadata in the LLM Runtime database. It never stores prompt or completion text. Callers can bind telemetry to a context-local task or supply an explicit external task ID. `list_usage_events()` accepts task IDs as correlation values and never joins or attaches the Task Runtime/Learning database.
+
+
+## Cost estimation
+
+`cost_estimation.py` validates explicit administrator-supplied model cost/energy profiles and estimates cost only when rates are configured. Unknown or invalid rates remain unknown; the module does not infer or invent provider pricing. Learning's model-selection adapter reuses this public estimator.
