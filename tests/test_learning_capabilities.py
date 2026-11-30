@@ -7,6 +7,7 @@ from app.db import learning_connection
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
     db.init_databases()
@@ -207,11 +208,7 @@ def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
@@ -256,11 +253,7 @@ def test_transfer_evidence_deduplicates_problem_statements_after_normalization(t
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
@@ -302,11 +295,7 @@ def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
