@@ -12,4 +12,4 @@ Run `python -m pytest tests`.
 
 ## Scope
 
-This package contains only deterministic evaluation primitives. The AI Learning database, browser automation, service orchestration, routes, UI, and model integration remain separate migration work and are not required by this package.
+This package contains only deterministic evaluation primitives. The AI Learning database implementation, browser automation, service orchestration, routes, UI, and model integration remain separate migration work and are not required by this package. Environment feature gates and the configurable database path are included.
