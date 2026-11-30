@@ -1,4 +1,4 @@
-from ai_learning.config import database_path, is_enabled, retrieval_is_enabled
+from app.modules.ai_learning.config import database_path, is_enabled, retrieval_is_enabled
 
 
 def test_feature_gates_and_database_path_are_environment_driven(monkeypatch):
