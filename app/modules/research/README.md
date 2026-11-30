@@ -14,7 +14,7 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This package is the portable web-source acquisition component only. Research planning, chat orchestration, task workers, persistence, API routes, and UI remain outside this migration slice. The package owns its own pinned HTTP transport implementation and imports no host or other module code.
+This package includes portable HTTPS source acquisition and bounded research-plan validation/generation contracts. Chat orchestration, task workers, API routes, and UI remain outside this migration slice. The package owns its own pinned HTTP transport implementation and imports no host or other module code.
 
 ## Tests
 
@@ -26,3 +26,8 @@ Run `python -m pytest tests`. The tests use deterministic fakes and do not requi
 This module owns its SQLite database path through `RESEARCH_DB_PATH` (default: `~/.research/research.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
 
 The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+
+
+## Research planning
+
+`planner.py` validates bounded, unique research steps and parses strict JSON plans. `build_plan()` receives a caller-supplied chat callable; it does not import Ollama, Chat, Task Runtime, or Host code. The host task handler remains an adapter that injects the model and source-backed research executor.
