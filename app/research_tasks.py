@@ -33,7 +33,7 @@ def handle_research_task(
                 )
             ),
         )
-    except (ValueError, TypeError, KeyError) as exc:
+    except task_contracts.ResearchTaskValidationError as exc:
         raise PermanentTaskError(str(exc)) from exc
     except ollama.OllamaError as exc:
         if exc.retryable:
