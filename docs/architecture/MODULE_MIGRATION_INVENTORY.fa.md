@@ -471,7 +471,8 @@ app/
 
 ## اجرای مهاجرت مرحله‌ای — Self Improvement database
 
-- [x] جداول proposal و event از دیتابیس مشترک Learning به دیتابیس مستقل Self Improvement منتقل شدند؛ schema شامل static-check provenance و eventهای مربوط است.
+- [x] جداول proposal و event به دیتابیس مستقل Self Improvement منتقل شدند؛ schema شامل static-check provenance و eventهای مربوط است.
+- [x] migrationهای ۱۲ و ۱۳ در `LEARNING_MIGRATIONS` به نسخه‌های no-op مالکیت‌محور تبدیل شدند تا جدول‌های Self Improvement دیگر در دیتابیس مشترک Learning ساخته نشوند.
 - [x] مسیر DB مستقل با `SELF_IMPROVEMENT_DB_PATH`، migration checksum، transaction و fail-closed برای schema ناشناخته پیاده‌سازی شد.
 - [x] مصرف‌کنندهٔ Host برای initialize و transaction به DB اختصاصی Self Improvement متصل شد؛ تست‌های دامنه به مسیر DB مستقل تغییر کردند.
 - [x] تست‌های نصب/رفتار DB به CI اضافه شدند.
