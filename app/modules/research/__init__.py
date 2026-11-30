@@ -1,4 +1,11 @@
 """Portable, SSRF-resistant public research source discovery."""
 from .web_sources import SourceDocument, SourceDocumentList, SourceFetchError, SearchResultList, discover_sources, fetch_public_document, result_url_identity
+from .planner import build_plan, parse_plan_response, validate_plan, validate_plan_payload
+from .task_contracts import ResearchTaskValidationError, run_research_task, validate_payload
 
-__all__ = ["SourceDocument", "SourceDocumentList", "SourceFetchError", "SearchResultList", "discover_sources", "fetch_public_document", "result_url_identity"]
+__all__ = [
+    "SourceDocument", "SourceDocumentList", "SourceFetchError", "SearchResultList",
+    "discover_sources", "fetch_public_document", "result_url_identity",
+    "build_plan", "parse_plan_response", "validate_plan", "validate_plan_payload",
+    "ResearchTaskValidationError", "run_research_task", "validate_payload",
+]
