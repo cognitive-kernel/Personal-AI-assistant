@@ -1719,6 +1719,19 @@ def _migrate_recognized_legacy_learning_database(
         }:
             raise RuntimeError("Legacy Knowledge source-index transfer failed row-count validation.")
 
+        from app.modules.experience import records as experience_records
+        imported_experiences = experience_records.import_legacy_learning_records(str(target))
+        if imported_experiences != {
+            "experiences": source_counts["learning_experiences"],
+            "versions": source_counts["learning_experience_versions"],
+        }:
+            raise RuntimeError("Legacy Experience record transfer failed row-count validation.")
+
+        from app.modules.experience import embedding_cache as experience_embedding_cache
+        imported_experience_embeddings = experience_embedding_cache.import_legacy_learning_embeddings(str(target))
+        if imported_experience_embeddings != 0:
+            raise RuntimeError("Unexpected legacy embedding cache rows in reviewed schema fingerprint.")
+
         # The destination handle is closed above. Close the read-only source
         # connection explicitly as well: Windows may refuse replacement while
         # any handle to the original database remains open.
@@ -2194,6 +2207,14 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM learning_experience_embeddings").fetchone()[0])
                 if pending_learning_upgrade and "learning_experience_embeddings" in table_names else 0
             )
+            experience_record_count = (
+                int(probe.execute("SELECT COUNT(*) FROM learning_experiences").fetchone()[0])
+                if pending_learning_upgrade and "learning_experiences" in table_names else 0
+            )
+            experience_version_count = (
+                int(probe.execute("SELECT COUNT(*) FROM learning_experience_versions").fetchone()[0])
+                if pending_learning_upgrade and "learning_experience_versions" in table_names else 0
+            )
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2214,6 +2235,14 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             imported_embeddings = experience_embedding_cache.import_legacy_learning_embeddings(str(target))
             if imported_embeddings != embedding_cache_count:
                 raise RuntimeError("Learning-to-Experience embedding cache transfer failed validation.")
+        if experience_record_count or experience_version_count:
+            from app.modules.experience import records as experience_records
+            imported_records = experience_records.import_legacy_learning_records(str(target))
+            if imported_records != {
+                "experiences": experience_record_count,
+                "versions": experience_version_count,
+            }:
+                raise RuntimeError("Learning-to-Experience record transfer failed row-count validation.")
 
     if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
