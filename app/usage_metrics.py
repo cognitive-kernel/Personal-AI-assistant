@@ -19,10 +19,9 @@ def record_ollama_response(
     estimated_cost = None
     if isinstance(response, dict) and isinstance(model, str):
         try:
+            prompt_tokens, completion_tokens = _implementation.token_counts(response)
             estimate = learning_cost_manager.estimate_model_usage(
-                get_settings(), model.strip(),
-                _implementation._metric(response, "prompt_eval_count"),
-                _implementation._metric(response, "eval_count"),
+                get_settings(), model.strip(), prompt_tokens, completion_tokens
             )
             estimated_cost = estimate.get("estimated_cost_microusd")
         except Exception:
