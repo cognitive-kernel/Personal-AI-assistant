@@ -16,3 +16,5 @@ owned = true
 status = "partial_host_factories_still_injected"
 settings_path_env = "CHAT_MODULE_DB_PATH"
 audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
+audit_default_path = "~/.chat-module/chat-audit.sqlite3"
+audit_schema_migrations = "checksummed"
