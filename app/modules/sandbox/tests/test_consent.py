@@ -1,4 +1,4 @@
-from sandbox import consent
+from sandbox_runner import consent
 
 
 def test_consent_is_owned_by_sandbox_database_and_audited(tmp_path, monkeypatch):
