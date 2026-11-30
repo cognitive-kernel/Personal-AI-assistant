@@ -449,3 +449,13 @@ app/
 - [x] handler قدیمی فقط تنظیم Host را می‌خواند و اعتبارسنجی را به بستهٔ مستقل واگذار می‌کند؛ رفتار تنظیم‌شده حفظ شد.
 - [x] تست‌های standalone Programming به CI اضافه شدند.
 - [ ] handler مدل، task queue/worker، checkpoint، route و UI هنوز منتقل نشده‌اند؛ کل Programming مستقل کامل نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Experience source URL primitives
+
+- [x] اعتبارسنجی و canonicalization آدرس HTTPS ذخیره‌شده به بستهٔ مستقل `app/modules/experience/` منتقل شد.
+- [x] محدودیت طول، منع scheme غیر HTTPS، منع credential، بررسی port و حذف fragment حفظ شد؛ هیچ عملیات شبکه‌ای به این primitive اضافه نشده است.
+- [x] تست‌های رفتاری و نصب ایزوله، manifest، pyproject، requirements و README داخل بسته قرار گرفتند.
+- [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
+- [x] تست‌های standalone Experience به CI اضافه شدند.
+- [ ] persistence، retrieval، feedback، consent، source revalidation orchestration، task handlers، routes و UI هنوز منتقل نشده‌اند؛ کل Experience مستقل کامل نیست.
