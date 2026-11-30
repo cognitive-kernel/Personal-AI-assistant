@@ -5,7 +5,6 @@ If local Ollama embeddings are unavailable, retrieval fails soft to lexical rank
 """
 from __future__ import annotations
 
-import json
 import math
 import re
 import threading
@@ -15,7 +14,8 @@ from collections import Counter
 from typing import Any, Sequence
 
 from . import experience_feedback, ollama
-from .db import get_settings, learning_connection
+from .modules.experience import embedding_cache
+from .db import get_settings
 from .experience import list_experiences
 
 _RRF_K = 60
@@ -45,16 +45,12 @@ def embedding_cache_metrics() -> dict[str, float | int]:
     embedded = int(metrics["embedded_vectors"])
     hits = int(metrics["hits"])
     average = float(metrics["embedding_seconds"]) / embedded if embedded else 0.0
-    with learning_connection() as connection:
-        row = connection.execute(
-            "SELECT COUNT(*) AS rows, COALESCE(SUM(length(embedding_json)), 0) AS bytes "
-            "FROM learning_experience_embeddings"
-        ).fetchone()
+    cache = embedding_cache.cache_metrics()
     return {
         **metrics,
         "estimated_seconds_saved": round(average * hits, 6),
-        "persistent_cache_rows": int(row["rows"]),
-        "persistent_cache_bytes": int(row["bytes"]),
+        "persistent_cache_rows": cache["rows"],
+        "persistent_cache_bytes": cache["bytes"],
         "cache_row_limit": _MAX_EMBEDDING_CACHE_ROWS,
     }
 
@@ -138,66 +134,11 @@ def _cosine(left: list[float], right: list[float]) -> float | None:
 
 
 def _cached_embeddings(item_versions: list[tuple[int, int]], model: str) -> dict[tuple[int, int], list[float]]:
-    if not item_versions:
-        return {}
-    cached = {}
-    with learning_connection() as connection:
-        for offset in range(0, len(item_versions), 400):
-            chunk = item_versions[offset:offset + 400]
-            placeholders = ",".join("(?, ?)" for _ in chunk)
-            params: list[Any] = [model]
-            for item_id, version in chunk:
-                params.extend((item_id, version))
-            rows = connection.execute(
-                f"""SELECT experience_id, experience_version, embedding_json
-                    FROM learning_experience_embeddings
-                    WHERE model=? AND (experience_id, experience_version) IN ({placeholders})""",
-                params,
-            ).fetchall()
-            for row in rows:
-                try:
-                    vector = json.loads(row["embedding_json"])
-                except (TypeError, ValueError):
-                    continue
-                if isinstance(vector, list) and vector and all(
-                    isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-                    for value in vector
-                ):
-                    cached[(int(row["experience_id"]), int(row["experience_version"]))] = [
-                        float(value) for value in vector
-                    ]
-    return cached
+    return embedding_cache.get_cached_embeddings(item_versions, model)
 
 
 def _save_embeddings(items: list[dict[str, Any]], vectors: list[list[float]], model: str) -> None:
-    if len(items) != len(vectors):
-        raise ValueError("Embedding cache item/vector count mismatch.")
-    with learning_connection() as connection:
-        for item, vector in zip(items, vectors):
-            # Old versions and old embedding models are derived data and can be rebuilt.
-            connection.execute(
-                "DELETE FROM learning_experience_embeddings "
-                "WHERE experience_id=? AND (experience_version<>? OR model<>?)",
-                (item["id"], item["version"], model),
-            )
-            connection.execute(
-                """INSERT OR REPLACE INTO learning_experience_embeddings(
-                       experience_id, experience_version, model, dimensions, embedding_json
-                   ) VALUES (?, ?, ?, ?, ?)""",
-                (item["id"], item["version"], model, len(vector),
-                 json.dumps(vector, separators=(",", ":"), allow_nan=False)),
-            )
-        # Keep the rebuildable cache bounded even as experiences accumulate over time.
-        connection.execute(
-            """DELETE FROM learning_experience_embeddings
-               WHERE (experience_id, experience_version, model) IN (
-                   SELECT experience_id, experience_version, model
-                   FROM learning_experience_embeddings
-                   ORDER BY created_at DESC, experience_id DESC, experience_version DESC
-                   LIMIT -1 OFFSET ?
-               )""",
-            (_MAX_EMBEDDING_CACHE_ROWS,),
-        )
+    embedding_cache.save_embeddings(items, vectors, model, max_rows=_MAX_EMBEDDING_CACHE_ROWS)
 
 
 def _vector_ranking(items: list[dict[str, Any]], variants: Sequence[str]) -> list[tuple[int, float]]:
