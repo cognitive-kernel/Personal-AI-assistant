@@ -8,9 +8,9 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import sqlite3
 from typing import TYPE_CHECKING, Any
 
+from . import experience
 from .db import init_databases, learning_connection
 
 if TYPE_CHECKING:
@@ -45,18 +45,19 @@ def _resolve_related_knowledge_id(candidate_id: int, supplied_id: int | None) ->
         return int(lesson["id"]) if lesson is not None else None
 
 
-def _assert_task_context(
-    connection,
+def _task_guard(
     task_context: TaskContext | None,
     expected_task_type: str | None,
     expected_payload: dict[str, Any] | None,
-) -> None:
+):
     if task_context is None:
-        return
+        if expected_task_type is not None or expected_payload is not None:
+            raise ValueError("Task ownership contract requires a TaskContext.")
+        return None
     if expected_task_type is None or expected_payload is None:
         raise ValueError("Task ownership contract is required for fenced experience persistence.")
-    task_context.assert_current(
-        connection,
+    return lambda: experience.task_mutation_guard(
+        task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
     )
@@ -130,27 +131,17 @@ def record_candidate_test_failure(
         f"Review candidate {candidate_id} and its test plan before reuse. "
         "A failed sandbox check must remain a warning; do not promote or automatically rewrite the lesson."
     )
-    with learning_connection() as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        _assert_task_context(connection, task_context, expected_task_type, expected_payload)
-        existing = connection.execute(
-            "SELECT id, status FROM learning_experiences WHERE topic=? AND problem=? AND hypothesis=?",
-            (title, problem, hypothesis),
-        ).fetchone()
-        if existing is not None:
-            return {"experience_id": int(existing["id"]), "created": False, "failure_sha256": failure_sha256}
-        cursor = connection.execute(
-            """INSERT INTO learning_experiences(
-                   topic, problem, hypothesis, status, source_evidence_json,
-                   test_plan_json, test_results_json, takeaway, version,
-                   related_knowledge_id, related_consensus_id
-               ) VALUES (?, ?, ?, 'failed', '[]', ?, ?, ?, 1, ?, ?)""",
-            (title, problem, hypothesis, json.dumps(plan, ensure_ascii=False),
-             json.dumps(results, ensure_ascii=False), takeaway,
-             related_knowledge_id, related_consensus_id),
-        )
-        experience_id = int(cursor.lastrowid)
-    return {"experience_id": experience_id, "created": True, "failure_sha256": failure_sha256}
+    record, created = experience.records.create_experience_if_missing(
+        title, problem, hypothesis,
+        status="failed",
+        test_plan=plan,
+        test_results=results,
+        takeaway=takeaway,
+        related_knowledge_id=related_knowledge_id,
+        related_consensus_id=related_consensus_id,
+        task_guard=_task_guard(task_context, expected_task_type, expected_payload),
+    )
+    return {"experience_id": int(record["id"]), "created": created, "failure_sha256": failure_sha256}
 
 
 def record_candidate_channel_failure(
@@ -229,24 +220,14 @@ def record_candidate_channel_failure(
         f"Treat the {channel_label} result for candidate {candidate_id} as unavailable evidence. "
         "Do not infer truth or falsity, and do not promote the candidate because another channel failed."
     )
-    with learning_connection() as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        _assert_task_context(connection, task_context, expected_task_type, expected_payload)
-        existing = connection.execute(
-            "SELECT id FROM learning_experiences WHERE topic=? AND problem=? AND hypothesis=?",
-            (title, problem, hypothesis),
-        ).fetchone()
-        if existing is not None:
-            return {"experience_id": int(existing["id"]), "created": False, "failure_sha256": failure_sha256}
-        cursor = connection.execute(
-            """INSERT INTO learning_experiences(
-                   topic, problem, hypothesis, status, source_evidence_json,
-                   test_plan_json, test_results_json, takeaway, version,
-                   related_knowledge_id, related_consensus_id
-               ) VALUES (?, ?, ?, 'failed', '[]', ?, ?, ?, 1, ?, ?)""",
-            (title, problem, hypothesis, json.dumps(plan, ensure_ascii=False),
-             json.dumps(results, ensure_ascii=False), takeaway,
-             related_knowledge_id, related_consensus_id),
-        )
-        experience_id = int(cursor.lastrowid)
-    return {"experience_id": experience_id, "created": True, "failure_sha256": failure_sha256}
+    record, created = experience.records.create_experience_if_missing(
+        title, problem, hypothesis,
+        status="failed",
+        test_plan=plan,
+        test_results=results,
+        takeaway=takeaway,
+        related_knowledge_id=related_knowledge_id,
+        related_consensus_id=related_consensus_id,
+        task_guard=_task_guard(task_context, expected_task_type, expected_payload),
+    )
+    return {"experience_id": int(record["id"]), "created": created, "failure_sha256": failure_sha256}
