@@ -13,7 +13,7 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from . import database
+from . import database, schema
 from .pinned_http import PinnedHTTPSHandler
 
 _ALLOWED_HOSTS = {"learn.microsoft.com", "www.w3schools.com", "microsoft.github.io"}
@@ -51,7 +51,7 @@ _SOURCE_INDEX_MIGRATIONS = (
 
 
 def initialize_store() -> None:
-    database.initialize_store(_SOURCE_INDEX_MIGRATIONS)
+    schema.initialize_store()
 
 class _SafeRedirect(urllib.request.HTTPRedirectHandler):
     """Follow a small number of redirects, validating every target against the URL policy."""
