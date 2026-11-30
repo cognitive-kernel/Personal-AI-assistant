@@ -77,8 +77,8 @@ jobs:
       - name: Verify PowerShell-to-Python Ollama context selection through an explicit file
         shell: pwsh
         run: |
-          $helper = Join-Path $env:GITHUB_WORKSPACE "app\ollama_context.py"
-          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Shared Ollama context selector is missing: $helper" }
+          $helper = Join-Path $env:GITHUB_WORKSPACE "app\modules\llm_runtime\ollama_context.py"
+          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Module-owned Ollama context selector is missing: $helper" }
           $payload = @{
             model_info = @{
               "llama.context_length" = 131072
