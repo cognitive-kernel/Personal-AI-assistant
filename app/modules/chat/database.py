@@ -1,0 +1,200 @@
+"""Private, versioned SQLite store for Chat's privacy-preserving research audit."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Iterable, Iterator
+
+_DB_ENV = "CHAT_MODULE_AUDIT_DB_PATH"
+_DB_FILENAME = "chat-audit.sqlite3"
+_MIGRATION_TABLE = "module_schema_migrations"
+
+
+class ChatAuditDatabaseError(RuntimeError):
+    pass
+
+
+class UntrackedSchemaError(ChatAuditDatabaseError):
+    pass
+
+
+@dataclass(frozen=True)
+class Migration:
+    version: int
+    name: str
+    statements: tuple[str, ...]
+
+    @property
+    def checksum(self) -> str:
+        value = json.dumps(
+            {"version": self.version, "name": self.name, "statements": self.statements},
+            ensure_ascii=False, separators=(",", ":"),
+        )
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+_MIGRATIONS = (
+    Migration(1, "privacy-preserving-chat-research-audit", (
+        """CREATE TABLE chat_research_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            query_sha256 TEXT NOT NULL,
+            answer_sha256 TEXT NOT NULL,
+            route TEXT NOT NULL,
+            source_count INTEGER NOT NULL DEFAULT 0,
+            sources_json TEXT NOT NULL,
+            review_status TEXT NOT NULL,
+            review_summary_json TEXT,
+            memory_refs_json TEXT NOT NULL,
+            duration_ms INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "CREATE INDEX idx_chat_research_runs_created ON chat_research_runs(created_at DESC,id DESC)",
+        "CREATE INDEX idx_chat_research_runs_review ON chat_research_runs(review_status,created_at DESC)",
+    )),
+)
+
+
+def database_path() -> Path:
+    configured = os.getenv(_DB_ENV)
+    if configured and configured.strip():
+        return Path(configured).expanduser().resolve()
+    return (Path.home() / ".chat-module" / _DB_FILENAME).resolve()
+
+
+def connect() -> sqlite3.Connection:
+    path = database_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(str(path), timeout=30)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys=ON")
+    connection.execute("PRAGMA busy_timeout=30000")
+    return connection
+
+
+@contextmanager
+def connection() -> Iterator[sqlite3.Connection]:
+    conn = connect()
+    try:
+        yield conn
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def initialize_store() -> None:
+    conn = connect()
+    try:
+        has_history = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            (_MIGRATION_TABLE,),
+        ).fetchone() is not None
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>?",
+            (_MIGRATION_TABLE,),
+        ).fetchall()
+        if not has_history and tables:
+            raise UntrackedSchemaError(
+                "Chat audit database contains untracked tables; no changes were made."
+            )
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
+            version INTEGER PRIMARY KEY,migration_name TEXT NOT NULL,checksum TEXT NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        applied = {
+            int(row["version"]): (str(row["migration_name"]), str(row["checksum"]))
+            for row in conn.execute(
+                f"SELECT version,migration_name,checksum FROM {_MIGRATION_TABLE}"
+            )
+        }
+        for migration in _MIGRATIONS:
+            expected = (migration.name, migration.checksum)
+            if migration.version in applied:
+                if applied[migration.version] != expected:
+                    raise ChatAuditDatabaseError(
+                        f"Chat audit migration {migration.version} checksum mismatch."
+                    )
+                continue
+            if applied and migration.version <= max(applied):
+                raise ChatAuditDatabaseError("Chat audit migration history is incomplete.")
+            for statement in migration.statements:
+                conn.execute(statement)
+            conn.execute(
+                f"INSERT INTO {_MIGRATION_TABLE}(version,migration_name,checksum) VALUES (?,?,?)",
+                (migration.version,migration.name,migration.checksum),
+            )
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def import_legacy_learning_runs(source_path: str) -> int:
+    """Idempotently transfer old audit metadata without ATTACH or shared connections."""
+    initialize_store()
+    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
+        legacy.row_factory = sqlite3.Row
+        exists = legacy.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_research_runs'"
+        ).fetchone()
+        if exists is None:
+            return 0
+        rows = legacy.execute(
+            """SELECT id,query_sha256,answer_sha256,route,source_count,sources_json,
+                      review_status,review_summary_json,memory_refs_json,duration_ms,created_at
+               FROM chat_research_runs ORDER BY id"""
+        ).fetchall()
+        sequence_row = legacy.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
+        ).fetchone()
+        old_sequence = int(sequence_row[0]) if sequence_row else 0
+    columns = (
+        "id","query_sha256","answer_sha256","route","source_count","sources_json",
+        "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
+    )
+    with connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        for row in rows:
+            values = tuple(row[key] for key in columns)
+            destination.execute(
+                """INSERT INTO chat_research_runs(
+                    id,query_sha256,answer_sha256,route,source_count,sources_json,
+                    review_status,review_summary_json,memory_refs_json,duration_ms,created_at
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
+                values,
+            )
+            stored = destination.execute(
+                """SELECT query_sha256,answer_sha256,route,source_count,sources_json,
+                          review_status,review_summary_json,memory_refs_json,duration_ms,created_at
+                   FROM chat_research_runs WHERE id=?""", (row["id"],)
+            ).fetchone()
+            if stored is None or tuple(stored) != values[1:]:
+                raise RuntimeError("Legacy Chat audit row conflicts with module-owned audit data.")
+        if old_sequence:
+            current = destination.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
+            ).fetchone()
+            if current is None:
+                destination.execute(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES ('chat_research_runs',?)",
+                    (old_sequence,),
+                )
+            elif int(current[0]) < old_sequence:
+                destination.execute(
+                    "UPDATE sqlite_sequence SET seq=? WHERE name='chat_research_runs'",
+                    (old_sequence,),
+                )
+        integrity = destination.execute("PRAGMA integrity_check").fetchone()
+        if integrity is None or integrity[0] != "ok":
+            raise RuntimeError("Chat audit database integrity validation failed.")
+    return len(rows)
