@@ -118,6 +118,14 @@ SETTINGS_MIGRATIONS = (
             )""",
         ),
     ),
+    Migration(
+        6,
+        "move-sandbox-consent-to-sandbox-module",
+        (
+            "DROP TABLE sandbox_execution_consent_events",
+            "DROP TABLE sandbox_execution_consent",
+        ),
+    ),
 )
 
 LEARNING_MIGRATIONS = (
