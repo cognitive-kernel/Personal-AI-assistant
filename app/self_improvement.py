@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from typing import Any
 
-from . import db, sandbox, sandbox_consent, sandbox_tasks
+from . import sandbox, sandbox_consent, sandbox_tasks
 from .modules.self_improvement.database import connection, initialize_store
 
 _MAX_PATCH_BYTES = 256 * 1024
