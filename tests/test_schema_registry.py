@@ -1005,7 +1005,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
     learning_path = tmp_path / "learning.sqlite3"
     experience_path = tmp_path / "experience.sqlite3"
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-2]) == 54
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-3]) == 54
 
     with closing(sqlite3.connect(learning_path)) as connection:
         with connection:
@@ -1063,3 +1063,42 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
     ) == {(int(experience_id), 1): [0.25, 0.75]}
     assert source_checks.list_source_checks(int(experience_id))[0]["outcome"] == "baseline"
     assert feedback.get_feedback_map([int(experience_id)])[int(experience_id)]["rating"] == 1
+
+
+def test_versioned_learning_database_moves_factual_source_history_to_knowledge(tmp_path, monkeypatch):
+    from app import factual_knowledge
+    from app.modules.knowledge import database as knowledge_database
+    from app.modules.knowledge import source_checks as knowledge_source_checks
+
+    learning_path = tmp_path / "learning.sqlite3"
+    knowledge_path = tmp_path / "knowledge.sqlite3"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-1]) == 56
+
+    with closing(sqlite3.connect(learning_path)) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        with connection:
+            knowledge_id = factual_knowledge.create_claim(
+                connection, "A factual claim with source evidence", environment_version="3.12"
+            )
+            connection.execute(
+                """INSERT INTO factual_source_revalidation_history(
+                       knowledge_id,source_ref,outcome,current_content_sha256,
+                       evidence_excerpt_sha256,error_kind,checked_at
+                   ) VALUES (?,?,'baseline',?,?, '', '2026-01-01T00:00:00Z')""",
+                (knowledge_id, "https://docs.example.org/reference", "a" * 64, "b" * 64),
+            )
+
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 57
+
+    with closing(sqlite3.connect(learning_path)) as connection:
+        assert connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='factual_source_revalidation_history'"
+        ).fetchone() is None
+
+    history = knowledge_source_checks.list_source_checks(int(knowledge_id))
+    assert len(history) == 1
+    assert history[0]["outcome"] == "baseline"
+    assert history[0]["current_content_sha256"] == "a" * 64
+    with knowledge_database.connection() as connection:
+        assert connection.execute("PRAGMA foreign_key_list(knowledge_source_revalidation_history)").fetchall() == []
