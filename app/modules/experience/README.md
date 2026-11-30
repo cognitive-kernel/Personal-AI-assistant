@@ -26,3 +26,8 @@ The module-owned database now stores auto-capture consent state and audit events
 ## Independent source revalidation history
 
 `source_checks.py` owns source-check fingerprints and outcomes in the Experience database. It has no imports from the host, Research, or another module; parent-record lookup, URL policy enforcement, and HTTPS document retrieval are injected by the embedding application. The database stores only a content fingerprint and bounded metadata, not full page contents. A changed source never marks an experience as verified.
+
+
+## Independent retrieval feedback
+
+`feedback.py` owns explicit positive/negative retrieval feedback in the Experience database. It stores the experience ID as an external identifier without a cross-database foreign key. The host injects a status lookup before writes/deletes; the package itself has no dependency on the host or the experience-record repository.
