@@ -256,6 +256,11 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
             "cloud_resource_selection_plans",
             "cloud_resource_selection_decisions",
         } <= tables
+        assert not {
+            "provider_access_consents",
+            "provider_access_consent_events",
+            "provider_quota_snapshots",
+        } & tables
         assert connection.execute(
             "SELECT MAX(version) FROM schema_migrations"
         ).fetchone()[0] == 9
