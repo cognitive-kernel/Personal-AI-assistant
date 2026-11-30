@@ -10,7 +10,9 @@ package = "portable-chat-module"
 python = ">=3.11"
 external = []
 
-[storage]
-default = "sqlite"
+[database]
+engine = "sqlite"
+owned = true
+status = "partial_host_factories_still_injected"
 settings_path_env = "CHAT_MODULE_DB_PATH"
 audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
