@@ -54,6 +54,7 @@ def test_usage_metrics_accepts_explicit_external_task_id(tmp_path, monkeypatch):
 
 def test_usage_metrics_rejects_invalid_or_sensitive_values(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "invalid.sqlite3"))
+    usage_metrics.initialize_store()
     with usage_metrics.capture_task(12):
         assert usage_metrics.record_ollama_response(
             purpose="unknown", model="model", response={"eval_count": 2}
