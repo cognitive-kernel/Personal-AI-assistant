@@ -181,7 +181,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
 - [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
 - [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
-- [ ] انتقال کامل هستهٔ Knowledge شامل persistence، factual verification، retrieval orchestration، routes و UI انجام نشده است.
+- [ ] انتقال کامل هستهٔ Knowledge شامل factual verification، retrieval orchestration، routes و UI انجام نشده است؛ source-index persistence اکنون در دیتابیس مستقل Knowledge قرار دارد.
 - [x] برش مستقل Learning برای اعتبارسنجی و امتیازدهی deterministic rubric، همراه fixture کالیبراسیون، منتقل شد.
 - [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
@@ -331,7 +331,7 @@ app/
 - `module.toml`، `pyproject.toml`، requirements، README و تست‌های اختصاصی/بسته‌بندی اضافه شدند.
 - مسیرهای قدیمی `app/claim_test_coverage.py` و `app/retrieval_evaluation.py` و CLI قدیمی به adapter سازگاری تبدیل شدند.
 
-این انتقال به معنی تکمیل ماژول Knowledge نیست؛ پایگاه داده و schema، factual claims، source checks، semantic review، retrieval orchestration، task handlers، API و UI هنوز در فازهای بعدی باقی‌اند.
+این انتقال به معنی تکمیل ماژول Knowledge نیست؛ factual claims، source checks، semantic review، retrieval orchestration، task handlers، API و UI هنوز در فازهای بعدی باقی‌اند. source index و FTS5 اکنون در دیتابیس مستقل Knowledge قرار دارند؛ جداول قدیمی از Learning با انتقال نسخه‌دار و آزمون‌شده خارج می‌شوند.
 
 
 ## اجرای مهاجرت مرحله‌ای — Quality primitives
@@ -488,7 +488,7 @@ app/
 | Chat | `chat.sqlite3` و audit جداگانه در حال حاضر | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [ ] adapter مستقل موجود است، اما Host هنوز factoryهای DB مشترک را تزریق می‌کند و Task Runtime را با ATTACH مصرف می‌کند. |
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
-| Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] جدول‌های knowledge/factual هنوز در DB مشترک Learning هستند. |
+| Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] تجربه، نسخه‌ها، feedback و source checks هنوز در DB مشترک Learning هستند؛ consent در Settings است. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] consent فعلاً در Settings است و state/audit باید منتقل شوند. |
@@ -533,3 +533,15 @@ app/
 - [x] migration شمارهٔ ۱۰ در Cloud Resources جداول OCI قدیمی را حذف می‌کند؛ تاریخچهٔ migrationهای قبلی بدون بازنویسی حفظ شده است.
 - [x] تست‌های مستقل Cloud Quota برای OCI grant/revoke، تغییر scope، stale consent generation و منع ذخیره بدون رضایت اضافه شدند.
 - [ ] workflowهای GitHub Actions باید برای آخرین commit به نتیجه برسند؛ تست‌ها هنوز سبز اعلام نشده‌اند.
+
+### Knowledge — انتقال source index به دیتابیس مستقل
+
+- [x] `app/modules/knowledge/source_index.py` مالک ingest، chunking، search، source metadata و FTS5 شد.
+- [x] transport مستقل DNS-pinned HTTPS در `app/modules/knowledge/pinned_http.py` قرار گرفت؛ هیچ import داخلی از Research یا Host وجود ندارد.
+- [x] `KNOWLEDGE_DB_PATH` و migration checksummed اختصاصی برای `knowledge_sources`، `knowledge_chunks` و `knowledge_chunks_fts` استفاده می‌شود.
+- [x] مسیر قدیمی `app/knowledge_base.py` به compatibility alias تبدیل شد؛ routeها API قبلی را حفظ می‌کنند.
+- [x] Learning migration شمارهٔ ۴۹ جداول source index را از DB قدیمی حذف می‌کند.
+- [x] برای schemaهای قدیمی، انتقال داده از دو connection مستقل انجام می‌شود؛ source/chunk counts، FTS و integrity بررسی می‌شوند و backup قبلی حفظ می‌شود.
+- [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
+- [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
+- [ ] factual claims، revisions، evidence، source revalidation و semantic review هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند.
