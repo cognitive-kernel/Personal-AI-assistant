@@ -459,3 +459,11 @@ app/
 - [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
 - [x] تست‌های standalone Experience به CI اضافه شدند.
 - [ ] persistence، retrieval، feedback، consent، source revalidation orchestration، task handlers، routes و UI هنوز منتقل نشده‌اند؛ کل Experience مستقل کامل نیست.
+
+
+## الزام جدید — پایگاه دادهٔ مستقل برای تمام ماژول‌ها
+
+- [x] قرارداد معماری به‌روزرسانی شد: هر ماژول مالک DB path، اتصال، schema، migration history، repository، backup/restore و تست‌های DB خود است؛ استفاده از `app.db` یا کد ماژول Storage به‌عنوان shared library ممنوع است.
+- [x] DB اختصاصی AI Learning که قبلاً در `app/ai_learning/db.py` بود، به `app/modules/ai_learning/infrastructure/database/store.py` منتقل شد؛ مسیر قدیمی shim سازگاری است.
+- [x] مسیر دیتابیس AI Learning با `AI_LEARNING_DB_PATH` مستقل است؛ migrationهای checksummed و fail-closed برای schema ناشناخته حفظ شدند و تست‌های lifecycle/isolated schema افزوده شدند.
+- [ ] دیتابیس‌های اختصاصی سایر ماژول‌ها هنوز باید ایجاد/منتقل شوند. تا زمانی که هر ماژول DB و repository خودش را در تست نصب ایزوله اثبات نکند، معیار استقلال DB آن کامل نیست.
