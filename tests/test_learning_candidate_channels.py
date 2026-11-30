@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from app import db, learning_candidate_channels as channels, learning, learning_candidate_experiences as experiences, learning_review_channels as review_channels, task_manager
+from app import db, experience, learning_candidate_channels as channels, learning, learning_candidate_experiences as experiences, learning_review_channels as review_channels, task_manager
 from app.task_worker import TaskContext
 
 
@@ -12,6 +12,7 @@ from app.task_worker import TaskContext
 def candidate_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     job = learning.create_job("Channel ledger candidate", source_text="Reference text for the candidate.")
     content = "A staged lesson whose channel results must remain auditable."
@@ -137,11 +138,10 @@ def test_stale_review_task_cannot_write_channel_failure_experience(candidate_sto
             expected_task_type="learning.review_candidate",
             expected_payload=payload,
         )
-    with db.learning_connection() as connection:
-        count = connection.execute(
-            "SELECT COUNT(*) FROM learning_experiences WHERE topic=?",
-            ("peer-AI review failure: Channel ledger candidate",),
-        ).fetchone()[0]
+    count = len(experience.list_experiences(
+        topic="peer-AI review failure: Channel ledger candidate",
+        status="failed", limit=20,
+    ))
     assert count == 0
 
 
@@ -160,11 +160,9 @@ def test_stale_sandbox_task_cannot_write_test_failure_experience(candidate_store
             task_context=context, expected_task_type="learning.sandbox_candidate",
             expected_payload=payload,
         )
-    with db.learning_connection() as connection:
-        count = connection.execute(
-            "SELECT COUNT(*) FROM learning_experiences WHERE topic=?",
-            ("Test failure: Channel ledger candidate",),
-        ).fetchone()[0]
+    count = len(experience.list_experiences(
+        topic="Test failure: Channel ledger candidate", status="failed", limit=20,
+    ))
     assert count == 0
 
 
