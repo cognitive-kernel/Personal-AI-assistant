@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 import sqlite3
 from datetime import datetime, timezone
@@ -68,3 +70,40 @@ def _task(row: sqlite3.Row | None) -> dict[str, Any] | None:
     result_json = item.pop("result_json")
     item["result"] = json.loads(result_json) if result_json is not None else None
     return item
+
+
+def encode_page_cursor(priority: int, item_id: int) -> str:
+    """Encode a versioned, URL-safe keyset pagination cursor."""
+    if isinstance(priority, bool) or not isinstance(priority, int):
+        raise ValueError("priority must be an integer.")
+    if isinstance(item_id, bool) or not isinstance(item_id, int) or item_id < 1:
+        raise ValueError("item_id must be a positive integer.")
+    payload = json.dumps({"v": 1, "p": priority, "i": item_id}, separators=(",", ":")).encode("ascii")
+    return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
+
+
+def decode_page_cursor(cursor: str | None) -> tuple[int, int] | None:
+    """Decode a bounded version-1 keyset cursor; reject malformed or ambiguous data."""
+    if cursor is None:
+        return None
+    if not isinstance(cursor, str) or not cursor or len(cursor) > 256:
+        raise ValueError("cursor is invalid.")
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        payload = json.loads(raw.decode("ascii"))
+    except (ValueError, UnicodeError, binascii.Error, json.JSONDecodeError) as exc:
+        raise ValueError("cursor is invalid.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"v", "p", "i"}
+        or isinstance(payload.get("v"), bool)
+        or not isinstance(payload.get("v"), int)
+        or payload.get("v") != 1
+        or isinstance(payload.get("p"), bool)
+        or not isinstance(payload.get("p"), int)
+        or isinstance(payload.get("i"), bool)
+        or not isinstance(payload.get("i"), int)
+        or payload["i"] < 1
+    ):
+        raise ValueError("cursor is invalid.")
+    return payload["p"], payload["i"]
