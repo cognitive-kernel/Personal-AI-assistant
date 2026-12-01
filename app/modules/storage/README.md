@@ -6,6 +6,10 @@ Standalone, standard-library-only SQLite schema migration primitives. This packa
 
 Copy this directory into another project and run `python -m pip install .` from this directory. Import from `schema_migrations`.
 
+## Optional HTTP API
+
+Install with `python -m pip install '.[http]'` to use `schema_migrations.api.create_storage_router`. The route factory requires explicit filesystem, database backup/restore and authentication ports.
+
 ## Capabilities
 
 - Transactional, versioned migrations with checksums.
@@ -19,7 +23,7 @@ Run `python -m pytest tests`.
 
 ## Scope
 
-This is the first independently extracted Storage component only. Database connection policy, application schemas, backup/restore, health checks, routes and persistence repositories remain in the host until their ownership and dependency graphs are migrated.
+This package includes the portable local backup/restore HTTP route factory. It receives backup-root, database backup/restore and authentication ports from the Host; it does not import Host configuration or database modules. Database connection policy, application schemas, backup/restore engine, health checks and persistence repositories remain Host-owned.
 
 
 ## Private database foundation
