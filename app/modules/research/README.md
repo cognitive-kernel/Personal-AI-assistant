@@ -1,10 +1,10 @@
 # Research sources module
 
-Portable standard-library-only public web source discovery with HTTPS-only policy, private-address rejection, redirect validation, DNS-pinned transport, disabled environment proxies, bounded response sizes/timeouts, and source-fetch diagnostics.
+Portable Research package with HTTPS-only public source discovery, private-address rejection, redirect validation, DNS-pinned transport, bounded planning and task contracts, checksummed plan-run history, and a FastAPI route factory with injected Host ports.
 
 ## Install
 
-Copy this directory into another project and run `python -m pip install .`. Import from `research`.
+Copy this directory into another project and run `python -m pip install .`. Import from `research`. FastAPI is declared as the only external runtime dependency for the optional HTTP API.
 
 ## APIs
 
@@ -14,7 +14,7 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This package includes portable HTTPS source acquisition and bounded research-plan validation/generation contracts. Chat orchestration and task workers are external ports injected by the embedding application. This is a portable research library and intentionally has no application-specific HTTP routes or UI. The package owns its pinned HTTP transport and imports no Host or other module code.
+This package owns the Research API route factory as well as source acquisition, planning, task contracts and plan-run history. Chat conversation storage, model inference, task queue/worker and authentication are injected ports; the package does not import Host, Chat, Task Runtime or another module. There is no Research-specific UI; the application shell calls these API routes.
 
 ## Tests
 
