@@ -261,182 +261,26 @@ def list_provider_quota_snapshots(
     )
 
 
+from .modules.cloud_resources import candidate_extraction as _candidate_extraction
+
+MAX_EVIDENCE_EXCERPT = _candidate_extraction.MAX_EVIDENCE_EXCERPT
+_SPECIFIC_COMPUTE_SERVICE_PATTERNS = _candidate_extraction.SPECIFIC_COMPUTE_SERVICE_PATTERNS
+_SPECIFIC_COMPUTE_OFFER_PATTERNS = _candidate_extraction.SPECIFIC_COMPUTE_OFFER_PATTERNS
+_COMPUTE_EVIDENCE_SIGNALS = _candidate_extraction.COMPUTE_EVIDENCE_SIGNALS
+_OFFER_EVIDENCE_SIGNALS = _candidate_extraction.OFFER_EVIDENCE_SIGNALS
+
 def _normalize_source_url(url: str) -> tuple[str, str]:
-    if not isinstance(url, str) or len(url) > 2048:
-        raise CloudResourceError("Discovered source URL is invalid.")
     try:
-        parsed = urlparse(url)
-        hostname = parsed.hostname
-        port = parsed.port
-    except ValueError as exc:
-        raise CloudResourceError(
-            "Cloud resource source URL has an invalid authority or port."
-        ) from exc
-    if (
-        parsed.scheme != "https"
-        or not hostname
-        or parsed.username is not None
-        or parsed.password is not None
-        or parsed.netloc.endswith(":")
-        or port not in {None, 443}
-    ):
-        raise CloudResourceError("Cloud resource sources must use public HTTPS URLs.")
-    hostname = hostname.rstrip(".").lower()
-    normalized = urlunparse(parsed._replace(fragment=""))
-    return normalized, hostname
+        return _candidate_extraction.normalize_source_url(url)
+    except _candidate_extraction.CandidateExtractionError as exc:
+        raise CloudResourceError(str(exc)) from exc
 
-
-_SPECIFIC_COMPUTE_SERVICE_PATTERNS = (
-    # Require product/infra language, not an incidental mention of hardware.
-    r"\b(?:cloud|hosted)\s+(?:jupyter\s+)?notebooks?\b",
-    r"\bcloud\s+hosting\b",
-    r"\bcloud\s+servers?\b",
-    r"\b(?:cloud\s+vps|virtual private servers?)\b",
-    r"\b(?:compute|cloud)\s+(?:virtual )?machines?\b",
-    r"\b(?:virtual machines?|vm instances?|compute instances?|codespaces?|container runtimes?|developer sandboxes?)\b",
-    r"\b(?:gpu|tpu|cpu)\s+(?:compute|resources?|instances?|hours?|credits?|quotas?|runtime|access)\b",
-    # "compute services" alone is a broad catalog phrase, not a concrete offer.
-    r"\bcompute\s+(?:resources?|instances?|hours?|credits?|quotas?|runtime)\b",
-    r"\b(?:ocpu|vcpu)\b",
-)
-_SPECIFIC_COMPUTE_OFFER_PATTERNS = (
-    r"\balways\s+free\b",
-    r"\bfree\s+tier\b",
-    r"\bfree\s+of\s+charge\b",
-    r"\bfree\s+(?:compute|gpu|tpu|cpu|credits?|resources?|runtime|notebooks?)\b",
-    r"\bfree\s+(?:cloud\s+)?hosting\b",
-    r"\bfree\s+(?:plan|account|instance|vm|server|container)\b",
-    r"\bmonthly\s+(?:usage\s+)?quotas?\b",
-    r"\busage\s+quotas?\s+included\b",
-    r"\b(?:runtime|compute)\s+limits?\b",
-    r"\b(?:compute|gpu|tpu)\s+hours?\s+per\s+month\b",
-    r"\bcredits?\s+per\s+month\b",
-    r"\btrial\s+credits?\b",
-)
-
-
-def _segment_matches_specific_compute_offer(segment: str) -> bool:
-    """Check that one title/sentence/block mentions both a compute service and its offer."""
-    return bool(
-        any(re.search(pattern, segment, flags=re.IGNORECASE) for pattern in _SPECIFIC_COMPUTE_SERVICE_PATTERNS)
-        and any(re.search(pattern, segment, flags=re.IGNORECASE) for pattern in _SPECIFIC_COMPUTE_OFFER_PATTERNS)
-    )
-
-
-def _specific_compute_offer_segments(text: str) -> list[str]:
-    """Return only page blocks/sentences that independently support compute-offer relevance."""
-    segments = re.split(r"[\r\n]+|(?<=[.!?;])\s+", text)
-    return [
-        " ".join(segment.split())
-        for segment in segments
-        if segment.strip() and _segment_matches_specific_compute_offer(segment)
-    ]
-
-
-def _has_specific_compute_offer_evidence(title: str, text: str) -> bool:
-    """Require compute and offer wording in one specific title, sentence, or page block.
-
-    Broad catalog phrases such as "Free Compute Services" are insufficient by
-    themselves. A page must identify a more concrete compute service in its
-    title or have a matching sentence/block in its body.
-    """
-    title_segment = " ".join(title.split())
-    return (
-        _segment_matches_specific_compute_offer(title_segment)
-        or bool(_specific_compute_offer_segments(text))
-    )
-
-
-def _resource_signals(title: str, text: str) -> list[str]:
-    searchable = f"{title} {text}".casefold()
-    rules = {
-        "gpu_or_accelerator_mentioned": ("gpu", "cuda", "tpu", "accelerator"),
-        "cpu_compute_mentioned": ("cpu", "vcpu", "compute"),
-        "free_tier_or_credits_mentioned": ("free tier", "free", "credits", "trial"),
-        "quota_or_limit_mentioned": ("quota", "limit", "usage cap", "rate limit"),
-        "terms_or_policy_mentioned": ("terms", "acceptable use", "policy", "conditions"),
-        "notebook_environment_mentioned": ("notebook", "jupyter", "colab"),
-        "vm_or_container_mentioned": ("virtual machine", " vm ", "container", "sandbox"),
-        "cloud_hosting_mentioned": ("cloud hosting", "cloud server", "cloud vps", "virtual private server", "container hosting"),
-        "storage_mentioned": ("storage", "disk", "persistent volume"),
-    }
-    padded = f" {searchable} "
-    signals = {
-        signal for signal, phrases in rules.items()
-        if any(phrase in padded for phrase in phrases)
-    }
-    if _has_specific_compute_offer_evidence(title, text):
-        signals.add("specific_compute_offer_pattern_matched")
-    return sorted(signals)
-
-
-_COMPUTE_EVIDENCE_SIGNALS = frozenset({
-    "gpu_or_accelerator_mentioned",
-    "cpu_compute_mentioned",
-    "notebook_environment_mentioned",
-    "vm_or_container_mentioned",
-    "cloud_hosting_mentioned",
-})
-_OFFER_EVIDENCE_SIGNALS = frozenset({
-    "free_tier_or_credits_mentioned",
-    "quota_or_limit_mentioned",
-    "terms_or_policy_mentioned",
-})
-
-
-def _has_cloud_compute_relevance(signals: Any) -> bool:
-    """Require technical compute and offer signals plus specific service/offer wording.
-
-    The specific-pattern marker is deliberately persisted with the candidate so
-    listing also hides broad-signal false positives saved by older versions.
-    """
-    if not isinstance(signals, (list, tuple, set)):
-        return False
-    observed = set(signals)
-    return bool(
-        "specific_compute_offer_pattern_matched" in observed
-        and observed.intersection(_COMPUTE_EVIDENCE_SIGNALS)
-        and observed.intersection(_OFFER_EVIDENCE_SIGNALS)
-    )
-
-
-def _candidate_record(document: web_sources.SourceDocument, query: str) -> dict[str, Any] | None:
-    try:
-        url, domain = _normalize_source_url(document.url)
-    except (CloudResourceError, ValueError):
-        return None
-    title = " ".join(str(document.title).split())[:300]
-    raw_text = str(document.text)[:12000]
-    text = " ".join(raw_text.split())
-    if not title or len(text) < 80:
-        return None
-    # Evaluate on unflattened text so unrelated HTML blocks do not combine.
-    signals = _resource_signals(title, raw_text)
-    if not _has_cloud_compute_relevance(signals):
-        return None
-    matching_evidence = _specific_compute_offer_segments(raw_text)
-    if matching_evidence:
-        excerpt = "\n".join(matching_evidence)[:MAX_EVIDENCE_EXCERPT]
-    elif _segment_matches_specific_compute_offer(title):
-        # Make title-only matching explicit instead of implying the body confirmed it.
-        title_note = f"Title-only relevance match: {title}\nPage text follows:\n"
-        excerpt = (title_note + text)[:MAX_EVIDENCE_EXCERPT]
-    else:
-        excerpt = text[:MAX_EVIDENCE_EXCERPT]
-    return {
-        "source_url": url,
-        "provider_domain": domain,
-        "title": title,
-        "content_sha256": hashlib.sha256(f"{title}\n{text}".encode("utf-8")).hexdigest(),
-        "resource_signals_json": json.dumps(
-            signals, ensure_ascii=False, separators=(",", ":")
-        ),
-        "evidence_excerpt": excerpt,
-        "normalized_text": text,
-        "discovery_query": query[:300],
-    }
-
-
+_segment_matches_specific_compute_offer = _candidate_extraction.segment_matches_specific_compute_offer
+_specific_compute_offer_segments = _candidate_extraction.specific_compute_offer_segments
+_has_specific_compute_offer_evidence = _candidate_extraction.has_specific_compute_offer_evidence
+_resource_signals = _candidate_extraction.resource_signals
+_has_cloud_compute_relevance = _candidate_extraction.has_cloud_compute_relevance
+_candidate_record = _candidate_extraction.candidate_record
 def _update_run(
     run_id: int,
     *,
