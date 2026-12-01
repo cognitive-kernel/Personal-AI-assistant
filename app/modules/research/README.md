@@ -4,7 +4,7 @@ Portable Research package with HTTPS-only public source discovery, private-addre
 
 ## Install
 
-Copy this directory into another project and run `python -m pip install .`. Import from `research`. FastAPI is declared as the only external runtime dependency for the optional HTTP API.
+Copy this directory into another project and run `python -m pip install .`. Import from `research`. The core library uses only the Python standard library. Install the optional HTTP API dependency with `python -m pip install '.[http]'`.
 
 ## APIs
 
