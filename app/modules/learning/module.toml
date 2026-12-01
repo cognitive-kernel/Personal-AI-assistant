@@ -11,7 +11,7 @@ package = "portable-learning"
 external = []
 
 [capabilities]
-items = ["Deterministic weighted concept-rubric validation and scoring", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence"]
+items = ["Deterministic weighted concept-rubric validation and scoring", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
 
 [database]
 engine = "sqlite"

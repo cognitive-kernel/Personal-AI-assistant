@@ -30,3 +30,59 @@ def test_learning_migration_checksum_is_enforced(tmp_path,monkeypatch):
 def test_learning_default_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("LEARNING_MODULE_DB_PATH",raising=False)
     assert database_path().name=="learning.sqlite3"
+
+
+
+def test_learning_database_rejects_schema_drift(tmp_path, monkeypatch):
+    path = tmp_path / "drift.sqlite3"
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE sample ADD COLUMN unexpected TEXT")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="schema does not match"):
+        initialize_store(migrations)
+
+
+def test_learning_database_rejects_future_migration_history(tmp_path, monkeypatch):
+    path = tmp_path / "future.sqlite3"
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE module_schema_migrations SET version=2 WHERE version=1")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="incomplete or unordered"):
+        initialize_store(migrations)
+
+
+def test_learning_database_backs_up_committed_rows_before_upgrade(tmp_path, monkeypatch):
+    path = tmp_path / "learning.sqlite3"
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(path))
+    migrations_v1 = (
+        Migration(1, "backup-v1", (
+            "CREATE TABLE preserved_rows (id INTEGER PRIMARY KEY, value TEXT NOT NULL)",
+        )),
+    )
+    initialize_store(migrations_v1)
+    with connection() as conn:
+        conn.execute("INSERT INTO preserved_rows(value) VALUES ('keep-me')")
+
+    migrations_v2 = migrations_v1 + (
+        Migration(2, "backup-v2", (
+            "ALTER TABLE preserved_rows ADD COLUMN upgraded TEXT",
+        )),
+    )
+    initialize_store(migrations_v2)
+
+    backups = list(tmp_path.glob("learning.sqlite3.pre-migration-*.bak"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as backup:
+        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert backup.execute("SELECT value FROM preserved_rows").fetchone()[0] == "keep-me"
+        assert "upgraded" not in {
+            row[1] for row in backup.execute("PRAGMA table_info(preserved_rows)")
+        }
