@@ -19,6 +19,7 @@ from app import chat_audit, chat_research, db, ollama
 from app.answer_quality_dataset import DEFAULT_DATASET, DATASET_VERSION, load_cases
 from app.db import get_settings
 from app.modules.quality.runner import run_evaluation as _run_portable_evaluation
+from app.modules.quality.answer_quality_evaluation import evaluate_answer_surface
 
 
 def _file_sha256(path: Path) -> str:
@@ -34,6 +35,11 @@ def _git_commit() -> str | None:
         return result.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
+
+
+def _audit_sources(question: str) -> dict[str, Any] | None:
+    """Host-owned, privacy-preserving audit lookup injected into the portable runner."""
+    return chat_audit.get_research_run_metadata(question)
 
 
 def run_evaluation(
@@ -54,7 +60,7 @@ def run_evaluation(
         cases=cases,
         answer_fn=answer_fn,
         dataset_path=dataset_path,
-        audit_lookup=chat_audit.get_research_run_metadata,
+        audit_lookup=_audit_sources,
         model_name=model_name,
         model_inventory_fn=ollama.list_models,
         dataset_version=DATASET_VERSION,
@@ -65,6 +71,7 @@ def run_evaluation(
             "claim_review.py": _file_sha256(ROOT / "app" / "claim_review.py"),
         },
         redact_answers=redact_answers,
+        surface_evaluator=evaluate_answer_surface,
         runtime_metadata={
             "pipeline": "app.chat_research.answer",
             "retrieval_mode": "live source discovery; exact per-case URL/title/excerpt hashes are recorded when audit metadata exists",

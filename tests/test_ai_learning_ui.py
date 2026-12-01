@@ -34,7 +34,7 @@ def test_main_dashboard_links_to_ai_learning_module():
 def test_active_dashboard_exposes_global_pause_and_recovery_controls():
     from pathlib import Path
 
-    page = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static" / "index.html"
+    page = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html"
     html = page.read_text(encoding="utf-8")
     assert 'id="pause-learning"' in html
     assert 'id="resume-learning"' in html
@@ -45,7 +45,7 @@ def test_active_dashboard_exposes_global_pause_and_recovery_controls():
 def test_active_dashboard_exposes_progress_and_per_item_controls():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     html = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "app.js").read_text(encoding="utf-8")
     assert 'id="course-progress"' in html
@@ -58,7 +58,7 @@ def test_active_dashboard_exposes_progress_and_per_item_controls():
 def test_dashboard_has_bulk_topic_and_lesson_review_controls():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     html = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "app.js").read_text(encoding="utf-8")
     assert 'id="select-all-topics"' in html
@@ -71,7 +71,7 @@ def test_dashboard_has_bulk_topic_and_lesson_review_controls():
 def test_dashboard_exposes_course_wide_lesson_selection_and_generation_controls():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     html = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "app.js").read_text(encoding="utf-8")
     assert 'id="show-all-lessons"' in html
@@ -88,7 +88,7 @@ def test_dashboard_exposes_course_wide_lesson_selection_and_generation_controls(
 def test_topic_and_lesson_catalog_is_one_collapsible_menu():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     html = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "app.js").read_text(encoding="utf-8")
     assert '<details id="catalog-menu">' in html
@@ -104,7 +104,7 @@ def test_topic_and_lesson_catalog_is_one_collapsible_menu():
 def test_lesson_review_is_rendered_inline_under_its_topic():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     script = (root / "app.js").read_text(encoding="utf-8")
     css = (root / "style.css").read_text(encoding="utf-8")
     assert 'inlineLessons=el("div",undefined,"topic-inline-lessons")' in script
@@ -118,7 +118,7 @@ def test_scheduled_transient_retry_is_visible_in_run_history():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "ai_learning" / "static" / "app.js"
+        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
     ).read_text(encoding="utf-8")
     assert 'run.next_retry_at?"تلاش مجدد زمان‌بندی‌شده"' in script
     assert 'run.next_retry_at+" — تلاش خودکار "+Number(run.automatic_retry_count||0)+" از ۲"' in script
@@ -128,7 +128,7 @@ def test_dashboard_explains_global_transient_retry_cooldown():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "ai_learning" / "static" / "app.js"
+        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
     ).read_text(encoding="utf-8")
     assert 'state.retry_pending' in script
     assert 'state.retry_after' in script
@@ -140,7 +140,7 @@ def test_dashboard_exposes_cross_process_worker_and_recovery_state():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "ai_learning" / "static" / "app.js"
+        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
     ).read_text(encoding="utf-8")
     assert "state.worker_active" in script
     assert "state.worker_recovery_pending" in script
@@ -151,7 +151,7 @@ def test_dashboard_exposes_cross_process_worker_and_recovery_state():
 def test_topic_checkbox_is_outside_summary_and_script_cache_is_busted():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static"
+    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
     html = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "app.js").read_text(encoding="utf-8")
 
@@ -165,7 +165,7 @@ def test_topic_checkbox_is_outside_summary_and_script_cache_is_busted():
 def test_ai_learning_page_contains_shared_main_navigation():
     from pathlib import Path
 
-    page = Path(__file__).resolve().parents[1] / "app" / "ai_learning" / "static" / "index.html"
+    page = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html"
     html = page.read_text(encoding="utf-8")
     assert '<nav class="main-nav" aria-label="منوی اصلی">' in html
     assert 'href="/autonomous-engineering"' in html

@@ -158,7 +158,7 @@ def list_source_checks(experience_id: int, limit: int = 30) -> list[dict[str, An
         raise ValueError("experience_id must be a positive integer.")
     if isinstance(limit, bool) or not isinstance(limit, int):
         raise ValueError("limit must be an integer.")
-    database.initialize_store(MIGRATIONS)
+    schema.initialize_store()
     with database.connection() as conn:
         rows = conn.execute(
             """SELECT id, experience_id, experience_version, source_url, outcome,

@@ -66,6 +66,7 @@ def run_evaluation(
     prompt_code_sha256: dict[str, str] | None = None,
     redact_answers: bool = False,
     runtime_metadata: dict[str, Any] | None = None,
+    surface_evaluator: Callable[[dict[str, Any], str, list[dict[str, Any]]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Run bounded diagnostics without importing Host, Chat, DB, or model clients."""
     if not isinstance(cases, list) or not cases:
@@ -103,6 +104,7 @@ def run_evaluation(
             sources, audit = _read_audit(case["prompt"], audit_lookup)
         except Exception as exc:
             entry["source_audit_status"] = "unavailable"
+            entry["source_audit_error_type"] = type(exc).__name__
             sources, audit = [], {
                 "research_audit_status": "unavailable",
                 "research_audit_error_type": type(exc).__name__,
@@ -113,7 +115,8 @@ def run_evaluation(
         sources_by_case_id[case["id"]] = sources
         entry.update(audit)
         try:
-            entry.update(evaluate_answer_surface(case, answer, sources))
+            evaluator = surface_evaluator or evaluate_answer_surface
+            entry.update(evaluator(case, answer, sources))
         except Exception as exc:
             entry.update({
                 "surface_diagnostic_status": "failed",

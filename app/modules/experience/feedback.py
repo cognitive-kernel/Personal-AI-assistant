@@ -79,7 +79,7 @@ def delete_feedback(
 ) -> bool:
     experience_id = _validate_experience_id(experience_id)
     get_experience_status(experience_id)  # Preserve the host's not-found contract.
-    database.initialize_store(MIGRATIONS)
+    schema.initialize_store()
     with database.connection() as conn:
         cursor = conn.execute(
             "DELETE FROM experience_feedback WHERE experience_id=?",

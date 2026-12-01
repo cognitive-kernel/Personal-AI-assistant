@@ -11,6 +11,11 @@ capture_task = _implementation.capture_task
 current_task_id = _implementation.current_task_id
 
 
+def initialize_store() -> None:
+    """Preserve the host compatibility API while the module owns migrations."""
+    _implementation.initialize_store()
+
+
 def record_ollama_response(
     *, purpose: str, model: str, response: dict[str, Any],
     task_id: int | None = None,

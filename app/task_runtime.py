@@ -1,6 +1,8 @@
 """Host adapter binding the portable scheduler to the application's task worker."""
 from __future__ import annotations
 
+import threading  # Compatibility surface for legacy test/integration monkeypatches.
+
 from .task_worker import PermanentTaskError, TaskContext, TaskHandler, TaskWorker
 from .modules.task_runtime import TaskRuntime as _PortableTaskRuntime
 

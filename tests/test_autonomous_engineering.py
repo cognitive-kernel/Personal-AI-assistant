@@ -304,7 +304,7 @@ def test_autonomous_engineering_page_and_navigation_are_present():
     root = Path(__file__).resolve().parents[1]
     page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
     main = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
-    learning = (root / "app" / "ai_learning" / "static" / "index.html").read_text(encoding="utf-8")
+    learning = (root / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html").read_text(encoding="utf-8")
     agent_page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
     static = root / "app" / "static"
     agent_script = (static / "autonomous-engineering.js").read_text(encoding="utf-8")
