@@ -11,6 +11,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 - `load_cases` validates the packaged JSONL benchmark.
 - `evaluate_answer_surface` and `summarize_surface_results` return lexical diagnostics only, not a semantic quality score.
 - `run_evaluation` executes a benchmark using injected answer-generation, audit-lookup and model-inventory callables; it has no Host or database imports.
+- `evaluate_learning_value` provides a deterministic bilingual lesson-structure heuristic. Its score is advisory only and is never factual verification or an automatic retention decision.
 
 ## Tests
 
