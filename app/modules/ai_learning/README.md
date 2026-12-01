@@ -5,13 +5,14 @@ This package owns the portable AI Learning service, configuration, evaluation, p
 ## Owned resources
 
 - Course, topic, lesson, run, content-version, and source-validation use cases in service.py.
+- Visible browser worker and managed Chromium provisioning in browser_automation.py and browser_runtime.py.
 - Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
 - Private SQLite store, checksummed migrations, and fail-closed schema validation.
 - Environment-based feature gates and configurable database path.
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The host application's FastAPI routes and visible-browser worker remain Host adapters. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
+The host application's FastAPI routes and dashboard UI remain Host adapters. The visible-browser worker and managed Chromium provisioning are included in this package. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
 
 ## Database
 

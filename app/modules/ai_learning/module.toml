@@ -5,10 +5,11 @@ api_version = 1
 python = ">=3.10"
 entrypoint = "ai_learning"
 standalone = false
-package = "portable-ai-learning-evaluation"
+package = "portable-ai-learning"
 
 [dependencies]
 external = []
+optional = ["playwright>=1.50,<2.0 (visible browser automation; installed on demand)"]
 
 [database]
 engine = "sqlite"
@@ -17,4 +18,4 @@ default = "data/ai_learning.db"
 owned = true
 
 [capabilities]
-items = ["Persian/Arabic text normalization", "Deterministic retrieval evaluation", "Deterministic answer quality diagnostics", "Environment-based feature gates and database path configuration", "Private SQLite database with checksummed migrations and fail-closed schema validation"]
+items = ["Course/topic/lesson/run lifecycle", "Pinned source validation transport", "Visible browser automation and managed Chromium provisioning", "Persian/Arabic text normalization and deterministic retrieval/answer evaluation", "Environment-based feature gates and database path configuration", "Private SQLite database with checksummed migrations and fail-closed schema validation"]

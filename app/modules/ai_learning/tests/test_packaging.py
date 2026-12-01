@@ -21,9 +21,9 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     probe = subprocess.run(
         [
             sys.executable, "-c",
-            "import ai_learning; from ai_learning import service; "
+            "import ai_learning; from ai_learning import service, browser_automation; "
             "from ai_learning.infrastructure.database import initialize_store; "
-            "assert callable(service.create_course); assert callable(service.configure_runtime); "
+            "assert callable(service.create_course); assert callable(service.configure_runtime); assert callable(browser_automation.run_course); "
             "initialize_store(); print(ai_learning.normalize_text('آزمون'))",
         ],
         check=True, capture_output=True, text=True,

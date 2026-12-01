@@ -16,3 +16,6 @@ include-package-data = true
 
 [tool.setuptools.package-data]
 ai_learning = ["assets/browser_extension/*", "assets/dashboard/*"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.50,<2.0"]
