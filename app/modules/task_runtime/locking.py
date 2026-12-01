@@ -14,10 +14,14 @@ _REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
 
 
 def lock_path() -> Path:
+    from .database import database_path
+
     configured = os.environ.get("TASK_RUNTIME_LOCK_PATH")
     if configured and configured.strip():
-        return Path(configured).expanduser().absolute()
-    from .database import database_path
+        candidate = Path(configured).expanduser().absolute()
+        if candidate.resolve(strict=False) == database_path().resolve(strict=False):
+            raise RuntimeError("Task Runtime lock path must be different from its database path.")
+        return candidate
     return database_path().with_name("task_runtime.lock")
 
 
