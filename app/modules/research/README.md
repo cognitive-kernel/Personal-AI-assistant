@@ -25,7 +25,7 @@ Run `python -m pytest tests`. The tests use deterministic fakes and do not requi
 
 This module owns its SQLite database path through `RESEARCH_DB_PATH` (default: `~/.research/research.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The module owns a checksummed `research_plan_runs` table. The Host injects `repository.record_run` into the resumable plan runner; it stores only the goal digest, validated plan, completion counts and status, never the raw goal or answer text. `get_run` and `list_runs` provide bounded retrieval.
 
 
 ## Research planning
