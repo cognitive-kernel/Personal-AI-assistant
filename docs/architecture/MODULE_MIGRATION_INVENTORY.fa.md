@@ -460,7 +460,7 @@ app/
 - [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
 - [x] تست‌های standalone Experience به CI اضافه شدند.
 - [x] persistence، retrieval، feedback، consent، source revalidation و service lifecycle به بستهٔ Experience منتقل شدند.
-- [ ] task handlers و اتصال routes/UI به‌عنوان Host adapters باید در برش‌های بعدی تکمیل شوند؛ کل Experience هنوز standalone اعلام نشده است.
+- [ ] routes/UI و اتصال Host باید در برش‌های بعدی تکمیل شوند؛ کل Experience هنوز standalone اعلام نشده است.
 
 
 ## الزام جدید — پایگاه دادهٔ مستقل برای تمام ماژول‌ها
@@ -619,7 +619,7 @@ app/
 - [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
 - [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
 - [x] تجربه‌ها، نسخه‌ها، feedback و embedding cache به Experience DB مستقل منتقل شدند؛ روابط Knowledge فقط external IDs هستند.
-- [ ] task handlers و اتصال routes/UI باید تکمیل و با CI تأیید شوند.
+- [ ] routes/UI باید تکمیل و با CI تأیید شوند.
 
 
 ### Experience — انتقال persistence بازخورد
@@ -747,3 +747,12 @@ app/
 - [ ] پیاده‌سازی guard و انتقال queue/events/checkpoints هنوز باقی است.
 - [ ] تمام writerهای Python، PowerShell، C# و POSIX باید به قرارداد guard منتقل شوند.
 - [ ] تست‌های واقعی expiry، stale owner، crash/restart و recovery روی Windows میزبان و POSIX باید سبز شوند.
+
+
+### Experience — انتقال controlled test task handler
+
+- [x] validate_test_harness، بررسی live source evidence و orchestration اجرای تست به app/modules/experience/task_handlers.py منتقل شدند.
+- [x] sandbox handler، consent، source fetch و Experience service از طریق configure_task_runtime تزریق می‌شوند؛ ماژول هیچ import مستقیمی از Host یا Sandbox ندارد.
+- [x] app/experience_tasks.py به Host adapter برای wiring این portها تبدیل شد.
+- [x] تست نصب ایزوله برای import task_handlers و رفتار fail-closed بدون provider اضافه شد.
+- [ ] تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ standalone همچنان false است.
