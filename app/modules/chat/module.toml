@@ -3,7 +3,7 @@ name = "chat"
 version = "0.1.0"
 api_version = 1
 entrypoint = "chat"
-standalone = false
+standalone = true
 package = "portable-chat-module"
 
 [dependencies]
@@ -14,7 +14,7 @@ optional = ["fastapi>=0.110, pydantic>=2 (only when exposing the optional HTTP r
 [database]
 engine = "sqlite"
 owned = true
-status = "host_adapters_use_module_owned_databases"
+status = "independently_installable_private_databases_optional_host_protocols"
 settings_path_env = "CHAT_MODULE_DB_PATH"
 default = "~/.chat-module/chat.sqlite3"
 audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
