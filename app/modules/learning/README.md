@@ -24,3 +24,8 @@ Run `python -m pytest tests`.
 This module owns its SQLite database path through `LEARNING_MODULE_DB_PATH` (default: `~/.learning/learning.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, fail-closed handling of untracked schema objects, exact schema-drift checks, and integrity/foreign-key validation. Existing databases are backed up and verified before a pending schema upgrade. It deliberately does not import the Storage module or any Host database code.
 
 The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+
+
+## Retained legacy knowledge reader
+
+`retained_knowledge.get_retained_knowledge_item()` owns the read contract for retained legacy `knowledge_items` records. During the staged migration, Host injects the legacy Learning connection factory; the reader imports neither Host nor Experience. The table remains in the legacy Learning database until the Learning persistence cutover is completed.

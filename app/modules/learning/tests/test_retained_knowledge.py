@@ -10,7 +10,8 @@ from app.modules.learning.retained_knowledge import get_retained_knowledge_item
 
 def test_retained_knowledge_reader_uses_injected_learning_connection(tmp_path):
     path = tmp_path / "learning-legacy.sqlite3"
-    with sqlite3.connect(path) as connection:
+    connection = sqlite3.connect(path)
+    try:
         connection.row_factory = sqlite3.Row
         connection.execute(
             """CREATE TABLE knowledge_items(
@@ -22,6 +23,9 @@ def test_retained_knowledge_reader_uses_injected_learning_connection(tmp_path):
             "INSERT INTO knowledge_items(id,topic,content,version,status) VALUES(1,?,?,2,?)",
             ("Python", "Retained fact", "retained_after_review"),
         )
+        connection.commit()
+    finally:
+        connection.close()
 
     @contextmanager
     def connect():

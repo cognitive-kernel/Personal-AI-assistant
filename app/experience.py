@@ -6,6 +6,7 @@ from typing import Any
 from app import db as _host_db
 from app import ollama as _host_ollama
 from app.modules.experience import service as _implementation
+from app.modules.learning import retained_knowledge as _learning_knowledge
 
 
 @contextmanager
@@ -30,12 +31,9 @@ def _task_mutation_guard(
 
 
 def _load_retained_knowledge(knowledge_id: int):
-    with _host_db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT id, topic, content, version, status FROM knowledge_items WHERE id=?",
-            (knowledge_id,),
-        ).fetchone()
-    return dict(row) if row is not None else None
+    return _learning_knowledge.get_retained_knowledge_item(
+        knowledge_id, connection_factory=_host_db.learning_connection
+    )
 
 
 _implementation.configure_runtime(
