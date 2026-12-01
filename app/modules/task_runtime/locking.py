@@ -1,6 +1,7 @@
 """Cross-process mutation lock owned by the Task Runtime module."""
 from __future__ import annotations
 
+import errno
 import functools
 import os
 import stat
@@ -75,7 +76,9 @@ def mutation_lock(*, poll_interval: float = 0.05) -> Iterator[None]:
                     os.lseek(descriptor, 0, os.SEEK_SET)
                     msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
                     acquired = True
-                except OSError:
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise
                     time.sleep(poll_interval)
         else:
             import fcntl
