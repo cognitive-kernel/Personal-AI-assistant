@@ -110,8 +110,38 @@ def _assert_task_ownership(
         )
 
 
+def _import_legacy_cloud_quota_data() -> dict[str, int]:
+    """Copy legacy quota rows to their owner before Cloud Resources drops old tables."""
+    source = Path(defaults.cloud_resources_db_path).expanduser().resolve()
+    if not source.is_file():
+        return {}
+    source_uri = source.as_uri() + "?mode=ro"
+    quota_tables = {
+        "provider_access_consents",
+        "provider_access_consent_events",
+        "provider_quota_snapshots",
+        "oci_limit_access_consents",
+        "oci_limit_consent_events",
+        "oci_limit_snapshots",
+    }
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as connection:
+        existing = {
+            str(row[0])
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+    if not existing.intersection(quota_tables):
+        return {}
+    # Import is idempotent and verifies every copied row against the destination.
+    # The source tables are retained until the following Cloud Resources migration
+    # commits, so a failed migration can be retried without losing legacy data.
+    return _cloud_quota.import_legacy_cloud_resources(str(source))
+
+
 def initialize_store() -> int:
-    """Initialize the dedicated Cloud Resources database using module-owned migrations."""
+    """Import legacy quota state, then initialize the private Cloud Resources schema."""
+    _import_legacy_cloud_quota_data()
     cloud_resources_database.initialize_store(cloud_resources_schema.MIGRATIONS)
     return max(migration.version for migration in cloud_resources_schema.MIGRATIONS)
 
