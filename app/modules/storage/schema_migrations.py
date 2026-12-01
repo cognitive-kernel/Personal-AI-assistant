@@ -196,7 +196,9 @@ def _canonical_table_definition(name: str, sql: str) -> str:
     return f"TABLE {name} ({', '.join(columns + constraints)})"
 
 
-def schema_fingerprint(connection: sqlite3.Connection) -> str:
+def schema_fingerprint(
+    connection: sqlite3.Connection, *, history_table: str = _HISTORY_TABLE
+) -> str:
     """Hash logical SQLite schema, ignoring column order and harmless DDL formatting."""
     rows = connection.execute(
         """
@@ -206,7 +208,7 @@ def schema_fingerprint(connection: sqlite3.Connection) -> str:
           AND type IN ('table', 'index', 'view', 'trigger')
         ORDER BY type, name, tbl_name
         """,
-        (_HISTORY_TABLE,),
+        (history_table,),
     ).fetchall()
     canonical: list[tuple[str, str, str, str]] = []
     for item_type, name, table_name, sql in rows:
