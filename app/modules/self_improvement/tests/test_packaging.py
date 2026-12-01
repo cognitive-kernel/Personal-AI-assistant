@@ -16,13 +16,14 @@ def test_self_improvement_package_installs_without_host_sources(tmp_path):
     )
     probe = subprocess.run(
         [
-            sys.executable, "-c",
+            sys.executable, "-I", "-c",
+            f"import sys; sys.path.insert(0, {str(target)!r}); "
             "import self_improvement; self_improvement.initialize_store(); "
             "from self_improvement import validate_patch_format; "
             "print(validate_patch_format('diff --git a/app/a.py b/app/a.py\\n--- a/app/a.py\\n+++ b/app/a.py\\n@@ -1 +1 @@\\n-a\\n+b\\n')['file_count'])",
         ],
         check=True, capture_output=True, text=True,
-        env={**env, "PYTHONPATH": str(target), "SELF_IMPROVEMENT_DB_PATH": str(database)},
+        env={**env, "SELF_IMPROVEMENT_DB_PATH": str(database)},
     )
     assert probe.stdout.strip() == "1"
     assert database.is_file()
