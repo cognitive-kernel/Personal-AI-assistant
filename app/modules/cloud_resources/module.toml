@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
-items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization", "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification", "Module-owned ten-version resource discovery and selection schema with exact legacy-history adoption", "Portable discovery, candidate-review and dry-run planning API with injected service and authentication ports"]
+items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization", "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification", "Module-owned ten-version resource discovery and selection schema with exact legacy-history adoption", "Portable discovery, candidate-review and dry-run planning API with injected service and authentication ports", "Portable candidate lifecycle service with module-owned repository and injected scheduling port"]
 
 [database]
 engine = "sqlite"
