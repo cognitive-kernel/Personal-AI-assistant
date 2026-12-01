@@ -728,11 +728,11 @@ app/
 
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
-- [x] Manifest ماژول‌های Chat، Cloud Resources، Knowledge، Learning، LLM Runtime، Programming، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
+- [x] Manifest ماژول‌های Chat، Cloud Resources، Learning، LLM Runtime، Programming، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
 - [x] Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
-- [x] AI Learning، Cloud Quota، Experience، Platform Adapters و Quality پنج بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است. هر پنج README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
-- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۲ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
+- [x] AI Learning، Cloud Quota، Experience، Knowledge، Platform Adapters و Quality شش بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Knowledge مالک factual claims/evidence/revisions/source checks و دیتابیس خصوصی است. هر شش README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
+- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۱ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
 
