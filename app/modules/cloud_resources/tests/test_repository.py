@@ -94,3 +94,51 @@ def test_claim_review_requires_approved_source_and_exact_current_hash(store):
     )
     assert claim["review_status"] == "accepted"
     assert claim["value"] == 100
+
+
+def test_manual_candidate_insert_and_delete_are_module_owned(store):
+    candidate = {
+        "source_url": "https://example.org/manual-compute",
+        "provider_domain": "example.org",
+        "title": "Manual free compute instance",
+        "content_sha256": hashlib.sha256(b"manual").hexdigest(),
+        "resource_signals_json": json.dumps([
+            "specific_compute_offer_pattern_matched",
+            "cpu_compute_mentioned",
+            "free_tier_or_credits_mentioned",
+            "quota_or_limit_mentioned",
+        ]),
+        "evidence_excerpt": "Free compute instance with monthly quota.",
+    }
+    created = repository.add_manual_candidate(candidate)
+    assert created["review_status"] == "unreviewed"
+    assert created["source_url"] == candidate["source_url"]
+    deleted = repository.delete_candidate(created["id"])
+    assert deleted["id"] == created["id"]
+
+
+def test_candidate_referenced_by_plan_cannot_be_deleted(store):
+    candidate_id, digest = _candidate()
+    plan = repository.save_resource_selection_plan({
+        "plan_version": "provider-neutral-selection-v1",
+        "status": "candidate_found",
+        "requirements": {},
+        "limitations": [],
+        "selected_candidate_id": candidate_id,
+        "execution_authorized": False,
+        "remote_execution_enabled": False,
+        "candidates": [{
+            "candidate_id": candidate_id,
+            "provider_domain": "example.org",
+            "content_sha256": digest,
+            "eligible_for_adapter_review": False,
+            "preflight_status": "blocked",
+            "capabilities": {},
+            "reasons": [],
+            "policy_blockers": [],
+            "policy_review_needed": [],
+        }],
+    })
+    with pytest.raises(CloudResourceConflictError):
+        repository.delete_candidate(candidate_id)
+    assert repository.get_resource_selection_plan(plan["plan_id"])["plan_id"] == plan["plan_id"]
