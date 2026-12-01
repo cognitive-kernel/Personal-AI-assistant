@@ -141,16 +141,13 @@ def append_assistant_message(
         ):
             if expected_task_type is None or expected_payload is None:
                 raise ValueError("Research chat task ownership contract is incomplete.")
-            conn.execute(
-                "ATTACH DATABASE ? AS task_store",
-                (str(storage.learning_database_path()),),
-            )
         conn.execute("BEGIN IMMEDIATE")
         if task_context is not None and (
             expected_task_type is not None or expected_payload is not None
         ):
+            # Validate through the injected task-context protocol. Never ATTACH
+            # or query the Task Runtime database from Chat's private database.
             task_context.assert_current(
-                conn,
                 expected_task_type=expected_task_type,
                 expected_payload=expected_payload,
             )
