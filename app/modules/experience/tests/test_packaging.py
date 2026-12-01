@@ -17,11 +17,11 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
         [
             sys.executable, "-I", "-c",
             f"import sys; sys.path.insert(0, {str(target)!r}); "
-            "import experience; from experience import source_checks, feedback, embedding_cache, records, retrieval, service; "
+            "import experience; from experience import source_checks, feedback, embedding_cache, records, retrieval, service, task_handlers; "
             "print(experience.normalize_source_url('https://example.com/#x')); "
-            "print(callable(source_checks.refresh_experience_sources)); print(callable(feedback.set_feedback)); print(callable(embedding_cache.save_embeddings)); print(embedding_cache.cache_metrics()['rows']); print(callable(records.update_experience)); print(callable(retrieval.search_relevant_experiences)); print(callable(retrieval.configure_runtime)); print(callable(service.propose_hypotheses)); print(callable(service.update_experience)); print(callable(service.configure_runtime))",
+            "print(callable(source_checks.refresh_experience_sources)); print(callable(feedback.set_feedback)); print(callable(embedding_cache.save_embeddings)); print(embedding_cache.cache_metrics()['rows']); print(callable(records.update_experience)); print(callable(retrieval.search_relevant_experiences)); print(callable(retrieval.configure_runtime)); print(callable(service.propose_hypotheses)); print(callable(service.update_experience)); print(callable(service.configure_runtime)); print(callable(task_handlers.validate_test_harness)); print(callable(task_handlers.handler_from_environment)); print(task_handlers.handler_from_environment() is None)",
         ],
         check=True, capture_output=True, text=True,
         env={**env, "EXPERIENCE_DB_PATH": str(tmp_path / "standalone.sqlite3")},
     )
-    assert probe.stdout.splitlines() == ["https://example.com/", "True", "True", "True", "0", "True", "True", "True", "True", "True", "True"]
+    assert probe.stdout.splitlines() == ["https://example.com/", "True", "True", "True", "0", "True", "True", "True", "True", "True", "True", "True", "True", "True"]
