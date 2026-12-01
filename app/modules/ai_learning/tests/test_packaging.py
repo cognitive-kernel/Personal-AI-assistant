@@ -20,14 +20,15 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     assert (installed_package / "assets" / "browser_extension" / "manifest.json").is_file()
     probe = subprocess.run(
         [
-            sys.executable, "-c",
+            sys.executable, "-I", "-c",
+            f"import sys; sys.path.insert(0, {str(target)!r}); "
             "import ai_learning; from ai_learning import service, browser_automation, routes, ui, integration; "
             "from ai_learning.infrastructure.database import initialize_store; "
             "assert callable(service.create_course); assert callable(service.configure_runtime); assert callable(browser_automation.run_course); assert routes.router is not None; assert callable(ui.learning_dashboard); assert callable(integration.retrieve_context); "
             "initialize_store(); print(ai_learning.normalize_text('آزمون'))",
         ],
         check=True, capture_output=True, text=True,
-        env={**env, "PYTHONPATH": str(target), "AI_LEARNING_DB_PATH": str(database)},
+        env={**env, "AI_LEARNING_DB_PATH": str(database)},
     )
     assert probe.stdout.strip() == "آزمون"
     assert database.is_file()
