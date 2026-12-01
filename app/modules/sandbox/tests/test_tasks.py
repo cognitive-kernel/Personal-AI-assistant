@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from sandbox_runner import handler_from_environment
-from sandbox_runner import consent, runner
+from app.modules.sandbox import handler_from_environment
+from app.modules.sandbox import consent, runner
 
 
 class Context:
