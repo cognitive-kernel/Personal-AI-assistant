@@ -7,7 +7,7 @@ from .config import is_enabled
 from ..task_routes import require_loopback_client
 
 router = APIRouter(tags=["ai-learning-ui"], dependencies=[Depends(require_loopback_client)])
-_ROOT = Path(__file__).resolve().parent / "static"
+_ROOT = Path(__file__).resolve().parents[1] / "modules" / "ai_learning" / "assets" / "dashboard"
 _ASSETS = {"app.js": "text/javascript", "style.css": "text/css"}
 
 @router.get("/ai-learning", include_in_schema=False)
