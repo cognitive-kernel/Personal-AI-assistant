@@ -671,7 +671,8 @@ app/
 - [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
 - [x] deterministic lesson-quality heuristic از `app/learning_quality.py` به `app/modules/quality/learning_quality.py` منتقل شد؛ مسیر قبلی compatibility alias است و API جدید از `answer_quality.evaluate_learning_value` صادر می‌شود.
-- [ ] این ماژول فعلاً runner و primitiveهای ارزیابی قابل‌حمل را دارد؛ persistence دامنه‌ای/audit، assessment review، routes و UI هنوز در Host هستند و دیتابیس خصوصی آن فعلاً جدول دامنه‌ای ندارد.
+- [x] `quality_runs` در migration شمارهٔ ۱ دیتابیس خصوصی Quality ایجاد شد؛ repository تاریخچهٔ اجرای benchmark را با حذف prompt و answer خام ذخیره می‌کند و runner از طریق `report_store` اختیاری به آن متصل می‌شود.
+- [ ] semantic assessment review، API routes و UI هنوز باید به Quality منتقل شوند؛ Host-specific Ollama و Chat audit فقط از طریق adapter تزریق می‌شوند.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
 
