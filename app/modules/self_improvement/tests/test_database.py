@@ -28,3 +28,31 @@ def test_self_improvement_database_fails_closed_on_unknown_schema(tmp_path, monk
     tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     conn.close()
     assert tables == {"unrelated"}
+
+
+def test_self_improvement_rejects_schema_drift_after_valid_migration(tmp_path, monkeypatch):
+    path = tmp_path / "drifted.sqlite3"
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(path))
+    initialize_store()
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE self_improvement_proposals ADD COLUMN unreviewed TEXT")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(ProposalStoreError, match="schema does not match"):
+        initialize_store()
+
+
+def test_self_improvement_rejects_future_migration_history(tmp_path, monkeypatch):
+    path = tmp_path / "future.sqlite3"
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(path))
+    initialize_store()
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "UPDATE self_improvement_migrations SET version=2 WHERE version=1"
+    )
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(ProposalStoreError, match="history is incomplete or newer"):
+        initialize_store()
