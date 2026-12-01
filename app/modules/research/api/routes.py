@@ -81,7 +81,9 @@ def create_router(
             task = queue_task(research_task_type, payload)
         except HTTPException:
             raise
-        except (KeyError, ValueError, TypeError) as exc:
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+        except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=503, detail="Research task could not be queued.") from exc
