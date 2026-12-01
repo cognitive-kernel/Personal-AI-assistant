@@ -80,6 +80,39 @@ def connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _schema_signature(conn: sqlite3.Connection) -> tuple[tuple[str, str, str, str], ...]:
+    rows = conn.execute(
+        """SELECT type,name,tbl_name,COALESCE(sql,'')
+           FROM sqlite_master
+           WHERE name NOT LIKE 'sqlite_%'
+             AND name != 'self_improvement_migrations'
+           ORDER BY type,name,tbl_name"""
+    ).fetchall()
+    return tuple((str(row[0]), str(row[1]), str(row[2]), str(row[3])) for row in rows)
+
+
+def _expected_schema_signature() -> tuple[tuple[str, str, str, str], ...]:
+    conn = sqlite3.connect(":memory:")
+    try:
+        for statement in _STATEMENTS:
+            conn.execute(statement)
+        return _schema_signature(conn)
+    finally:
+        conn.close()
+
+
+def _validate_database(conn: sqlite3.Connection) -> None:
+    if _schema_signature(conn) != _expected_schema_signature():
+        raise ProposalStoreError(
+            "Self-improvement schema does not match its migration contract; manual review required."
+        )
+    integrity = conn.execute("PRAGMA integrity_check").fetchone()
+    if integrity is None or integrity[0] != "ok":
+        raise ProposalStoreError("Self-improvement database integrity check failed.")
+    if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise ProposalStoreError("Self-improvement database contains foreign-key violations.")
+
+
 def initialize_store() -> None:
     """Create the private schema, rejecting unknown untracked databases."""
     conn = connect()
@@ -93,16 +126,27 @@ def initialize_store() -> None:
             version INTEGER PRIMARY KEY, migration_name TEXT NOT NULL, checksum TEXT NOT NULL,
             applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
-        applied = conn.execute("SELECT migration_name, checksum FROM self_improvement_migrations WHERE version=?", (_MIGRATION_VERSION,)).fetchone()
+        history = conn.execute(
+            "SELECT version,migration_name,checksum FROM self_improvement_migrations ORDER BY version"
+        ).fetchall()
+        if len(history) > 1 or (history and int(history[0]["version"]) != _MIGRATION_VERSION):
+            raise ProposalStoreError("Self-improvement migration history is incomplete or newer than this package.")
         expected = (_MIGRATION_NAME, _checksum())
-        if applied is None:
-            if conn.execute("SELECT 1 FROM self_improvement_migrations LIMIT 1").fetchone() is not None:
-                raise ProposalStoreError("Self-improvement migration history is incomplete.")
+        if not history:
+            if conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type IN ('table','index','view','trigger') "
+                "AND name NOT LIKE 'sqlite_%' AND name != 'self_improvement_migrations' LIMIT 1"
+            ).fetchone() is not None:
+                raise ProposalStoreError("Self-improvement database contains untracked objects; no changes were made.")
             for statement in _STATEMENTS:
                 conn.execute(statement)
-            conn.execute("INSERT INTO self_improvement_migrations(version,migration_name,checksum) VALUES(?,?,?)", (_MIGRATION_VERSION, *_checksum_row()))
-        elif (applied["migration_name"], applied["checksum"]) != expected:
+            conn.execute(
+                "INSERT INTO self_improvement_migrations(version,migration_name,checksum) VALUES(?,?,?)",
+                (_MIGRATION_VERSION, *_checksum_row()),
+            )
+        elif (history[0]["migration_name"], history[0]["checksum"]) != expected:
             raise ProposalStoreError("Self-improvement migration checksum mismatch; manual review required.")
+        _validate_database(conn)
         conn.commit()
     except BaseException:
         conn.rollback()
