@@ -10,7 +10,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from . import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
-from .db import learning_connection
+from .modules.knowledge import repository as knowledge_repository
 from .task_worker import TaskContext
 
 FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
@@ -83,7 +83,7 @@ def validate_test_harness(source_code: str) -> None:
 def get_verification_candidate(knowledge_id: int) -> dict[str, Any]:
     if isinstance(knowledge_id, bool) or not isinstance(knowledge_id, int) or knowledge_id < 1:
         raise ValueError("knowledge_id must be a positive integer.")
-    with learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         row = connection.execute(
             """SELECT id, claim, claim_hash, evidence_level, lifecycle_status,
                       domain_name, environment_name, environment_version
@@ -268,7 +268,7 @@ def _build_handler(
             raise ValueError("Sandbox execution requires explicit, current user consent.")
 
         original_hash = hashlib.sha256(source_code.encode("utf-8")).hexdigest()
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             oracle_review = factual_knowledge.get_oracle_review(
                 connection,
                 oracle_review_id,
@@ -278,7 +278,7 @@ def _build_handler(
             )
         if oracle_review is None:
             raise ValueError("Persisted independent-oracle review does not match this claim revision and exact test source.")
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             evidence_rows = connection.execute(
                 """SELECT source_type, source_ref, source_hash, excerpt, applicability_json
                    FROM factual_evidence
@@ -450,10 +450,9 @@ def _build_handler(
             "output_hash": log_hash,
         }
         summary_json = _bounded_summary_json(summary)
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             context.assert_current(
-                connection,
                 expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
                 expected_payload=payload,
             )
