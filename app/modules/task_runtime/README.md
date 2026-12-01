@@ -18,6 +18,10 @@ The package exposes `mutation_guard(...)` for domain writers. It holds the same 
 
 The portable allow-listed worker and worker-thread scheduler are included. The Host still owns the application-specific handler registry and may inject its usage-metrics context through `usage_capture`; no handler or metrics implementation is imported by this package. The package is intentionally marked `standalone = false` until Host wiring and every Python/PowerShell/C#/POSIX writer and reader use this API, the legacy importer has been executed and reconciled, and CI plus crash/restart acceptance tests pass.
 
+## Optional HTTP API
+
+Install `python -m pip install '.[http]'` to use `task_runtime.api.routes.create_task_router`. The router receives queue operations, feature-managed task types, optional linked-learning cancellation, error types and authentication as explicit ports. It does not import Host or feature modules. The Host adapter supplies the feature policy and loopback authentication.
+
 ## Tests
 
 Run `python -m pytest tests`.

@@ -5,10 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-task-runtime-contracts"
 version = "0.1.0"
-description = "Standalone task runtime contracts and serialization primitives"
+description = "Portable Task Runtime contracts, queue, worker and optional HTTP API"
 requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["task_runtime"]
-package-dir = { task_runtime = "." }
+packages = ["task_runtime", "task_runtime.api"]
+package-dir = { task_runtime = ".", "task_runtime.api" = "api" }
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]
