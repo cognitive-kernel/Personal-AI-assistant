@@ -250,7 +250,7 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
             )
         }
         assert {
-            "schema_migrations",
+            "module_schema_migrations",
             "cloud_resource_candidates",
             "cloud_resource_discovery_runs",
             "cloud_resource_claims",
@@ -266,7 +266,7 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
             "oci_limit_snapshots",
         } & tables
         assert connection.execute(
-            "SELECT MAX(version) FROM schema_migrations"
+            "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0] == 10
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
