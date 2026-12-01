@@ -641,7 +641,7 @@ app/
 - [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
 - [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
 - [x] تجربه‌ها، نسخه‌ها، feedback و embedding cache به Experience DB مستقل منتقل شدند؛ روابط Knowledge فقط external IDs هستند.
-- [x] API routes به بسته منتقل شدند؛ [ ] UI و CI هنوز باید تکمیل/تأیید شوند.
+- [x] API routes و UI assets به بسته منتقل شدند؛ [ ] CI و تست‌های میزبان هنوز باید تأیید شوند.
 
 
 ### Experience — انتقال persistence بازخورد
@@ -670,7 +670,7 @@ app/
 - [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
 - [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
-- [x] persistence دامنه‌ای، API routes و UI assets منتقل شدند؛ [ ] assessment review باید جداگانه بررسی شود.
+- [ ] این ماژول فعلاً runner و primitiveهای ارزیابی قابل‌حمل را دارد؛ persistence دامنه‌ای/audit، assessment review، routes و UI هنوز در Host هستند و دیتابیس خصوصی آن فعلاً جدول دامنه‌ای ندارد.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
 
@@ -693,7 +693,7 @@ app/
 - [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
 - [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
 - [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
-- [x] test task handler، API routes و UI assets به Experience منتقل شدند؛ claim/evidence repositories در Knowledge ownership قرار دارند و برش مستقل Knowledge در ادامهٔ همین inventory پیگیری می‌شود.
+- [x] test task handler، API routes و UI assets متعلق به Experience در بستهٔ Experience قرار دارند؛ Knowledge مالک مستقل factual claim/evidence در برش بعدی همین inventory است.
 
 ### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
 
@@ -702,8 +702,10 @@ app/
 - [x] migration شمارهٔ ۵۷ Learning، تاریخچهٔ قدیمی را با دو connection مستقل منتقل می‌کند، تعداد ردیف‌ها را اعتبارسنجی می‌کند و سپس جدول قدیمی را حذف می‌کند.
 - [x] adapter میزبان `app/factual_source_checks.py` API قبلی را حفظ می‌کند و هیچ SQL مستقیمی برای تاریخچهٔ revalidation در Learning اجرا نمی‌کند.
 - [x] تست‌های standalone برای baseline/unchanged/changed، URL مسدود، سقف سه منبع، خطای storage و نصب package اضافه شدند.
-- [ ] factual claim/evidence/test repositories، routes و task orchestration هنوز باید به Knowledge منتقل شوند؛ semantic reviewer مالک Learning است.
-- [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود.
+- [x] factual claim/evidence/test/revision/relation schema و repository در migration شمارهٔ ۳ دیتابیس خصوصی Knowledge ایجاد شدند؛ انتقال copy-only و idempotent ده جدول با حفظ ID، تطبیق سطرها و FK check پیاده‌سازی شد.
+- [x] factual API، verification worker، source freshness، chat retrieval و Learning claim writer به repository Knowledge cut over شدند؛ startup پس از migrationهای Learning دادهٔ legacy را منتقل می‌کند و جداول قدیمی را فعلاً برای rollback نگه می‌دارد.
+- [x] semantic reviewer نیز منطق و persistence خود را در Knowledge دارد؛ Host فقط model/config/task ports را تزریق می‌کند.
+- [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود؛ حذف جداول factual legacy از Learning فقط در migration مستقل پس از اثبات parity انجام خواهد شد.
 
 ### Autonomous Engineering — انتقال projectionهای readiness و GitHub PR preflight
 
