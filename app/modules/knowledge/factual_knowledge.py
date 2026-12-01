@@ -945,36 +945,12 @@ def import_legacy_learning_store(source_path: str) -> dict[str, int]:
                         raise RuntimeError(f"Legacy factual table {table} failed row-count validation.")
                     copied[table] = copied_rows
 
-                destination.execute("""CREATE TRIGGER factual_claim_revision_insert
-                    AFTER INSERT ON factual_knowledge
-                    BEGIN
-                      INSERT INTO factual_claim_revisions(
-                        knowledge_id,revision_number,claim,normalized_claim,claim_hash,
-                        scope_json,environment_name,environment_version,domain_name
-                      ) VALUES (
-                        NEW.id,1,NEW.claim,NEW.normalized_claim,NEW.claim_hash,NEW.scope_json,
-                        NEW.environment_name,NEW.environment_version,NEW.domain_name
-                      );
-                    END""")
-                destination.execute("""CREATE TRIGGER factual_claim_revision_update
-                    AFTER UPDATE OF claim,normalized_claim,claim_hash,scope_json,
-                                    environment_name,environment_version,domain_name
-                    ON factual_knowledge
-                    WHEN OLD.claim IS NOT NEW.claim OR OLD.normalized_claim IS NOT NEW.normalized_claim
-                      OR OLD.claim_hash IS NOT NEW.claim_hash OR OLD.scope_json IS NOT NEW.scope_json
-                      OR OLD.environment_name IS NOT NEW.environment_name
-                      OR OLD.environment_version IS NOT NEW.environment_version
-                      OR OLD.domain_name IS NOT NEW.domain_name
-                    BEGIN
-                      INSERT INTO factual_claim_revisions(
-                        knowledge_id,revision_number,claim,normalized_claim,claim_hash,
-                        scope_json,environment_name,environment_version,domain_name
-                      )
-                      SELECT NEW.id,COALESCE(MAX(revision_number),0)+1,NEW.claim,
-                             NEW.normalized_claim,NEW.claim_hash,NEW.scope_json,
-                             NEW.environment_name,NEW.environment_version,NEW.domain_name
-                      FROM factual_claim_revisions WHERE knowledge_id=NEW.id;
-                    END""")
+                for statement in schema.MIGRATIONS[2].statements:
+                    normalized = statement.lstrip().casefold()
+                    if normalized.startswith("create trigger factual_claim_revision_insert") or normalized.startswith(
+                        "create trigger factual_claim_revision_update"
+                    ):
+                        destination.execute(statement)
                 for table, sequence in sequences.items():
                     current = destination.execute(
                         "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
