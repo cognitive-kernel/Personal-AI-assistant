@@ -22,7 +22,7 @@ Import the package as `programming`. FastAPI is the only runtime dependency for 
 
 The application Host composes this module with its task queue, configuration-aware validator and loopback authentication dependency in `app/programming_routes.py`. The module does not import Host, Learning, Task Runtime, Storage or another application module.
 
-The optional module-owned SQLite adapter is available through `programming.database` for module-owned persistent state. The current request/response workflow does not persist prompt or source text.
+The module-owned SQLite database is controlled by `PROGRAMMING_DB_PATH` (default `~/.programming/programming.sqlite3`). Its checksummed schema stores only SHA-256 digests of the instruction/context and a completion marker; raw prompts, source context and generated answers are never persisted. `programming.repository` provides bounded run-history access.
 
 ## Tests
 
