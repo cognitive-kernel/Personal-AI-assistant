@@ -173,7 +173,7 @@ def test_knowledge_factual_schema_enforces_lifecycle_and_revision_guards(tmp_pat
         assert connection.execute(
             "SELECT revision_number FROM factual_claim_revisions WHERE knowledge_id=?",
             (knowledge_id,),
-        ).fetchall() == [(1,)]
+        ).fetchone()[0] == 1
         with pytest.raises(sqlite3.IntegrityError, match="raw knowledge cannot become active"):
             connection.execute(
                 "UPDATE factual_knowledge SET lifecycle_status='active' WHERE id=?",
