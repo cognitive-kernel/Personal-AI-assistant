@@ -20,6 +20,7 @@ from app.answer_quality_dataset import DEFAULT_DATASET, DATASET_VERSION, load_ca
 from app.db import get_settings
 from app.modules.quality.runner import run_evaluation as _run_portable_evaluation
 from app.modules.quality.answer_quality_evaluation import evaluate_answer_surface
+from app.modules.quality.repository import save_report
 
 
 def _file_sha256(path: Path) -> str:
@@ -72,6 +73,7 @@ def run_evaluation(
         },
         redact_answers=redact_answers,
         surface_evaluator=evaluate_answer_surface,
+        report_store=save_report,
         runtime_metadata={
             "pipeline": "app.chat_research.answer",
             "retrieval_mode": "live source discovery; exact per-case URL/title/excerpt hashes are recorded when audit metadata exists",
