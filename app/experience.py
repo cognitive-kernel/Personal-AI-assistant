@@ -46,7 +46,6 @@ def _load_retained_knowledge(knowledge_id: int):
     return dict(row) if row is not None else None
 
 
-_implementation.learning_connection = _host_db.learning_connection
 _implementation.configure_runtime(
     ollama_provider=_host_ollama,
     settings_provider=_host_db.get_settings,
