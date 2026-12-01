@@ -9,8 +9,10 @@ from pathlib import Path
 MODULE_ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_chat_module_builds_and_imports_without_host_package(tmp_path):
+def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     target = tmp_path / "installed"
+    conversation_db = tmp_path / "chat.sqlite3"
+    audit_db = tmp_path / "chat-audit.sqlite3"
     subprocess.run(
         [
             sys.executable, "-m", "pip", "install",
@@ -24,18 +26,26 @@ def test_chat_module_builds_and_imports_without_host_package(tmp_path):
     )
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
+    env["CHAT_MODULE_DB_PATH"] = str(conversation_db)
+    env["CHAT_MODULE_AUDIT_DB_PATH"] = str(audit_db)
     subprocess.run(
         [
             sys.executable, "-I", "-c",
             (
                 "import sys; "
                 f"sys.path.insert(0, {str(target)!r}); "
-                "import chat; "
+                "import chat; chat.configure(); "
                 "from chat import audit, feedback, history, storage; "
                 "assert callable(storage.configure); "
-                "assert callable(history.create_conversation); "
-                "assert callable(feedback.set_message_feedback); "
-                "assert callable(audit.record_research_run)"
+                "conversation=history.create_conversation(); "
+                "user=history.append_user_message(conversation['id'],'portable question'); "
+                "answer=history.append_assistant_message(conversation['id'],'portable answer'); "
+                "feedback.set_message_feedback(conversation['id'],answer['id'],1); "
+                "assert history.list_messages(conversation['id'])[1]['feedback_rating']==1; "
+                "audit_id=audit.record_research_run(question='q',answer='a',"
+                "sources=[],review_status='no_sources',review=None,duration_ms=1); "
+                "assert audit_id>0; "
+                "assert user['content']=='portable question'"
             ),
         ],
         cwd=tmp_path,
@@ -45,3 +55,5 @@ def test_chat_module_builds_and_imports_without_host_package(tmp_path):
         text=True,
         timeout=30,
     )
+    assert conversation_db.is_file()
+    assert audit_db.is_file()
