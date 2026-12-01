@@ -82,3 +82,33 @@ def test_knowledge_database_rejects_future_migration_history(tmp_path, monkeypat
     conn.close()
     with pytest.raises(ModuleDatabaseError, match="incomplete or unordered"):
         initialize_store(migrations)
+
+
+
+def test_knowledge_database_backs_up_committed_rows_before_upgrade(tmp_path, monkeypatch):
+    path = tmp_path / "knowledge.sqlite3"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(path))
+    migrations_v1 = (
+        Migration(1, "backup-v1", (
+            "CREATE TABLE preserved_rows (id INTEGER PRIMARY KEY, value TEXT NOT NULL)",
+        )),
+    )
+    initialize_store(migrations_v1)
+    with connection() as conn:
+        conn.execute("INSERT INTO preserved_rows(value) VALUES ('keep-me')")
+
+    migrations_v2 = migrations_v1 + (
+        Migration(2, "backup-v2", (
+            "ALTER TABLE preserved_rows ADD COLUMN upgraded TEXT",
+        )),
+    )
+    initialize_store(migrations_v2)
+
+    backups = list(tmp_path.glob("knowledge.sqlite3.pre-migration-*.bak"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as backup:
+        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert backup.execute("SELECT value FROM preserved_rows").fetchone()[0] == "keep-me"
+        assert "upgraded" not in {
+            row[1] for row in backup.execute("PRAGMA table_info(preserved_rows)")
+        }
