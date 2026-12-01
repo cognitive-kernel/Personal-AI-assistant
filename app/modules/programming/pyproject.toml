@@ -5,9 +5,9 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-programming-contracts"
 version = "0.1.0"
-description = "Standalone programming task payload contracts"
+description = "Portable programming assistance contracts, orchestration and injected FastAPI routes"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
 packages = ["programming"]
