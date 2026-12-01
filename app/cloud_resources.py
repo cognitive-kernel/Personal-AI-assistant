@@ -25,9 +25,15 @@ from .modules.cloud_resources import database as cloud_resources_database
 from .modules.cloud_resources import schema as cloud_resources_schema
 from .modules.cloud_resources.errors import CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError
 from .modules.cloud_resources import repository as cloud_resources_repository
+from .modules.cloud_resources import CloudResourcesService
 from . import task_manager, web_sources
 from .task_worker import TaskInterrupted
 from .modules import cloud_quota as _cloud_quota
+
+_cloud_resources_service = CloudResourcesService(
+    enqueue_discovery_task=lambda **kwargs: enqueue_discovery_task(**kwargs),
+    source_identity=web_sources.result_url_identity,
+)
 
 CLOUD_DISCOVERY_TASK_TYPE = "cloud.discover_resources"
 MAX_RESULTS_PER_QUERY = 5
@@ -814,22 +820,20 @@ def mark_stale_candidates(*, max_age_days: int = 30) -> int:
 
 
 def list_candidates(*, limit: int = 100) -> list[dict[str, Any]]:
-    return cloud_resources_repository.list_candidates(
-        limit=limit,
-        source_identity=web_sources.result_url_identity,
-    )
+    return _cloud_resources_service.list_candidates(limit=limit)
 
 
 def save_resource_selection_plan(plan: Any) -> dict[str, Any]:
-    return cloud_resources_repository.save_resource_selection_plan(plan)
+    return _cloud_resources_service.save_resource_selection_plan(plan)
 
 
 def get_resource_selection_plan(plan_id: int) -> dict[str, Any]:
-    return cloud_resources_repository.get_resource_selection_plan(plan_id)
+    return _cloud_resources_service.get_resource_selection_plan(plan_id)
 
 
 def list_resource_selection_plans(*, limit: int = 20) -> list[dict[str, Any]]:
-    return cloud_resources_repository.list_resource_selection_plans(*, limit=limit)
+    return _cloud_resources_service.list_resource_selection_plans(limit=limit)
+
 
 def review_candidate(
     candidate_id: int,
@@ -840,7 +844,7 @@ def review_candidate(
     quota: dict[str, Any] | None = None,
     terms_url: str | None = None,
 ) -> dict[str, Any]:
-    return cloud_resources_repository.review_candidate(
+    return _cloud_resources_service.review_candidate(
         candidate_id,
         expected_content_sha256=expected_content_sha256,
         review_status=review_status,
@@ -857,7 +861,7 @@ def review_claim(
     expected_source_content_sha256: str,
     review_status: str,
 ) -> dict[str, Any]:
-    return cloud_resources_repository.review_claim(
+    return _cloud_resources_service.review_claim(
         candidate_id,
         claim_id,
         expected_source_content_sha256=expected_source_content_sha256,
@@ -865,10 +869,10 @@ def review_claim(
     )
 
 
-
 def latest_discovery_run() -> dict[str, Any] | None:
     _reconcile_abandoned_discovery_runs()
-    return cloud_resources_repository.latest_discovery_run()
+    return _cloud_resources_service.latest_discovery_run()
+
 
 
 def _enqueue_with_key(
@@ -1030,27 +1034,12 @@ def list_oci_limit_snapshots() -> list[dict[str, Any]]:
 
 
 def add_manual_candidate(*, source_url: str, title: str, description: str) -> dict[str, Any]:
-    """Validate a manual evidence record and delegate persistence to Cloud Resources."""
-    if not isinstance(title, str) or not title.strip() or len(title.strip()) > 300:
-        raise CloudResourceError("Title must contain 1 to 300 characters.")
-    if not isinstance(description, str) or not description.strip() or len(description.strip()) > 4000:
-        raise CloudResourceError("Description must contain 1 to 4000 characters.")
-    candidate = _candidate_record(
-        web_sources.SourceDocument(
-            url=source_url.strip(),
-            title=" ".join(title.split()),
-            text=" ".join(description.split()),
-        ),
-        "manual_user_entry",
+    return _cloud_resources_service.add_manual_candidate(
+        source_url=source_url, title=title, description=description
     )
-    if candidate is None:
-        raise CloudResourceError(
-            "The title and description must contain specific cloud-compute and offer evidence."
-        )
-    return cloud_resources_repository.add_manual_candidate(candidate)
 
 
 def delete_candidate(candidate_id: int) -> dict[str, Any]:
-    return cloud_resources_repository.delete_candidate(candidate_id)
+    return _cloud_resources_service.delete_candidate(candidate_id)
 
 
