@@ -1,6 +1,6 @@
 # Self Improvement private ledger
 
-A portable, standard-library-only SQLite store for governed proposals and immutable proposal events. It owns its database path (`SELF_IMPROVEMENT_DB_PATH`), checksummed migration history, transactions, exact schema-drift checks, integrity validation, and fail-closed handling of unknown schemas. This package slice does not import the host or another module. The full Self Improvement feature is not yet standalone: Host orchestration, GitHub integration and sandbox validation remain outside the package. The HTTP route factory is module-owned and optional; UI remains part of the Host shell.
+A portable, standard-library-only SQLite store for governed proposals and immutable proposal events. It owns its database path (`SELF_IMPROVEMENT_DB_PATH`), checksummed migration history, transactions, exact schema-drift checks, integrity validation, and fail-closed handling of unknown schemas. This package slice does not import the host or another module. Proposal creation, reads, lifecycle compare-and-swap transitions, and immutable event persistence are owned by `repository.py`. The full Self Improvement feature is not yet standalone: Host orchestration, GitHub integration and sandbox validation remain outside the package. The HTTP route factory is module-owned and optional; UI remains part of the Host shell.
 
 ## Install
 
