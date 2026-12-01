@@ -280,7 +280,7 @@ jobs:
           retention-days: 7
 
       - name: Attest the Windows state broker package
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: scripts/bin/PersonalAIAssistant.StateBroker.exe
 
