@@ -792,3 +792,13 @@ app/
 - [x] تست نصب ایزوله و تست مستقل persistence برای semantic review اضافه شدند.
 - [ ] جدول assessment_semantic_reviews در Learning Host DB فعلاً legacy و بدون writer جدید باقی مانده است؛ حذف آن پس از بررسی migration/legacy data انجام می‌شود.
 - [ ] بقیهٔ curriculum، candidate workflow، persistence و task orchestration هنوز در Host هستند؛ Learning همچنان standalone=false است.
+
+
+### Knowledge — انتقال سیاست دامنه‌ای factual claims
+
+- [x] منطق مستقل و deterministic مربوط به ایجاد هویت claim، افزودن evidence، ثبت test/oracle review، گذار سطح evidence و lifecycle، cache بازبینی و پیمایش relationها به `app/modules/knowledge/factual_knowledge.py` منتقل شد.
+- [x] API عمومی بسته از طریق `knowledge.factual_knowledge` ارائه می‌شود؛ مسیر قدیمی `app.factual_knowledge` فقط compatibility alias است.
+- [x] smoke test نصب ایزوله Knowledge، import API جدید و توابع lifecycle را بررسی می‌کند.
+- [ ] این برش فقط انتقال policy است؛ factual_knowledge/evidence/tests/revisions/relation schema و repositoryها هنوز در Learning DB قرار دارند و هیچ اتصال persistence یا Host cutover ادعا نمی‌شود.
+- [ ] مرحلهٔ بعد باید migration اختصاصی Knowledge، repositoryهای مستقل، انتقال داده با دو connection و تطبیق کامل، سپس تغییر تمام reader/writerها و حذف مسیر legacy را انجام دهد.
+- [ ] تست‌های مستقل package و CI روی commit نهایی باید سبز شوند؛ Knowledge همچنان `standalone=false` است.
