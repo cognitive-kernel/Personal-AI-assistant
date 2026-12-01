@@ -213,7 +213,7 @@ jobs:
           Write-Host "PowerShell Core broker module imports and active-host child launch passed: $childVersion"
 
       - name: Set up pinned .NET SDK for broker packaging
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.100
 
