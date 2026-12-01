@@ -185,7 +185,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] برش مستقل Learning برای اعتبارسنجی و امتیازدهی deterministic rubric، همراه fixture کالیبراسیون، منتقل شد.
 - [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
-- [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
+- [x] برش مستقل Programming شامل contracts، orchestration و API route factory با queue/validation/auth ports تزریقی به بستهٔ قابل نصب منتقل شد؛ Host فقط composition و worker adapter را نگه می‌دارد.
 - [x] schema و migrationهای checksummed مربوط به candidate/discovery/claim/review/selection در DB اختصاصی Cloud Resources منتقل شده‌اند؛ provider consent و quota snapshots متعلق به Cloud Quota هستند.
 - [ ] انتقال repositoryها و discovery orchestration، task ownership adapter، routes و UI در Cloud Resources باقی است.
 - [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
@@ -732,7 +732,7 @@ app/
 - [x] Manifest ماژول‌های Chat، Cloud Resources، Learning، LLM Runtime، Programming و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
 - [x] Autonomous Engineering و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
-- [x] AI Learning، Cloud Quota، Experience، Knowledge، Platform Adapters، Quality، Research، Sandbox و Self Improvement نه بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Knowledge مالک factual claims/evidence/revisions/source checks و دیتابیس خصوصی است. هر نه README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
+- [x] AI Learning، Cloud Quota، Experience، Knowledge، Platform Adapters، Programming، Quality، Research، Sandbox و Self Improvement نه بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Knowledge مالک factual claims/evidence/revisions/source checks و دیتابیس خصوصی است. هر نه README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
 - [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۸ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
