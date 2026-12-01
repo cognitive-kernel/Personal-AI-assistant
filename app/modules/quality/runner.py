@@ -67,6 +67,7 @@ def run_evaluation(
     redact_answers: bool = False,
     runtime_metadata: dict[str, Any] | None = None,
     surface_evaluator: Callable[[dict[str, Any], str, list[dict[str, Any]]], dict[str, Any]] | None = None,
+    report_store: Callable[[dict[str, Any]], int] | None = None,
 ) -> dict[str, Any]:
     """Run bounded diagnostics without importing Host, Chat, DB, or model clients."""
     if not isinstance(cases, list) or not cases:
@@ -208,4 +209,15 @@ def run_evaluation(
             "or semantic equivalence. Review every output manually; do not present these metrics as a model-quality score."
         ),
     }
+    if report_store is not None:
+        try:
+            report["persistence"] = {
+                "status": "saved",
+                "report_id": report_store(report),
+            }
+        except Exception as exc:
+            report["persistence"] = {
+                "status": "unavailable",
+                "error_type": type(exc).__name__,
+            }
     return report
