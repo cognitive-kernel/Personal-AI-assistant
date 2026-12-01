@@ -12,7 +12,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Host integration
 
-Transitional limitation: this repository's legacy adapters still inject Host-owned connection factories and the task worker database for fenced writes. That path is not compliant with the independent-database contract and must be removed by replacing the cross-database task ownership check with a versioned external protocol. Standalone use creates the module-owned databases and does not require Host storage.
+The repository's legacy adapters now use the Chat module's own conversation and audit databases by default. Optional connection-factory injection remains available as an explicit integration port for external hosts, but the application adapters no longer inject the general Host Settings or Learning databases. Task-fencing integration remains a separate migration item.
 
 ## Data ownership
 
