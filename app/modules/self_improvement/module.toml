@@ -20,4 +20,4 @@ schema_version = 1
 tables = ["self_improvement_proposals", "self_improvement_events"]
 
 [capabilities]
-items = ["Private proposal ledger", "Checksummed schema migration", "Fail-closed schema validation", "Deterministic unified-diff validation with strict path and patch limits"]
+items = ["Private proposal ledger", "Checksummed schema migration", "Fail-closed schema validation", "Exact SQLite schema-drift, integrity and foreign-key validation", "Deterministic unified-diff validation with strict path and patch limits"]
