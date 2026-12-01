@@ -489,7 +489,7 @@ app/
 | Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ orchestration هنوز وابستگی Host/Sandbox دارد. |
 | Chat | `chat.sqlite3` و audit جداگانه در حال حاضر | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [ ] adapter مستقل موجود است، اما Host هنوز factoryهای DB مشترک را تزریق می‌کند و Task Runtime را با ATTACH مصرف می‌کند. |
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
-| Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
+| Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی، rubric و semantic-review repository با migration مستقل اضافه شدند؛ [ ] سایر schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها، snapshotهای نسخه‌دار، hybrid retrieval و service lifecycle به DB مستقل منتقل شدند؛ روابط Knowledge فقط شناسهٔ خارجی‌اند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
@@ -499,7 +499,7 @@ app/
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
-| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، assessment review، routes و UI باقی‌اند. |
+| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، routes و UI باقی‌اند. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
 
@@ -546,7 +546,7 @@ app/
 - [x] برای schemaهای قدیمی، انتقال داده از دو connection مستقل انجام می‌شود؛ source/chunk counts، FTS و integrity بررسی می‌شوند و backup قبلی حفظ می‌شود.
 - [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
-- [ ] factual claims، revisions، evidence، source revalidation و semantic review هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند.
+- [ ] factual claims، revisions، evidence و source revalidation هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند؛ semantic assessment review به Learning module منتقل شده است.
 ### LLM Runtime — انتقال model usage telemetry
 - [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
 - [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
@@ -680,7 +680,7 @@ app/
 - [x] migration شمارهٔ ۵۷ Learning، تاریخچهٔ قدیمی را با دو connection مستقل منتقل می‌کند، تعداد ردیف‌ها را اعتبارسنجی می‌کند و سپس جدول قدیمی را حذف می‌کند.
 - [x] adapter میزبان `app/factual_source_checks.py` API قبلی را حفظ می‌کند و هیچ SQL مستقیمی برای تاریخچهٔ revalidation در Learning اجرا نمی‌کند.
 - [x] تست‌های standalone برای baseline/unchanged/changed، URL مسدود، سقف سه منبع، خطای storage و نصب package اضافه شدند.
-- [ ] factual claim/evidence/test/review repositories، semantic reviewer، routes و task orchestration هنوز باید به Knowledge منتقل شوند.
+- [ ] factual claim/evidence/test repositories، routes و task orchestration هنوز باید به Knowledge منتقل شوند؛ semantic reviewer مالک Learning است.
 - [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود.
 
 ### Autonomous Engineering — انتقال projectionهای readiness و GitHub PR preflight
@@ -765,3 +765,14 @@ app/
 - [x] app/experience_routes.py فقط Host wiring و loopback security dependency را اعمال می‌کند.
 - [x] تست نصب ایزوله برای import router بدون Host افزوده شد.
 - [x] UI assets در app/modules/experience/assets/ui قرار گرفتند؛ app/static/index.html فقط mount point و script reference دارد.
+
+
+### Learning — انتقال semantic assessment review
+
+- [x] منطق advisory semantic review، اعتبارسنجی خروجی مدل و کنترل استقلال هویت evaluator به app/modules/learning/assessment_review.py منتقل شد.
+- [x] رکوردهای review در دیتابیس مستقل Learning Module با migration و checksum خودشان ذخیره می‌شوند؛ دیگر به جدول review در Learning Host DB نوشته نمی‌شود.
+- [x] Host adapter فقط attemptهای ذخیره‌شده را از Learning DB فعلی می‌خواند و settings/Ollama را از طریق port تزریق می‌کند.
+- [x] learning_recommendations از API عمومی Learning Module برای دریافت reviewها استفاده می‌کند و دیگر SQL مستقیم روی جدول review اجرا نمی‌کند.
+- [x] تست نصب ایزوله و تست مستقل persistence برای semantic review اضافه شدند.
+- [ ] جدول assessment_semantic_reviews در Learning Host DB فعلاً legacy و بدون writer جدید باقی مانده است؛ حذف آن پس از بررسی migration/legacy data انجام می‌شود.
+- [ ] بقیهٔ curriculum، candidate workflow، persistence و task orchestration هنوز در Host هستند؛ Learning همچنان standalone=false است.
