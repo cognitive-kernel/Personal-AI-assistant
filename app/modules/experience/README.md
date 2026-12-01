@@ -1,6 +1,6 @@
 # Experience module
 
-A portable package for versioned Experience records, hybrid lexical/vector retrieval, explicit feedback, source revalidation history, consent, and a private SQLite database. Settings, embedding, source-fetch, and task-ownership dependencies are injected; the package does not import Host or another module.
+A portable package for versioned Experience records, hypothesis proposals, hybrid lexical/vector retrieval, explicit feedback, source revalidation history, consent, and a private SQLite database. LLM, retained-knowledge, embedding, source-fetch, and task-ownership dependencies are injected; the package does not import Host or another module.
 
 ## Install
 
@@ -37,6 +37,10 @@ The module-owned database stores auto-capture consent and audit events, explicit
 
 `embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
 
+
+## Service API
+
+`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider, task-mutation guard, and retained-knowledge lookup through `configure_runtime`.
 
 ## Hybrid retrieval
 
