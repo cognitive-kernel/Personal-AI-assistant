@@ -192,7 +192,7 @@ def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "autonomous_engineering_run_logs.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_logs.py").read_text(encoding="utf-8")
     routes = (ROOT / "app" / "autonomous_engineering_routes.py").read_text(encoding="utf-8")
 
     assert "def build_run_logs_payload(" in backend
