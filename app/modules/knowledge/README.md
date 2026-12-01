@@ -21,6 +21,10 @@ Import the public package as `knowledge`.
 - `knowledge.semantic_review`: deterministic factual-review rubric, documentation-version matching, strict response validation, and fail-closed adjudication. Model inference and settings are injected callables.
 - `knowledge.evaluate_claim_test_coverage`, `knowledge.recall_at_k`, `knowledge.precision_at_k`, and `knowledge.reciprocal_rank`: deterministic policy and retrieval metrics.
 
+## HTTP API
+
+`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is declared as an external dependency. Factual verification and temporary-candidate lifecycle routes remain Host adapters until their task, sandbox and ownership ports are migrated.
+
 ## Private database
 
 The database path is controlled by `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). Knowledge owns its connection lifecycle, transactions, checksummed migration history, and fail-closed handling of unknown or tampered schemas.
@@ -42,7 +46,7 @@ Host factual routes, verification workers, source-freshness handlers, Chat retri
 
 ## Host integration ports
 
-The application Host owns HTTP routing, task registration, model configuration/inference, and integration with Task Runtime. It injects these ports into Knowledge operations; the Knowledge package itself never imports those Host implementations or opens another module's database.
+The application Host composes Knowledge with task registration, model configuration/inference, and Task Runtime. The source-index route factory is module-owned; factual verification and lifecycle route adapters remain in Host. Knowledge itself never imports those Host implementations or opens another module's database.
 
 ## Acceptance and tests
 
