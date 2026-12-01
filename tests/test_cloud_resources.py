@@ -320,8 +320,14 @@ def test_provider_consent_and_quota_rows_move_to_cloud_quota_database(tmp_path, 
             )"""
         )
 
-    assert initialize_database_file(cloud_path, CLOUD_RESOURCE_MIGRATIONS) == 10
+    monkeypatch.setattr(
+        cloud_resources.defaults, "cloud_resources_db_path", str(cloud_path)
+    )
+    assert cloud_resources.initialize_store() == 10
     with sqlite3.connect(cloud_path) as cloud:
+        assert cloud.execute(
+            "SELECT MAX(version) FROM module_schema_migrations"
+        ).fetchone()[0] == 10
         names = {
             row[0] for row in cloud.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
