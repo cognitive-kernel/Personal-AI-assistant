@@ -22,7 +22,7 @@ from .task_runtime import TaskRuntime
 from .config import defaults
 from .hardware import detect_hardware, runtime_limits
 from .task_routes import require_loopback_client, router as task_router
-from .cloud_resource_routes import router as cloud_resource_router
+from .host.adapters.cloud_resource_routes import router as cloud_resource_router
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router
 from .research_routes import router as research_router
