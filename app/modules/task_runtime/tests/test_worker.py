@@ -11,12 +11,16 @@ def test_portable_worker_executes_injected_handler_without_host(tmp_path, monkey
     initialize_store()
     task = create_task("portable.echo", {"message": "isolated"})
 
+    def handle(payload, checkpoint, context):
+        with context.mutation_guard(
+            expected_task_type="portable.echo", expected_payload=payload
+        ) as assert_current:
+            assert assert_current()["status"] == "running"
+        return {"message": payload["message"], "assertion": context.assert_current() is None}
+
     worker = TaskWorker(
         "portable-worker",
-        {"portable.echo": lambda payload, checkpoint, context: {
-            "message": payload["message"],
-            "assertion": context.assert_current() is None,
-        }},
+        {"portable.echo": handle},
         lease_seconds=30,
     )
     assert worker.run_once() is True
