@@ -1,0 +1,809 @@
+# فهرست مالکیت و نقشهٔ مهاجرت ماژول‌ها
+
+> مبنا: درخت مخزن در شاخهٔ `refactor/independent-module-layout` در زمان تهیهٔ این سند. این سند فهرست اولیهٔ فایل‌های دامنه‌ای است؛ پیش از هر جابه‌جایی باید گراف import و مصرف مسیرهای فایل در همان SHA دوباره تولید شود.
+
+## تصمیم معماری قطعی
+
+- هر ماژول در `app/modules/<module>/` یک بستهٔ خودبسنده است؛ تمام کد، requirements، تنظیمات، UI، assets، templates، migrations، tests، scripts و docs اختصاصی آن فقط در همین پوشه و زیرشاخه‌هایش قرار می‌گیرند.
+- وابستگی داخلی بین ماژول‌ها مطلقاً ممنوع است؛ هیچ import مستقیم/غیرمستقیم/پویا، فراخوانی سرویس، بارگذاری asset یا دسترسی فایل‌سیستمی به ماژول دیگر مجاز نیست.
+- وابستگی به کد داخلی Host یا Platform نیز ممنوع است. هر ماژول باید بدون Host و بدون حضور سایر ماژول‌ها نصب، import، اجرا و تست شود.
+- فقط کتابخانه‌ها و سرویس‌های بیرونی اعلام‌شده در manifest و requirements همان ماژول مجازند.
+- قابلیت مشابه موردنیاز چند ماژول باید در هر ماژول به‌صورت مستقل پیاده‌سازی یا adapter شود؛ shared internal package یا فایل مشترک مجاز نیست.
+- ارتباط اختیاری با Host یا سامانه‌های دیگر فقط از پروتکل بیرونی مستقل مانند HTTP، CLI/process یا فایل تبادلی schemaدار انجام می‌شود؛ کد داخلی طرف مقابل import نمی‌شود.
+- Host فقط bootstrap، کشف، پیکربندی و اتصال بسته‌ها را انجام می‌دهد و مالک منطق دامنه یا فایل اختصاصی ماژول نیست.
+- تست‌های استقلال داخل پوشهٔ خود ماژول قرار می‌گیرند؛ تست‌های بیرونی صرفاً black-box هستند.
+- تمام ابزارهای اختصاصی نیز داخل پوشهٔ مالک خود قرار می‌گیرند؛ ابزار عمومی مخزن تنها در صورتی بیرون ماژول می‌ماند که به هیچ ماژول وابسته نباشد.
+
+## نگاشت اولیهٔ فایل‌های فعلی app/
+
+| بستهٔ مقصد | فایل‌های فعلی با پیشوند/دامنهٔ مربوط |
+|---|---|
+| `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering (برش contracts و log-safety منتقل شده؛ هستهٔ اجرا باقی است) |
+| `modules/ai_learning` | `service.py`، `evaluation.py`، `config.py`، `network.py`، دیتابیس مستقل، assetها و تست‌های بسته؛ routeها و UI نیز به بسته منتقل شده‌اند؛ Host shimهای `app/ai_learning/` فقط loopback security را تزریق می‌کنند |
+| `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` (برش rubric/scoring مستقل منتقل شده؛ بقیهٔ دامنه باقی است) |
+| `modules/knowledge` | `knowledge_base*.py`، `knowledge_lifecycle*.py`، `factual_*.py`، `claim_*.py`، `retrieval_evaluation.py` |
+| `modules/experience` | `experience*.py` |
+| `modules/research` | `research_*.py`، `chat_research.py`، `web_sources.py` |
+| `modules/chat` | `chat_audit.py`، `chat_feedback.py`، `chat_history.py` |
+| `modules/programming` | `programming_routes.py`، `programming_tasks.py` |
+| `modules/sandbox` | `sandbox.py` به‌همراه `runner.py` مستقل (فقط container execution engine؛ consent، task handlers، routes و UI باقی‌اند) |
+| `modules/cloud_resources` | `cloud_resources.py` و `cloud_resource*.py`، `cloud_provider_adapters.py` (برش مستقل استخراج ادعا، policy و planner منتقل شده؛ persistence و orchestration باقی است) |
+| `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
+| `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
+| `modules/quality` | `answer_quality_dataset.py`، `answer_quality_evaluation.py` و benchmark داده‌ای نسخه‌دار (فقط dataset/lexical primitives؛ ارزیابی زنده، DB، Ollama، routes و UI باقی‌اند) |
+| `modules/research` | `web_sources.py` به‌همراه پیاده‌سازی مستقل `pinned_http.py` و تست‌های امنیتی/شبکه‌ای (فقط public source acquisition؛ planner، task orchestration، Chat integration، persistence، routes و UI باقی‌اند) |
+| `modules/llm_runtime` | `ollama_context.py` و تست‌های context selection/CLI (فقط metadata/context selector مستقل؛ Ollama client، model lifecycle، hardware adapters، pinned transport، routes و UI باقی‌اند) |
+| `modules/task_runtime` | `task_*.py` |
+| `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
+| `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
+| `modules/self_improvement` | `self_improvement*.py` |
+| `modules/quality` | `answer_quality*.py`، `assessment_review.py` |
+| `modules/platform_adapters` | `config.py`، `hardware.py` و `windows_powershell.py` (hardware/PowerShell slice منتقل شده؛ config و usage_metrics باقی‌اند) و `usage_metrics.py` |
+
+این نگاشت اولیه است، نه مجوز انتقال کورکورانه. هیچ‌یک از این نامزدها مجوز ایجاد وابستگی داخلی مشترک نیستند. اگر قابلیتی بین چند ماژول مشترک به نظر برسد، پیاده‌سازی/adapter مستقل آن باید در پوشهٔ هر مصرف‌کننده قرار گیرد یا به سرویس بیرونی با پروتکل استاندارد تبدیل شود.
+
+## پوشه‌های رابط کاربری
+
+در حال حاضر چندین صفحه و asset دامنه‌ای زیر `app/static/` قرار دارند. این‌ها باید به مالک خود منتقل شوند:
+
+- Autonomous Engineering: فایل‌های `autonomous-engineering-*` و صفحهٔ `autonomous-engineering.html`.
+- AI Learning: فایل‌های `ai-learning.*` به `app/modules/ai_learning/assets/dashboard/` منتقل شده‌اند؛ مسیرهای عمومی از Host به این assetها نگاشت می‌شوند.
+- Learning: `learning.js` و `learning-candidates.js`.
+- Shell عمومی برنامه: `index.html`، `dashboard-*`، `page-navigation.js`، `favicon.ico` و CSS عمومی در مالکیت Host/UI Shell می‌مانند، مگر آنکه بررسی templateها مالک دیگری را ثابت کند.
+
+URLهای عمومی فعلی مانند `/static/...` نباید ناخواسته تغییر کنند؛ هر ماژول assetهای خودش را از داخل بستهٔ خودش ارائه می‌کند و Host فقط مسیر/protocol عمومی را به entrypoint مستقل آن متصل می‌کند.
+
+## قابلیت‌های ظاهراً مشترک
+
+تنظیمات، پایگاه داده، task queue/lease، logging، metrics، HTTP client، event bus و lifecycle نباید به‌صورت کد داخلی مشترک به ماژول‌ها تحمیل شوند. هر ماژول implementation یا adapter موردنیاز خودش را در پوشهٔ خودش دارد. اگر قابلیت واقعاً باید متمرکز باشد، فقط به شکل سرویس بیرونی با API/protocol مستقل مجاز است؛ import کردن کد داخلی سرویس یا Platform مشترک ممنوع است.
+
+## ترتیب مهاجرت کم‌ریسک
+
+1. تولید manifest ماشین‌خوان مالکیت فایل‌ها و گراف import AST برای تمام `app/`، `tests/`، `scripts/` و assetها؛ ثبت import پویا و path accessهایی که AST نمی‌بیند.
+2. افزودن تست معماری برای منع هرگونه وابستگی داخلی بین ماژول‌ها و Host، تشخیص import پویا و path access، مالکیت یکتای state/lock/cache/executor، مسیر asset و استقلال کامل package.
+3. انتخاب یک ماژول عمودی به‌عنوان pilot؛ انتقال کد، تست‌ها، assets، docs و ابزارهای اختصاصی آن در یک تغییر اتمیک؛ اصلاح تمام entrypointها و مسیرها.
+4. اجرای تست‌های واحد ماژول، contract، تست‌های مصرف‌کنندگان، import-order در subprocess، startup و CI روی سیستم‌عامل‌های پشتیبانی‌شده.
+5. فقط پس از موفقیت گیت‌ها، انتقال ماژول بعدی. هر مرحله commit مستقل دارد و هیچ انتقال نیمه‌کاره‌ای وارد `main` نمی‌شود.
+6. پس از اتمام انتقال همهٔ ماژول‌ها، حذف compatibility shimها با جست‌وجوی مصرف‌کننده و اثبات عدم استفاده؛ به‌روزرسانی مستندات توسعه، بسته‌بندی و bootstrap.
+
+## مواردی که پیش از اولین جابه‌جایی باید اثبات شوند
+
+- [ ] همهٔ importهای مستقیم، نسبی، پویا و importهای داخل TYPE_CHECKING ثبت شوند.
+- [ ] مسیرهای `__file__`، `Path.cwd()`، فایل‌های SQLite، state/checkpoint، log و config مشخص شوند.
+- [ ] همهٔ `StaticFiles`، `FileResponse`، template و URLهای hard-coded شناسایی شوند.
+- [ ] entrypointهای `run.py`، CLIها، workerها، subprocessها و اسکریپت‌های PowerShell/POSIX بررسی شوند.
+- [ ] تمام workflowها، Dockerfileها، bootstrapها، package discovery و package-data به مسیرهای جدید نگاشت شوند.
+- [ ] تست‌های monkeypatch و import compatibility برای هر ماژول مشخص شوند.
+- [ ] هیچ فایل دادهٔ runtime یا secret در جابه‌جایی تغییر، حذف یا بازنویسی نشود.
+- [ ] هیچ import یا دسترسی داخلی به ماژول دیگر یا Host/Platform باقی نماند.
+- [ ] هر بسته در محیط خالی و بدون سایر بسته‌های مخزن نصب، اجرا و تست شود.
+- [ ] تمام requirements، تنظیمات، assets، scripts، tests و docs اختصاصی داخل پوشهٔ خود ماژول باشند.
+
+
+## نتایج ممیزی ماشینی اولیهٔ وابستگی‌ها
+
+گزارش با اسکریپت فقط‌خواندنی `scripts/module_migration/audit.py` و GitHub Actions تولید شده است. اجرای موفق ممیزی روی شاخهٔ مهاجرت، این آمار را ثبت کرد:
+
+- ۴۵۰ فایل Python در `app/`، `tests/` و `scripts/` بررسی شدند.
+- ۳۳۹۱ یال import ایستا استخراج شد.
+- ۱۱۶ ارجاع کاندید بین‌ماژولی در کد برنامه (`app/`) شناسایی شد.
+- با احتساب تست‌ها، ۱۷۶ ارجاع کاندید بین‌ماژولی وجود دارد؛ ۶۰ مورد از آن‌ها در تست‌ها هستند.
+- ۲۵ فایل دارای محل import پویا یا بارگذاری ماژول از مسیر هستند.
+- ۲۹۵ فایل دارای نشانه‌های حساس به مسیر، فایل‌سیستم، دیتابیس، checkpoint، lock یا asset هستند.
+- خطای parse در فایل‌های Python بررسی‌شده گزارش نشد.
+- ۶۲ فایل هنوز مالکیت قطعی/قابل‌تشخیص خودکار ندارند؛ این موارد عمدتاً Host، تست‌های عمومی و ابزارهای عملیاتی‌اند و باید دستی تعیین تکلیف شوند.
+
+این اعداد گزارش اولیه‌اند؛ تشخیص مالکیت بر اساس نام و پیشوند فایل heuristic است و به‌تنهایی برای جابه‌جایی کافی نیست. اسکریپت فقط‌خواندنی است و هیچ فایل runtime را تغییر نمی‌دهد.
+
+### نمونه وابستگی‌های واقعی کشف‌شده
+
+- AI Learning به task routes، storage، Ollama و pinned HTTP متصل است.
+- Autonomous Engineering به task routes، Windows PowerShell و Ollama متصل است.
+- Learning به storage، task runtime، LLM runtime، research، experience، knowledge و quality متصل است.
+- Knowledge به storage، task runtime، hardware، LLM runtime و research متصل است.
+- Chat History به Learning وابسته است.
+- Sandbox به Learning وابسته است.
+- Task Runtime نیز در جهت معکوس به Learning و Storage وابستگی دارد.
+- DB و Ollama خودشان به config، hardware و اجزای دیگر متصل‌اند.
+
+بنابراین انتقال مستقیم فایل‌ها به پوشه‌های جدید، بدون بازطراحی این نقاط اتصال، استقلال موردنظر را نقض می‌کند. هر یک از این وابستگی‌ها باید با انتقال مالکیت و پیاده‌سازی مستقل در پوشهٔ مصرف‌کننده حذف شود؛ نه با ساخت Platform یا shared package داخلی.
+
+
+### تفکیک دقیق وابستگی‌های بین‌ماژولی در کد برنامه
+
+در گزارش ممیزی، ۱۱۶ یال import کاندید در کد `app/` به تفکیک مالک مبدأ ثبت شده‌اند:
+
+| ماژول مبدأ | تعداد ارجاعات به کد ماژول‌های دیگر |
+|---|---:|
+| learning | ۴۷ |
+| knowledge | ۱۶ |
+| experience | ۸ |
+| storage | ۶ |
+| ai_learning | ۵ |
+| sandbox | ۵ |
+| autonomous_engineering | ۴ |
+| cloud_resources | ۴ |
+| research | ۴ |
+| task_runtime | ۴ |
+| llm_runtime | ۳ |
+| programming | ۳ |
+| self_improvement | ۳ |
+| chat | ۲ |
+| quality | ۱ |
+| platform_adapters | ۱ |
+| **جمع** | **۱۱۶** |
+
+جهت‌های مهم وابستگی که باید در طراحی مستقل حذف شوند:
+
+- Learning → Task Runtime (۲۸)، Storage (۲۵)، Sandbox (۶)، Knowledge (۵)، Experience (۴)، LLM Runtime (۳)، Research (۳)، Platform Adapters (۱) و Quality (۱).
+- Knowledge → Storage (۱۱)، Task Runtime (۸)، LLM Runtime (۲)، Platform Adapters (۱) و Research (۱).
+- Experience → Storage (۶)، Task Runtime (۲)، LLM Runtime (۱) و Sandbox (۱).
+- AI Learning → LLM Runtime (۲)، Task Runtime (۲) و Storage (۱).
+- Autonomous Engineering → LLM Runtime (۲)، Platform Adapters (۱) و Task Runtime (۱).
+- Task Runtime → Storage (۲)، Learning (۲) و Sandbox (۱).
+- Storage → Platform Adapters (۵) و Task Runtime (۱).
+- سایر مسیرها در JSON artifact ممیزی با نام فایل و شمارهٔ خط قابل مشاهده‌اند.
+
+### محل‌های import پویا و وابستگی‌های زمان اجرا
+
+اسکریپت علاوه بر import ایستا، ۲۵ فایل را با فراخوانی‌هایی مانند `__import__`، `importlib.import_module` و `spec_from_file_location` علامت‌گذاری کرده است. از جمله:
+
+- `app/autonomous_engineering_state_broker_unix.py`
+- `app/browser_runtime.py`
+- `app/learning.py`
+- `scripts/autonomous_engineering_codex_runner.py`
+- `scripts/ensure_autonomous_state_broker_posix.py`
+- تست‌های Autonomous Engineering، Learning، Chat، Sandbox و ابزارهای CLI.
+
+همچنین ۲۹۵ فایل نشانه‌های حساس به مسیر یا state دارند. این عدد به معنی ۲۹۵ خطای قطعی نیست؛ یعنی قبل از جابه‌جایی باید مسیرها و رفتار آن‌ها بررسی شود.
+
+### نتیجهٔ تصمیم‌گیری برای جابه‌جایی
+
+در این ممیزی هیچ انتقال مستقیم و بدون تغییرِ وابستگی‌ای ایمن تشخیص داده نمی‌شود. حتی ماژول‌های کوچک‌تر نیز به Storage یا Task Runtime یا ماژول دیگری متصل‌اند. بنابراین شروع انتقال انبوه با حفظ importهای فعلی، با الزام استقلال کامل مغایر است و می‌تواند اجرای برنامه و داده‌های موجود را خراب کند.
+
+ترتیب اجرایی لازم برای هر ماژول:
+1. تثبیت فهرست مالکیت تمام فایل‌های کد، تست، UI، assets، scripts، migrations و docs.
+2. پیاده‌سازی مستقل تمام نیازهای بیرونی فعلی داخل همان پوشهٔ ماژول (از جمله storage، task execution، HTTP pinning، LLM adapters و config) یا جایگزینی آن‌ها با پروتکل بیرونی استاندارد؛ هیچ shared internal package ایجاد نشود.
+3. انتقال عمودی همهٔ اجزای ماژول به پوشهٔ خودش و اصلاح تمام importها، entrypointها، package data و مسیرهای runtime.
+4. افزودن migration سازگار برای حفظ داده‌های قبلی، state، checkpoint، lock و cache.
+5. اجرای تست‌های واحد، رفتاری، نصب در پروژهٔ خالی و تست عدم وابستگی به تمام بسته‌های دیگر.
+6. فقط پس از عبور همهٔ تست‌ها، حذف فایل‌های قدیمی و shimهای موقت.
+
+### وضعیت گیت مهاجرت
+
+- [x] اسکریپت اولیهٔ استخراج importها و نشانه‌های مسیر اضافه شد.
+- [x] اجرای اسکریپت در GitHub Actions موفق بود و artifact گزارش تولید شد.
+- [x] importهای نسبی نیز در تحلیل به مسیر ماژول resolve می‌شوند.
+- [ ] مالکیت ۶۲ فایل نامشخص تعیین تکلیف نشده است.
+- [ ] importهای پویا و مسیرهای حساس هنوز نیازمند بررسی دستی هستند.
+- [x] نخستین برش اجرایی Chat برای persistence/feedback/audit به پوشهٔ اختصاصی منتقل شد؛ adapterهای قدیمی برای سازگاری باقی مانده‌اند.
+- [ ] انتقال کامل orchestration و API/UI ماژول Chat انجام نشده است.
+- [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
+- [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
+- [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
+- [ ] انتقال کامل هستهٔ Knowledge شامل factual verification، retrieval orchestration، routes و UI انجام نشده است؛ source-index persistence اکنون در دیتابیس مستقل Knowledge قرار دارد.
+- [x] برش مستقل Learning برای اعتبارسنجی و امتیازدهی deterministic rubric، همراه fixture کالیبراسیون، منتقل شد.
+- [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
+- [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
+- [ ] انتقال persistence، schema، task ownership، discovery orchestration، provider consent، quota snapshot storage، routes و UI در Cloud Resources باقی است.
+- [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
+- [ ] انتقال consent persistence، sandbox task handlers، task ownership integration، routes و UI در Sandbox باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
+- [x] برش مستقل Quality شامل اعتبارسنجی dataset دوزبانه و lexical diagnostics به بستهٔ قابل نصب منتقل شد.
+- [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ Quality در CI هنوز باید تأیید شود.
+- [x] برش Research برای دریافت منبع عمومی با HTTPS، اعتبارسنجی IP، redirect امن و DNS-pinned transport در بستهٔ مستقل قرار گرفت.
+- [ ] انتقال orchestration چت، persistence، API و UI ماژول Research باقی است؛ planner و اجرای resumable plan منتقل شده‌اند.
+- [ ] اجرای تست‌های امنیتی و نصب مستقل بستهٔ Research در CI هنوز باید تأیید شود.
+- [x] برش مستقل LLM Runtime برای اعتبارسنجی metadata مدل و انتخاب context سازگار با حافظه، همراه CLI JSON، منتقل شد.
+- [ ] انتقال Ollama API/client، lifecycle مدل، hardware discovery، transport و سایر اجزای LLM Runtime باقی است.
+- [ ] اجرای تست‌های مستقل و نصب بستهٔ LLM Runtime در CI هنوز باید تأیید شود.
+
+
+## اجرای مهاجرت مرحله‌ای — Chat (برش ذخیره‌سازی)
+
+در شاخهٔ مهاجرت، نخستین برش اجرایی از Chat ایجاد شده است. دامنهٔ این برش فعلاً فقط persistence گفتگو، feedback پاسخ و audit پژوهش است؛ **این به معنی تکمیل یا استقلال کل ماژول Chat نیست**، زیرا orchestration پژوهش و مسیرهای API/UI هنوز در محل قدیمی هستند.
+
+فایل‌های جدید:
+- `app/modules/chat/history.py`: مدیریت گفتگوها و پیام‌ها.
+- `app/modules/chat/feedback.py`: ثبت بازخورد پاسخ.
+- `app/modules/chat/audit.py`: ثبت audit با hash و metadata محدود، بدون ذخیرهٔ متن خام.
+- `app/modules/chat/storage.py`: SQLite مستقل با schema داخلی و درگاه‌های تزریق connection factory.
+- `app/modules/chat/hooks.py`: درگاه callback اختیاری برای ثبت candidate؛ بدون import از Learning.
+- `module.toml`, `requirements.txt`, `README.md` و تست‌های اختصاصی در `app/modules/chat/tests/`.
+
+برای حفظ سازگاری، مسیرهای قدیمی `app/chat_history.py`، `app/chat_feedback.py` و `app/chat_audit.py` فعلاً adapterهای میزبان هستند و API قبلی را به بستهٔ جدید هدایت می‌کنند. اتصال به DB موجود برنامه از طریق connection factory و مسیر دیتابیس تزریق می‌شود؛ در حالت standalone، بسته DBهای خودش را در مسیرهای قابل تنظیم محیطی می‌سازد. callback مربوط به Learning فقط از سمت میزبان تزریق می‌شود و خود بسته هیچ import داخلی به Learning ندارد.
+
+**گیت‌های باقی‌مانده برای این برش:** اجرای تست‌های legacy و standalone روی CI، بررسی سازگاری schema واقعی DB، انتقال orchestration و API/UI مرتبط، و اثبات نصب از پوشهٔ ماژول در پروژهٔ خالی. تا عبور این گیت‌ها، حذف adapterهای قدیمی یا اعلام استقلال کامل Chat مجاز نیست.
+
+## وضعیت
+
+- [x] قرارداد معماری استقلال ماژول‌ها ثبت شد.
+- [x] فهرست اولیهٔ دامنه‌های فعلی و مالکیت احتمالی تهیه شد.
+- [ ] manifest و گراف وابستگی کامل تولید نشده است.
+- [x] برش persistence/feedback/audit ماژول Chat ایجاد شده است.
+- [x] بستهٔ مستقل Cloud Quota (OCI/Kaggle quota parser و read-only CLI clients) ایجاد شده است.
+- [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است؛ Cloud Resources orchestration، storage و UI هنوز منتقل نشده‌اند.
+- [ ] هیچ ادعایی دربارهٔ استقلال عملیاتی ماژول‌ها تا عبور تست‌های نصب/انتقال پذیرفته نیست.
+
+
+## نمونهٔ ساختار کامل: Autonomous Engineering
+
+نمونهٔ زیر شکل مورد انتظار یک بستهٔ مستقل مهندسی را نشان می‌دهد. نام فایل‌ها و زیرپوشه‌ها در مرحلهٔ انتقال با inventory واقعی تطبیق داده می‌شوند؛ این نمونه به‌تنهایی ادعای وجود همهٔ این فایل‌ها در مخزن فعلی نیست.
+
+```text
+app/
+└── modules/
+    └── autonomous_engineering/
+        ├── __init__.py
+        ├── module.toml
+        ├── requirements.txt
+        ├── README.md
+        ├── api/
+        │   ├── __init__.py
+        │   ├── routes.py
+        │   ├── schemas.py
+        │   └── endpoints/
+        ├── domain/
+        │   ├── __init__.py
+        │   ├── models.py
+        │   ├── entities.py
+        │   ├── policies.py
+        │   └── contracts.py
+        ├── services/
+        │   ├── engineering_service.py
+        │   ├── planning_service.py
+        │   ├── execution_service.py
+        │   ├── task_service.py
+        │   ├── control_service.py
+        │   ├── recovery_service.py
+        │   └── validation_service.py
+        ├── infrastructure/
+        │   ├── database/
+        │   ├── persistence/
+        │   ├── checkpoint/
+        │   ├── locking/
+        │   ├── process/
+        │   ├── filesystem/
+        │   └── logging/
+        ├── adapters/
+        │   ├── ollama/
+        │   ├── codex/
+        │   ├── github/
+        │   ├── runner/
+        │   ├── windows/
+        │   └── linux/
+        ├── ui/
+        │   ├── templates/
+        │   │   ├── engineering.html
+        │   │   └── components/
+        │   └── assets/
+        │       ├── css/
+        │       ├── js/
+        │       └── images/
+        ├── migrations/
+        ├── config/
+        ├── scripts/
+        ├── tests/
+        │   ├── unit/
+        │   ├── integration/
+        │   ├── architecture/
+        │   ├── recovery/
+        │   ├── security/
+        │   └── acceptance/
+        └── docs/
+            ├── architecture/
+            ├── api/
+            ├── installation/
+            ├── operations/
+            └── troubleshooting/
+```
+
+### قاعدهٔ استقلال در مثال
+
+اگر این ماژول برای اتصال به Ollama، GitHub، Codex یا Runner به کدی نیاز دارد، adapter، تنظیمات، requirements و تست آن در همین بسته نگهداری می‌شود. اگر ماژول چت نیز به Ollama نیاز داشته باشد، adapter مستقل خودش را در پوشهٔ چت دارد. ماژول مهندسی هیچ فایل یا سرویس داخلی از چت، یادگیری، AI Learning یا ماژول دیگری دریافت نمی‌کند. حتی کدهای ظاهراً عمومی مانند logging، persistence، locking و process adapter نیز در این مثال مالکیت داخلی همین بسته را دارند؛ هیچ Platform مشترک داخلی پیش‌نیاز اجرای آن نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Cloud Quota
+
+یک بستهٔ مستقل و قابل‌انتقال برای منطق خواندن سهمیهٔ حساب‌های OCI و Kaggle ایجاد شد: `app/modules/cloud_quota/`.
+
+- parserهای مستقل JSON/CSV و مدل‌های snapshot در بسته قرار دارند.
+- clientهای CLI فقط با `enabled=True` و `user_consent=True` اجرا می‌شوند؛ فرمان‌ها ثابت، read-only، با `shell=False`، timeout محدود و محیط allow-list هستند.
+- بسته فقط از کتابخانهٔ استاندارد Python استفاده می‌کند؛ CLIهای ارائه‌دهندگان وابستگی بیرونی اختیاری‌اند.
+- manifest، `pyproject.toml`، requirements، README و تست‌های رفتاری/بسته‌بندی درون خود بسته قرار دارند.
+- مسیرهای قدیمی `app/oci_quota*.py` و `app/kaggle_quota*.py` به adapterهای سازگاری تبدیل شدند؛ حذف آن‌ها تا اثبات نبود مصرف‌کننده انجام نمی‌شود.
+- تست‌های قدیمی میزبان حفظ شده‌اند و نسخهٔ module-owned آن‌ها نیز به `app/modules/cloud_quota/tests/` اضافه شده است.
+
+این انتقال فقط بستهٔ quota را پوشش می‌دهد؛ `cloud_resources.py`، orchestration، ذخیره‌سازی snapshotها، provider adapters، routes و UI هنوز بخشی از مهاجرت Cloud Resources هستند و مستقل اعلام نمی‌شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Knowledge primitives
+
+بستهٔ `app/modules/knowledge/` اکنون یک برش مستقل و قابل نصب است:
+
+- `claim_test_coverage.py`: استخراج شناسهٔ claim و بررسی fail-closed نگاشت تست‌ها.
+- `retrieval_evaluation.py`: معیارهای precision/recall/MRR و ارزیابی queryها.
+- benchmark نسخه‌دار در `benchmarks/v1/` و CLI مستقل در `scripts/` همراه بسته قرار گرفت.
+- `module.toml`، `pyproject.toml`، requirements، README و تست‌های اختصاصی/بسته‌بندی اضافه شدند.
+- مسیرهای قدیمی `app/claim_test_coverage.py` و `app/retrieval_evaluation.py` و CLI قدیمی به adapter سازگاری تبدیل شدند.
+
+این انتقال به معنی تکمیل ماژول Knowledge نیست؛ factual claims، source checks، semantic review، retrieval orchestration، task handlers، API و UI هنوز در فازهای بعدی باقی‌اند. source index و FTS5 اکنون در دیتابیس مستقل Knowledge قرار دارند؛ جداول قدیمی از Learning با انتقال نسخه‌دار و آزمون‌شده خارج می‌شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Quality primitives
+
+بستهٔ `app/modules/quality/` شامل validator دادهٔ JSONL دوزبانه، lexical diagnostics و dataset نسخه‌دار benchmark است. تمام کدهای این برش فقط از کتابخانهٔ استاندارد Python استفاده می‌کنند و فایل داده داخل بسته قرار دارد. Manifest، requirements، README، pyproject و تست نصب/import در محیط ایزوله نیز اضافه شدند.
+
+مسیرهای قدیمی `app/answer_quality_dataset.py` و `app/answer_quality_evaluation.py` adapter سازگاری باقی می‌مانند. runner زندهٔ `scripts/run_answer_quality_eval.py` به علت اتصال به DB، Ollama و audit گفتگو هنوز منتقل نشده و باید همراه با adapterهای مستقل همان قابلیت‌ها در فاز بعدی جابه‌جا شود. `assessment_review.py` نیز جزو بخش‌های باقی‌مانده است.
+
+
+## اجرای مهاجرت مرحله‌ای — Research public sources
+
+بستهٔ `app/modules/research/` اکنون شامل `web_sources.py` و پیاده‌سازی اختصاصی `pinned_http.py` است. وابستگی HTTP pinning درون همین بسته قرار دارد؛ هیچ import از Host یا ماژول دیگری وجود ندارد. تست‌های parser، اعتبارسنجی URL، منع آدرس خصوصی، redirect، proxy isolation، DNS pinning، محدودیت پاسخ و diagnostics نیز داخل پوشهٔ بسته منتقل شدند. تست‌های وابسته به DB/Learning عمداً در تست‌های میزبان باقی ماندند، زیرا جزو orchestration مصرف‌کننده‌اند.
+
+`app/web_sources.py` به alias سازگاری برای حفظ identity ماژول و رفتار monkeypatch تبدیل شد. `app/pinned_http.py` برای مصرف‌کنندگان قدیمی دست‌نخورده باقی ماند؛ Research نسخهٔ مستقل خودش را دارد. این بسته فقط لایهٔ دریافت منابع را پوشش می‌دهد و کل Research مستقل اعلام نمی‌شود.
+
+
+## اجرای مهاجرت مرحله‌ای — LLM Runtime context selector
+
+`app/modules/llm_runtime/` اکنون یک بستهٔ مستقل برای `ollama_context.py` دارد. مدل‌متادیتا، معماری، محدودیت حافظه، context فعال و قابلیت tool calling بدون وابستگی به Host یا سایر ماژول‌ها محاسبه می‌شوند. تست‌های رفتاری، CLI فایل JSON و نصب/import ایزوله درون پوشهٔ ماژول قرار گرفتند. مسیر قدیمی `app/ollama_context.py` به adapter سازگار تبدیل شده و اجرای مستقیم آن همچنان CLI قبلی را فراخوانی می‌کند.
+
+این برش به معنی انتقال کامل LLM Runtime نیست؛ `ollama.py`، مدل lifecycle، hardware discovery و transport هنوز باید با adapterهای مستقل خودشان منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Cloud Resources primitives
+
+در `app/modules/cloud_resources/` سه جزء بدون وابستگی داخلی منتقل شدند: `cloud_provider_adapters.py` (استخراج ادعاهای دارای شواهد)، `cloud_resource_policy.py` (ارزیابی fail-closed سیاست provider) و `cloud_resource_planner.py` (انتخاب نامزد منابع). پیاده‌سازی planner از policy داخل همان بسته استفاده می‌کند. تست‌های رفتاری و تست نصب/import مستقل نیز داخل بسته قرار دارند. مسیرهای قدیمی `app/cloud_provider_adapters.py`، `app/cloud_resource_policy.py` و `app/cloud_resource_planner.py` به aliasهای سازگاری تبدیل شدند تا هویت ماژول و monkeypatchهای مصرف‌کنندگان حفظ شود.
+
+این بسته فقط primitives تصمیم‌گیری را پوشش می‌دهد؛ orchestration و persistence در `app/cloud_resources.py`، schema migrations، task lease/ownership، source discovery، provider consent و snapshot storage، routes و UI هنوز منتقل نشده‌اند. اجرای remote همچنان صریحاً خارج از این بسته است.
+
+
+## اجرای مهاجرت مرحله‌ای — Learning rubric
+
+بستهٔ `app/modules/learning/` اکنون شامل پیاده‌سازی مستقل `rubric.py`، fixture نسخه‌دار، manifest، requirements، pyproject، README و تست‌های رفتاری/بسته‌بندی است. این بخش فقط از کتابخانهٔ استاندارد Python استفاده می‌کند و امتیاز مفهومی را صریحاً معادل اثبات فهم یا صحت علمی نمی‌داند. مسیر قدیمی `app/learning_rubric.py` به alias سازگاری تبدیل شد.
+
+این بسته هنوز کل Learning نیست؛ curriculum، candidate workflows، DB/storage، task handlers، LLM/retrieval integration، API و UI باید در فازهای بعدی منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Sandbox runner
+
+موتور اجرای container از `app/sandbox.py` به `app/modules/sandbox/runner.py` منتقل شد. این بسته هیچ import داخلی از Host یا ماژول دیگر ندارد و فقط به کتابخانهٔ استاندارد Python متکی است؛ Docker CLI/Engine یک سرویس بیرونی اختیاری است که فقط برای اجرای واقعی لازم می‌شود. تست‌های runner که به DB/Learning وابسته بودند از تست‌های مستقل حذف شدند و در تست‌های میزبان باقی ماندند؛ تست‌های اجرای ایزوله، image digest pinning، محدودیت شبکه/ورودی/خروجی، timeout، cancellation و cleanup درون بسته منتقل شدند. مسیر قدیمی `app/sandbox.py` alias همان module object است تا importهای قدیمی و monkeypatchها حفظ شوند.
+
+این مهاجرت فقط موتور اجرا را پوشش می‌دهد؛ consent، sandbox_tasks، task ownership/lease، route، UI و integration با Learning هنوز در فازهای بعدی باقی‌اند.
+
+
+## اجرای مهاجرت مرحله‌ای — Autonomous Engineering contracts و log safety
+
+بستهٔ `app/modules/autonomous_engineering/` اکنون شامل قراردادهای سخت‌گیرانهٔ Pydantic، ثابت‌های HTTP/retry و ابزارهای مستقل redaction و استخراج علت شکست workflow است. فقط وابستگی بیرونی `pydantic>=2` اعلام شده؛ هیچ کد Host یا ماژول دیگری import نمی‌شود. تست‌های قرارداد، امنیت لاگ و نصب ایزوله اضافه شدند. مسیرهای قدیمی `app/autonomous_engineering_contracts.py` و `app/autonomous_engineering_run_log_safety.py` به aliasهای سازگاری تبدیل شدند.
+
+این تغییر به‌هیچ‌وجه به معنی استقلال کل Autonomous Engineering نیست. مهم‌ترین اجزای حساس شامل fencing/ownership، lease، checkpoint، broker، process runner، GitHub/Codex، persistence و UI هنوز در شاخهٔ قدیمی هستند و باید با تست‌های recovery و multi-process منتقل شوند.
+
+
+## اجرای مهاجرت مرحله‌ای — Platform Adapters
+
+`app/modules/platform_adapters/` اکنون شامل `hardware.py` و `windows_powershell.py` با import نسبی داخلی است. package فقط از stdlib استفاده می‌کند؛ `psutil` یک extra اختیاری برای telemetry بهتر است. تست‌های hardware و نصب/import ایزوله اضافه شدند. مسیرهای قدیمی `app/hardware.py` و `app/windows_powershell.py` aliasهای سازگاری هستند.
+
+این بسته به‌عنوان shared internal Platform برای ماژول‌های دیگر استفاده نخواهد شد؛ مطابق قرارداد، هر ماژول مصرف‌کننده در زمان مهاجرت نسخهٔ مستقل adapterهای موردنیازش را داخل پوشهٔ خودش خواهد داشت. config، usage metrics و bootstrap باقی مانده‌اند.
+
+
+## اجرای مهاجرت مرحله‌ای — Storage schema migration primitives
+
+بخش مستقل primitives مربوط به migrationهای SQLite به `app/modules/storage/` منتقل شد:
+
+- `schema_migrations.py`: اجرای transactional و versioned migrationها، checksum، fingerprint و baseline adoption صریح.
+- تست‌های رفتاری در `tests/test_schema_migrations.py` داخل خود بسته قرار گرفتند و import آن‌ها فقط از package مستقل انجام می‌شود.
+- `module.toml`، `pyproject.toml`، `requirements.txt` و README مستقل اضافه شدند؛ runtime dependency فقط کتابخانهٔ استاندارد Python است.
+- `app/schema_migrations.py` اکنون adapter سازگاری با alias همان module object است تا importهای قدیمی و هویت کلاس‌ها حفظ شوند.
+- CI اجرای تست‌های Storage مستقل را نیز به مرحلهٔ تست بسته‌های ماژولی اضافه کرد.
+
+این انتقال فقط موتور عمومی migration را پوشش می‌دهد؛ `schema_registry.py` و schemaهای اختصاصی، `db.py` و connection policy، backup/restore، health، routes و repositoryها هنوز منتقل نشده‌اند. بنابراین Storage کامل یا مستقل اعلام نمی‌شود. تست CI این commit هنوز باید اجرا و موفق شود.
+
+
+## اجرای مهاجرت مرحله‌ای — Task Runtime contracts
+
+برش مستقل اولیهٔ قراردادهای عمومی Task Runtime در `app/modules/task_runtime/` ایجاد شد:
+
+- ثابت‌های وضعیت و retry، محدودیت‌های ورودی، خطاهای عمومی و توابع timestamp/JSON serialization و deserialization به `contracts.py` منتقل شدند.
+- `module.toml`، `pyproject.toml`، requirements و README مستقل اضافه شدند؛ وابستگی runtime فقط کتابخانهٔ استاندارد Python است.
+- تست‌های مستقل قرارداد و تست نصب در محیط ایزوله اضافه شدند.
+- `app/task_manager_core.py` به alias سازگاری تبدیل شد تا importهای فعلی و هویت exceptionها/توابع حفظ شوند.
+- تست بستهٔ Task Runtime به CI اضافه شد.
+
+این فقط برش قراردادهاست، نه انتقال کامل Task Runtime. queue repository، SQLite persistence، schema اختصاصی، lease/fencing، checkpoint، worker، scheduler، task handlers، API و UI هنوز در Host/ماژول‌های مصرف‌کننده هستند. انتقال آن‌ها نیازمند adapter ذخیره‌سازی مستقل و حذف وابستگی‌های Learning/Storage/Usage Metrics است؛ تا آن زمان Task Runtime مستقل کامل محسوب نمی‌شود.
+
+
+### Task Runtime — برش مستقل cursor صفحه‌بندی
+
+- [x] کدگذاری/رمزگشایی cursor نسخه‌دار keyset pagination از `task_queue_store.py` به `app/modules/task_runtime/contracts.py` منتقل شد.
+- [x] اعتبارسنجی نوع priority و شناسه، نسخهٔ schema، کلیدهای دقیق payload و محدودیت طول cursor در بستهٔ مستقل قرار گرفت.
+- [x] نام‌های خصوصی قبلی `_encode_task_cursor` و `_decode_task_cursor` در Host به adapterهای سازگاری متصل شدند؛ ترتیب و قرارداد pagination تغییر نکرد.
+- [x] تست round-trip، ورودی null، payload خراب/نسخهٔ ناشناخته و مقادیر نامعتبر به تست‌های مستقل Task Runtime اضافه شد.
+- [ ] تست CI این برش پس از آخرین commit باید سبز شود؛ Task Runtime همچنان به دلیل وابستگی صف، persistence، lease/fencing، worker و schema به Host مستقل کامل نیست.
+
+### اصلاح تست‌های معماری پس از جابه‌جایی‌های قبلی
+
+- [x] تست CLI مربوط به Ollama context اکنون منبع واقعی را در بستهٔ `llm_runtime` بررسی می‌کند، نه shim قدیمی.
+- [x] تست مالکیت run-log safety و بررسی importهای قرارداد Autonomous Engineering اکنون فایل‌های داخل بستهٔ مستقل را بررسی می‌کنند.
+- [ ] اجرای مجدد کامل CI برای تأیید رفع سه شکست قبلی.
+
+
+## اجرای مهاجرت مرحله‌ای — AI Learning evaluation primitives
+
+- [x] منطق مستقل نرمال‌سازی متن فارسی/عربی و ارزیابی پاسخ/بازیابی به `app/modules/ai_learning/evaluation.py` منتقل شد.
+- [x] بستهٔ standalone شامل manifest، pyproject، requirements، README و تست‌های رفتاری و نصب ایزوله ایجاد شد؛ وابستگی runtime فقط استاندارد Python است.
+- [x] مسیر قدیمی `app/ai_learning/evaluation.py` به alias سازگاری با حفظ هویت module تبدیل شد.
+- [x] تست‌های بستهٔ AI Learning به CI اضافه شدند.
+- [x] feature gateهای محیطی و تعیین مسیر DB در `app/modules/ai_learning/config.py` مستقل شدند؛ مسیر قدیمی به alias سازگاری تبدیل شد.
+- [x] DB مستقل، service دامنه، evaluation، config، pinned HTTP transport و assetهای dashboard/browser extension به بسته منتقل شدند.
+- [ ] اتصال Host و آزمون end-to-end نصب/اجرا هنوز باقی‌اند؛ این برش به‌تنهایی استقلال کامل AI Learning را اثبات نمی‌کند.
+
+
+## اجرای مهاجرت مرحله‌ای — Programming task contracts
+
+- [x] قرارداد نوع task و اعتبارسنجی instruction/context محدودشده به بستهٔ مستقل `app/modules/programming/` منتقل شد.
+- [x] حد طول context به‌صورت پارامتر تزریق می‌شود؛ بسته به تنظیمات یا کد Host وابستگی ندارد.
+- [x] manifest، pyproject، requirements، README، تست‌های رفتاری و تست نصب ایزوله اضافه شدند.
+- [x] handler قدیمی فقط تنظیم Host را می‌خواند و اعتبارسنجی را به بستهٔ مستقل واگذار می‌کند؛ رفتار تنظیم‌شده حفظ شد.
+- [x] تست‌های standalone Programming به CI اضافه شدند.
+- [ ] handler مدل، task queue/worker، checkpoint، route و UI هنوز منتقل نشده‌اند؛ کل Programming مستقل کامل نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Experience source URL primitives
+
+- [x] اعتبارسنجی و canonicalization آدرس HTTPS ذخیره‌شده به بستهٔ مستقل `app/modules/experience/` منتقل شد.
+- [x] محدودیت طول، منع scheme غیر HTTPS، منع credential، بررسی port و حذف fragment حفظ شد؛ هیچ عملیات شبکه‌ای به این primitive اضافه نشده است.
+- [x] تست‌های رفتاری و نصب ایزوله، manifest، pyproject، requirements و README داخل بسته قرار گرفتند.
+- [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
+- [x] تست‌های standalone Experience به CI اضافه شدند.
+- [x] persistence، retrieval، feedback، consent، source revalidation و service lifecycle به بستهٔ Experience منتقل شدند.
+- [ ] routes/UI و اتصال Host باید در برش‌های بعدی تکمیل شوند؛ کل Experience هنوز standalone اعلام نشده است.
+
+
+## الزام جدید — پایگاه دادهٔ مستقل برای تمام ماژول‌ها
+
+- [x] قرارداد معماری به‌روزرسانی شد: هر ماژول مالک DB path، اتصال، schema، migration history، repository، backup/restore و تست‌های DB خود است؛ استفاده از `app.db` یا کد ماژول Storage به‌عنوان shared library ممنوع است.
+- [x] DB اختصاصی AI Learning که قبلاً در `app/ai_learning/db.py` بود، به `app/modules/ai_learning/infrastructure/database/store.py` منتقل شد؛ مسیر قدیمی shim سازگاری است.
+- [x] مسیر دیتابیس AI Learning با `AI_LEARNING_DB_PATH` مستقل است؛ migrationهای checksummed و fail-closed برای schema ناشناخته حفظ شدند و تست‌های lifecycle/isolated schema افزوده شدند.
+- [ ] دیتابیس‌های اختصاصی سایر ماژول‌ها هنوز باید ایجاد/منتقل شوند. تا زمانی که هر ماژول DB و repository خودش را در تست نصب ایزوله اثبات نکند، معیار استقلال DB آن کامل نیست.
+
+
+## اجرای مهاجرت مرحله‌ای — Self Improvement database
+
+- [x] جداول proposal و event به دیتابیس مستقل Self Improvement منتقل شدند؛ schema شامل static-check provenance و eventهای مربوط است.
+- [x] migrationهای ۱۲ و ۱۳ در `LEARNING_MIGRATIONS` به نسخه‌های no-op مالکیت‌محور تبدیل شدند تا جدول‌های Self Improvement دیگر در دیتابیس مشترک Learning ساخته نشوند.
+- [x] مسیر DB مستقل با `SELF_IMPROVEMENT_DB_PATH`، migration checksum، transaction و fail-closed برای schema ناشناخته پیاده‌سازی شد.
+- [x] مصرف‌کنندهٔ Host برای initialize و transaction به DB اختصاصی Self Improvement متصل شد؛ تست‌های دامنه به مسیر DB مستقل تغییر کردند.
+- [x] تست‌های نصب/رفتار DB به CI اضافه شدند.
+- [ ] منطق proposal هنوز به Sandbox و کد Host وابسته است؛ فقط مالکیت DB منتقل شده و استقلال کامل Self Improvement اثبات نشده است.
+
+
+## نقشهٔ مالکیت دیتابیس‌ها و جداسازی schema
+
+| ماژول | دیتابیس مقصد مستقل | محل/مسیر تنظیمات مقصد | وضعیت واقعی در این شاخه |
+|---|---|---|---|
+| AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی با ۷ migration checksummed، service دامنه، pinned network transport، config/evaluation، browser worker، routes و dashboard/browser-extension assets داخل بسته منتقل شدند؛ [ ] CI سبز و wiring کامل Host هنوز باید تأیید شوند. |
+| Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ orchestration هنوز وابستگی Host/Sandbox دارد. |
+| Chat | `chat.sqlite3` و audit جداگانه در حال حاضر | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [ ] adapter مستقل موجود است، اما Host هنوز factoryهای DB مشترک را تزریق می‌کند و Task Runtime را با ATTACH مصرف می‌کند. |
+| Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
+| Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی، rubric و semantic-review repository با migration مستقل اضافه شدند؛ [ ] سایر schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
+| Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها، snapshotهای نسخه‌دار، hybrid retrieval و service lifecycle به DB مستقل منتقل شدند؛ روابط Knowledge فقط شناسهٔ خارجی‌اند. |
+| Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
+| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
+| Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
+| Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
+| Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
+| LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
+| Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ Host فقط API عمومی package را مصرف می‌کند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
+| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، routes و UI باقی‌اند. |
+| Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
+| Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
+
+**قاعدهٔ مهم:** نام مسیرهای مقصد برای ماژول‌هایی که هنوز مهاجرت DB آن‌ها انجام نشده، قرارداد مقصد است و به معنی وجود implementation فعلی نیست. هیچ ماژولی حق ندارد DB دیگری را با `ATTACH`, foreign key بین فایل‌ها یا repository مشترک مصرف کند. در زمان انتقال، schema هر دامنه باید به DB مالک خودش منتقل شود؛ schema مشترک Learning باید به migrationهای مستقل Learning، Knowledge، Experience، Task Runtime، Research، Chat و Self Improvement تفکیک شود.
+
+
+### Chat database and task-fencing isolation progress
+
+- [x] Conversation/message/feedback persistence uses the Chat-owned conversation database; research audit uses its separate checksummed Chat audit database.
+- [x] Removed the cross-database `ATTACH DATABASE` path from assistant-message writes. Lease validation now uses the injected task-context protocol without opening or joining the Task Runtime database.
+- [x] Removed obsolete Learning database path/connection ports from Chat storage; the Host adapter no longer injects Settings or Learning database connections.
+- [x] Added a standalone regression test proving task fencing is called through the protocol and does not require a database connection argument.
+- [ ] The optional candidate-staging callback is still wired by a Host compatibility adapter to Learning; replace this direct in-process callback with a versioned external boundary before claiming zero module-to-module dependency.
+- [ ] Conversation-store schema still uses local table creation rather than the same checksummed migration lifecycle as the audit DB; unify migration/backup/restore handling.
+- [ ] Chat API routes, UI/assets and full Host bootstrap ownership are not fully transferred. Chat remains `standalone=false`.
+
+
+## وضعیت زیرساخت دیتابیس مستقل — مرحلهٔ پایه
+
+- [x] برای Autonomous Engineering، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
+- [x] AI Learning و Self Improvement علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند.
+- [x] مسیر `ATTACH` به Task Runtime و تزریق مسیر/اتصال دیتابیس Learning از Chat حذف شد؛ موارد باقی‌ماندهٔ Chat در بخش وضعیت اختصاصی آن ثبت شده‌اند.
+- [ ] در ۱۴ ماژول دارای adapter پایه، schema دامنه‌ای و repositoryها هنوز باید از DB مشترک فعلی منتقل شوند؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
+- [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
+
+### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
+
+- [x] repository مستقل `app/modules/cloud_quota/provider_store.py` برای رضایت Kaggle، رویدادهای audit و quota snapshots اضافه شد.
+- [x] schema با migration checksummed داخل دیتابیس مستقل `CLOUD_QUOTA_DB_PATH` ایجاد می‌شود؛ اتصال یا repository از Cloud Resources/Storage مصرف نمی‌شود.
+- [x] `app/cloud_resources.py` فقط facade سازگاری برای API قدیمی باقی مانده و عملیات persistence را به Cloud Quota واگذار می‌کند.
+- [x] migration شمارهٔ ۹ در Cloud Resources جداول قدیمی Kaggle را پس از حفظ تاریخچهٔ migrationهای قبلی حذف می‌کند؛ مالکیت schema دیگر در DB آن ماژول نیست.
+- [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
+- [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
+- [ ] اجرای workflowهای GitHub Actions برای commit فعلی هنوز در صف است و نتیجهٔ سبز هنوز تأیید نشده است.
+- [x] OCI consent، audit و limit snapshots نیز با migration شمارهٔ ۲ به دیتابیس مستقل Cloud Quota منتقل شدند؛ migration شمارهٔ ۱۰ جداول قدیمی OCI را از Cloud Resources حذف می‌کند.
+
+- [x] OCI provider consent، audit و service-limit snapshot repository به `app/modules/cloud_quota/provider_store.py` منتقل شد؛ تغییر profile/config/region/compartment هویت رضایت را عوض می‌کند، snapshotهای قبلی را پاک می‌کند و نوشتن با generation قدیمی را رد می‌کند.
+- [x] migration شمارهٔ ۱۰ در Cloud Resources جداول OCI قدیمی را حذف می‌کند؛ تاریخچهٔ migrationهای قبلی بدون بازنویسی حفظ شده است.
+- [x] تست‌های مستقل Cloud Quota برای OCI grant/revoke، تغییر scope، stale consent generation و منع ذخیره بدون رضایت اضافه شدند.
+- [ ] workflowهای GitHub Actions باید برای آخرین commit به نتیجه برسند؛ تست‌ها هنوز سبز اعلام نشده‌اند.
+
+### Knowledge — انتقال source index به دیتابیس مستقل
+
+- [x] `app/modules/knowledge/source_index.py` مالک ingest، chunking، search، source metadata و FTS5 شد.
+- [x] transport مستقل DNS-pinned HTTPS در `app/modules/knowledge/pinned_http.py` قرار گرفت؛ هیچ import داخلی از Research یا Host وجود ندارد.
+- [x] `KNOWLEDGE_DB_PATH` و migration checksummed اختصاصی برای `knowledge_sources`، `knowledge_chunks` و `knowledge_chunks_fts` استفاده می‌شود.
+- [x] مسیر قدیمی `app/knowledge_base.py` به compatibility alias تبدیل شد؛ routeها API قبلی را حفظ می‌کنند.
+- [x] Learning migration شمارهٔ ۴۹ جداول source index را از DB قدیمی حذف می‌کند.
+- [x] برای schemaهای قدیمی، انتقال داده از دو connection مستقل انجام می‌شود؛ source/chunk counts، FTS و integrity بررسی می‌شوند و backup قبلی حفظ می‌شود.
+- [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
+- [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
+- [ ] factual claims، revisions، evidence و source revalidation هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند؛ semantic assessment review به Learning module منتقل شده است.
+### LLM Runtime — انتقال model usage telemetry
+- [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
+- [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
+- [x] transport محدودشدهٔ HTTP/JSON به `app/modules/llm_runtime/transport.py` منتقل شد؛ proxy محیطی و redirect غیرفعال‌اند، پاسخ سقف اندازه دارد و خطاها retry classification مستقل دارند.
+- [x] قفل inference و resource guard از Host به‌صورت dependency injection دریافت می‌شوند؛ هیچ import از Host یا ماژول دیگر در transport وجود ندارد.
+- [x] adapter قدیمی `app/ollama.py` درخواست HTTP را به transport مستقل واگذار می‌کند و `OllamaError` و retry semantics را حفظ می‌کند.
+- [x] تست‌های قراردادی transport برای response shape، size limit، lock، guard و endpoint validation اضافه شدند؛ اجرای آن‌ها طبق درخواست کاربر به مرحلهٔ آزمون نهایی پس از تکمیل همهٔ ماژول‌ها موکول است.
+- [x] سیاست‌های اعتبارسنجی URL برای Ollama و OpenAI-compatible به `app/modules/llm_runtime/urls.py` منتقل شدند؛ wrapper میزبان در `app/ollama.py` API و نوع خطای قبلی را حفظ می‌کند.
+- [x] تست‌های standalone برای loopback، HTTPS، localhost normalization، URLهای مبهم و رد endpoint ناامن اضافه شدند؛ تست نصب بسته نیز import و اجرای این APIها را بدون Host بررسی می‌کند.
+
+- [x] `app/modules/llm_runtime/usage_metrics.py` مالک context-local task correlation، ثبت token/duration metadata و query API شد.
+- [x] جدول `model_usage_events` با migration checksummed در دیتابیس مستقل `LLM_RUNTIME_DB_PATH` ایجاد شد؛ `task_id` فقط شناسهٔ correlation است و foreign key بین دیتابیس‌ها ندارد.
+- [x] مسیر قدیمی `app/usage_metrics.py` به adapter میزبان تبدیل شد؛ برآورد هزینه با تنظیمات فعلی Host محاسبه و به‌صورت مقدار اختیاری به ماژول تزریق می‌شود.
+- [x] `learning_capabilities.py` داده‌های task را از Learning و telemetry را از API مستقل LLM Runtime می‌خواند؛ join یا ATTACH بین دیتابیس‌ها انجام نمی‌شود.
+- [x] migration شمارهٔ ۵۰ جدول telemetry را از Learning DB حذف می‌کند؛ برای دیتابیس‌های نسخه‌دار، رکوردها پیش از حذف با connectionهای مستقل منتقل و تطبیق داده می‌شوند.
+- [x] تست‌های standalone و میزبان برای task correlation، عدم ذخیرهٔ prompt، عدم FK بین ماژولی و انتقال داده اضافه شدند.
+- [x] model cost/energy estimation و اعتبارسنجی rate profile به `cost_estimation.py` منتقل شد؛ `learning_cost_manager.py` اکنون estimator عمومی LLM Runtime را مصرف می‌کند و telemetry adapter به Learning cost manager وابسته نیست.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+- [ ] Ollama API/client، lifecycle مدل، registry، hardware discovery، transport، process control، routes و UI هنوز باقی‌اند.
+### Sandbox — انتقال رضایت اجرای کد
+
+- [x] `app/modules/sandbox/consent.py` مالک state رضایت و رویدادهای append-only اعطا/لغو شد.
+- [x] consent store از `SANDBOX_DB_PATH` و migration checksummed اختصاصی استفاده می‌کند؛ در خطای storage، `is_enabled()` fail-closed است.
+- [x] `app/sandbox_consent.py` به compatibility alias تبدیل شد؛ مصرف‌کنندگان فعلی API قبلی را حفظ می‌کنند.
+- [x] Settings migration شمارهٔ ۶ جداول consent را پس از انتقال state فعال و تاریخچهٔ audit از Settings DB حذف می‌کند؛ انتقال بدون `ATTACH` و با دو connection مستقل است.
+- [x] تست‌های standalone برای grant/revoke، audit و fail-closed و تست migration نسخه‌دار اضافه شدند.
+- [ ] task handlers، Task Ownership، API routes، UI و lifecycleهای میزبان هنوز باید به‌صورت مستقل منتقل شوند.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Experience — انتقال رضایت auto-capture
+
+- [x] `app/modules/experience/consent.py` مالک state رضایت opt-in و رویدادهای audit اعطا/لغو شد.
+- [x] consent store از `EXPERIENCE_DB_PATH` و migration checksummed اختصاصی استفاده می‌کند؛ در خطای storage، `is_enabled()` fail-closed است.
+- [x] `app/experience_capture_consent.py` به compatibility alias تبدیل شد؛ routeها و مصرف‌کنندگان فعلی API قبلی را حفظ می‌کنند.
+- [x] Settings migration شمارهٔ ۷ جداول consent قدیمی را حذف می‌کند؛ در صورت وجود رضایت فعال یا audit history، state پیش از حذف با connection مستقل به Experience منتقل می‌شود.
+- [x] تست‌های standalone و میزبان برای grant/revoke، audit، fail-closed و migration نسخه‌دار اضافه شدند.
+- [x] رکوردها، نسخه‌ها، feedback، source checks و cache بردارها در برش‌های بعدی همین شاخه به دیتابیس مستقل Experience منتقل شدند؛ جزئیات و migrationها در بخش‌های پایین آمده است.
+- [ ] task handlers، API/UI و تکمیل integration میزبان هنوز باقی‌اند.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Chat — انتقال research audit به دیتابیس مستقل
+
+- [x] `app/modules/chat/database.py` دیتابیس audit مستقل و checksummed با مسیر `CHAT_MODULE_AUDIT_DB_PATH` را مالک شد.
+- [x] `app/modules/chat/audit.py` دیگر از Learning connection استفاده نمی‌کند؛ داده‌های hash/provenance/review به دیتابیس Chat نوشته می‌شوند و متن خام پرسش، پاسخ یا excerpt ذخیره نمی‌شود.
+- [x] Learning migration شمارهٔ ۵۱ جدول قدیمی `chat_research_runs` را حذف می‌کند؛ رکوردهای موجود پیش از حذف با connection مستقل منتقل و تطبیق داده می‌شوند.
+- [x] تست‌های audit به دیتابیس مستقل Chat تغییر کردند و مرز مالکیت Learning DB نیز آزموده می‌شود.
+- [ ] conversations، messages و feedback هنوز از Settings DB استفاده می‌کنند؛ انتقال آن‌ها باید همراه طراحی ایمن Task Ownership/Fencing انجام شود تا race یا TOCTOU ایجاد نشود.
+- [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
+### Cloud Resources — انتقال استخراج candidate مستقل
+
+- [x] URL normalization، تشخیص شواهد compute/free-tier و ساخت candidate record به `app/modules/cloud_resources/candidate_extraction.py` منتقل شد.
+- [x] استخراج candidate و طبقه‌بندی/رتبه‌بندی نمایشی منبع فقط دادهٔ document را مصرف می‌کنند و به Host، DB، network fetch یا Cloud Quota وابسته نیست.
+- [x] Host APIهای قدیمی را از طریق alias به implementation بسته متصل می‌کند؛ رفتار قبلی حفظ شده است.
+- [ ] persistence، discovery orchestration، task handlers و routes/UI هنوز باید منتقل شوند؛ تعامل با Cloud Quota از API عمومی بسته در Host adapter انجام می‌شود.
+
+### Research — انتقال قراردادهای research planner
+
+- [x] `app/modules/research/planner.py` مالک payload validation، bounded plan schema، duplicate detection، JSON parsing و plan generation شد.
+- [x] مدل inference از طریق callable تزریقی دریافت می‌شود؛ Research package به Ollama، Chat، Task Runtime یا Host import وابسته نیست.
+- [x] `app/research_planner.py` به adapter میزبان برای تزریق Ollama و اجرای task/checkpoint تبدیل شد.
+- [x] تست standalone برای validation، parsing، حدود خروجی و inference port اضافه شد.
+- [x] اجرای resumable multi-step research plan با checkpoint validation و resume به `app/modules/research/plan_task.py` منتقل شد.
+- [ ] checkpoint persistence، research session store، API routes و UI هنوز باید منتقل شوند.
+
+### Research — قرارداد قابل‌حمل اجرای Task
+
+- [x] اعتبارسنجی payload و اجرای جریان Task به `app/modules/research/task_contracts.py` منتقل شد.
+- [x] checkpoint، اجرای پاسخ و ذخیرهٔ اختیاری مکالمه از طریق callback تزریق می‌شوند؛ بسته به Task Worker، Ollama، Chat History یا DB میزبان import ندارد.
+- [x] adapter میزبان در `app/research_tasks.py` مسئول نگاشت خطاهای Ollama به retry/permanent و تزریق کنترل Task Ownership باقی مانده است.
+- [x] تست مستقل برای ورودی نامعتبر، شناسهٔ مکالمه، checkpoint بدون متن خام، تزریق قابلیت‌ها و ذخیرهٔ اختیاری اضافه شد.
+- [ ] انتقال source sync/snapshot، persistence دامنه‌ای، task ownership/fencing، route و UI و اثبات نصب/اجرای مستقل کل Research باقی است.
+
+
+### Experience — انتقال تاریخچهٔ بازبینی منابع
+
+- [x] `app/modules/experience/source_checks.py` مالک schema، migration و repository تاریخچهٔ بررسی منبع شد.
+- [x] شناسهٔ تجربه در دیتابیس Experience به‌عنوان شناسهٔ خارجی ذخیره می‌شود؛ هیچ foreign key یا join بین دیتابیس‌های Experience و Learning وجود ندارد.
+- [x] Host adapter فقط parent lookup و transport امن Research را از طریق callback تزریق می‌کند؛ بستهٔ Experience به Host یا Research import ندارد.
+- [x] migration شمارهٔ ۵۲ جدول قدیمی source checks را از Learning DB حذف می‌کند؛ migrationهای قبلی بدون بازنویسی حفظ شده‌اند.
+- [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
+- [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
+- [x] تجربه‌ها، نسخه‌ها، feedback و embedding cache به Experience DB مستقل منتقل شدند؛ روابط Knowledge فقط external IDs هستند.
+- [x] API routes به بسته منتقل شدند؛ [ ] UI و CI هنوز باید تکمیل/تأیید شوند.
+
+
+### Experience — انتقال persistence بازخورد
+
+- [x] `app/modules/experience/feedback.py` مالک جدول feedback، migration و queryهای مستقل شد.
+- [x] تجربه فقط با status lookup تزریقی از Host اعتبارسنجی می‌شود؛ feedback DB هیچ FK یا اتصال مستقیمی به Learning ندارد.
+- [x] migration شمارهٔ ۵۳ جدول legacy بازخورد را از Learning DB حذف می‌کند؛ migrationهای قبلی بازنویسی نشده‌اند.
+- [x] تست‌های standalone و تست‌های میزبان برای ثبت، جایگزینی، حذف، شناسه/امتیاز نامعتبر و منع بازخورد برای تجربهٔ تأییدنشده به مسیر دیتابیس مستقل هدایت شدند.
+- [ ] CI این تغییر هنوز باید روی Linux و Windows تأیید شود.
+
+
+### Experience — انتقال cache بردارهای retrieval
+
+- [x] `app/modules/experience/embedding_cache.py` مالک خواندن/نوشتن cache، اعتبارسنجی vectorها، metrics و pruning محدود به ۵۰۰۰ ردیف شد.
+- [x] cache در دیتابیس مستقل Experience با شناسهٔ تجربهٔ خارجی ذخیره می‌شود؛ هیچ FK یا join بین Learning و Experience وجود ندارد.
+- [x] consent، feedback، source checks و embedding cache از یک migration stream یکتا و ترتیبی در Experience استفاده می‌کنند؛ تداخل شمارهٔ migration بین repositoryهای داخلی رفع شد.
+- [x] Learning migration شمارهٔ ۵۴، cache قدیمی را پس از انتقال idempotent و تطبیق داده‌ها از DB Learning حذف می‌کند.
+- [x] retrieval adapter و benchmark runner دیگر مستقیماً جدول cache در Learning را نمی‌خوانند؛ فقط API ماژول Experience را مصرف می‌کنند.
+- [x] تست‌های standalone برای vector validation، نسخه‌بندی، pruning، عدم FK، انتقال legacy و نصب بسته اضافه شدند.
+- [ ] اجرای CI روی آخرین commit و تأیید تست‌های Linux/Windows باقی است.
+
+
+### Quality — انتقال runner ارزیابی قابل‌حمل
+
+- [x] اجرای benchmark به `app/modules/quality/runner.py` منتقل شد؛ اجرای مستقل به Host، Chat، DB یا Ollama import وابسته نیست.
+- [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
+- [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
+- [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
+- [x] persistence دامنه‌ای، API routes و UI assets منتقل شدند؛ [ ] assessment review باید جداگانه بررسی شود.
+- [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
+
+
+### Experience — انتقال کامل persistence دامنه‌ای
+
+- [x] `records.py` مالک CRUD رکوردهای تجربه، snapshotهای immutable، تاریخچهٔ evolution، rollback و جست‌وجوی failureها شد.
+- [x] `experience_records` و `experience_versions` در دیتابیس مستقل Experience قرار گرفتند؛ FK فقط بین record و snapshotهای همان دیتابیس است.
+- [x] `related_knowledge_id`، `related_consensus_id` و `originating_knowledge_id` شناسه‌های خارجی باقی ماندند و هیچ FK یا join بین دیتابیس‌های ماژول‌ها ایجاد نشد.
+- [x] adapter میزبان `app/experience.py` فقط LLM/Knowledge integration و compatibility API را نگه می‌دارد؛ SQL مربوط به Experience از آن حذف شد.
+- [x] `learning_candidate_experiences.py`، `learning_capabilities.py`، retrieval، routes و test callers از API مالک Experience استفاده می‌کنند؛ SQL مستقیم روی جداول قدیمی Learning حذف شد.
+- [x] برای mutationهای کنترل‌شده، Host یک task-ownership context manager تزریق می‌کند که transaction/lock مالکیت Task را در تمام مدت تراکنش Experience نگه می‌دارد و پیش و پس از mutation epoch/expiry را دوباره بررسی می‌کند؛ ماژول Experience هیچ import مستقیمی از Task Runtime ندارد.
+- [x] Learning migrationهای ۵۵ و ۵۶ پس از انتقال idempotent رکوردها و snapshotها، جداول قدیمی را حذف می‌کنند؛ مسیر مهاجرت legacy نیز مستقیماً به Experience انتقال می‌دهد.
+- [x] تست‌های CRUD، version history، rollback، stale fencing rollback، import legacy و انتقال یکپارچهٔ پنج مجموعه‌داده اضافه شدند.
+- [ ] اجرای CI روی آخرین commit و تأیید کامل Linux/Windows باقی است.
+
+
+### Knowledge — انتقال قرارداد بازبینی معنایی factual
+
+- [x] rubric قطعی، استخراج نسخه از URL، سازگاری نسخه‌ها، اعتبارسنجی پاسخ و adjudication به `app/modules/knowledge/semantic_review.py` منتقل شد.
+- [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
+- [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
+- [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
+- [x] test task handler، API routes و UI assets به Experience منتقل شدند؛ [ ] claim/evidence repositories و assessment review هنوز باید جداگانه بررسی شوند.
+
+### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
+
+- [x] `app/modules/knowledge/source_checks.py` مالک policy، ثبت history و queryهای revalidation شد؛ claim lookup، lifecycle transition و transport فقط از طریق callback تزریق می‌شوند.
+- [x] `knowledge_source_revalidation_history` در migration شمارهٔ ۲ دیتابیس مستقل Knowledge ایجاد می‌شود؛ `knowledge_id` شناسهٔ خارجی است و هیچ FK بین Knowledge و Learning وجود ندارد.
+- [x] migration شمارهٔ ۵۷ Learning، تاریخچهٔ قدیمی را با دو connection مستقل منتقل می‌کند، تعداد ردیف‌ها را اعتبارسنجی می‌کند و سپس جدول قدیمی را حذف می‌کند.
+- [x] adapter میزبان `app/factual_source_checks.py` API قبلی را حفظ می‌کند و هیچ SQL مستقیمی برای تاریخچهٔ revalidation در Learning اجرا نمی‌کند.
+- [x] تست‌های standalone برای baseline/unchanged/changed، URL مسدود، سقف سه منبع، خطای storage و نصب package اضافه شدند.
+- [ ] factual claim/evidence/test repositories، routes و task orchestration هنوز باید به Knowledge منتقل شوند؛ semantic reviewer مالک Learning است.
+- [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود.
+
+### Autonomous Engineering — انتقال projectionهای readiness و GitHub PR preflight
+
+- [x] منطق ساخت payload وضعیت و readiness به `app/modules/autonomous_engineering/readiness.py` منتقل شد؛ تمام ورودی‌های probe و تشخیص variant از طریق پارامتر تزریق می‌شوند و هیچ I/O در این بخش انجام نمی‌شود.
+- [x] `app/autonomous_engineering_readiness.py` به compatibility alias تبدیل شد؛ orchestrator میزبان API قبلی را حفظ می‌کند.
+- [x] منطق بررسی PRهای تحت مالکیت Controller به `app/modules/autonomous_engineering/pr_preflight.py` منتقل شد؛ اجرای فرمان از طریق callable تزریق می‌شود و خطاهای مستقل `PreflightError` دارند.
+- [x] adapter میزبان خطاهای portable را به `HTTPException` نگاشت می‌کند؛ بستهٔ مستقل به FastAPI وابسته نیست.
+- [x] تست‌های standalone برای readiness fail-closed، PRهای مجاز و پاسخ GitHub نامعتبر اضافه شدند؛ تست نصب ایزوله APIهای جدید را import می‌کند.
+- [ ] Task ownership/fencing، checkpoint/state broker، runner، GitHub/Codex adapters، persistence دامنه‌ای، API/UI و انتقال فایل‌های اختصاصی باقی‌مانده هنوز انجام نشده‌اند؛ استقلال کامل Autonomous Engineering تأیید نمی‌شود.
+
+### Autonomous Engineering — انتقال قرارداد مالکیت Task و Fencing
+
+- [x] پیاده‌سازی مستقل schema مالکیت Task، اعتبارسنجی رکوردهای v1/v2، digest محتوا، claim/reclaim، lease expiry و fencing epoch به `app/modules/autonomous_engineering/task_owner.py` منتقل شد.
+- [x] پیاده‌سازی فقط به کتابخانهٔ استاندارد Python وابسته است؛ هیچ import از Host، Platform یا ماژول دیگر ندارد.
+- [x] مسیر قبلی `app/autonomous_engineering_task_owner.py` به compatibility alias تبدیل شد تا مصرف‌کنندگان فعلی و ابزارهای عملیاتی بدون تغییر قرارداد کار کنند.
+- [x] تست‌های standalone برای claim، digest، lease و سقف epoch اضافه شدند؛ تست نصب ایزوله API مالکیت را import می‌کند.
+- [ ] lifecycle و storage قفل‌ها، checkpoint/broker، process runner، task routes و migration state هنوز در Host هستند؛ این انتقال به‌تنهایی استقلال کامل Task Ownership یا Autonomous Engineering را اثبات نمی‌کند.
+
+## اصلاح وضعیت ادعای استقلال در Manifestها
+
+- [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
+- [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
+- [x] Cloud Quota تنها بسته‌ای است که در این مرحله `standalone = true` نگه داشته شد؛ scope آن parser/clientهای read-only به‌علاوهٔ persistence مالکیتی OCI/Kaggle است و README آن را بستهٔ قابل‌انتقال معرفی می‌کند.
+- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۶ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
+
+### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
+
+- [x] ساخت payload گزارش لاگ اجرا به `run_logs.py` منتقل شد؛ sanitization و failure summary از طریق callback تزریق می‌شوند.
+- [x] اعتبارسنجی workflow run، cache محدود diagnostics و نرمال‌سازی گزارش خطا به `run_history.py` منتقل شد؛ transport و خواندن diagnostics از طریق callback تزریق می‌شوند.
+- [x] خطاهای portable در `RunHistoryError` تعریف شده‌اند و Host adapter آن‌ها را به HTTPException نگاشت می‌کند.
+- [x] قفل cross-platform و lifecycle آرشیو/بازیابی Task در بستهٔ مهندسی قرار گرفته‌اند؛ تست standalone برای round-trip archive/restore اضافه شده است.
+- [x] تست نصب ایزوله APIهای lifecycle، lock، run history و run logs را بررسی می‌کند.
+- [ ] اجرای CI روی آخرین commit هنوز در صف است؛ تست‌ها تا دریافت نتیجه سبز تأییدشده محسوب نمی‌شوند.
+- [ ] broker و state-directory policy، checkpoint، process runner، GitHub/Codex execution adapters، domain persistence، orchestration، routes/UI و scripts اختصاصی همچنان خارج از بسته‌اند.
+
+
+## AI Learning — انتقال service دامنه و transport شبکه
+
+- [x] service دامنه شامل چرخهٔ course/topic/lesson/run، نسخه‌های محتوا، بازیابی و جست‌وجو به `app/modules/ai_learning/service.py` منتقل شد.
+- [x] وابستگی‌های settings و embedding از طریق `configure_runtime` تزریق می‌شوند؛ ماژول دیگر `app.db` یا `app.ollama` را import نمی‌کند.
+- [x] transport شبکهٔ pinned HTTP/HTTPS به `app/modules/ai_learning/network.py` منتقل شد؛ `app/pinned_http.py` و `app/ai_learning/service.py` فقط compatibility adapters هستند.
+- [x] تست نصب ایزوله برای import سرویس افزوده شد؛ نتیجهٔ CI مربوط به commit جدید هنوز باید بررسی شود.
+- [x] browser automation و managed Chromium runtime به بسته منتقل شدند.
+- [x] FastAPI routes و dashboard UI به بسته منتقل شدند؛ Host shims فقط loopback security را تزریق می‌کنند.
+- [x] bounded chat-context retrieval و query tracing به integration.py منتقل شدند.
+- [ ] اتصال Host و آزمون end-to-end باید تأیید شوند.
+
+
+### Experience — انتقال retrieval و service orchestration
+
+- [x] `app/modules/experience/retrieval.py` مالک hybrid lexical/vector retrieval، feedback-aware reranking و cache metrics شد.
+- [x] settings و embedding provider از طریق `configure_runtime` تزریق می‌شوند؛ fallback واژگانی بدون provider حفظ شده است.
+- [x] `app/modules/experience/service.py` مالک hypothesis proposal، record lifecycle، versioning، rollback و retrieval entry points شد.
+- [x] Task mutation guard و retained-knowledge lookup به‌صورت port تزریق می‌شوند؛ Host shim فقط پیاده‌سازی فعلی این portها را فراهم می‌کند.
+- [x] `app/experience.py` و `app/experience_retrieval.py` به compatibility adapters تبدیل شدند.
+- [ ] package install، تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ تا آن زمان `standalone=false` باقی می‌ماند.
+
+
+### Task Runtime — طراحی جداسازی lease و fencing
+
+- [x] طرح انتقال queue/events/lease/checkpoints به دیتابیس مستقل بدون ATTACH و transaction مشترک در docs/architecture/TASK_RUNTIME_FENCING_DESIGN.fa.md ثبت شد.
+- [x] قرارداد mutation guard مشترک، قفل cross-process، ترتیب claim/reclaim و رفتار crash/expiry مشخص شد.
+- [x] دیتابیس خصوصی Task Runtime با migration شمارهٔ ۱، checksum، queue، event history، triggerها، indexها، lease epoch و dedupe key داخل `app/modules/task_runtime/` ایجاد شد؛ هیچ ATTACH یا FK بین دیتابیس‌ها ندارد.
+- [x] repositoryهای queue، event، lease/fencing، checkpoint، completion و task controls به بسته منتقل شدند و از connection factory دیتابیس خود ماژول استفاده می‌کنند؛ API مستقل در `manager.py` ارائه شد.
+- [x] worker allow-listed و TaskContext به `worker.py` منتقل شدند؛ queue API و usage capture از طریق port تزریق می‌شوند و هیچ import از Host، Learning یا Usage Metrics ندارند.
+- [x] قفل cross-process مستقل با POSIX `flock` و Windows byte-range lock، رد symlink/reparse point و decorator همگام‌سازی برای mutationهای queue/lease/control اضافه شد.
+- [x] `mutation_guard` برای اعتبارسنجی owner، expiry، epoch، task type و payload دقیق و نگه‌داشتن قفل تا پایان mutation دامنه اضافه شد؛ assertion نهایی باید داخل transaction دامنه و پیش از commit اجرا شود.
+- [x] تست‌های schema، fail-closed برای schema ناشناخته، event trigger و smoke test نصب بسته بدون Host اضافه شدند.
+- [x] importer یک‌بارهٔ idempotent و non-destructive برای انتقال task/event با ID، timestamp، checkpoint و lease epoch حفظ‌شده اضافه شد؛ از دو connection جداگانه استفاده می‌کند و هیچ ATTACH یا حذف منبعی ندارد.
+- [ ] مسیرهای Host هنوز به پیاده‌سازی جدید متصل نشده‌اند؛ تا تکمیل writer/reader wiring، importer یک‌باره و مقایسهٔ رکوردها، DB قدیمی Learning منبع فعال باقی می‌ماند.
+- [ ] mutation guard با قفل cross-process مشترک باید قبل از تغییر مسیرهای mutation پیاده‌سازی و به تمام writerها تزریق شود.
+- [ ] تمام writerهای Python، PowerShell، C# و POSIX باید به قرارداد guard منتقل شوند.
+- [ ] تست‌های واقعی expiry، stale owner، crash/restart و recovery روی Windows میزبان و POSIX باید سبز شوند؛ `standalone=false` باقی می‌ماند.
+
+
+### Experience — انتقال controlled test task handler
+
+- [x] validate_test_harness، بررسی live source evidence و orchestration اجرای تست به app/modules/experience/task_handlers.py منتقل شدند.
+- [x] sandbox handler، consent، source fetch و Experience service از طریق configure_task_runtime تزریق می‌شوند؛ ماژول هیچ import مستقیمی از Host یا Sandbox ندارد.
+- [x] app/experience_tasks.py به Host adapter برای wiring این portها تبدیل شد.
+- [x] تست نصب ایزوله برای import task_handlers و رفتار fail-closed بدون provider اضافه شد.
+- [ ] تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ standalone همچنان false است.
+
+
+### Experience — انتقال API routes
+
+- [x] API contracts و endpoints تجربه‌ها به app/modules/experience/routes.py منتقل شدند.
+- [x] task queue، sandbox consent و task handler از طریق configure_routes تزریق می‌شوند.
+- [x] app/experience_routes.py فقط Host wiring و loopback security dependency را اعمال می‌کند.
+- [x] تست نصب ایزوله برای import router بدون Host افزوده شد.
+- [x] UI assets در app/modules/experience/assets/ui قرار گرفتند؛ app/static/index.html فقط mount point و script reference دارد.
+
+
+### Learning — انتقال semantic assessment review
+
+- [x] منطق advisory semantic review، اعتبارسنجی خروجی مدل و کنترل استقلال هویت evaluator به app/modules/learning/assessment_review.py منتقل شد.
+- [x] رکوردهای review در دیتابیس مستقل Learning Module با migration و checksum خودشان ذخیره می‌شوند؛ دیگر به جدول review در Learning Host DB نوشته نمی‌شود.
+- [x] Host adapter فقط attemptهای ذخیره‌شده را از Learning DB فعلی می‌خواند و settings/Ollama را از طریق port تزریق می‌کند.
+- [x] learning_recommendations از API عمومی Learning Module برای دریافت reviewها استفاده می‌کند و دیگر SQL مستقیم روی جدول review اجرا نمی‌کند.
+- [x] تست نصب ایزوله و تست مستقل persistence برای semantic review اضافه شدند.
+- [ ] جدول assessment_semantic_reviews در Learning Host DB فعلاً legacy و بدون writer جدید باقی مانده است؛ حذف آن پس از بررسی migration/legacy data انجام می‌شود.
+- [ ] بقیهٔ curriculum، candidate workflow، persistence و task orchestration هنوز در Host هستند؛ Learning همچنان standalone=false است.
+
+
+### Knowledge — انتقال سیاست دامنه‌ای factual claims
+
+- [x] منطق مستقل و deterministic مربوط به ایجاد هویت claim، افزودن evidence، ثبت test/oracle review، گذار سطح evidence و lifecycle، cache بازبینی و پیمایش relationها به `app/modules/knowledge/factual_knowledge.py` منتقل شد.
+- [x] API عمومی بسته از طریق `knowledge.factual_knowledge` ارائه می‌شود؛ مسیر قدیمی `app.factual_knowledge` فقط compatibility alias است.
+- [x] smoke test نصب ایزوله Knowledge، import API جدید و توابع lifecycle را بررسی می‌کند.
+- [ ] این برش فقط انتقال policy است؛ factual_knowledge/evidence/tests/revisions/relation schema و repositoryها هنوز در Learning DB قرار دارند و هیچ اتصال persistence یا Host cutover ادعا نمی‌شود.
+- [ ] مرحلهٔ بعد باید migration اختصاصی Knowledge، repositoryهای مستقل، انتقال داده با دو connection و تطبیق کامل، سپس تغییر تمام reader/writerها و حذف مسیر legacy را انجام دهد.
+- [ ] تست‌های مستقل package و CI روی commit نهایی باید سبز شوند؛ Knowledge همچنان `standalone=false` است.
