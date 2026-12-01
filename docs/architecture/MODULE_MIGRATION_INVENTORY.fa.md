@@ -515,7 +515,8 @@ app/
 - [ ] The optional candidate-staging callback is still wired by a Host compatibility adapter to Learning; replace this direct in-process callback with a versioned external boundary before claiming zero module-to-module dependency.
 - [x] Conversation-store schema now has its own checksummed transactional migration history; only the exact known legacy schema is adopted after table/column/foreign-key and SQLite integrity validation, while unknown schemas and checksum tampering fail closed.
 - [ ] Backup/restore lifecycle and end-to-end migration/host cutover still require independent verification.
-- [ ] Chat API routes, UI/assets and full Host bootstrap ownership are not fully transferred. Chat remains `standalone=false`.
+- [x] Conversation CRUD and message-feedback HTTP endpoints moved from `app/main.py` into the module-owned optional FastAPI router; Host only mounts the router.
+- [ ] Chat UI/assets and full Host bootstrap ownership are not fully transferred. Chat remains `standalone=false`.
 
 
 ## وضعیت زیرساخت دیتابیس مستقل — مرحلهٔ پایه
