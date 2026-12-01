@@ -174,10 +174,10 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] اسکریپت اولیهٔ استخراج importها و نشانه‌های مسیر اضافه شد.
 - [x] اجرای اسکریپت در GitHub Actions موفق بود و artifact گزارش تولید شد.
 - [x] importهای نسبی نیز در تحلیل به مسیر ماژول resolve می‌شوند.
-- [ ] مالکیت ۶۲ فایل نامشخص تعیین تکلیف نشده است.
+- [ ] مالکیت فایل‌های باقی‌ماندهٔ نامشخص هنوز باید با گزارش audit نهایی تعیین تکلیف شود.
 - [ ] importهای پویا و مسیرهای حساس هنوز نیازمند بررسی دستی هستند.
-- [x] نخستین برش اجرایی Chat برای persistence/feedback/audit به پوشهٔ اختصاصی منتقل شد؛ adapterهای قدیمی برای سازگاری باقی مانده‌اند.
-- [ ] انتقال کامل orchestration و API/UI ماژول Chat انجام نشده است.
+- [x] ماژول Chat شامل persistence/feedback/audit، routeهای CRUD و feedback، و candidate-staging protocol نسخه‌دار است؛ adapterهای قدیمی فقط برای سازگاری Host باقی مانده‌اند.
+- [x] persistence، feedback، audit و APIهای conversation در بستهٔ Chat قرار دارند؛ orchestration پژوهش و shell عمومی در سطح Host composition هستند و جزء دامنهٔ Chat نیستند.
 - [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
 - [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
 - [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
@@ -204,9 +204,9 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ LLM Runtime در CI هنوز باید تأیید شود.
 
 
-## اجرای مهاجرت مرحله‌ای — Chat (برش ذخیره‌سازی)
+## اجرای مهاجرت مرحله‌ای — Chat (بستهٔ persistence و API)
 
-در شاخهٔ مهاجرت، نخستین برش اجرایی از Chat ایجاد شده است. دامنهٔ این برش فعلاً فقط persistence گفتگو، feedback پاسخ و audit پژوهش است؛ **این به معنی تکمیل یا استقلال کل ماژول Chat نیست**، زیرا orchestration پژوهش و مسیرهای API/UI هنوز در محل قدیمی هستند.
+در شاخهٔ مهاجرت، بستهٔ Chat مالک conversation persistence، response feedback، privacy-preserving research audit، routeهای CRUD/feedback و candidate-staging protocol نسخه‌دار است. orchestration پژوهش و مدل در ماژول‌های Research/LLM Runtime و Host composition قرار دارند؛ UI اختصاصی Chat وجود ندارد و shell عمومی برنامه خارج از ماژول باقی می‌ماند.
 
 فایل‌های جدید:
 - `app/modules/chat/history.py`: مدیریت گفتگوها و پیام‌ها.
@@ -214,6 +214,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - `app/modules/chat/audit.py`: ثبت audit با hash و metadata محدود، بدون ذخیرهٔ متن خام.
 - `app/modules/chat/storage.py`: SQLite مستقل با schema داخلی و درگاه‌های تزریق connection factory.
 - `app/modules/chat/hooks.py`: درگاه callback اختیاری برای ثبت candidate؛ بدون import از Learning.
+- `app/modules/chat/routes.py`: API مستقل conversation CRUD و response feedback با وابستگی HTTP اختیاری.
 - `module.toml`, `requirements.txt`, `README.md` و تست‌های اختصاصی در `app/modules/chat/tests/`.
 
 برای حفظ سازگاری، مسیرهای قدیمی `app/chat_history.py`، `app/chat_feedback.py` و `app/chat_audit.py` فعلاً adapterهای میزبان هستند و API قبلی را به بستهٔ جدید هدایت می‌کنند. اتصال به DB موجود برنامه از طریق connection factory و مسیر دیتابیس تزریق می‌شود؛ در حالت standalone، بسته DBهای خودش را در مسیرهای قابل تنظیم محیطی می‌سازد. callback مربوط به Learning فقط از سمت میزبان تزریق می‌شود و خود بسته هیچ import داخلی به Learning ندارد.
@@ -225,7 +226,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] قرارداد معماری استقلال ماژول‌ها ثبت شد.
 - [x] فهرست اولیهٔ دامنه‌های فعلی و مالکیت احتمالی تهیه شد.
 - [ ] manifest و گراف وابستگی کامل تولید نشده است.
-- [x] برش persistence/feedback/audit ماژول Chat ایجاد شده است.
+- [x] بستهٔ مستقل Chat شامل persistence، feedback، audit، API و قراردادهای integration ایجاد شده است.
 - [x] بستهٔ مستقل Cloud Quota (OCI/Kaggle quota parser و read-only CLI clients) ایجاد شده است.
 - [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است؛ Cloud Resources هنوز orchestration، repositoryها، task integration، routes و UI را در Host دارد؛ schema اختصاصی منتقل شده است.
 - [ ] هیچ ادعایی دربارهٔ استقلال عملیاتی ماژول‌ها تا عبور تست‌های نصب/انتقال پذیرفته نیست.
