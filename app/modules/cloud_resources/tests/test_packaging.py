@@ -33,7 +33,18 @@ def test_cloud_resources_primitives_install_and_initialize_private_schema(tmp_pa
         "'execution_authorized':False,'remote_execution_enabled':False}; "
         "saved=repository.save_resource_selection_plan(plan); "
         "assert repository.get_resource_selection_plan(saved['plan_id'])['status']=='no_eligible_candidate'; "
-        "assert repository.list_resource_selection_plans(limit=1)[0]['plan_id']==saved['plan_id']"
+        "assert repository.list_resource_selection_plans(limit=1)[0]['plan_id']==saved['plan_id']; "
+        "candidate={'source_url':'https://example.org/docs/free-compute','provider_domain':'example.org',"
+        "'title':'Free cloud compute instance','content_sha256':'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',"
+        "'resource_signals_json':'[\\\"specific_compute_offer_pattern_matched\\\",\\\"cpu_compute_mentioned\\\",\\\"free_tier_or_credits_mentioned\\\",\\\"quota_or_limit_mentioned\\\"]',"
+        "'evidence_excerpt':'Free cloud compute instance with monthly usage quota and terms.'}; "
+        "item=repository.add_manual_candidate(candidate); "
+        "assert item['review_status']=='unreviewed'; "
+        "reviewed=repository.review_candidate(item['id'],expected_content_sha256=candidate['content_sha256'],"
+        "review_status='approved',terms_url='https://example.org/terms'); "
+        "assert reviewed['review_status']=='approved'; "
+        "assert repository.list_candidates(limit=5)[0]['id']==item['id']; "
+        "assert repository.delete_candidate(item['id'])['id']==item['id']"
     ) % target
     subprocess.run(
         [sys.executable, "-I", "-c", probe],
