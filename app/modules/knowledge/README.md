@@ -38,7 +38,7 @@ The factual claim/evidence/test/revision domain is copied from Learning into Kno
 - is idempotent and rolls back on identifier conflicts;
 - never modifies or deletes the legacy factual rows.
 
-Host factual routes, verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Task Runtime ownership guard. The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
+Host factual routes, verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Host task-ownership guard (the legacy ownership transaction still resides in Learning until Task Runtime cutover). The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
 
 ## Host integration ports
 
