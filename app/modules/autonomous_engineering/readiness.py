@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from .autonomous_engineering_contracts import ACTIVE_RUN_STATES
+from .contracts import ACTIVE_RUN_STATES
 
 
 def build_status_payload(
