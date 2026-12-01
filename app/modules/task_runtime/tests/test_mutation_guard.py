@@ -63,3 +63,12 @@ def test_lock_rejects_symlink_path(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="symbolic link"):
         with mutation_lock():
             pass
+
+
+
+def test_lock_path_cannot_alias_task_database(tmp_path, monkeypatch):
+    database = tmp_path / "same.sqlite3"
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(database))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(database))
+    with pytest.raises(RuntimeError, match="different from its database"):
+        lock_path()
