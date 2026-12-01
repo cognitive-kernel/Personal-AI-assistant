@@ -459,7 +459,8 @@ app/
 - [x] تست‌های رفتاری و نصب ایزوله، manifest، pyproject، requirements و README داخل بسته قرار گرفتند.
 - [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
 - [x] تست‌های standalone Experience به CI اضافه شدند.
-- [ ] persistence، retrieval، feedback، consent، source revalidation orchestration، task handlers، routes و UI هنوز منتقل نشده‌اند؛ کل Experience مستقل کامل نیست.
+- [x] persistence، retrieval، feedback، consent، source revalidation و service lifecycle به بستهٔ Experience منتقل شدند.
+- [ ] task handlers و اتصال routes/UI به‌عنوان Host adapters باید در برش‌های بعدی تکمیل شوند؛ کل Experience هنوز standalone اعلام نشده است.
 
 
 ## الزام جدید — پایگاه دادهٔ مستقل برای تمام ماژول‌ها
@@ -490,7 +491,7 @@ app/
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
-| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها و snapshotهای نسخه‌دار به DB مستقل منتقل شدند؛ روابط Knowledge/Consensus فقط شناسهٔ خارجی‌اند. |
+| Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها، snapshotهای نسخه‌دار، hybrid retrieval و service lifecycle به DB مستقل منتقل شدند؛ روابط Knowledge فقط شناسهٔ خارجی‌اند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
@@ -617,7 +618,8 @@ app/
 - [x] migration شمارهٔ ۵۲ جدول قدیمی source checks را از Learning DB حذف می‌کند؛ migrationهای قبلی بدون بازنویسی حفظ شده‌اند.
 - [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
 - [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
-- [ ] تجربه‌ها، نسخه‌ها، feedback و روابط Knowledge هنوز از Learning DB خوانده/نوشته می‌شوند و باید در برش‌های جداگانه منتقل شوند.
+- [x] تجربه‌ها، نسخه‌ها، feedback و embedding cache به Experience DB مستقل منتقل شدند؛ روابط Knowledge فقط external IDs هستند.
+- [ ] task handlers و اتصال routes/UI باید تکمیل و با CI تأیید شوند.
 
 
 ### Experience — انتقال persistence بازخورد
@@ -726,3 +728,13 @@ app/
 - [x] FastAPI routes و dashboard UI به بسته منتقل شدند؛ Host shims فقط loopback security را تزریق می‌کنند.
 - [x] bounded chat-context retrieval و query tracing به integration.py منتقل شدند.
 - [ ] اتصال Host و آزمون end-to-end باید تأیید شوند.
+
+
+### Experience — انتقال retrieval و service orchestration
+
+- [x] `app/modules/experience/retrieval.py` مالک hybrid lexical/vector retrieval، feedback-aware reranking و cache metrics شد.
+- [x] settings و embedding provider از طریق `configure_runtime` تزریق می‌شوند؛ fallback واژگانی بدون provider حفظ شده است.
+- [x] `app/modules/experience/service.py` مالک hypothesis proposal، record lifecycle، versioning، rollback و retrieval entry points شد.
+- [x] Task mutation guard و retained-knowledge lookup به‌صورت port تزریق می‌شوند؛ Host shim فقط پیاده‌سازی فعلی این portها را فراهم می‌کند.
+- [x] `app/experience.py` و `app/experience_retrieval.py` به compatibility adapters تبدیل شدند.
+- [ ] package install، تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ تا آن زمان `standalone=false` باقی می‌ماند.
