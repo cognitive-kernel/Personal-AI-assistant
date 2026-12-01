@@ -34,6 +34,7 @@ def test_portable_orchestration_uses_injected_model_and_checkpoints():
         max_context_chars=100,
         model_call=lambda prompt: calls.append(prompt) or "suggested code",
         checkpoint=checkpoints.append,
+        record_run=lambda metadata: calls.append(metadata) or 19,
     )
     assert calls == ["write a function\\n\\nProvided code/context (untrusted input):\\nuntrusted source"]
     assert [item["phase"] for item in checkpoints] == [
@@ -44,6 +45,8 @@ def test_portable_orchestration_uses_injected_model_and_checkpoints():
         "reply": "suggested code",
         "execution_performed": False,
         "tests_executed": False,
+        "run_record_id": 19,
+        "run_persistence": "saved",
     }
 
 
@@ -59,3 +62,37 @@ def test_portable_orchestration_does_not_call_model_for_invalid_input():
             checkpoint=lambda value: None,
         )
     assert called == []
+
+
+def test_programming_orchestration_does_not_expose_input_or_output_in_persistence():
+    from app.modules.programming import execute_assistance
+
+    saved = []
+    result = execute_assistance(
+        {"instruction": "secret instruction", "context": "private source"},
+        max_context_chars=100,
+        model_call=lambda _prompt: "private generated answer",
+        checkpoint=lambda _value: None,
+        record_run=lambda metadata: saved.append(metadata) or 23,
+    )
+    assert result["run_record_id"] == 23
+    assert len(saved) == 1
+    assert set(saved[0]) == {"instruction_sha256", "context_sha256"}
+    assert "secret instruction" not in str(saved)
+    assert "private source" not in str(saved)
+    assert "private generated answer" not in str(saved)
+
+
+def test_programming_orchestration_reports_repository_failure_without_leaking_details():
+    from app.modules.programming import execute_assistance
+
+    result = execute_assistance(
+        {"instruction": "write a test"},
+        max_context_chars=100,
+        model_call=lambda _prompt: "draft",
+        checkpoint=lambda _value: None,
+        record_run=lambda _metadata: (_ for _ in ()).throw(RuntimeError("database path")),
+    )
+    assert result["run_persistence"] == "unavailable"
+    assert result["run_persistence_error"] == "RuntimeError"
+    assert "database path" not in str(result)
