@@ -38,7 +38,7 @@
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
 | `modules/self_improvement` | `self_improvement*.py` |
 | `modules/quality` | `answer_quality*.py`، `assessment_review.py` |
-| `modules/platform_adapters` | `config.py`، `hardware.py` و `windows_powershell.py` (hardware/PowerShell slice منتقل شده؛ config و usage_metrics باقی‌اند) و `usage_metrics.py` |
+| `modules/platform_adapters` | `hardware.py` و `windows_powershell.py`؛ بستهٔ مستقل سخت‌افزار/PowerShell با API تنظیمات تزریقی است. `config.py` در مالکیت Host composition و `usage_metrics.py` در مالکیت LLM Runtime باقی می‌مانند و وابستگی این بسته نیستند. |
 
 این نگاشت اولیه است، نه مجوز انتقال کورکورانه. هیچ‌یک از این نامزدها مجوز ایجاد وابستگی داخلی مشترک نیستند. اگر قابلیتی بین چند ماژول مشترک به نظر برسد، پیاده‌سازی/adapter مستقل آن باید در پوشهٔ هر مصرف‌کننده قرار گیرد یا به سرویس بیرونی با پروتکل استاندارد تبدیل شود.
 
@@ -718,8 +718,9 @@ app/
 
 - [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
 - [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
+- [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
 - [x] Cloud Quota تنها بسته‌ای است که در این مرحله `standalone = true` نگه داشته شد؛ scope آن parser/clientهای read-only به‌علاوهٔ persistence مالکیتی OCI/Kaggle است و README آن را بستهٔ قابل‌انتقال معرفی می‌کند.
-- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۶ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
+- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۵ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شوند.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
 
