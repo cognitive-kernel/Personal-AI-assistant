@@ -49,6 +49,7 @@ def test_sandbox_routes_fail_closed_without_consent_or_configuration():
         is_configured=lambda: True,
         queue_task=lambda *_args: {},
         get_source_limit=lambda: 12000,
+        require_client=lambda: None,
     ))
     response = TestClient(app).post(
         "/api/sandbox/run", json={"source_code": "print('blocked')"}
@@ -66,6 +67,7 @@ def test_sandbox_routes_require_explicit_consent_confirmation():
         is_configured=lambda: True,
         queue_task=lambda *_args: {},
         get_source_limit=lambda: 12000,
+        require_client=lambda: None,
     ))
     response = TestClient(app).post("/api/sandbox/consent", json={"confirm": False})
     assert response.status_code == 422
@@ -81,6 +83,7 @@ def test_sandbox_routes_reject_nul_and_oversized_source():
         is_configured=lambda: True,
         queue_task=lambda *_args: {},
         get_source_limit=lambda: 12000,
+        require_client=lambda: None,
     ))
     client = TestClient(app)
     assert client.post("/api/sandbox/run", json={"source_code": "bad\x00code"}).status_code == 422
