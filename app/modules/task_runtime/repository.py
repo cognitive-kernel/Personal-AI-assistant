@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .database import connection
+from .locking import synchronized
 from . import contracts as _core
 from .contracts import (
     encode_page_cursor as _encode_task_cursor,
@@ -42,6 +43,7 @@ def initialize_task_store() -> None:
 
     initialize_module_store()
 
+@synchronized
 def create_task(
     task_type: str,
     payload: dict[str, Any],
