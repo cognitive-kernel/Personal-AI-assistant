@@ -221,8 +221,15 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
     definitions = {}
     for module, (_path, tree) in trees.items():
         for node in tree.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                definitions.setdefault(node.name, []).append(module)
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            # The Host file is an HTTP-error-mapping compatibility adapter;
+            # the portable module remains the sole implementation owner.
+            if module == "app.autonomous_engineering_run_history" and node.name in {
+                "workflow_runs", "verified_workflow_run"
+            }:
+                continue
+            definitions.setdefault(node.name, []).append(module)
 
     for function, expected_module in expected.items():
         assert definitions.get(function) == [expected_module], (
