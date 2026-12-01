@@ -20,7 +20,6 @@ import urllib.request
 from typing import Any
 
 from . import sandbox, sandbox_consent, sandbox_tasks
-from .modules.self_improvement.database import initialize_store
 from .modules.self_improvement import repository as proposal_repository
 
 _MAX_PATCH_BYTES = 256 * 1024
