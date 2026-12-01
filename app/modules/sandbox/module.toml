@@ -8,7 +8,8 @@ standalone = true
 package = "portable-sandbox-runner"
 
 [dependencies]
-external = ["fastapi>=0.110,<1"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
