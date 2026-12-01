@@ -40,6 +40,10 @@ def save_report(report: dict[str, Any]) -> int:
         raise ValueError("report.dataset_version is required.")
     if not isinstance(dataset_hash, str) or len(dataset_hash) != 64:
         raise ValueError("report.dataset_sha256 must be a SHA-256 digest.")
+    try:
+        bytes.fromhex(dataset_hash)
+    except ValueError as exc:
+        raise ValueError("report.dataset_sha256 must be hexadecimal.") from exc
     if not isinstance(model_name, str) or not model_name.strip():
         raise ValueError("report.model.configured_name is required.")
     if status not in {"completed", "incomplete"}:
