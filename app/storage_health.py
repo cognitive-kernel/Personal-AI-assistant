@@ -12,6 +12,7 @@ from typing import Any, Iterable
 
 from .config import defaults
 from .schema_migrations import schema_fingerprint
+from .modules.cloud_resources import schema as cloud_resources_schema
 from .schema_registry import (
     CLOUD_RESOURCE_MIGRATIONS,
     LEARNING_MIGRATIONS,
@@ -105,6 +106,105 @@ def _inspect_database(name: str, raw_path: str, migrations: Iterable[Any]) -> di
             return base
     except (sqlite3.Error, OSError, ValueError):
         # Keep OS paths, SQLite diagnostics, and database contents out of the API response.
+        base["status"] = "unreadable"
+        return base
+
+
+
+def _cloud_resources_fingerprint_for_version(version: int) -> str:
+    migrations = tuple(
+        migration for migration in cloud_resources_schema.MIGRATIONS
+        if migration.version <= version
+    )
+    if not migrations or migrations[-1].version != version:
+        raise ValueError("Unknown Cloud Resources schema version.")
+    with sqlite3.connect(":memory:") as connection:
+        for migration in migrations:
+            for statement in migration.statements:
+                connection.execute(statement)
+        return schema_fingerprint(
+            connection, history_table="module_schema_migrations"
+        )
+
+
+def _inspect_cloud_resources_database(raw_path: str) -> dict[str, Any]:
+    migrations = tuple(cloud_resources_schema.MIGRATIONS)
+    expected_version = migrations[-1].version if migrations else 0
+    base: dict[str, Any] = {
+        "name": "cloud_resources",
+        "status": "unavailable",
+        "schema_version": None,
+        "expected_schema_version": expected_version,
+        "integrity": "not_checked",
+        "foreign_key_violations": None,
+        "migration_history_valid": False,
+        "schema_fingerprint_matches": False,
+    }
+    path = Path(raw_path)
+    if not path.is_file():
+        base["status"] = "missing"
+        return base
+    try:
+        with closing(_connect_read_only(path)) as connection:
+            integrity_rows = connection.execute("PRAGMA integrity_check").fetchall()
+            integrity_ok = len(integrity_rows) == 1 and integrity_rows[0][0] == "ok"
+            base["integrity"] = "ok" if integrity_ok else "failed"
+            base["foreign_key_violations"] = len(
+                connection.execute("PRAGMA foreign_key_check").fetchall()
+            )
+            history = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='module_schema_migrations'"
+            ).fetchone()
+            if history is None:
+                base["status"] = "untracked_schema"
+                return base
+            rows = connection.execute(
+                "SELECT version, migration_name, checksum FROM module_schema_migrations ORDER BY version"
+            ).fetchall()
+            expected_versions = list(range(1, len(rows) + 1))
+            history_valid = (
+                bool(rows)
+                and len(rows) <= len(migrations)
+                and [int(row["version"]) for row in rows] == expected_versions
+            )
+            by_version = {item.version: item for item in migrations}
+            if history_valid:
+                for row in rows:
+                    migration = by_version.get(int(row["version"]))
+                    if (
+                        migration is None
+                        or row["migration_name"] != migration.name
+                        or row["checksum"] != migration.checksum
+                    ):
+                        history_valid = False
+                        break
+            base["migration_history_valid"] = bool(history_valid)
+            if rows:
+                applied_version = int(rows[-1]["version"])
+                base["schema_version"] = applied_version
+            else:
+                base["status"] = "untracked_schema"
+                return base
+            if history_valid:
+                base["schema_fingerprint_matches"] = (
+                    schema_fingerprint(
+                        connection, history_table="module_schema_migrations"
+                    ) == _cloud_resources_fingerprint_for_version(applied_version)
+                )
+            if not integrity_ok:
+                base["status"] = "integrity_failed"
+            elif base["foreign_key_violations"]:
+                base["status"] = "foreign_key_violations"
+            elif not history_valid:
+                base["status"] = "invalid_migration_history"
+            elif not base["schema_fingerprint_matches"]:
+                base["status"] = "schema_drift"
+            elif applied_version != expected_version:
+                base["status"] = "outdated_schema"
+            else:
+                base["status"] = "ok"
+            return base
+    except (sqlite3.Error, OSError, ValueError):
         base["status"] = "unreadable"
         return base
 
