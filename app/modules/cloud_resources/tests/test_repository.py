@@ -142,3 +142,38 @@ def test_candidate_referenced_by_plan_cannot_be_deleted(store):
     with pytest.raises(CloudResourceConflictError):
         repository.delete_candidate(candidate_id)
     assert repository.get_resource_selection_plan(plan["plan_id"])["plan_id"] == plan["plan_id"]
+
+
+def test_candidate_listing_runs_from_module_repository(store):
+    from types import SimpleNamespace
+    from app.modules.cloud_resources.candidate_extraction import candidate_record
+
+    candidate = candidate_record(
+        SimpleNamespace(
+            url="https://example.org/docs/free-compute",
+            title="Free cloud compute instance",
+            text=(
+                "This free cloud compute instance provides CPU virtual machines, "
+                "a monthly usage quota, and published terms and limits. "
+                "The provider offers a free tier for developers."
+            ),
+        ),
+        "portable repository test",
+    )
+    assert candidate is not None
+    with database.connection() as connection:
+        connection.execute(
+            """INSERT INTO cloud_resource_candidates(
+                   source_url, provider_domain, title, content_sha256,
+                   resource_signals_json, evidence_excerpt, discovery_query
+               ) VALUES(?,?,?,?,?,?,?)""",
+            tuple(candidate[key] for key in (
+                "source_url", "provider_domain", "title", "content_sha256",
+                "resource_signals_json", "evidence_excerpt",
+            )) + ("portable repository test",),
+        )
+    items = repository.list_candidates(limit=10)
+    assert len(items) == 1
+    assert items[0]["source_url"] == candidate["source_url"]
+    assert items[0]["observed_claims"] == []
+    assert "eligibility_assessment" in items[0]
