@@ -19,7 +19,7 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
     script = (
         f"import sys; sys.path.insert(0, {str(target)!r}); "
         "from task_runtime import initialize_task_store, create_task, claim_next_task, "
-        "complete_task, get_task, list_task_events, mutation_guard; "
+        complete_task, get_task, list_task_events, mutation_guard, TaskWorker; 
         "initialize_task_store(); "
         "created = create_task('package.smoke', {'ok': True}); "
         "claimed = claim_next_task('isolated-worker', lease_seconds=30); "
@@ -33,7 +33,13 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
         "expected_payload={'resource': 'alpha'}) as assert_current: "
         "    assert assert_current()['status'] == 'running'; "
         "assert [e['event_type'] for e in list_task_events(created['id'])['events']] == "
-        "['status_changed', 'status_changed', 'created']"
+        "['status_changed', 'status_changed', 'created']; "
+        "job = create_task('package.worker', {'value': 9}); "
+        "worker = TaskWorker('isolated-worker', {'package.worker': "
+        "lambda payload, checkpoint, context: {'value': payload['value'], "
+        "'owned': context.assert_current() is None}}, lease_seconds=30); "
+        "assert worker.run_once() is True; "
+        "assert get_task(job['id'])['result'] == {'value': 9, 'owned': True}"
     )
     subprocess.run(
         [sys.executable, "-I", "-c", script],
