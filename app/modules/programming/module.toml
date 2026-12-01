@@ -11,7 +11,7 @@ package = "portable-programming-contracts"
 external = []
 
 [capabilities]
-items = ["Programming task type contract", "Bounded untrusted instruction and context validation"]
+items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration"]
 
 [database]
 engine = "sqlite"
