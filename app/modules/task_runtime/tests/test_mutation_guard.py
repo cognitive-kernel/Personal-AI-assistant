@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-import os
 import pytest
 
-from app.modules.task_runtime.database import connection
 from app.modules.task_runtime.locking import mutation_lock, lock_path
 from app.modules.task_runtime.migrations import initialize_store
 from app.modules.task_runtime.manager import create_task, claim_next_task, request_cancel
