@@ -731,7 +731,7 @@ app/
 - [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
 - [x] Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
-- [x] Cloud Quota و Platform Adapters دو بستهٔ `standalone = true` هستند؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است و Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است. هر دو README، requirements، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
+- [x] AI Learning، Cloud Quota و Platform Adapters سه بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است و providerها را تزریق می‌گیرد؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است. هر سه README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
 - [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۵ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شوند.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
