@@ -3,5 +3,7 @@ from .cloud_provider_adapters import ExtractedResourceClaim, GenericPublicPageAd
 from .cloud_resource_policy import assess_candidate
 from .cloud_resource_planner import ResourcePlanningError, build_selection_plan
 from .candidate_extraction import (CandidateExtractionError, candidate_record, normalize_source_url, resource_signals, is_recognized_provider_domain, candidate_source_classification, candidate_source_rank)
+from .errors import CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError
+from . import repository
 
-__all__ = ["ExtractedResourceClaim", "GenericPublicPageAdapter", "KaggleCliDocsAdapter", "OracleCloudAlwaysFreeDocsAdapter", "extract_resource_claims", "assess_candidate", "ResourcePlanningError", "build_selection_plan", "CandidateExtractionError", "candidate_record", "normalize_source_url", "resource_signals", "is_recognized_provider_domain", "candidate_source_classification", "candidate_source_rank"]
+__all__ = ["ExtractedResourceClaim", "GenericPublicPageAdapter", "KaggleCliDocsAdapter", "OracleCloudAlwaysFreeDocsAdapter", "extract_resource_claims", "assess_candidate", "ResourcePlanningError", "build_selection_plan", "CandidateExtractionError", "candidate_record", "normalize_source_url", "resource_signals", "is_recognized_provider_domain", "candidate_source_classification", "candidate_source_rank", "CloudResourceError", "CloudResourceNotFoundError", "CloudResourceConflictError", "repository"]

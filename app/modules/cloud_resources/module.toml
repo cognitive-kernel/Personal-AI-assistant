@@ -22,5 +22,3 @@ migration_table = "module_schema_migrations"
 schema_version = 10
 legacy_history_adoption = "exact_migration_checksum_schema_integrity"
 tables = ["cloud_resource_candidates", "cloud_resource_claims", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]
-schema_version = 10
-tables = ["cloud_resource_candidates", "cloud_resource_claims", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]

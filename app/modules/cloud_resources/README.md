@@ -18,6 +18,7 @@ Import the package as `cloud_resources`.
 - Candidate extraction validates HTTPS URLs and builds bounded candidate records.
 - Policy assessment and selection planning fail closed and never authorize remote execution.
 - `database.py` owns SQLite connections, transaction lifecycle, checksummed migrations and fail-closed handling of unknown schemas.
+- `repository.py` owns validation and persistence for dry-run selection plans and candidate decisions; it can be used without the Host discovery scheduler.
 - `schema.py` owns the ten-version Cloud Resources schema: candidates, discovery runs, evidence claims, review/freshness, selection plans and task lease metadata. Temporary legacy quota tables are removed by migrations 9–10 because quota persistence belongs to the separate Cloud Quota module.
 
 ## Private database

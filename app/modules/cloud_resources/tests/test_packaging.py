@@ -26,7 +26,14 @@ def test_cloud_resources_primitives_install_and_initialize_private_schema(tmp_pa
         "conn=database.connect(); "
         "assert conn.execute('SELECT MAX(version) FROM module_schema_migrations').fetchone()[0]==10; "
         "assert conn.execute('SELECT COUNT(*) FROM cloud_resource_candidates').fetchone()[0]==0; "
-        "conn.close()"
+        "conn.close(); "
+        "from cloud_resources import repository; "
+        "plan={'plan_version':'provider-neutral-selection-v1','status':'no_eligible_candidate',"
+        "'requirements':{},'limitations':[],'candidates':[],'selected_candidate_id':None,"
+        "'execution_authorized':False,'remote_execution_enabled':False}; "
+        "saved=repository.save_resource_selection_plan(plan); "
+        "assert repository.get_resource_selection_plan(saved['plan_id'])['status']=='no_eligible_candidate'; "
+        "assert repository.list_resource_selection_plans(limit=1)[0]['plan_id']==saved['plan_id']"
     ) % target
     subprocess.run(
         [sys.executable, "-I", "-c", probe],
