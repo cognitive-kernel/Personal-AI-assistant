@@ -23,6 +23,7 @@ def _json_list(value: Any, field: str) -> list[dict[str, Any]]:
     return value
 
 
+@contextmanager
 def task_mutation_guard(
     task_context: Any,
     *,
@@ -37,23 +38,19 @@ def task_mutation_guard(
     if not isinstance(expected_payload, dict) or not expected_payload:
         raise ValueError("expected_payload must be a non-empty mapping.")
 
-    @contextmanager
-    def guard():
-        with learning_connection() as task_connection:
-            task_connection.execute("BEGIN IMMEDIATE")
+    with learning_connection() as task_connection:
+        task_connection.execute("BEGIN IMMEDIATE")
 
-            def assert_current() -> None:
-                task_context.assert_current(
-                    task_connection,
-                    expected_task_type=expected_task_type,
-                    expected_payload=expected_payload,
-                )
+        def assert_current() -> None:
+            task_context.assert_current(
+                task_connection,
+                expected_task_type=expected_task_type,
+                expected_payload=expected_payload,
+            )
 
-            assert_current()
-            yield assert_current
-            assert_current()
-
-    return guard
+        assert_current()
+        yield assert_current
+        assert_current()
 
 
 def propose_hypotheses(topic: str, problem: str, *, max_candidates: int = 3) -> list[dict[str, Any]]:

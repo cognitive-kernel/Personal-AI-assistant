@@ -325,8 +325,6 @@ def main():
         "unassigned_files": len(report["unassigned_files"]),
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
         "module_boundary_violations": report["module_boundary_violation_count"],
-        "module_boundary_violation_details": module_boundary_violations[:20],
-        "parse_error_details": parse_errors[:20],
         "legacy_host_files": report["legacy_host_file_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
