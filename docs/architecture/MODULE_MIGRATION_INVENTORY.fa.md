@@ -688,3 +688,11 @@ app/
 - [x] adapter میزبان خطاهای portable را به `HTTPException` نگاشت می‌کند؛ بستهٔ مستقل به FastAPI وابسته نیست.
 - [x] تست‌های standalone برای readiness fail-closed، PRهای مجاز و پاسخ GitHub نامعتبر اضافه شدند؛ تست نصب ایزوله APIهای جدید را import می‌کند.
 - [ ] Task ownership/fencing، checkpoint/state broker، runner، GitHub/Codex adapters، persistence دامنه‌ای، API/UI و انتقال فایل‌های اختصاصی باقی‌مانده هنوز انجام نشده‌اند؛ استقلال کامل Autonomous Engineering تأیید نمی‌شود.
+
+### Autonomous Engineering — انتقال قرارداد مالکیت Task و Fencing
+
+- [x] پیاده‌سازی مستقل schema مالکیت Task، اعتبارسنجی رکوردهای v1/v2، digest محتوا، claim/reclaim، lease expiry و fencing epoch به `app/modules/autonomous_engineering/task_owner.py` منتقل شد.
+- [x] پیاده‌سازی فقط به کتابخانهٔ استاندارد Python وابسته است؛ هیچ import از Host، Platform یا ماژول دیگر ندارد.
+- [x] مسیر قبلی `app/autonomous_engineering_task_owner.py` به compatibility alias تبدیل شد تا مصرف‌کنندگان فعلی و ابزارهای عملیاتی بدون تغییر قرارداد کار کنند.
+- [x] تست‌های standalone برای claim، digest، lease و سقف epoch اضافه شدند؛ تست نصب ایزوله API مالکیت را import می‌کند.
+- [ ] lifecycle و storage قفل‌ها، checkpoint/broker، process runner، task routes و migration state هنوز در Host هستند؛ این انتقال به‌تنهایی استقلال کامل Task Ownership یا Autonomous Engineering را اثبات نمی‌کند.
