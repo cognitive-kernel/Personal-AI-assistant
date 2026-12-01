@@ -738,3 +738,12 @@ app/
 - [x] Task mutation guard و retained-knowledge lookup به‌صورت port تزریق می‌شوند؛ Host shim فقط پیاده‌سازی فعلی این portها را فراهم می‌کند.
 - [x] `app/experience.py` و `app/experience_retrieval.py` به compatibility adapters تبدیل شدند.
 - [ ] package install، تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ تا آن زمان `standalone=false` باقی می‌ماند.
+
+
+### Task Runtime — طراحی جداسازی lease و fencing
+
+- [x] طرح انتقال queue/events/lease/checkpoints به دیتابیس مستقل بدون ATTACH و transaction مشترک در docs/architecture/TASK_RUNTIME_FENCING_DESIGN.fa.md ثبت شد.
+- [x] قرارداد mutation guard مشترک، قفل cross-process، ترتیب claim/reclaim و رفتار crash/expiry مشخص شد.
+- [ ] پیاده‌سازی guard و انتقال queue/events/checkpoints هنوز باقی است.
+- [ ] تمام writerهای Python، PowerShell، C# و POSIX باید به قرارداد guard منتقل شوند.
+- [ ] تست‌های واقعی expiry، stale owner، crash/restart و recovery روی Windows میزبان و POSIX باید سبز شوند.
