@@ -8,8 +8,8 @@ standalone = false
 package = "portable-self-improvement-ledger"
 
 [dependencies]
-external = ["Git CLI >=2.30 (repository validation and worktree operations)"]
-services = ["GitHub REST API (optional; requires explicit token and repository configuration)", "Sandbox execution provider (optional; injected by Host or embedding application)"]
+external = []
+services = ["Git CLI >=2.30 (repository validation and worktree operations)", "GitHub REST API (optional; requires explicit token and repository configuration)", "Sandbox execution provider (optional; injected by Host or embedding application)"]
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [database]
