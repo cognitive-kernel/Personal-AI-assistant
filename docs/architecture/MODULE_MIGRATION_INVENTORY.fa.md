@@ -460,7 +460,8 @@ app/
 - [x] مصرف‌کنندهٔ قدیمی `experience_source_checks` از primitive مستقل استفاده می‌کند و API داخلی قدیمی حفظ شده است.
 - [x] تست‌های standalone Experience به CI اضافه شدند.
 - [x] persistence، retrieval، feedback، consent، source revalidation و service lifecycle به بستهٔ Experience منتقل شدند.
-- [ ] routes/UI و اتصال Host باید در برش‌های بعدی تکمیل شوند؛ کل Experience هنوز standalone اعلام نشده است.
+- [x] API routes، task handler، UI assets و Host wiring در برش‌های بعدی به خود بسته منتقل شدند؛ Host فقط providerهای Task Runtime، Sandbox، LLM و Knowledge را تزریق می‌کند.
+- [ ] CI کامل و آزمون‌های یکپارچهٔ Linux/Windows باید سبز شوند؛ تا آن زمان Experience هنوز `standalone = false` می‌ماند.
 
 
 ## الزام جدید — پایگاه دادهٔ مستقل برای تمام ماژول‌ها
@@ -691,7 +692,7 @@ app/
 - [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
 - [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
 - [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
-- [x] test task handler، API routes و UI assets به Experience منتقل شدند؛ [ ] claim/evidence repositories و assessment review هنوز باید جداگانه بررسی شوند.
+- [x] test task handler، API routes و UI assets به Experience منتقل شدند؛ claim/evidence repositories در Knowledge ownership قرار دارند و برش مستقل Knowledge در ادامهٔ همین inventory پیگیری می‌شود.
 
 ### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
 
@@ -758,6 +759,7 @@ app/
 - [x] `app/modules/experience/service.py` مالک hypothesis proposal، record lifecycle، versioning، rollback و retrieval entry points شد.
 - [x] Task mutation guard و retained-knowledge lookup به‌صورت port تزریق می‌شوند؛ Host shim فقط پیاده‌سازی فعلی این portها را فراهم می‌کند.
 - [x] `app/experience.py` و `app/experience_retrieval.py` به compatibility adapters تبدیل شدند.
+- [x] اتصال obsolete `learning_connection` که دیگر در Experience package مصرف نمی‌شد از Host adapter حذف شد؛ Task ownership همچنان از guard تزریقی Host استفاده می‌کند.
 - [ ] package install، تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ تا آن زمان `standalone=false` باقی می‌ماند.
 
 
