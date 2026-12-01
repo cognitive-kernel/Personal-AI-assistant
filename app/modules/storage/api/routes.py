@@ -44,7 +44,7 @@ def create_storage_router(
     *,
     backup_root: Callable[[], str | Path],
     backup_configured_databases: Callable[[Path], dict[str, Any]],
-    restore_databases: Callable[[str, Path], dict[str, Any]],
+    restore_databases: Callable[[Path, Path], dict[str, Any]],
     backup_restore_error: type[BaseException],
     require_client: Callable[..., Any],
 ) -> APIRouter:
