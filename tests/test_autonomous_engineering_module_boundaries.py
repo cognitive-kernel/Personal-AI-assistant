@@ -207,7 +207,7 @@ def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "autonomous_engineering_pr_preflight.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "pr_preflight.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def has_open_autonomous_pr(" in backend
@@ -218,7 +218,7 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
-    backend = (ROOT / "app" / "autonomous_engineering_progress_projection.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "progress_projection.py").read_text(encoding="utf-8")
     service = (ROOT / "app" / "autonomous_engineering_progress_service.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 

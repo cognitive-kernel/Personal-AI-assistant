@@ -18,12 +18,21 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _backend_trees():
     app_dir = ROOT / "app"
+    module_dir = app_dir / "modules" / "autonomous_engineering"
+    paths = [
+        (f"app.{path.stem}", path)
+        for path in sorted(app_dir.glob("autonomous_engineering*.py"))
+    ] + [
+        (f"app.modules.autonomous_engineering.{path.stem}", path)
+        for path in sorted(module_dir.glob("*.py"))
+        if path.name != "__init__.py"
+    ]
     return {
-        f"app.{path.stem}": (
+        module: (
             path,
             ast.parse(path.read_text(encoding="utf-8"), filename=str(path)),
         )
-        for path in sorted(app_dir.glob("autonomous_engineering*.py"))
+        for module, path in paths
     }
 
 
@@ -76,8 +85,8 @@ def test_mutable_singletons_have_exactly_one_declared_owner():
         "_STATUS_PROBE_CONTEXT": ("app.autonomous_engineering_status_service", "local"),
         "_STATUS_EXECUTOR": ("app.autonomous_engineering_status_service", "executor"),
         "_STATUS_EXECUTOR_SLOTS": ("app.autonomous_engineering_status_service", "semaphore"),
-        "_DIAGNOSTICS_CACHE": ("app.autonomous_engineering_run_history", "dict"),
-        "_DIAGNOSTICS_CACHE_LOCK": ("app.autonomous_engineering_run_history", "lock"),
+        "_DIAGNOSTICS_CACHE": ("app.modules.autonomous_engineering.run_history", "dict"),
+        "_DIAGNOSTICS_CACHE_LOCK": ("app.modules.autonomous_engineering.run_history", "lock"),
         "_TOOL_PROBE_CACHE": ("app.autonomous_engineering_services", "dict"),
         "_RUN_PROGRESS_CACHE": ("app.autonomous_engineering_progress_service", "dict"),
         "_RUN_PROGRESS_CACHE_LOCK": ("app.autonomous_engineering_progress_service", "lock"),
@@ -123,16 +132,23 @@ def test_state_lock_implementations_have_one_authoritative_module():
     app_dir = ROOT / "app"
     expected = {
         "execution_state_directory": "app.autonomous_engineering_state",
-        "exclusive_file_lock": "app.autonomous_engineering_state",
+        "exclusive_file_lock": "app.modules.autonomous_engineering.locking",
         "durable_state_lock": "app.autonomous_engineering_state",
         "repository_execution_lock": "app.autonomous_engineering_execution_lock",
         "checkpoint_store_lock": "app.autonomous_engineering_checkpoint_lock",
         "dispatch_admission_lock": "app.autonomous_engineering_dispatch_lock",
     }
     definitions = {}
-    for path in app_dir.glob("autonomous_engineering*.py"):
+    module_dir = app_dir / "modules" / "autonomous_engineering"
+    source_paths = list(app_dir.glob("autonomous_engineering*.py")) + [
+        path for path in module_dir.glob("*.py") if path.name != "__init__.py"
+    ]
+    for path in source_paths:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        module = f"app.{path.stem}"
+        module = (
+            f"app.{path.stem}" if path.parent == app_dir
+            else f"app.modules.autonomous_engineering.{path.stem}"
+        )
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 definitions.setdefault(node.name, []).append(module)
@@ -156,7 +172,7 @@ def test_state_lock_implementations_have_one_authoritative_module():
     )
     assert any(
         isinstance(node, ast.ImportFrom)
-        and node.module == "app.autonomous_engineering_state"
+        and node.module == "app.modules.autonomous_engineering.locking"
         and any(alias.name == "exclusive_file_lock" for alias in node.names)
         for node in ast.walk(script_lock)
     )
@@ -180,9 +196,9 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "clear_queue": "app.autonomous_engineering_control",
         "cancel_locked": "app.autonomous_engineering_control",
         "set_pause": "app.autonomous_engineering_control",
-        "workflow_runs": "app.autonomous_engineering_run_history",
-        "verified_workflow_run": "app.autonomous_engineering_run_history",
-        "cached_run_diagnostics": "app.autonomous_engineering_run_history",
+        "workflow_runs": "app.modules.autonomous_engineering.run_history",
+        "verified_workflow_run": "app.modules.autonomous_engineering.run_history",
+        "cached_run_diagnostics": "app.modules.autonomous_engineering.run_history",
         "run_logs": "app.autonomous_engineering_run_operations",
         "delete_run": "app.autonomous_engineering_run_operations",
         "cleanup_shared_state": "app.autonomous_engineering_cleanup",

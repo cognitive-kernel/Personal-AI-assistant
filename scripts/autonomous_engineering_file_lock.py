@@ -8,7 +8,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from app.autonomous_engineering_state import (
+from app.modules.autonomous_engineering.locking import (
     exclusive_file_lock as _shared_exclusive_file_lock,
 )
 
