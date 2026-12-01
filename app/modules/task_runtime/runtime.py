@@ -5,9 +5,10 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from typing import Protocol
+from typing import Any, Protocol
 
 logger = logging.getLogger("task_runtime")
+TaskHandler = Callable[..., Any]
 
 
 class Worker(Protocol):
