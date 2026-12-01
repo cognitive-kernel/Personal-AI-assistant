@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from . import chat_audit, claim_review, db, experience, experience_capture_consent, factual_knowledge, learning, ollama, web_sources
+from .modules.knowledge import repository as knowledge_repository
 
 _TECHNICAL_MARKERS = (
     "error", "exception", "bug", "debug", "traceback", "stack trace", "code",
@@ -66,7 +67,7 @@ def _factual_knowledge_context(message: str) -> list[dict[str, Any]]:
         return []
     environment_name, environment_version, _specificity = domain
     try:
-        with db.learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             claims = factual_knowledge.search_retrievable_claims(
                 connection,
                 message,
