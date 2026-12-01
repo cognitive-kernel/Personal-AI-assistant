@@ -1,6 +1,6 @@
 import pytest
 
-from llm_runtime.memory import _dedicated_gpu_budget_gb, _model_memory_estimate
+from llm_runtime.memory import _dedicated_gpu_budget_gb, _model_memory_estimate, recommended_context_tokens
 
 
 def test_integrated_gpu_shared_memory_is_not_counted_as_dedicated_vram():
@@ -30,3 +30,47 @@ def test_model_memory_estimate_requires_verified_dimensions_and_weights():
 
 def test_model_memory_estimate_fails_closed_when_metadata_is_missing():
     assert _model_memory_estimate("model", {}, {}, 1024**3, 4096) is None
+
+
+
+def test_recommended_context_uses_injected_memory_budget():
+    estimate = {
+        "weights_gib": 2.0,
+        "overhead_gib": 0.5,
+        "kv_cache_bytes_per_token_upper_bound": 1024 * 1024,
+    }
+    selected = recommended_context_tokens(
+        10000, estimate, {},
+        settings={"gpu_enabled": False},
+        memory_budget_provider=lambda _settings, _hardware: 8.0,
+    )
+    assert selected == 5632
+
+
+def test_recommended_context_adds_existing_cache_only_for_loaded_models():
+    estimate = {
+        "weights_gib": 5.0,
+        "overhead_gib": 0.5,
+        "kv_cache_bytes_per_token_upper_bound": 1024 * 1024,
+    }
+    assert recommended_context_tokens(
+        10000, estimate, {},
+        settings={},
+        memory_budget_provider=lambda _settings, _hardware: 1.0,
+        model_is_loaded=True,
+        running_context_tokens=512,
+    ) == 1024
+    assert recommended_context_tokens(
+        10000, estimate, {},
+        settings={},
+        memory_budget_provider=lambda _settings, _hardware: 1.0,
+        model_is_loaded=True,
+    ) is None
+
+
+def test_recommended_context_fails_closed_without_measured_budget():
+    assert recommended_context_tokens(
+        10000, {"weights_gib": 1, "overhead_gib": 0.5,
+                "kv_cache_bytes_per_token_upper_bound": 1024},
+        {}, settings={}, memory_budget_provider=lambda *_args: None,
+    ) is None

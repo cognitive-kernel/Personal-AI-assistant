@@ -27,6 +27,7 @@ from .modules.llm_runtime.transport import (
 from .modules.llm_runtime.memory import (
     _dedicated_gpu_budget_gb,
     _model_memory_estimate,
+    recommended_context_tokens as _recommended_context_tokens_portable,
 )
 
 class OllamaError(RuntimeError):
@@ -170,49 +171,17 @@ def _recommended_context_tokens(
     model_is_loaded: bool = False,
     running_context_tokens: int | None = None,
 ) -> int | None:
-    """Return a context only when model dimensions and current memory are measurable."""
-    if not isinstance(maximum_context, int) or isinstance(maximum_context, bool) or maximum_context <= 0:
-        return None
+    """Host adapter supplying live RAM budget to the portable LLM Runtime policy."""
     from .hardware import dynamic_ram_budget_gb
-    budget = dynamic_ram_budget_gb(get_settings(), hardware)
-    if budget is None or not isinstance(memory_estimate, dict):
-        return None
-    weights = memory_estimate.get("weights_gib")
-    overhead = memory_estimate.get("overhead_gib")
-    cache_per_token = memory_estimate.get("kv_cache_bytes_per_token_upper_bound")
-    if not all(
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-        and value > 0
-        for value in (weights, overhead, cache_per_token)
-    ):
-        return None
-    if get_settings().get("gpu_enabled") is True:
-        gpu_budget = _dedicated_gpu_budget_gb(hardware)
-        # Shared iGPU memory is already part of host RAM; never count it twice.
-        required_loaded_budget = float(overhead) + (0.0 if model_is_loaded else float(weights))
-        if gpu_budget is not None and gpu_budget > required_loaded_budget:
-            budget = gpu_budget
-    if model_is_loaded:
-        if (
-            isinstance(running_context_tokens, bool)
-            or not isinstance(running_context_tokens, int)
-            or running_context_tokens <= 0
-        ):
-            return None
-        already_allocated_cache = float(cache_per_token) * running_context_tokens / (1024 ** 3)
-        # Free memory is measured after weights and the currently allocated KV
-        # cache are resident; add back only the known cache allocation.
-        available_for_cache = budget + already_allocated_cache - float(overhead)
-    else:
-        available_for_cache = budget - float(weights) - float(overhead)
-    if not math.isfinite(available_for_cache) or available_for_cache <= 0:
-        return None
-    fit = int(available_for_cache * (1024 ** 3) / float(cache_per_token))
-    selected = min(maximum_context, fit)
-    return selected if selected > 0 else None
-
+    return _recommended_context_tokens_portable(
+        maximum_context,
+        memory_estimate,
+        hardware,
+        settings=get_settings(),
+        memory_budget_provider=dynamic_ram_budget_gb,
+        model_is_loaded=model_is_loaded,
+        running_context_tokens=running_context_tokens,
+    )
 
 
 def model_identity(

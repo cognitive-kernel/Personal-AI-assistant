@@ -107,3 +107,59 @@ def _model_memory_estimate(
         estimate["total_ram_gib_float16"] = weights_gib + cache_fp16_gib + estimate["overhead_gib"]
         estimate["full_gpu_vram_gib_float16"] = estimate["total_ram_gib_float16"]
     return estimate
+
+
+def recommended_context_tokens(
+    maximum_context: int | None,
+    memory_estimate: dict[str, Any] | None,
+    hardware: dict[str, Any],
+    *,
+    settings: dict[str, Any] | None = None,
+    memory_budget_provider=None,
+    model_is_loaded: bool = False,
+    running_context_tokens: int | None = None,
+) -> int | None:
+    """Choose a safe context using injected live RAM/VRAM measurements."""
+    if not isinstance(maximum_context, int) or isinstance(maximum_context, bool) or maximum_context <= 0:
+        return None
+    if not isinstance(settings, dict) or not callable(memory_budget_provider):
+        return None
+    budget = memory_budget_provider(settings, hardware)
+    if budget is None or not isinstance(memory_estimate, dict):
+        return None
+    weights = memory_estimate.get("weights_gib")
+    overhead = memory_estimate.get("overhead_gib")
+    cache_per_token = memory_estimate.get("kv_cache_bytes_per_token_upper_bound")
+    if not all(
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+        and value > 0
+        for value in (budget, weights, overhead, cache_per_token)
+    ):
+        return None
+    if settings.get("gpu_enabled") is True:
+        gpu_budget = _dedicated_gpu_budget_gb(hardware)
+        # Shared iGPU memory is already part of host RAM; never count it twice.
+        required_loaded_budget = float(overhead) + (0.0 if model_is_loaded else float(weights))
+        if gpu_budget is not None and gpu_budget > required_loaded_budget:
+            budget = gpu_budget
+    if model_is_loaded:
+        if (
+            isinstance(running_context_tokens, bool)
+            or not isinstance(running_context_tokens, int)
+            or running_context_tokens <= 0
+        ):
+            return None
+        already_allocated_cache = float(cache_per_token) * running_context_tokens / (1024 ** 3)
+        available_for_cache = float(budget) + already_allocated_cache - float(overhead)
+    else:
+        available_for_cache = float(budget) - float(weights) - float(overhead)
+    if not math.isfinite(available_for_cache) or available_for_cache <= 0:
+        return None
+    fit = int(available_for_cache * (1024 ** 3) / float(cache_per_token))
+    selected = min(maximum_context, fit)
+    return selected if selected > 0 else None
+
+
+__all__ = ["_dedicated_gpu_budget_gb", "_model_memory_estimate", "recommended_context_tokens"]
