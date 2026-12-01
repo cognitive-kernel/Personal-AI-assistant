@@ -21,9 +21,11 @@ def create_router(
     *,
     queue_task: Callable[[str, dict[str, str]], dict[str, Any]],
     validate: Callable[[dict[str, Any]], tuple[str, str]] | None = None,
-    require_client: Callable[..., Any] | None = None,
+    require_client: Callable[..., Any],
 ) -> APIRouter:
     """Create routes without importing Host task queues, settings or auth code."""
+    if not callable(require_client):
+        raise ValueError("require_client must be callable.")
     if not callable(queue_task):
         raise ValueError("queue_task must be callable.")
     validator = validate or (lambda payload: validate_payload(payload))
@@ -32,7 +34,7 @@ def create_router(
     router = APIRouter(
         prefix="/api/programming",
         tags=["programming-assistance"],
-        dependencies=[Depends(require_client)] if require_client is not None else [],
+        dependencies=[Depends(require_client)],
     )
 
     @router.post("/tasks", status_code=202)
