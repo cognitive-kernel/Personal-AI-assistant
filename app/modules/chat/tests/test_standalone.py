@@ -114,18 +114,21 @@ def test_task_fencing_uses_injected_protocol_without_attaching_task_database(tmp
 def test_candidate_staging_uses_versioned_immutable_event_contract():
     received = []
     hooks.configure_candidate_sink(received.append)
-    conversation = history.create_conversation()
-    user = history.append_user_message(conversation["id"], "versioned event question")
-    answer = history.append_assistant_message(conversation["id"], "versioned event answer")
-    event = received[-1]
-    assert event.version == 1
-    assert event.conversation_id == conversation["id"]
-    assert event.message_id == answer["id"]
-    assert event.user_message_id == user["id"]
-    assert event.user_query == "versioned event question"
-    assert event.answer == "versioned event answer"
-    with pytest.raises((AttributeError, TypeError)):
-        event.version = 2
+    try:
+        conversation = history.create_conversation()
+        user = history.append_user_message(conversation["id"], "versioned event question")
+        answer = history.append_assistant_message(conversation["id"], "versioned event answer")
+        event = received[-1]
+        assert event.version == 1
+        assert event.conversation_id == conversation["id"]
+        assert event.message_id == answer["id"]
+        assert event.user_message_id == user["id"]
+        assert event.user_query == "versioned event question"
+        assert event.answer == "versioned event answer"
+        with pytest.raises((AttributeError, TypeError)):
+            event.version = 2
+    finally:
+        hooks.configure_candidate_sink(None)
 
 
 def test_candidate_staging_rejects_unknown_payload_fields():
