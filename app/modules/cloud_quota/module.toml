@@ -21,3 +21,4 @@ environment = "CLOUD_QUOTA_DB_PATH"
 default = "~/.cloud-quota/cloud_quota.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 2
