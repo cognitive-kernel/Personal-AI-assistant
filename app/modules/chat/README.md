@@ -16,7 +16,7 @@ The repository's legacy adapters now use the Chat module's own conversation and 
 
 ## Data ownership
 
-The module creates its own SQLite schema when used standalone. When host factories are injected, schema lifecycle remains the host's responsibility and no schema is silently migrated in the host database.
+The default conversation database now uses its own checksummed migration history. A pre-existing conversation schema is adopted only when its exact table/column/foreign-key shape and SQLite integrity checks match the known legacy schema; unknown schemas fail closed without modification. When a host factory is injected, schema lifecycle remains the host's responsibility and no schema is silently migrated in the injected database.
 
 
 ## Independent research audit persistence
