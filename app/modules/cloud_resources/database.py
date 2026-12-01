@@ -161,10 +161,9 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = source.with_name(f"{source.name}.pre-migration-{stamp}.bak")
     backup.parent.mkdir(parents=True, exist_ok=True)
-    source_connection = sqlite3.connect(str(source), timeout=15)
     target = sqlite3.connect(str(backup), timeout=15)
     try:
-        source_connection.backup(target)
+        connection.backup(target)
         integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise ModuleDatabaseError("Cloud Resources database backup failed integrity verification.")
@@ -173,9 +172,8 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
         target.close()
         backup.unlink(missing_ok=True)
         raise
-    finally:
-        source_connection.close()
-    target.close()
+    else:
+        target.close()
     return backup
 
 
@@ -224,7 +222,24 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             conn.commit()
             return
 
+        applied_before = {}
+        if history_exists:
+            applied_before = {
+                int(row["version"]): (str(row["migration_name"]), str(row["checksum"]))
+                for row in conn.execute(
+                    f"SELECT version, migration_name, checksum FROM {_MIGRATION_TABLE}"
+                )
+            }
+        pending_before = [
+            migration for migration in ordered
+            if migration.version not in applied_before
+        ]
+
         conn.execute("BEGIN IMMEDIATE")
+        if pending_before and user_tables:
+            # Snapshot the original committed database before creating the
+            # module ledger or applying any schema changes.
+            _backup_database(conn)
         conn.execute(
             f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
                 version INTEGER PRIMARY KEY,
@@ -239,9 +254,8 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                 f"SELECT version, migration_name, checksum FROM {_MIGRATION_TABLE}"
             )
         }
-        pending = [migration for migration in ordered if migration.version not in applied]
-        if pending and user_tables:
-            _backup_database(conn)
+        if applied != applied_before:
+            raise ModuleDatabaseError("Migration history changed during initialization; retry safely.")
         for migration in ordered:
             expected = (migration.name, migration.checksum)
             existing = applied.get(migration.version)
