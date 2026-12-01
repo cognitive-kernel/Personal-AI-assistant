@@ -8,11 +8,11 @@ standalone = false
 package = "portable-sandbox-runner"
 
 [dependencies]
-external = []
+external = ["fastapi>=0.110,<1"]
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist", "Module-owned opt-in execution consent and audit history"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with injected task queue, configuration and authentication ports"]
 
 [database]
 engine = "sqlite"
