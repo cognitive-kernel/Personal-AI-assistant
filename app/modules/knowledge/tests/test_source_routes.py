@@ -13,6 +13,7 @@ def test_knowledge_source_routes_use_injected_index_ports():
         ingest_url=lambda url, *, title: {"url": url, "title": title},
         list_sources=lambda: [{"id": 1, "url": "https://example.com"}],
         search_sources=lambda query, *, limit: [{"query": query, "limit": limit}],
+        require_client=lambda: None,
     ))
     client = TestClient(app)
 
@@ -36,6 +37,7 @@ def test_knowledge_source_routes_map_validation_and_storage_errors():
         ingest_url=lambda *_args, **_kwargs: (_ for _ in ()).throw(ValueError("invalid URL")),
         list_sources=lambda: (_ for _ in ()).throw(sqlite3.OperationalError("locked")),
         search_sources=lambda *_args, **_kwargs: [],
+        require_client=lambda: None,
     ))
     client = TestClient(app)
     assert client.post(
