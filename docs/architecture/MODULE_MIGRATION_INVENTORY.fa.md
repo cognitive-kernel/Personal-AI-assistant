@@ -512,7 +512,7 @@ app/
 - [x] Removed the cross-database `ATTACH DATABASE` path from assistant-message writes. Lease validation now uses the injected task-context protocol without opening or joining the Task Runtime database.
 - [x] Removed obsolete Learning database path/connection ports from Chat storage; the Host adapter no longer injects Settings or Learning database connections.
 - [x] Added a standalone regression test proving task fencing is called through the protocol and does not require a database connection argument.
-- [ ] The optional candidate-staging callback is still wired by a Host compatibility adapter to Learning; replace this direct in-process callback with a versioned external boundary before claiming zero module-to-module dependency.
+- [x] Chat candidate staging now crosses a versioned immutable `CandidateStagingEvent` v1 contract; the Host owns the adapter that translates the event into Learning's API. Chat has no Learning import or database access.
 - [x] Conversation-store schema now has its own checksummed transactional migration history; only the exact known legacy schema is adopted after table/column/foreign-key and SQLite integrity validation, while unknown schemas and checksum tampering fail closed.
 - [ ] Backup/restore lifecycle and end-to-end migration/host cutover still require independent verification.
 - [x] Conversation CRUD and message-feedback HTTP endpoints moved from `app/main.py` into the module-owned optional FastAPI router; Host only mounts the router.
