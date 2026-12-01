@@ -5,7 +5,7 @@ api_version = 1
 python = ">=3.10"
 entrypoint = "experience"
 standalone = false
-package = "portable-experience-primitives"
+package = "portable-experience"
 
 [dependencies]
 external = []
