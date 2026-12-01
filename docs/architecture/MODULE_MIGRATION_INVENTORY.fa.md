@@ -189,7 +189,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] schema و migrationهای checksummed مربوط به candidate/discovery/claim/review/selection در DB اختصاصی Cloud Resources منتقل شده‌اند؛ provider consent و quota snapshots متعلق به Cloud Quota هستند.
 - [ ] انتقال repositoryها و discovery orchestration، task ownership adapter، routes و UI در Cloud Resources باقی است.
 - [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
-- [ ] انتقال consent persistence، sandbox task handlers، task ownership integration، routes و UI در Sandbox باقی است.
+- [x] consent persistence و API route factory با queue/config/auth ports تزریقی در بسته هستند؛ [ ] انتقال sandbox task handler، task ownership و Learning practical adapter باقی است؛ UI اختصاصی وجود ندارد و API از shell عمومی مصرف می‌شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
