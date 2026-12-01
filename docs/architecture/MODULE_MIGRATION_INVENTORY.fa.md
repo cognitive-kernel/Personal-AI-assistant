@@ -752,9 +752,13 @@ app/
 
 - [x] طرح انتقال queue/events/lease/checkpoints به دیتابیس مستقل بدون ATTACH و transaction مشترک در docs/architecture/TASK_RUNTIME_FENCING_DESIGN.fa.md ثبت شد.
 - [x] قرارداد mutation guard مشترک، قفل cross-process، ترتیب claim/reclaim و رفتار crash/expiry مشخص شد.
-- [ ] پیاده‌سازی guard و انتقال queue/events/checkpoints هنوز باقی است.
+- [x] دیتابیس خصوصی Task Runtime با migration شمارهٔ ۱، checksum، queue، event history، triggerها، indexها، lease epoch و dedupe key داخل `app/modules/task_runtime/` ایجاد شد؛ هیچ ATTACH یا FK بین دیتابیس‌ها ندارد.
+- [x] repositoryهای queue، event، lease/fencing، checkpoint، completion و task controls به بسته منتقل شدند و از connection factory دیتابیس خود ماژول استفاده می‌کنند؛ API مستقل در `manager.py` ارائه شد.
+- [x] تست‌های schema، fail-closed برای schema ناشناخته، event trigger و smoke test نصب بسته بدون Host اضافه شدند.
+- [ ] مسیرهای Host هنوز به پیاده‌سازی جدید متصل نشده‌اند؛ تا تکمیل writer/reader wiring، importer یک‌باره و مقایسهٔ رکوردها، DB قدیمی Learning منبع فعال باقی می‌ماند.
+- [ ] mutation guard با قفل cross-process مشترک باید قبل از تغییر مسیرهای mutation پیاده‌سازی و به تمام writerها تزریق شود.
 - [ ] تمام writerهای Python، PowerShell، C# و POSIX باید به قرارداد guard منتقل شوند.
-- [ ] تست‌های واقعی expiry، stale owner، crash/restart و recovery روی Windows میزبان و POSIX باید سبز شوند.
+- [ ] تست‌های واقعی expiry، stale owner، crash/restart و recovery روی Windows میزبان و POSIX باید سبز شوند؛ `standalone=false` باقی می‌ماند.
 
 
 ### Experience — انتقال controlled test task handler
