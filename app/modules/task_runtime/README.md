@@ -16,7 +16,7 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 The package exposes `mutation_guard(...)` for domain writers. It holds the same OS-level cross-process lock used by queue mutations, verifies task owner, expiry, epoch, type and exact payload, and yields a final `assert_current()` check that must run inside the domain transaction immediately before commit. POSIX uses `flock`; Windows uses a byte-range lock. Lock symlinks/reparse points are rejected. All Python/PowerShell/C#/POSIX external writers still need to adopt this protocol before the queue can replace the legacy Learning DB.
 
-The portable allow-listed worker and worker-thread scheduler are included. The Host still owns the application-specific handler registry and may inject its usage-metrics context through `usage_capture`; no handler or metrics implementation is imported by this package. The package is intentionally marked `standalone = false` until worker execution, cross-process mutation guard, all external writers/readers, and the one-time legacy importer have been migrated and verified.
+The portable allow-listed worker and worker-thread scheduler are included. The Host still owns the application-specific handler registry and may inject its usage-metrics context through `usage_capture`; no handler or metrics implementation is imported by this package. The package is intentionally marked `standalone = false` until Host wiring and every Python/PowerShell/C#/POSIX writer and reader use this API, the legacy importer has been executed and reconciled, and CI plus crash/restart acceptance tests pass.
 
 ## Tests
 
