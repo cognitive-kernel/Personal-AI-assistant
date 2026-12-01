@@ -107,7 +107,7 @@ def _schema_rows(connection: sqlite3.Connection) -> tuple[tuple[str, str, str, s
         for row in connection.execute(
             """SELECT type,name,tbl_name,COALESCE(sql,'')
                FROM sqlite_master
-               WHERE name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'
+               WHERE name NOT LIKE 'sqlite_%' AND name != 'schema_migrations' AND tbl_name != 'schema_migrations'
                ORDER BY type,name,tbl_name"""
         )
     )
@@ -164,7 +164,9 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
     target = sqlite3.connect(str(backup), timeout=15)
     try:
         connection.backup(target)
-        target.execute("PRAGMA integrity_check")
+        integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
+        if integrity != "ok":
+            raise ModuleDatabaseError("Cloud Resources database backup failed integrity verification.")
         target.commit()
     except BaseException:
         target.close()
