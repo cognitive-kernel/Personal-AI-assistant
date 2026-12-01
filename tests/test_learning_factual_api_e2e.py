@@ -5,6 +5,7 @@ import time
 from fastapi.testclient import TestClient
 
 from app import claim_review, db, learning, learning_review_channels as review
+from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
 
 
@@ -218,6 +219,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
                 "SELECT content FROM learning_source_text WHERE job_id=?",
                 (created["id"],),
             ).fetchone()
+        with knowledge_repository.connection() as conn:
             claims = conn.execute(
                 """SELECT id, claim, evidence_level, lifecycle_status
                    FROM factual_knowledge WHERE claim=?""",
