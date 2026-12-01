@@ -791,11 +791,7 @@ def _mark_stale_candidates(connection: sqlite3.Connection, *, max_age_days: int)
 
 def mark_stale_candidates(*, max_age_days: int = 30) -> int:
     """Mark old source observations stale and clear availability claims."""
-    initialize_store()
-    with closing(_connect()) as connection:
-        changed = _mark_stale_candidates(connection, max_age_days=max_age_days)
-        connection.commit()
-    return changed
+    return cloud_resources_repository.mark_stale_candidates(max_age_days=max_age_days)
 
 
 # Domains are intentionally specific. Hosting platforms such as github.io are
@@ -924,66 +920,15 @@ def review_candidate(
     quota: dict[str, Any] | None = None,
     terms_url: str | None = None,
 ) -> dict[str, Any]:
-    """Review current evidence using an optimistic hash check; stale content cannot be approved."""
-    if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
-        raise ValueError("candidate_id must be a positive integer.")
-    if not isinstance(expected_content_sha256, str) or not re.fullmatch(
-        r"[0-9a-f]{64}", expected_content_sha256
-    ):
-        raise ValueError("expected_content_sha256 must be a lowercase SHA-256 digest.")
-    if review_status not in {"approved", "rejected"}:
-        raise ValueError("review_status must be approved or rejected.")
-    if availability_status not in {"unknown", "available", "unavailable", "requires_auth"}:
-        raise ValueError("availability_status is invalid.")
-    if quota is None:
-        quota = {}
-    if not isinstance(quota, dict):
-        raise ValueError("quota must be a JSON object.")
-    try:
-        quota_json = json.dumps(quota, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    except (TypeError, ValueError) as exc:
-        raise ValueError("quota must contain only finite JSON values.") from exc
-    normalized_terms_url = None
-    if terms_url is not None:
-        normalized_terms_url, _ = _normalize_source_url(terms_url)
-    if review_status == "approved" and not normalized_terms_url:
-        raise ValueError("An HTTPS terms_url is required to approve a provider candidate.")
-    if review_status == "rejected" and availability_status == "available":
-        raise ValueError("A rejected provider candidate cannot be marked available.")
+    return cloud_resources_repository.review_candidate(
+        candidate_id,
+        expected_content_sha256=expected_content_sha256,
+        review_status=review_status,
+        availability_status=availability_status,
+        quota=quota,
+        terms_url=terms_url,
+    )
 
-    initialize_store()
-    with closing(_connect()) as connection:
-        _mark_stale_candidates(connection, max_age_days=30)
-        row = connection.execute(
-            "SELECT * FROM cloud_resource_candidates WHERE id=?",
-            (candidate_id,),
-        ).fetchone()
-        if row is None:
-            raise CloudResourceNotFoundError(f"Cloud resource candidate {candidate_id} does not exist.")
-        if row["content_sha256"] != expected_content_sha256:
-            raise CloudResourceConflictError("Source content changed; refresh the candidate before reviewing.")
-        if row["freshness_status"] != "fresh":
-            raise CloudResourceConflictError("Candidate evidence is stale; run discovery again before reviewing.")
-        connection.execute(
-            """UPDATE cloud_resource_candidates
-               SET review_status=?, availability_status=?, quota_json=?, terms_url=?,
-                   reviewed_at=CURRENT_TIMESTAMP, reviewed_content_sha256=content_sha256,
-                   freshness_status='fresh', updated_at=CURRENT_TIMESTAMP
-               WHERE id=?""",
-            (
-                review_status,
-                availability_status,
-                quota_json,
-                normalized_terms_url,
-                candidate_id,
-            ),
-        )
-        updated = connection.execute(
-            "SELECT * FROM cloud_resource_candidates WHERE id=?",
-            (candidate_id,),
-        ).fetchone()
-        connection.commit()
-    return _serialize_candidate(updated)
 
 def review_claim(
     candidate_id: int,
@@ -992,78 +937,12 @@ def review_claim(
     expected_source_content_sha256: str,
     review_status: str,
 ) -> dict[str, Any]:
-    """Accept/reject one extracted claim only for the current reviewed source version."""
-    for name, value in (("candidate_id", candidate_id), ("claim_id", claim_id)):
-        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-            raise ValueError(f"{name} must be a positive integer.")
-    if not isinstance(expected_source_content_sha256, str) or not re.fullmatch(
-        r"[0-9a-f]{64}", expected_source_content_sha256
-    ):
-        raise ValueError("expected_source_content_sha256 must be a lowercase SHA-256 digest.")
-    if review_status not in {"accepted", "rejected"}:
-        raise ValueError("review_status must be accepted or rejected.")
-
-    initialize_store()
-    with closing(_connect()) as connection:
-        _mark_stale_candidates(connection, max_age_days=30)
-        row = connection.execute(
-            """SELECT claim.id, claim.source_content_sha256, claim.claim_type,
-                      claim.value_json, claim.unit, claim.evidence_quote, claim.adapter_id,
-                      claim.review_status, claim.is_current, claim.extracted_at, claim.reviewed_at,
-                      candidate.content_sha256 AS candidate_content_sha256,
-                      candidate.review_status AS candidate_review_status,
-                      candidate.freshness_status AS candidate_freshness_status
-               FROM cloud_resource_claims AS claim
-               JOIN cloud_resource_candidates AS candidate
-                 ON candidate.id=claim.candidate_id
-               WHERE claim.id=? AND claim.candidate_id=?""",
-            (claim_id, candidate_id),
-        ).fetchone()
-        if row is None:
-            raise CloudResourceNotFoundError(
-                f"Claim {claim_id} for candidate {candidate_id} does not exist."
-            )
-        if (
-            row["is_current"] != 1
-            or row["source_content_sha256"] != expected_source_content_sha256
-            or row["candidate_content_sha256"] != expected_source_content_sha256
-        ):
-            raise CloudResourceConflictError(
-                "Claim evidence changed; refresh the candidate before reviewing."
-            )
-        if row["candidate_freshness_status"] != "fresh":
-            raise CloudResourceConflictError(
-                "Candidate evidence is stale; run discovery again before reviewing claims."
-            )
-        if review_status == "accepted" and row["candidate_review_status"] != "approved":
-            raise CloudResourceConflictError(
-                "Review and approve the candidate source before accepting an extracted claim."
-            )
-        cursor = connection.execute(
-            """UPDATE cloud_resource_claims
-               SET review_status=?, reviewed_at=CURRENT_TIMESTAMP
-               WHERE id=? AND candidate_id=? AND is_current=1
-                 AND source_content_sha256=?""",
-            (
-                review_status,
-                claim_id,
-                candidate_id,
-                expected_source_content_sha256,
-            ),
-        )
-        if cursor.rowcount != 1:
-            raise CloudResourceConflictError("Claim changed during review; reload and try again.")
-        updated = connection.execute(
-            """SELECT id, source_content_sha256, claim_type, value_json, unit,
-                      evidence_quote, adapter_id, review_status, is_current, extracted_at,
-                      reviewed_at
-               FROM cloud_resource_claims WHERE id=?""",
-            (claim_id,),
-        ).fetchone()
-        connection.commit()
-    item = dict(updated)
-    item["value"] = json.loads(item.pop("value_json"))
-    return item
+    return cloud_resources_repository.review_claim(
+        candidate_id,
+        claim_id,
+        expected_source_content_sha256=expected_source_content_sha256,
+        review_status=review_status,
+    )
 
 
 
