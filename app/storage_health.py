@@ -213,9 +213,7 @@ def check_storage_health() -> dict[str, Any]:
     databases = [
         _inspect_database("settings", defaults.settings_db_path, SETTINGS_MIGRATIONS),
         _inspect_database("learning", defaults.learning_db_path, LEARNING_MIGRATIONS),
-        _inspect_database(
-            "cloud_resources", defaults.cloud_resources_db_path, CLOUD_RESOURCE_MIGRATIONS
-        ),
+        _inspect_cloud_resources_database(defaults.cloud_resources_db_path),
     ]
     all_healthy = all(database["status"] == "ok" for database in databases)
     return {
