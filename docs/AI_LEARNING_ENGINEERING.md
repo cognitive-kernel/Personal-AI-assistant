@@ -22,7 +22,7 @@ The optional module gathers structured knowledge for later use by Personal-AI-as
 - app/modules/ai_learning/config.py: feature flags and independent database path.
 - app/modules/ai_learning/infrastructure/database/store.py: SQLite connection and checksummed migrations.
 - app/modules/ai_learning/service.py: course/topic/version rules, chunking, source validation and lexical retrieval; settings and embeddings are injected through explicit ports.
-- app/ai_learning/routes.py and ui.py: Host HTTP/UI adapters and error mapping.
+- app/modules/ai_learning/routes.py and ui.py: FastAPI contracts and dashboard routes; Host shims only inject loopback security.
 - app/modules/ai_learning/browser_automation.py and browser_runtime.py: visible-UI Playwright worker, managed Chromium provisioning, provider-gate classification, and persisted-run recovery.
 - app/modules/ai_learning/evaluation.py: deterministic, dependency-free retrieval/answer regression metrics. Optional expected-language checks use a deterministic Arabic-script/Latin-script ratio after excluding code and URLs. This catches likely script mismatches only; it is not semantic language identification.
 - app/modules/ai_learning/assets/browser_extension/: Manifest V3 bridge with minimal host permissions, explicit user submission and manual capture of the latest visible answer. The dashboard assets are packaged under app/modules/ai_learning/assets/dashboard/.
