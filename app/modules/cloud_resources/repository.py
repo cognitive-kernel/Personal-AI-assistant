@@ -214,7 +214,7 @@ def review_candidate(
     quota: dict[str, Any] | None = None,
     terms_url: str | None = None,
 ) -> dict[str, Any]:
-    from .candidate_extraction import normalize_source_url, CandidateExtractionError
+    from .candidate_extraction import normalize_source_url
 
     if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
         raise ValueError("candidate_id must be a positive integer.")
