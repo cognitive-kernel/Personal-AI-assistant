@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+from contextlib import contextmanager
 import hashlib
 import json
 import re
@@ -10,10 +11,30 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from . import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
+from .db import learning_connection
 from .modules.knowledge import repository as knowledge_repository
 from .task_worker import TaskContext
 
 FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
+
+@contextmanager
+def _task_mutation_guard(context: TaskContext, payload: dict[str, Any]):
+    """Hold the Task Runtime lease transaction across the Knowledge DB mutation."""
+    with learning_connection() as task_connection:
+        task_connection.execute("BEGIN IMMEDIATE")
+        context.assert_current(
+            task_connection,
+            expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
+            expected_payload=payload,
+        )
+        yield
+        context.assert_current(
+            task_connection,
+            expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
+            expected_payload=payload,
+        )
+
+
 _ALLOWED_PAYLOAD_KEYS = {
     "knowledge_id", "test_name", "source_code", "timeout_seconds", "max_output_bytes",
     "oracle_reviewed", "oracle_review_note", "oracle_review_id",
@@ -450,46 +471,43 @@ def _build_handler(
             "output_hash": log_hash,
         }
         summary_json = _bounded_summary_json(summary)
-        with knowledge_repository.connection() as connection:
+        with _task_mutation_guard(context, payload):
+            with knowledge_repository.connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            context.assert_current(
-                expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
-                expected_payload=payload,
-            )
             current = connection.execute(
-                """SELECT claim_hash, evidence_level, lifecycle_status,
-                          domain_name, environment_name, environment_version
-                   FROM factual_knowledge WHERE id=?""",
-                (knowledge_id,),
+            """SELECT claim_hash, evidence_level, lifecycle_status,
+                      domain_name, environment_name, environment_version
+               FROM factual_knowledge WHERE id=?""",
+            (knowledge_id,),
             ).fetchone()
             if (
-                current is None
-                or current["claim_hash"] != candidate["claim_hash"]
-                or current["evidence_level"] != "L1_sourced"
-                or current["lifecycle_status"] != "active"
-                or current["domain_name"] != candidate["domain_name"]
-                or current["environment_name"] != candidate["environment_name"]
-                or current["environment_version"] != candidate["environment_version"]
+            current is None
+            or current["claim_hash"] != candidate["claim_hash"]
+            or current["evidence_level"] != "L1_sourced"
+            or current["lifecycle_status"] != "active"
+            or current["domain_name"] != candidate["domain_name"]
+            or current["environment_name"] != candidate["environment_name"]
+            or current["environment_version"] != candidate["environment_version"]
             ):
-                outcome = "inconclusive"
-                summary["reason"] = "Claim identity or eligibility changed during the sandbox run."
-                summary_json = json.dumps(summary, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+            outcome = "inconclusive"
+            summary["reason"] = "Claim identity or eligibility changed during the sandbox run."
+            summary_json = json.dumps(summary, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
             factual_knowledge.record_test(
-                connection,
-                knowledge_id,
-                test_kind="unit",
-                test_name=test_name.strip(),
-                environment_name=candidate["environment_name"],
-                environment_version=runtime_version or "unknown",
-                outcome=outcome,
-                result_summary=summary_json,
-                command_hash=original_hash,
-                log_hash=log_hash,
+            connection,
+            knowledge_id,
+            test_kind="unit",
+            test_name=test_name.strip(),
+            environment_name=candidate["environment_name"],
+            environment_version=runtime_version or "unknown",
+            outcome=outcome,
+            result_summary=summary_json,
+            command_hash=original_hash,
+            log_hash=log_hash,
             )
             promoted = False
             if outcome == "passed" and current is not None:
-                factual_knowledge.transition_evidence_level(connection, knowledge_id, "L2_tested")
-                promoted = True
+            factual_knowledge.transition_evidence_level(connection, knowledge_id, "L2_tested")
+            promoted = True
 
         result_payload = {
             "knowledge_id": knowledge_id,
