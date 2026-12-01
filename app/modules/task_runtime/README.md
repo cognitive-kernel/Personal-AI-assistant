@@ -1,6 +1,6 @@
 # Task Runtime
 
-Standard-library-only task contracts, serialization primitives, and a worker-thread scheduler with an injected worker factory.
+Standard-library-only durable task queue, event history, lease/fencing, checkpoint, task controls, serialization contracts, and worker-thread scheduler.
 
 ## Install
 
@@ -8,7 +8,11 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This portable slice contains task status/retry constants, public error types, timezone-safe timestamp serialization, bounded JSON serialization, task-row deserialization, a versioned keyset-pagination cursor codec, and a scheduler that manages worker-thread lifecycle through an injected worker factory. The Host adapter supplies its durable TaskWorker implementation. The queue repository, task tables, lease/fencing state machine, worker implementation, task handlers, API routes and UI remain Host-owned and must be migrated before this package can be marked standalone.
+This package owns the durable queue, event history, retry/schedule metadata, lease owner, fencing epoch, checkpoints, and task-control operations in its private SQLite database. Its public API is exposed through `task_runtime` and does not import Host, Platform, Storage, Learning, or another application module.
+
+The database path is controlled by `TASK_RUNTIME_DB_PATH` (default: `~/.task-runtime/task_runtime.sqlite3`). Call `initialize_task_store()` before queue operations. The module owns its checksummed migration history, connection lifecycle, and queue/event schema. The event triggers and all queue foreign keys remain inside this database.
+
+The Host worker implementation and task-handler registry are still outside this package. The package is intentionally marked `standalone = false` until worker execution, cross-process mutation guard, all external writers/readers, and the one-time legacy importer have been migrated and verified.
 
 ## Tests
 
