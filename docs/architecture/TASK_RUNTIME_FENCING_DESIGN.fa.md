@@ -1,5 +1,19 @@
 # طرح جداسازی دیتابیس Task Runtime و حفظ Fencing
 
+## وضعیت اجرایی در شاخهٔ مهاجرت
+
+- [x] schema مستقل queue و event history با migration/checksum اختصاصی در `app/modules/task_runtime/migrations.py` پیاده‌سازی شده است.
+- [x] repositoryهای queue، lease، fencing epoch، checkpoint، completion، retry و controls به دیتابیس خصوصی Task Runtime منتقل شده‌اند.
+- [x] worker قابل‌حمل با handler registry تزریقی و usage-capture port در بسته قرار گرفته است.
+- [x] قفل cross-process در POSIX و Windows و `mutation_guard` با اعتبارسنجی owner/expiry/epoch/type/payload پیاده‌سازی شده‌اند.
+- [x] importer یک‌بارهٔ read-only و idempotent برای taskها و eventها ایجاد شده است؛ دادهٔ منبع حذف یا تغییر نمی‌کند.
+- [ ] Host هنوز به API جدید متصل نشده و Learning DB همچنان منبع عملیاتی فعلی است.
+- [ ] تمام writerها و readerهای Python، PowerShell، C# و POSIX هنوز باید به مرز جدید منتقل شوند.
+- [ ] importer هنوز در محیط کنترل‌شده اجرا و تعداد/hash داده‌ها در cutover واقعی تطبیق داده نشده است.
+- [ ] تست‌های مستقل جدید و CI لینوکس/ویندوز و تست‌های واقعی crash/restart هنوز تأیید سبز نگرفته‌اند.
+- [ ] تا تکمیل موارد بالا، `standalone=false` الزامی است و حذف schema قدیمی Learning ممنوع است.
+
+
 ## هدف
 
 انتقال مالکیت کامل صف، رویدادها، lease و epoch به دیتابیس مستقل Task Runtime، بدون استفاده از ATTACH، foreign key بین فایل‌های SQLite یا transaction مشترک با دیتابیس ماژول‌های دامنه.
