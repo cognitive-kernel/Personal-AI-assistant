@@ -19,7 +19,7 @@ Run `python -m pytest tests`. Runtime uses only the Python standard library.
 
 This module owns its SQLite database path through `CLOUD_RESOURCES_DB_PATH` (default: `~/.cloud-resources/cloud_resources.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The module owns four domain tables through migrations 1–10. When opening a database created by the legacy Host migration registry, it adopts the old migration history only after verifying every migration ID/checksum, the exact SQLite schema signature, integrity, and foreign keys. Adoption creates a module-owned migration ledger without rewriting or deleting domain rows. New upgrades are backed up before applying and validated after commit.
+The module owns five domain tables through migrations 1–10. When opening a database created by the legacy Host migration registry, it adopts the old migration history only after verifying every migration ID/checksum, the exact SQLite schema signature, integrity, and foreign keys. Adoption creates a module-owned migration ledger without rewriting or deleting domain rows. New upgrades are backed up before applying and validated after commit.
 
 
 ## Candidate evidence extraction
