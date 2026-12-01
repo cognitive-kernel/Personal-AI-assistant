@@ -4,7 +4,7 @@ A portable package for versioned Experience records, hypothesis proposals, hybri
 
 ## Install
 
-Copy this directory into another project and run `python -m pip install .`. Import from `experience`.
+Copy this directory into another project and run `python -m pip install .`; install `python -m pip install .[web]` when using the optional FastAPI routes. Import from `experience`.
 
 ## Tests
 
@@ -37,6 +37,10 @@ The module-owned database stores auto-capture consent and audit events, explicit
 
 `embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
 
+
+## HTTP routes
+
+`routes.py` owns the Experience API contracts and endpoints. The Host injects its task queue and sandbox-consent provider and adds its loopback-only security dependency; the module has no Host imports.
 
 ## Controlled test task
 

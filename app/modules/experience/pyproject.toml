@@ -12,3 +12,6 @@ dependencies = []
 [tool.setuptools]
 packages = ["experience"]
 package-dir = { experience = "." }
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "pydantic>=2.0"]
