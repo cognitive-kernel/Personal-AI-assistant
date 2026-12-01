@@ -182,3 +182,8 @@ app/
 در این مدل، adapter اتصال به Ollama، Codex، GitHub و Runner، تنظیمات و تست‌های آن‌ها همگی در همین پوشه قرار می‌گیرند. اگر ماژول چت نیز به Ollama نیاز داشته باشد، adapter جداگانهٔ خودش را در پوشهٔ چت خواهد داشت. هیچ فایل یا سرویس داخلی از ماژول دیگر مصرف نمی‌شود. حتی logging، persistence، locking و process adapter موردنیاز مهندسی نیز در همین بسته هستند؛ هیچ Platform یا کتابخانهٔ داخلی مشترکی پیش‌نیاز اجرای آن نیست.
 
 برای تأیید استقلال، پوشهٔ ماژول باید به یک پروژهٔ خالی منتقل شود و با نصب فقط requirements خودش، بدون حضور Host یا سایر ماژول‌های این مخزن، import، اجرا و تست شود.
+
+
+## Host composition boundary
+
+Cross-module wiring belongs under `app/host/adapters/`. Root-level compatibility modules may re-export those adapters for legacy imports, but they must not contain new cross-module orchestration. Portable packages under `app/modules/<module>/` must not import `app.host`, Host adapters, or another module's implementation. Host adapters may inject versioned protocols, task-queue operations, settings, authentication and optional feature callbacks; they are not copied when moving a module into another project.
