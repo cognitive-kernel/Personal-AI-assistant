@@ -531,3 +531,62 @@ def delete_candidate(candidate_id: int) -> dict[str, Any]:
         connection.execute("DELETE FROM cloud_resource_candidates WHERE id=?", (candidate_id,))
         connection.commit()
     return {"id": int(row["id"]), "title": str(row["title"]), "source_url": str(row["source_url"])}
+
+
+def create_discovery_run(
+    *, task_id: int | None = None, worker_id: str | None = None,
+    lease_epoch: int | None = None,
+) -> int:
+    _initialize_store()
+    with closing(_connect()) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        cursor = connection.execute(
+            """INSERT INTO cloud_resource_discovery_runs(
+                   status, task_id, task_worker_id, task_lease_epoch
+               ) VALUES ('running', ?, ?, ?)""",
+            (task_id, worker_id, lease_epoch),
+        )
+        run_id = int(cursor.lastrowid)
+        connection.commit()
+    return run_id
+
+
+def update_discovery_run(
+    connection: Any,
+    run_id: int,
+    *,
+    status: str,
+    queries_attempted: int,
+    sources_seen: int,
+    candidates_upserted: int,
+    query_results: list[dict[str, Any]],
+    error_summary: str | None,
+) -> None:
+    if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id < 1:
+        raise ValueError("run_id must be a positive integer.")
+    if status not in {"running", "completed", "partial", "failed"}:
+        raise ValueError("Discovery run status is invalid.")
+    connection.execute(
+        """UPDATE cloud_resource_discovery_runs
+           SET finished_at=CURRENT_TIMESTAMP, status=?, queries_attempted=?,
+               sources_seen=?, candidates_upserted=?, query_results_json=?,
+               error_summary=? WHERE id=?""",
+        (
+            status, queries_attempted, sources_seen, candidates_upserted,
+            json.dumps(query_results, ensure_ascii=False, separators=(",", ":")),
+            error_summary[:1000] if error_summary else None, run_id,
+        ),
+    )
+
+
+def latest_discovery_run() -> dict[str, Any] | None:
+    _initialize_store()
+    with closing(_connect()) as connection:
+        row = connection.execute(
+            "SELECT * FROM cloud_resource_discovery_runs ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+    if row is None:
+        return None
+    item = dict(row)
+    item["query_results"] = json.loads(item.pop("query_results_json"))
+    return item
