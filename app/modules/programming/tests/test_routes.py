@@ -41,7 +41,7 @@ def test_programming_route_uses_injected_validation_queue_and_auth_ports():
 def test_programming_route_rejects_invalid_input_without_queueing():
     queued = []
     app = FastAPI()
-    app.include_router(create_router(queue_task=lambda *args: queued.append(args) or {}))
+    app.include_router(create_router(queue_task=lambda *args: queued.append(args) or {}, require_client=lambda: None))
     response = TestClient(app).post(
         "/api/programming/tasks",
         json={"instruction": "", "context": ""},
@@ -54,6 +54,7 @@ def test_programming_route_maps_queue_failure_to_generic_service_error():
     app = FastAPI()
     app.include_router(create_router(
         queue_task=lambda *_args: (_ for _ in ()).throw(RuntimeError("private path")),
+        require_client=lambda: None,
     ))
     response = TestClient(app).post(
         "/api/programming/tasks",
