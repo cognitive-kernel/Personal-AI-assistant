@@ -120,3 +120,42 @@ def test_conversation_store_rejects_migration_checksum_tampering(tmp_path, monke
 
     with pytest.raises(ChatStorageError, match="checksum mismatch"):
         initialize_conversation_store()
+
+
+def test_conversation_store_rejects_legacy_schema_with_weakened_constraints(tmp_path, monkeypatch):
+    path = tmp_path / "weakened-chat.sqlite3"
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(path))
+    with sqlite3.connect(path) as connection:
+        connection.execute("""
+            CREATE TABLE chat_conversations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE chat_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                conversation_id INTEGER,
+                role TEXT,
+                content TEXT,
+                task_id INTEGER,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE TABLE chat_message_feedback (
+                message_id INTEGER PRIMARY KEY,
+                rating INTEGER,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+    with pytest.raises(UntrackedConversationSchemaError, match="unrecognized schema"):
+        initialize_conversation_store()
+
+    with sqlite3.connect(path) as connection:
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='chat_module_migrations'"
+        ).fetchone() is None
