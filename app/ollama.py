@@ -15,6 +15,11 @@ from typing import Any
 from .db import get_settings
 from .hardware import detect_hardware, ensure_resource_headroom, model_keep_alive, runtime_limits
 from .ollama_context import OllamaModelMetadataError, maximum_context_tokens, resolve_model_architecture
+from .modules.llm_runtime.urls import (
+    ProviderURLValidationError,
+    normalize_loopback_base_url as _normalize_loopback_base_url,
+    normalize_openai_base_url as _normalize_openai_base_url,
+)
 
 class OllamaError(RuntimeError):
     def __init__(self, message: str, *, retryable: bool = False) -> None:
@@ -35,54 +40,11 @@ _INFERENCE_LOCK = threading.Lock()
 _INFERENCE_PATHS = frozenset({"/api/chat", "/api/embed", "/api/generate"})
 
 def normalize_base_url(value: str) -> str:
-    """Validate and canonicalize an Ollama HTTP(S) base URL without making a request."""
-    if not isinstance(value, str):
-        raise OllamaError("Ollama URL must be a string.")
-    base = value.rstrip("/")
+    """Backward-compatible host wrapper around the portable LLM Runtime URL policy."""
     try:
-        parsed = urllib.parse.urlparse(base)
-        hostname = parsed.hostname
-    except ValueError as exc:
-        # urllib.parse raises for malformed bracketed IPv6 authorities.
-        raise OllamaError("Ollama URL must be a valid HTTP(S) URL.") from exc
-    if parsed.scheme not in {"http", "https"} or not hostname:
-        raise OllamaError("Ollama URL must be a valid HTTP(S) URL.")
-    if parsed.username is not None or parsed.password is not None:
-        raise OllamaError("Credentials in the Ollama URL are not supported.")
-    try:
-        port = parsed.port
-    except ValueError as exc:
-        raise OllamaError("Ollama URL contains an invalid port.") from exc
-    if parsed.netloc.endswith(":"):
-        raise OllamaError("Ollama URL contains an invalid empty port.")
-    if parsed.path or parsed.query or parsed.fragment or "?" in base or "#" in base:
-        raise OllamaError("Ollama URL must be a base URL without a path, query, or fragment.")
-    if port is not None and not 1 <= port <= 65535:
-        raise OllamaError("Ollama URL contains an invalid port.")
-
-    hostname = parsed.hostname
-    # Scope identifiers are unnecessary for a loopback-only endpoint and make
-    # address interpretation platform-dependent; reject them before ipaddress parsing.
-    if "%" in hostname:
-        raise OllamaError("Scoped IPv6 addresses are not supported for Ollama.")
-    # Never rely on name resolution for "localhost": normalize it to a loopback
-    # literal so a modified hosts file cannot redirect local prompts off-machine.
-    if hostname.lower() == "localhost":
-        netloc = "127.0.0.1" if port is None else f"127.0.0.1:{port}"
-        parsed = parsed._replace(netloc=netloc)
-        base = urllib.parse.urlunparse(parsed)
-        hostname = "127.0.0.1"
-    try:
-        address = ipaddress.ip_address(hostname)
-        loopback = address.is_loopback
-        if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-            loopback = False
-    except ValueError:
-        loopback = False
-    if not loopback:
-        raise OllamaError("Only a loopback IP literal or exact localhost endpoint is allowed.")
-    return base
-
+        return _normalize_loopback_base_url(value)
+    except ProviderURLValidationError as exc:
+        raise OllamaError(str(exc)) from exc
 
 def _base_url() -> str:
     return normalize_base_url(str(get_settings()["ollama_base_url"]))
@@ -561,38 +523,11 @@ def runtime_diagnostics(
 
 
 def normalize_openai_compatible_base_url(value: str) -> str:
-    """Validate an OpenAI-compatible base URL; plaintext HTTP is restricted to loopback."""
-    if not isinstance(value, str) or not value.strip() or len(value) > 2048:
-        raise OllamaError("OpenAI-compatible base URL must be a non-empty URL of at most 2048 characters.")
-    raw = value.strip().rstrip("/")
+    """Backward-compatible host wrapper around the portable LLM Runtime URL policy."""
     try:
-        parsed = urllib.parse.urlparse(raw)
-        hostname = parsed.hostname
-        port = parsed.port
-    except ValueError as exc:
-        raise OllamaError("OpenAI-compatible base URL is malformed.") from exc
-    if (
-        parsed.scheme not in {"https", "http"} or not hostname
-        or parsed.username is not None or parsed.password is not None
-        or parsed.query or parsed.fragment or "?" in raw or "#" in raw
-        or parsed.netloc.endswith(":") or (port is not None and not 1 <= port <= 65535)
-        or len(parsed.path) > 512
-        or any(part in {".", ".."} for part in parsed.path.split("/"))
-    ):
-        raise OllamaError("OpenAI-compatible base URL is invalid.")
-    if parsed.scheme != "https":
-        try:
-            is_loopback = ipaddress.ip_address(hostname).is_loopback
-        except ValueError:
-            is_loopback = hostname.lower() == "localhost"
-        if not is_loopback:
-            raise OllamaError("Non-local OpenAI-compatible endpoints must use HTTPS.")
-    if hostname.lower() == "localhost":
-        netloc = "127.0.0.1" if port is None else f"127.0.0.1:{port}"
-        parsed = parsed._replace(netloc=netloc)
-        raw = urllib.parse.urlunparse(parsed)
-    return raw
-
+        return _normalize_openai_base_url(value)
+    except ProviderURLValidationError as exc:
+        raise OllamaError(str(exc)) from exc
 
 def _openai_compatible_chat(
     message: str,
