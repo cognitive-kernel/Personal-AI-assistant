@@ -679,3 +679,12 @@ app/
 - [x] تست‌های standalone برای baseline/unchanged/changed، URL مسدود، سقف سه منبع، خطای storage و نصب package اضافه شدند.
 - [ ] factual claim/evidence/test/review repositories، semantic reviewer، routes و task orchestration هنوز باید به Knowledge منتقل شوند.
 - [ ] CI روی commit نهایی و تست‌های Windows/Linux باید سبز شود.
+
+### Autonomous Engineering — انتقال projectionهای readiness و GitHub PR preflight
+
+- [x] منطق ساخت payload وضعیت و readiness به `app/modules/autonomous_engineering/readiness.py` منتقل شد؛ تمام ورودی‌های probe و تشخیص variant از طریق پارامتر تزریق می‌شوند و هیچ I/O در این بخش انجام نمی‌شود.
+- [x] `app/autonomous_engineering_readiness.py` به compatibility alias تبدیل شد؛ orchestrator میزبان API قبلی را حفظ می‌کند.
+- [x] منطق بررسی PRهای تحت مالکیت Controller به `app/modules/autonomous_engineering/pr_preflight.py` منتقل شد؛ اجرای فرمان از طریق callable تزریق می‌شود و خطاهای مستقل `PreflightError` دارند.
+- [x] adapter میزبان خطاهای portable را به `HTTPException` نگاشت می‌کند؛ بستهٔ مستقل به FastAPI وابسته نیست.
+- [x] تست‌های standalone برای readiness fail-closed، PRهای مجاز و پاسخ GitHub نامعتبر اضافه شدند؛ تست نصب ایزوله APIهای جدید را import می‌کند.
+- [ ] Task ownership/fencing، checkpoint/state broker، runner، GitHub/Codex adapters، persistence دامنه‌ای، API/UI و انتقال فایل‌های اختصاصی باقی‌مانده هنوز انجام نشده‌اند؛ استقلال کامل Autonomous Engineering تأیید نمی‌شود.

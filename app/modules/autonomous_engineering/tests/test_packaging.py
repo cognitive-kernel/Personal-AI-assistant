@@ -9,4 +9,4 @@ def test_engineering_primitives_install_without_host(tmp_path):
     target=tmp_path/"target"; target.mkdir()
     subprocess.run([sys.executable,"-m","pip","install","--no-build-isolation","--target",str(target),str(root)],check=True,capture_output=True,text=True)
     env=os.environ.copy(); env.pop("PYTHONPATH",None)
-    subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0, r'%s'); import engineering_module; assert engineering_module.EngineeringSettings; assert engineering_module.sanitize_workflow_log" % target],check=True,capture_output=True,text=True,env=env)
+    subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0, r'%s'); import engineering_module; assert engineering_module.EngineeringSettings; assert engineering_module.sanitize_workflow_log; assert engineering_module.build_status_payload; assert engineering_module.has_open_autonomous_pr" % target],check=True,capture_output=True,text=True,env=env)
