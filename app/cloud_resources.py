@@ -21,7 +21,8 @@ from .config import defaults
 from .db import learning_connection
 from .cloud_provider_adapters import extract_resource_claims
 from .cloud_resource_policy import assess_candidate
-from .schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_file
+from .modules.cloud_resources import database as cloud_resources_database
+from .modules.cloud_resources import schema as cloud_resources_schema
 from . import task_manager, web_sources
 from .task_worker import TaskInterrupted
 from .modules import cloud_quota as _cloud_quota
@@ -70,14 +71,13 @@ class CloudResourceConflictError(CloudResourceError):
     """Raised when evidence changed or is too stale to review safely."""
 
 
+cloud_resources_database.configure_database_path(
+    lambda: defaults.cloud_resources_db_path
+)
+
+
 def _connect() -> sqlite3.Connection:
-    target = Path(defaults.cloud_resources_db_path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(str(target), timeout=10)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA busy_timeout = 10000")
-    return connection
+    return cloud_resources_database.connect()
 
 
 @contextmanager
@@ -121,11 +121,9 @@ def _assert_task_ownership(
 
 
 def initialize_store() -> int:
-    """Initialize the dedicated cloud-resource database using versioned migrations."""
-    return initialize_database_file(
-        defaults.cloud_resources_db_path,
-        CLOUD_RESOURCE_MIGRATIONS,
-    )
+    """Initialize the dedicated Cloud Resources database using module-owned migrations."""
+    cloud_resources_database.initialize_store(cloud_resources_schema.MIGRATIONS)
+    return max(migration.version for migration in cloud_resources_schema.MIGRATIONS)
 
 
 def _settle_cooperative_discovery_interruption(task_context: Any) -> None:
