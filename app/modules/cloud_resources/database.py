@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -155,6 +156,24 @@ def _legacy_schema_matches(
         return False
 
 
+def _backup_database(connection: sqlite3.Connection) -> Path:
+    source = database_path()
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    backup = source.with_name(f"{source.name}.pre-migration-{stamp}.bak")
+    backup.parent.mkdir(parents=True, exist_ok=True)
+    target = sqlite3.connect(str(backup), timeout=15)
+    try:
+        connection.backup(target)
+        target.execute("PRAGMA integrity_check")
+        target.commit()
+    except BaseException:
+        target.close()
+        backup.unlink(missing_ok=True)
+        raise
+    target.close()
+    return backup
+
+
 def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     """Apply only the caller module's ordered, checksummed migrations."""
     ordered = tuple(migrations)
@@ -182,6 +201,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             legacy_rows = conn.execute(
                 "SELECT version,migration_id,checksum FROM schema_migrations ORDER BY version"
             ).fetchall()
+            _backup_database(conn)
             conn.execute("BEGIN IMMEDIATE")
             conn.execute(
                 f"""CREATE TABLE {_MIGRATION_TABLE} (
@@ -214,6 +234,9 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                 f"SELECT version, migration_name, checksum FROM {_MIGRATION_TABLE}"
             )
         }
+        pending = [migration for migration in ordered if migration.version not in applied]
+        if pending and user_tables:
+            _backup_database(conn)
         for migration in ordered:
             expected = (migration.name, migration.checksum)
             existing = applied.get(migration.version)
