@@ -5,7 +5,6 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
-from urllib.parse import quote
 from typing import Any
 
 from .database import connection, database_path
@@ -134,7 +133,7 @@ def import_legacy_learning_database(
         raise ValueError("Legacy source and Task Runtime target databases must be different files.")
 
     initialize_store()
-    source_uri = "file:" + quote(source_file.as_posix(), safe="/:") + "?mode=ro"
+    source_uri = source_file.as_uri() + "?mode=ro"
     source = sqlite3.connect(source_uri, uri=True, timeout=15)
     source.row_factory = sqlite3.Row
     try:
