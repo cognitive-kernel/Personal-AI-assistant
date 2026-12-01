@@ -5,10 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-self-improvement-ledger"
 version = "0.1.0"
-description = "Standalone self-improvement proposal database"
+description = "Portable governed self-improvement proposal ledger and optional HTTP API"
 requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["self_improvement"]
-package-dir = { self_improvement = "." }
+packages = ["self_improvement", "self_improvement.api"]
+package-dir = { self_improvement = ".", "self_improvement.api" = "api" }
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]
