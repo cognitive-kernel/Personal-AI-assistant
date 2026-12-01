@@ -30,7 +30,7 @@ def _task_mutation_guard(
 
 
 def _load_retained_knowledge(knowledge_id: int):
-    with _implementation.learning_connection() as connection:
+    with _host_db.learning_connection() as connection:
         row = connection.execute(
             "SELECT id, topic, content, version, status FROM knowledge_items WHERE id=?",
             (knowledge_id,),
