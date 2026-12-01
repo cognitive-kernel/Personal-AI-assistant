@@ -556,7 +556,7 @@ app/
 - [ ] جداول legacy factual در Learning برای rollback نگه داشته شده‌اند؛ حذف آن‌ها فقط پس از اثبات CI، تطبیق داده و cutover نهایی در یک migration مستقل انجام می‌شود. semantic assessment review متعلق به Learning است.
 - [x] Knowledge migration 3 تمام جداول factual domain، کلیدهای خارجی، indexها و triggerهای lifecycle/revision را در دیتابیس خصوصی تعریف کرد.
 - [x] انتقال copy-only و idempotent برای ۱۰ جدول factual با حفظ ID، تطبیق سطر به سطر، بررسی FK و rollback روی تعارض پیاده‌سازی و تست شد؛ دادهٔ Learning تا پایان cutover دست‌نخورده می‌ماند.
-- [x] راه‌اندازی Host پیش از ارتقای Learning، شمارش و انتقال factual domain را انجام می‌دهد و در صورت اختلاف یا schema ناقص fail-closed می‌شود.
+- [x] راه‌اندازی Host پس از تکمیل migrationهای Learning، شمارش و انتقال factual domain را انجام می‌دهد و در صورت اختلاف یا schema ناقص fail-closed می‌شود.
 - [x] factual API، verification worker، source freshness، chat retrieval و Learning claim writer به repository اختصاصی Knowledge متصل شدند؛ Learning evidence در تراکنش خودش commit می‌شود و سپس به‌صورت مستقل به Knowledge ارجاع داده می‌شود.
 - [x] تست‌های factual و integration برای خواندن/نوشتن دیتابیس خصوصی Knowledge به‌روزرسانی شدند؛ نتیجهٔ CI هنوز معیار تأیید نهایی است.
 ### LLM Runtime — انتقال model usage telemetry
