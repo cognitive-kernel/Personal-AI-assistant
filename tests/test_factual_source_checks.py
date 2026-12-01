@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import db, factual_knowledge, factual_source_checks, web_sources
+from app.modules.knowledge import repository as knowledge_repository
 
 
 URL = "https://docs.python.org/3/library/stdtypes.html"
@@ -11,8 +12,9 @@ URL = "https://docs.python.org/3/library/stdtypes.html"
 def _active_claim(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         claim_id = factual_knowledge.create_claim(
             conn, "Python lists preserve insertion order", environment_version="3.12"
         )
@@ -109,7 +111,7 @@ def test_revalidation_history_does_not_collide_with_legacy_source_checks(tmp_pat
     _active_claim(tmp_path, monkeypatch)
     from app.modules.knowledge import database as knowledge_database
     from app.modules.knowledge import schema as knowledge_schema
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         legacy_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(factual_source_checks)")
         }
