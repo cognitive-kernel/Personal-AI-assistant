@@ -11,7 +11,7 @@ package = "portable-llm-runtime-primitives"
 external = []
 
 [capabilities]
-items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with injected Host guards", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
+items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Context-fit policy with injected live RAM/VRAM budget provider", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with injected Host guards", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
 
 [database]
 engine = "sqlite"
