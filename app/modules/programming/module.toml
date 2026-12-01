@@ -4,14 +4,14 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "programming"
-standalone = false
+standalone = true
 package = "portable-programming-contracts"
 
 [dependencies]
 external = []
 
 [capabilities]
-items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration"]
+items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "FastAPI route factory with injected task queue, validation and authentication ports"]
 
 [database]
 engine = "sqlite"
