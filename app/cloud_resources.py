@@ -168,44 +168,42 @@ def _reconcile_abandoned_discovery_runs() -> int:
     closes a run after its recorded task/worker/epoch can no longer own a live lease.
     Legacy runs without task metadata are intentionally left untouched.
     """
-    with closing(_connect()) as connection:
-        connection.execute(
-            "ATTACH DATABASE ? AS task_store",
-            (str(defaults.learning_db_path),),
-        )
-        connection.execute("BEGIN IMMEDIATE")
-        rows = connection.execute(
-            """SELECT id, task_id, task_worker_id, task_lease_epoch
-               FROM cloud_resource_discovery_runs
-               WHERE status='running' AND task_id IS NOT NULL
-                 AND task_worker_id IS NOT NULL AND task_lease_epoch IS NOT NULL"""
-        ).fetchall()
-        now = task_manager._timestamp()
-        abandoned: list[int] = []
-        for run in rows:
-            task = connection.execute(
-                """SELECT status, lease_owner, lease_epoch, lease_expires_at
-                   FROM task_store.task_queue WHERE id=?""",
-                (int(run["task_id"]),),
-            ).fetchone()
-            if (
-                task is None
-                or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
-                or task["lease_owner"] != run["task_worker_id"]
-                or task["status"] not in {"running", "pause_requested", "cancel_requested"}
-                or task["lease_expires_at"] is None
-                or task["lease_expires_at"] <= now
-            ):
-                abandoned.append(int(run["id"]))
-        for run_id in abandoned:
-            connection.execute(
-                """UPDATE cloud_resource_discovery_runs
-                   SET status='failed', finished_at=CURRENT_TIMESTAMP,
-                       error_summary='discovery_abandoned:task_lease_lost'
-                   WHERE id=? AND status='running'""",
-                (run_id,),
-            )
-        connection.commit()
+    with learning_connection() as task_connection:
+        task_connection.execute("BEGIN IMMEDIATE")
+        with closing(_connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = connection.execute(
+                """SELECT id, task_id, task_worker_id, task_lease_epoch
+                   FROM cloud_resource_discovery_runs
+                   WHERE status='running' AND task_id IS NOT NULL
+                     AND task_worker_id IS NOT NULL AND task_lease_epoch IS NOT NULL"""
+            ).fetchall()
+            now = task_manager._timestamp()
+            abandoned: list[int] = []
+            for run in rows:
+                task = task_connection.execute(
+                    """SELECT status, lease_owner, lease_epoch, lease_expires_at
+                       FROM task_queue WHERE id=?""",
+                    (int(run["task_id"]),),
+                ).fetchone()
+                if (
+                    task is None
+                    or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
+                    or task["lease_owner"] != run["task_worker_id"]
+                    or task["status"] not in {"running", "pause_requested", "cancel_requested"}
+                    or task["lease_expires_at"] is None
+                    or task["lease_expires_at"] <= now
+                ):
+                    abandoned.append(int(run["id"]))
+            for run_id in abandoned:
+                connection.execute(
+                    """UPDATE cloud_resource_discovery_runs
+                       SET status='failed', finished_at=CURRENT_TIMESTAMP,
+                           error_summary='discovery_abandoned:task_lease_lost'
+                       WHERE id=? AND status='running'""",
+                    (run_id,),
+                )
+            connection.commit()
     return len(abandoned)
 
 
@@ -298,31 +296,31 @@ def _update_run(
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
 ) -> None:
-    with closing(_connect()) as connection:
-        _prepare_task_ownership_check(
-            connection, task_context, expected_task_type, expected_payload
-        )
-        connection.execute("BEGIN IMMEDIATE")
-        _assert_task_ownership(
-            connection, task_context, expected_task_type, expected_payload
-        )
-        connection.execute(
-            """UPDATE cloud_resource_discovery_runs
-               SET finished_at=CURRENT_TIMESTAMP, status=?, queries_attempted=?,
-                   sources_seen=?, candidates_upserted=?, query_results_json=?,
-                   error_summary=?
-               WHERE id=?""",
-            (
-                status,
-                queries_attempted,
-                sources_seen,
-                candidates_upserted,
-                json.dumps(query_results, ensure_ascii=False, separators=(",", ":")),
-                error_summary[:1000] if error_summary else None,
-                run_id,
-            ),
-        )
-        connection.commit()
+    with _task_mutation_guard(
+        task_context, expected_task_type, expected_payload
+    ) as task_connection:
+        with closing(_connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute(
+                """UPDATE cloud_resource_discovery_runs
+                   SET finished_at=CURRENT_TIMESTAMP, status=?, queries_attempted=?,
+                       sources_seen=?, candidates_upserted=?, query_results_json=?,
+                       error_summary=?
+                   WHERE id=?""",
+                (
+                    status,
+                    queries_attempted,
+                    sources_seen,
+                    candidates_upserted,
+                    json.dumps(query_results, ensure_ascii=False, separators=(",", ":")),
+                    error_summary[:1000] if error_summary else None,
+                    run_id,
+                ),
+            )
+            _assert_task_ownership(
+                task_connection, task_context, expected_task_type, expected_payload
+            )
+            connection.commit()
 
 
 _SAFE_SEARCH_PROVIDER_NAMES = frozenset({"DuckDuckGo", "Bing", "Google"})
@@ -448,26 +446,26 @@ def discover_resources(
     initialize_store()
     _reconcile_abandoned_discovery_runs()
     search = discover_fn or web_sources.discover_sources
-    with closing(_connect()) as connection:
-        _prepare_task_ownership_check(
-            connection, task_context, expected_task_type, expected_payload
-        )
-        connection.execute("BEGIN IMMEDIATE")
-        _assert_task_ownership(
-            connection, task_context, expected_task_type, expected_payload
-        )
-        cursor = connection.execute(
-            """INSERT INTO cloud_resource_discovery_runs(
-                   status, task_id, task_worker_id, task_lease_epoch
-               ) VALUES ('running', ?, ?, ?)""",
-            (
-                task_context.task_id if task_context is not None else None,
-                task_context.worker_id if task_context is not None else None,
-                task_context.lease_epoch if task_context is not None else None,
-            ),
-        )
-        run_id = int(cursor.lastrowid)
-        connection.commit()
+    with _task_mutation_guard(
+        task_context, expected_task_type, expected_payload
+    ) as task_connection:
+        with closing(_connect()) as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            cursor = connection.execute(
+                """INSERT INTO cloud_resource_discovery_runs(
+                       status, task_id, task_worker_id, task_lease_epoch
+                   ) VALUES ('running', ?, ?, ?)""",
+                (
+                    task_context.task_id if task_context is not None else None,
+                    task_context.worker_id if task_context is not None else None,
+                    task_context.lease_epoch if task_context is not None else None,
+                ),
+            )
+            run_id = int(cursor.lastrowid)
+            _assert_task_ownership(
+                task_connection, task_context, expected_task_type, expected_payload
+            )
+            connection.commit()
 
     query_results: list[dict[str, Any]] = []
     unique: dict[str, dict[str, Any]] = {}
@@ -594,113 +592,113 @@ def discover_resources(
                     "official_reference_fallback:" + "; ".join(fallback_errors)
                 )
 
-        with closing(_connect()) as connection:
-            _prepare_task_ownership_check(
-                connection, task_context, expected_task_type, expected_payload
-            )
+        with _task_mutation_guard(
+            task_context, expected_task_type, expected_payload
+        ) as task_connection:
+            with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            _assert_task_ownership(
-                connection, task_context, expected_task_type, expected_payload
-            )
             for candidate in unique.values():
-                previous = connection.execute(
-                    "SELECT id, content_sha256 FROM cloud_resource_candidates WHERE source_url=?",
-                    (candidate["source_url"],),
-                ).fetchone()
-                if previous is not None and previous["content_sha256"] != candidate["content_sha256"]:
-                    connection.execute(
-                        "UPDATE cloud_resource_claims SET is_current=0 WHERE candidate_id=?",
-                        (previous["id"],),
-                    )
+            previous = connection.execute(
+                "SELECT id, content_sha256 FROM cloud_resource_candidates WHERE source_url=?",
+                (candidate["source_url"],),
+            ).fetchone()
+            if previous is not None and previous["content_sha256"] != candidate["content_sha256"]:
                 connection.execute(
-                    """INSERT INTO cloud_resource_candidates(
-                           source_url, provider_domain, title, content_sha256,
-                           resource_signals_json, evidence_excerpt, discovery_query
-                       ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(source_url) DO UPDATE SET
-                           provider_domain=excluded.provider_domain,
-                           title=excluded.title,
-                           content_sha256=excluded.content_sha256,
-                           resource_signals_json=excluded.resource_signals_json,
-                           evidence_excerpt=excluded.evidence_excerpt,
-                           discovery_query=excluded.discovery_query,
-                           review_status=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.review_status ELSE 'unreviewed' END,
-                           availability_status=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                                AND cloud_resource_candidates.freshness_status!='stale'
-                               THEN cloud_resource_candidates.availability_status ELSE 'unknown' END,
-                           quota_json=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.quota_json ELSE '{}' END,
-                           terms_url=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.terms_url ELSE NULL END,
-                           reviewed_at=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.reviewed_at ELSE NULL END,
-                           reviewed_content_sha256=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.reviewed_content_sha256 ELSE NULL END,
-                           freshness_status='fresh',
-                           last_seen_at=CURRENT_TIMESTAMP,
-                           updated_at=CURRENT_TIMESTAMP""",
-                    (
-                        candidate["source_url"],
-                        candidate["provider_domain"],
-                        candidate["title"],
-                        candidate["content_sha256"],
-                        candidate["resource_signals_json"],
-                        candidate["evidence_excerpt"],
-                        candidate["discovery_query"],
-                    ),
+                    "UPDATE cloud_resource_claims SET is_current=0 WHERE candidate_id=?",
+                    (previous["id"],),
                 )
-                candidate_row = connection.execute(
-                    "SELECT id FROM cloud_resource_candidates WHERE source_url=?",
-                    (candidate["source_url"],),
-                ).fetchone()
-                candidate_id = int(candidate_row["id"])
-                claims = extract_resource_claims(
+            connection.execute(
+                """INSERT INTO cloud_resource_candidates(
+                       source_url, provider_domain, title, content_sha256,
+                       resource_signals_json, evidence_excerpt, discovery_query
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT(source_url) DO UPDATE SET
+                       provider_domain=excluded.provider_domain,
+                       title=excluded.title,
+                       content_sha256=excluded.content_sha256,
+                       resource_signals_json=excluded.resource_signals_json,
+                       evidence_excerpt=excluded.evidence_excerpt,
+                       discovery_query=excluded.discovery_query,
+                       review_status=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                           THEN cloud_resource_candidates.review_status ELSE 'unreviewed' END,
+                       availability_status=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                            AND cloud_resource_candidates.freshness_status!='stale'
+                           THEN cloud_resource_candidates.availability_status ELSE 'unknown' END,
+                       quota_json=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                           THEN cloud_resource_candidates.quota_json ELSE '{}' END,
+                       terms_url=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                           THEN cloud_resource_candidates.terms_url ELSE NULL END,
+                       reviewed_at=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                           THEN cloud_resource_candidates.reviewed_at ELSE NULL END,
+                       reviewed_content_sha256=CASE
+                           WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                            AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                           THEN cloud_resource_candidates.reviewed_content_sha256 ELSE NULL END,
+                       freshness_status='fresh',
+                       last_seen_at=CURRENT_TIMESTAMP,
+                       updated_at=CURRENT_TIMESTAMP""",
+                (
+                    candidate["source_url"],
                     candidate["provider_domain"],
                     candidate["title"],
-                    candidate["normalized_text"],
-                    source_url=candidate["source_url"],
+                    candidate["content_sha256"],
+                    candidate["resource_signals_json"],
+                    candidate["evidence_excerpt"],
+                    candidate["discovery_query"],
+                ),
+            )
+            candidate_row = connection.execute(
+                "SELECT id FROM cloud_resource_candidates WHERE source_url=?",
+                (candidate["source_url"],),
+            ).fetchone()
+            candidate_id = int(candidate_row["id"])
+            claims = extract_resource_claims(
+                candidate["provider_domain"],
+                candidate["title"],
+                candidate["normalized_text"],
+                source_url=candidate["source_url"],
+            )
+            for claim in claims:
+                value_json = json.dumps(
+                    claim.value,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    allow_nan=False,
+                    separators=(",", ":"),
                 )
-                for claim in claims:
-                    value_json = json.dumps(
-                        claim.value,
-                        ensure_ascii=False,
-                        sort_keys=True,
-                        allow_nan=False,
-                        separators=(",", ":"),
-                    )
-                    connection.execute(
-                        """INSERT INTO cloud_resource_claims(
-                               candidate_id, source_content_sha256, claim_type, value_json,
-                               unit, evidence_quote, adapter_id, is_current
-                           ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-                           ON CONFLICT(candidate_id, source_content_sha256, claim_type,
-                                       value_json, evidence_quote)
-                           DO UPDATE SET is_current=1""",
-                        (
-                            candidate_id,
-                            candidate["content_sha256"],
-                            claim.claim_type,
-                            value_json,
-                            claim.unit,
-                            claim.evidence_quote,
-                            claim.adapter_id,
-                        ),
-                    )
-            _mark_stale_candidates(connection, max_age_days=30)
-            connection.commit()
+                connection.execute(
+                    """INSERT INTO cloud_resource_claims(
+                           candidate_id, source_content_sha256, claim_type, value_json,
+                           unit, evidence_quote, adapter_id, is_current
+                       ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+                       ON CONFLICT(candidate_id, source_content_sha256, claim_type,
+                                   value_json, evidence_quote)
+                       DO UPDATE SET is_current=1""",
+                    (
+                        candidate_id,
+                        candidate["content_sha256"],
+                        claim.claim_type,
+                        value_json,
+                        claim.unit,
+                        claim.evidence_quote,
+                        claim.adapter_id,
+                    ),
+                )
+                _mark_stale_candidates(connection, max_age_days=30)
+                _assert_task_ownership(
+                    task_connection, task_context, expected_task_type, expected_payload
+                )
+                connection.commit()
 
         if errors and unique:
             status = "partial"
