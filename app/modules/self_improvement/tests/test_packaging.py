@@ -49,9 +49,9 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
         "validated=service.validate_proposal(proposal['id']); "
         "assert validated['status']=='validated'; "
         "assert service.proposal_events(proposal['id'])[-1]['event_type']=='validated'; "
-        "\\ntry:\\n    service.static_check_proposal(proposal['id'],confirm=True)\\n"
-        "except service.ProposalError as exc:\\n    assert 'ports are not configured' in str(exc)\\n"
-        "else:\\n    raise AssertionError('Sandbox execution must fail closed without injected ports')\\n"
+        "\ntry:\n    service.static_check_proposal(proposal['id'],confirm=True)\n"
+        "except service.ProposalError as exc:\n    assert 'ports are not configured' in str(exc)\n"
+        "else:\n    raise AssertionError('Sandbox execution must fail closed without injected ports')\n"
         "print('ok')"
     ) % (str(target), patch)
     subprocess.run(
