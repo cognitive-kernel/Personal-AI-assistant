@@ -25,7 +25,7 @@ Run `python -m pytest tests`.
 
 ## Scope
 
-This package includes the portable local backup/restore HTTP route factory. It receives backup-root, database backup/restore and authentication ports from the Host; it does not import Host configuration or database modules. Database connection policy, application schemas, backup/restore engine, health checks and persistence repositories remain Host-owned.
+This package includes the portable local backup/restore HTTP route factory. It receives backup-root, database backup/restore and authentication ports from the Host; it does not import Host configuration or database modules. Database connection policy, application schemas, health checks and persistence repositories remain Host-owned; Host only injects the configured database paths into the portable backup engine.
 
 
 ## Private database foundation
