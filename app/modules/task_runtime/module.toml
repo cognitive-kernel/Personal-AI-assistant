@@ -11,7 +11,7 @@ package = "portable-task-runtime-contracts"
 external = []
 
 [capabilities]
-items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard"]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer"]
 
 [database]
 engine = "sqlite"
