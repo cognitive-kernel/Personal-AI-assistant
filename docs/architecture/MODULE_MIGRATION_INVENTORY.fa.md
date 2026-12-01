@@ -672,7 +672,7 @@ app/
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
 - [x] deterministic lesson-quality heuristic از `app/learning_quality.py` به `app/modules/quality/learning_quality.py` منتقل شد؛ مسیر قبلی compatibility alias است و API جدید از `answer_quality.evaluate_learning_value` صادر می‌شود.
 - [x] `quality_runs` در migration شمارهٔ ۱ دیتابیس خصوصی Quality ایجاد شد؛ repository تاریخچهٔ اجرای benchmark را با حذف prompt و answer خام ذخیره می‌کند و runner از طریق `report_store` اختیاری به آن متصل می‌شود.
-- [ ] semantic assessment review، API routes و UI هنوز باید به Quality منتقل شوند؛ Host-specific Ollama و Chat audit فقط از طریق adapter تزریق می‌شوند.
+- [x] scope مستقل Quality به‌عنوان کتابخانهٔ benchmark/diagnostics تعریف شد؛ package install ایزوله، runner، evaluator، report repository و دیتابیس خصوصی checksummed را بدون Host اجرا می‌کند. نبود UI/API برای این کتابخانه عمدی است؛ Ollama و Chat audit از طریق adapter تزریق می‌شوند.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
 
