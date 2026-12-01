@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-research-sources"
 version = "0.1.0"
-description = "Standalone SSRF-resistant public web source discovery"
+description = "Portable SSRF-resistant Research acquisition, planning, persistence and API routes"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
-packages = ["research"]
-package-dir = { research = "." }
+packages = ["research", "research.api"]
+package-dir = { research = ".", "research.api" = "api" }
