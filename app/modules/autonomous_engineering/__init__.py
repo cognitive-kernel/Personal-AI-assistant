@@ -2,5 +2,6 @@
 from .contracts import ACTIVE_RUN_STATES, CODEX_CONTEXT_VARIANT_PATTERN, CORRELATION_ID_PATTERN, HTTP_ERROR_CODES, MODEL_PATTERN, RETRYABLE_HTTP_STATUSES, CancelRequest, ClearEngineeringQueueRequest, EngineeringSettings, ManualTaskRequest, ModelPullRequest
 from .run_log_safety import sanitize_workflow_log, workflow_failure_summary
 from .progress_projection import enrich_progress_payload
+from .run_diagnostics import select_run_failure
 
-__all__ = ["ACTIVE_RUN_STATES", "CODEX_CONTEXT_VARIANT_PATTERN", "CORRELATION_ID_PATTERN", "HTTP_ERROR_CODES", "MODEL_PATTERN", "RETRYABLE_HTTP_STATUSES", "CancelRequest", "ClearEngineeringQueueRequest", "EngineeringSettings", "ManualTaskRequest", "ModelPullRequest", "sanitize_workflow_log", "workflow_failure_summary", "enrich_progress_payload"]
+__all__ = ["ACTIVE_RUN_STATES", "CODEX_CONTEXT_VARIANT_PATTERN", "CORRELATION_ID_PATTERN", "HTTP_ERROR_CODES", "MODEL_PATTERN", "RETRYABLE_HTTP_STATUSES", "CancelRequest", "ClearEngineeringQueueRequest", "EngineeringSettings", "ManualTaskRequest", "ModelPullRequest", "sanitize_workflow_log", "workflow_failure_summary", "enrich_progress_payload", "select_run_failure"]

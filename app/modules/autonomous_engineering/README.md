@@ -1,6 +1,6 @@
 # Autonomous Engineering primitives
 
-This package contains strict Pydantic request contracts, stable protocol constants, standard-library-only workflow log redaction/root-cause extraction, and a pure GitHub-job-to-progress projection.
+This package contains strict Pydantic request contracts, stable protocol constants, standard-library-only workflow log redaction/root-cause extraction, pure GitHub-job-to-progress projection, and evidence-based run-failure selection.
 
 ## Install
 
