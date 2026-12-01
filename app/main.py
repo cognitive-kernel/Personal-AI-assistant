@@ -38,7 +38,7 @@ from .learning_prerequisites_routes import router as learning_prerequisites_rout
 from .learning_knowledge_graph_routes import router as learning_knowledge_graph_router
 from .knowledge_lifecycle_routes import router as knowledge_lifecycle_router
 from .ai_learning.routes import router as ai_learning_router
-from .ai_learning import config as ai_learning_config, integration as ai_learning_integration
+from .ai_learning import config as ai_learning_config, integration as ai_learning_integration, service as ai_learning_service
 from .ai_learning import browser_automation as ai_learning_browser_automation
 from .ai_learning.ui import router as ai_learning_ui_router
 from .autonomous_engineering import router as autonomous_engineering_router
