@@ -546,6 +546,8 @@ app/
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
 - [ ] factual claims، revisions، evidence، source revalidation و semantic review هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند.
 ### LLM Runtime — انتقال model usage telemetry
+- [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
+- [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
 - [x] transport محدودشدهٔ HTTP/JSON به `app/modules/llm_runtime/transport.py` منتقل شد؛ proxy محیطی و redirect غیرفعال‌اند، پاسخ سقف اندازه دارد و خطاها retry classification مستقل دارند.
 - [x] قفل inference و resource guard از Host به‌صورت dependency injection دریافت می‌شوند؛ هیچ import از Host یا ماژول دیگر در transport وجود ندارد.
 - [x] adapter قدیمی `app/ollama.py` درخواست HTTP را به transport مستقل واگذار می‌کند و `OllamaError` و retry semantics را حفظ می‌کند.
