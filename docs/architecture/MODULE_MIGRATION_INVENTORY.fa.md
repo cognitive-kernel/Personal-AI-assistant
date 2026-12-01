@@ -197,7 +197,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Quality در CI هنوز باید تأیید شود.
 - [x] برش Research برای دریافت منبع عمومی با HTTPS، اعتبارسنجی IP، redirect امن و DNS-pinned transport در بستهٔ مستقل قرار گرفت.
-- [ ] انتقال orchestration چت، persistence، API و UI ماژول Research باقی است؛ planner و اجرای resumable plan منتقل شده‌اند.
+- [x] Research API route factory به بسته منتقل شد؛ [ ] source sync/snapshot، persistence دامنه‌ای و task ownership/fencing هنوز به Host adapters متکی‌اند؛ UI اختصاصی وجود ندارد و API از shell عمومی مصرف می‌شود.
 - [ ] اجرای تست‌های امنیتی و نصب مستقل بستهٔ Research در CI هنوز باید تأیید شود.
 - [x] برش مستقل LLM Runtime برای اعتبارسنجی metadata مدل و انتخاب context سازگار با حافظه، همراه CLI JSON، منتقل شد.
 - [ ] انتقال Ollama API/client، lifecycle مدل، hardware discovery، transport و سایر اجزای LLM Runtime باقی است.
@@ -630,7 +630,7 @@ app/
 - [x] checkpoint، اجرای پاسخ و ذخیرهٔ اختیاری مکالمه از طریق callback تزریق می‌شوند؛ بسته به Task Worker، Ollama، Chat History یا DB میزبان import ندارد.
 - [x] adapter میزبان در `app/research_tasks.py` مسئول نگاشت خطاهای Ollama به retry/permanent و تزریق کنترل Task Ownership باقی مانده است.
 - [x] تست مستقل برای ورودی نامعتبر، شناسهٔ مکالمه، checkpoint بدون متن خام، تزریق قابلیت‌ها و ذخیرهٔ اختیاری اضافه شد.
-- [ ] انتقال source sync/snapshot، persistence دامنه‌ای، task ownership/fencing، route و UI و اثبات نصب/اجرای مستقل کل Research باقی است.
+- [ ] انتقال source sync/snapshot و task ownership/fencing به قراردادهای مستقل و اثبات نصب/اجرای مستقل کل Research باقی است؛ route factory اکنون داخل بسته است.
 
 
 ### Experience — انتقال تاریخچهٔ بازبینی منابع
