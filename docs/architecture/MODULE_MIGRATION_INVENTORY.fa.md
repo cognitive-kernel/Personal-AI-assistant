@@ -670,6 +670,7 @@ app/
 - [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
 - [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
+- [x] deterministic lesson-quality heuristic از `app/learning_quality.py` به `app/modules/quality/learning_quality.py` منتقل شد؛ مسیر قبلی compatibility alias است و API جدید از `answer_quality.evaluate_learning_value` صادر می‌شود.
 - [ ] این ماژول فعلاً runner و primitiveهای ارزیابی قابل‌حمل را دارد؛ persistence دامنه‌ای/audit، assessment review، routes و UI هنوز در Host هستند و دیتابیس خصوصی آن فعلاً جدول دامنه‌ای ندارد.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
