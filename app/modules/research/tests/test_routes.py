@@ -24,6 +24,7 @@ def _ports(captured):
         "append_user_message": lambda conversation_id, message: captured.setdefault(
             "appended", []
         ).append((conversation_id, message)),
+        "require_client": lambda: None,
     }
 
 
