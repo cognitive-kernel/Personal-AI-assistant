@@ -824,3 +824,10 @@ app/
 - [ ] این برش فقط انتقال policy است؛ factual_knowledge/evidence/tests/revisions/relation schema و repositoryها هنوز در Learning DB قرار دارند و هیچ اتصال persistence یا Host cutover ادعا نمی‌شود.
 - [ ] مرحلهٔ بعد باید migration اختصاصی Knowledge، repositoryهای مستقل، انتقال داده با دو connection و تطبیق کامل، سپس تغییر تمام reader/writerها و حذف مسیر legacy را انجام دهد.
 - [ ] تست‌های مستقل package و CI روی commit نهایی باید سبز شوند؛ Knowledge همچنان `standalone=false` است.
+
+
+### Host composition root
+
+- [x] بستهٔ `app/host/adapters/` برای wiring بین ماژول‌ها ایجاد شد؛ adapterهای Chat، Programming، Research، Knowledge، Sandbox و Storage از فایل‌های ریشه به این محل منتقل شدند.
+- [x] فایل‌های قدیمی ریشه فقط compatibility shim هستند؛ منطق Host در بستهٔ قابل‌انتقال ماژول‌ها قرار نمی‌گیرد.
+- [ ] مهاجرت سایر adapterهای ریشه و حذف shimها پس از انتقال تمام callerها و سبز شدن CI باقی است.
