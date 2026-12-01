@@ -1,6 +1,6 @@
 # Quality primitives module
 
-This package owns strict versioned bilingual dataset validation, transparent lexical diagnostics, deterministic lesson-structure diagnostics, and redacted benchmark run history. Host-specific Ollama and Chat-audit integration plus the optional HTTP/UI surface and semantic assessment-review workflow remain outside the package.
+This package owns strict versioned bilingual dataset validation, transparent lexical diagnostics, deterministic lesson-structure diagnostics, and redacted benchmark run history. Host-specific Ollama and Chat-audit integrations are injected by the application CLI. This is a portable library/benchmark module and intentionally has no web UI or application-specific HTTP routes.
 
 ## Install and use
 
