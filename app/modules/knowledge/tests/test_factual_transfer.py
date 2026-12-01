@@ -155,3 +155,32 @@ def test_factual_knowledge_transfer_rolls_back_on_identifier_conflict(tmp_path, 
         assert destination.execute(
             "SELECT COUNT(*) FROM factual_evidence"
         ).fetchone()[0] == 0
+
+
+def test_knowledge_factual_schema_enforces_lifecycle_and_revision_guards(tmp_path, monkeypatch):
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
+    schema.initialize_store()
+
+    with database.connection() as connection:
+        connection.execute("""
+            INSERT INTO factual_knowledge(
+                claim, normalized_claim, claim_hash, environment_version
+            ) VALUES ('Guarded claim', 'Guarded claim', ?, '3.12')
+        """, ("1" * 64,))
+        knowledge_id = int(connection.execute(
+            "SELECT id FROM factual_knowledge WHERE claim_hash=?", ("1" * 64,)
+        ).fetchone()[0])
+        assert connection.execute(
+            "SELECT revision_number FROM factual_claim_revisions WHERE knowledge_id=?",
+            (knowledge_id,),
+        ).fetchall() == [(1,)]
+        with pytest.raises(sqlite3.IntegrityError, match="raw knowledge cannot become active"):
+            connection.execute(
+                "UPDATE factual_knowledge SET lifecycle_status='active' WHERE id=?",
+                (knowledge_id,),
+            )
+        with pytest.raises(sqlite3.IntegrityError, match="immutable"):
+            connection.execute(
+                "UPDATE factual_claim_revisions SET claim='tampered' WHERE knowledge_id=?",
+                (knowledge_id,),
+            )
