@@ -4,6 +4,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app import claim_review, db, learning, task_manager
+from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
 
 
@@ -91,7 +92,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     finished = learning.get_job(created["id"])
     assert finished["status"] == "completed"
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claims = connection.execute(
             "SELECT id, claim, evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchall()
