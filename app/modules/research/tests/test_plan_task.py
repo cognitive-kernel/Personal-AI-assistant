@@ -47,3 +47,37 @@ def test_plan_task_propagates_interruption():
             build_plan=lambda *_a,**_k:_plan(),
             answer=lambda *_a,**_k:(_ for _ in ()).throw(Interrupted()),
             interruption_exceptions=(Interrupted,))
+
+
+def test_plan_task_invokes_optional_history_repository():
+    recorded = []
+    result = plan_task.run_research_plan_task(
+        {"goal": "Compare SQL features", "max_steps": 3},
+        None,
+        Context(),
+        build_plan=lambda *_a, **_k: _plan(),
+        answer=lambda *_a, **_k: "Source-backed answer",
+        record_run=lambda value: recorded.append(value) or 73,
+    )
+    assert result["run_record_id"] == 73
+    assert result["run_persistence"] == "saved"
+    assert recorded[0]["goal_sha256"] == result["goal_sha256"]
+    assert "results" in recorded[0]
+
+
+def test_plan_task_reports_history_store_failure_without_failing_research():
+    def fail(_value):
+        raise RuntimeError("private database location")
+
+    result = plan_task.run_research_plan_task(
+        {"goal": "Compare SQL features", "max_steps": 3},
+        None,
+        Context(),
+        build_plan=lambda *_a, **_k: _plan(),
+        answer=lambda *_a, **_k: "Source-backed answer",
+        record_run=fail,
+    )
+    assert result["status"] == "completed"
+    assert result["run_persistence"] == "unavailable"
+    assert result["run_persistence_error"] == "RuntimeError"
+    assert "private database location" not in str(result)
