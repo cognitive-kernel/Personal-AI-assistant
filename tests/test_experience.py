@@ -292,3 +292,39 @@ def test_experience_retrieval_treats_legacy_evidence_as_unknown_not_fresh(tmp_pa
     freshness = experience_retrieval._source_freshness(item)
     assert freshness["status"] == "stale_or_unknown"
     assert freshness["multiplier"] == 0.8
+
+
+def test_experience_task_fencing_uses_task_runtime_protocol_not_learning_database(
+    monkeypatch,
+):
+    from contextlib import contextmanager
+
+    calls = []
+
+    class TaskContext:
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            calls.append(("enter", expected_task_type, expected_payload))
+            yield lambda: calls.append(("assert",))
+            calls.append(("exit",))
+
+    monkeypatch.setattr(
+        db,
+        "learning_connection",
+        lambda: pytest.fail("Experience must not open or attach the Learning database"),
+    )
+    context = TaskContext()
+    with experience.task_mutation_guard(
+        context,
+        expected_task_type="experience.test",
+        expected_payload={"experience_id": 42},
+    ):
+        calls.append(("mutation",))
+
+    assert calls == [
+        ("enter", "experience.test", {"experience_id": 42}),
+        ("assert",),
+        ("mutation",),
+        ("assert",),
+        ("exit",),
+    ]
