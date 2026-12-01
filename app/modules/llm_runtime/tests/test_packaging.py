@@ -22,7 +22,7 @@ def test_llm_runtime_primitives_and_usage_store_install_without_host(tmp_path):
         "from llm_runtime.transport import request_json; "
         "from llm_runtime.memory import _model_memory_estimate,recommended_context_tokens; "
         "from llm_runtime import usage_metrics; "
-        "assert callable(_model_memory_estimate); assert callable(recommended_context_tokens); assert recommended_context_tokens(1000,{'weights_gib':1.0,'overhead_gib':0.5,'kv_cache_bytes_per_token_upper_bound':1048576},{},settings={},memory_budget_provider=lambda *_:4.0)==2560; assert callable(request_json); "
+        "assert callable(_model_memory_estimate); assert callable(recommended_context_tokens); assert recommended_context_tokens(10000,{'weights_gib':1.0,'overhead_gib':0.5,'kv_cache_bytes_per_token_upper_bound':1048576},{},settings={},memory_budget_provider=lambda *_:4.0)==2560; assert callable(request_json); "
         "assert callable(llm_runtime.select_context_window); "
         "assert normalize_loopback_base_url('http://localhost:11434')=='http://127.0.0.1:11434'; "
         "assert normalize_openai_base_url('https://api.example.com/v1')=='https://api.example.com/v1'; "
