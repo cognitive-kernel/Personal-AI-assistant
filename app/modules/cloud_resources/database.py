@@ -69,11 +69,11 @@ def configure_database_path(provider: Callable[[], str | Path] | None) -> None:
 
 
 def database_path() -> Path:
-    if _DATABASE_PATH_PROVIDER is not None:
-        configured = _DATABASE_PATH_PROVIDER()
-        return Path(configured).expanduser().resolve()
     configured = os.getenv(_DB_ENV)
     if configured and configured.strip():
+        return Path(configured).expanduser().resolve()
+    if _DATABASE_PATH_PROVIDER is not None:
+        configured = _DATABASE_PATH_PROVIDER()
         return Path(configured).expanduser().resolve()
     return (Path.home() / ("." + _MODULE_NAME) / _DB_FILENAME).resolve()
 
