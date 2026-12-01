@@ -14,7 +14,7 @@ This package owns the portable AI Learning service, configuration, evaluation, p
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The host application's FastAPI routes and dashboard UI remain Host adapters. The visible-browser worker and managed Chromium provisioning are included in this package. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
+The package owns its FastAPI routes and dashboard UI; the Host adapter adds only loopback security. The visible-browser worker and managed Chromium provisioning are included in this package. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
 
 ## Database
 
@@ -27,4 +27,4 @@ python -m pip install .
 python -m pytest tests
 ```
 
-The package's deterministic evaluation metrics are regression signals, not proof of factual correctness. Browser assets are packaged resources; their presence does not imply that browser automation is independently installable.
+The package's deterministic evaluation metrics are regression signals, not proof of factual correctness. Browser assets are packaged resources, and Playwright/Chromium are optional runtime requirements only when visible-browser automation is enabled.
