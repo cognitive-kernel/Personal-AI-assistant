@@ -8,7 +8,7 @@ From a clean project, copy this folder and run `python -m pip install .` inside 
 
 ## Standalone use
 
-Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then import from `app.modules.chat`. If omitted, databases are created under `~/.chat-module/`.
+Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then import from `chat`. If omitted, databases are created under `~/.chat-module/`.
 
 ## Optional HTTP API
 
@@ -16,7 +16,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Host integration
 
-The repository's legacy adapters now use the Chat module's own conversation and audit databases by default. Optional connection-factory injection remains available as an explicit integration port for external hosts, but the application adapters no longer inject the general Host Settings or Learning databases. Task-fencing is an injected protocol: Chat does not import Task Runtime or attach its database. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 contract; the Host translates that event into its Learning integration without Chat importing Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
+The package is independently installable and owns both its conversation and audit databases. The repository's legacy adapters use those private databases by default. Optional connection-factory injection remains available as an explicit integration port for external hosts, but the application adapters no longer inject the general Host Settings or Learning databases. Task-fencing is an injected protocol: Chat does not import Task Runtime or attach its database. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 contract; the Host translates that event into its Learning integration without Chat importing Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
 
 ## Data ownership
 
