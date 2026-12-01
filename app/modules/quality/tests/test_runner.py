@@ -90,3 +90,38 @@ def test_portable_runner_fails_soft_when_optional_audit_port_is_unavailable(tmp_
     assert result["source_audit_status"] == "unavailable"
     assert result["research_audit_error_type"] == "OSError"
     assert result["surface_diagnostic_status"] == "completed"
+
+
+def test_portable_runner_invokes_optional_report_store(tmp_path):
+    saved = []
+    report = run_evaluation(
+        cases=[_case()],
+        answer_fn=lambda _prompt: "source provenance and state uncertainty",
+        dataset_path=_dataset(tmp_path),
+        audit_lookup=lambda _question: None,
+        model_name="test-model",
+        model_inventory_fn=lambda: [],
+        report_store=lambda value: saved.append(value) or 41,
+    )
+
+    assert report["persistence"] == {"status": "saved", "report_id": 41}
+    assert len(saved) == 1
+    assert saved[0]["run_status"] == "completed"
+
+
+def test_portable_runner_reports_optional_store_failure_without_leaking_error(tmp_path):
+    def fail(_report):
+        raise RuntimeError("private database path")
+
+    report = run_evaluation(
+        cases=[_case()],
+        answer_fn=lambda _prompt: "source provenance and state uncertainty",
+        dataset_path=_dataset(tmp_path),
+        audit_lookup=lambda _question: None,
+        model_name="test-model",
+        model_inventory_fn=lambda: [],
+        report_store=fail,
+    )
+
+    assert report["persistence"] == {"status": "unavailable", "error_type": "RuntimeError"}
+    assert "private database path" not in str(report)
