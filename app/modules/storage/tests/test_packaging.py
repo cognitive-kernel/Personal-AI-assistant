@@ -34,7 +34,7 @@ def test_storage_migrations_install_without_host(tmp_path):
             (
                 "import sys; "
                 f"sys.path.insert(0, {str(target)!r}); "
-                "from schema_migrations import Migration, MigrationRunner; "
+                "from schema_migrations import Migration, MigrationRunner; from schema_migrations.api.routes import create_storage_router; assert callable(create_storage_router); "
                 "assert Migration(1, 'probe').checksum; "
                 "assert MigrationRunner((Migration(1, 'probe'),)).migrations"
             ),
