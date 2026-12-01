@@ -26,3 +26,12 @@ def test_candidate_requires_specific_compute_and_offer_evidence():
     assert result is not None and result["source_url"]=="https://docs.example.com/free-vm"
     assert result["provider_domain"]=="docs.example.com"
     assert "specific_compute_offer_pattern_matched" in json.loads(result["resource_signals_json"])
+
+
+def test_provider_domain_and_source_ranking_are_display_only_and_boundary_safe():
+    assert extraction.is_recognized_provider_domain("docs.oracle.com")
+    assert extraction.is_recognized_provider_domain("www.oracle.com")
+    assert not extraction.is_recognized_provider_domain("oracle.com.attacker.example")
+    assert extraction.candidate_source_rank({"source_url":"https://docs.oracle.com/free-tier","title":"Free Tier"}) == 0
+    assert extraction.candidate_source_classification({"source_url":"https://snapdeploy.dev/blog/free-cloud","title":"Free Cloud Hosting"}) == "likely_intermediary_article"
+    assert extraction.candidate_source_rank({"source_url":"https://snapdeploy.dev/blog/free-cloud","title":"Free Cloud Hosting"}) == 3

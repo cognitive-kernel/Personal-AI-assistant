@@ -24,4 +24,4 @@ The database foundation is in place; domain tables and repositories must still b
 
 ## Candidate evidence extraction
 
-`candidate_extraction.py` owns strict HTTPS URL normalization, compute-offer relevance signals, and candidate-record construction. It has no Host, database, network-fetch, or provider dependency; callers supply source-document data.
+`candidate_extraction.py` owns strict HTTPS URL normalization, compute-offer relevance signals, candidate-record construction, provider-domain recognition, and display-only source classification/ranking. It has no Host, database, network-fetch, or provider dependency; callers supply source-document data.

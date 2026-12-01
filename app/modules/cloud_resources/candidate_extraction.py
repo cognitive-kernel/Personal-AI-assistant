@@ -118,3 +118,54 @@ def candidate_record(document: Any, query: str) -> dict[str, Any] | None:
         "evidence_excerpt": excerpt, "normalized_text": normalized_text,
         "discovery_query": query[:300],
     }
+
+
+RECOGNIZED_PROVIDER_DOMAIN_ROOTS = (
+    "aws.amazon.com", "azure.microsoft.com", "learn.microsoft.com", "cloud.google.com",
+    "research.google.com", "oracle.com", "docs.oracle.com", "cloud.oracle.com",
+    "docs.github.com", "developer.nvidia.com", "docs.nvidia.com", "modal.com", "runpod.io",
+    "nebius.com", "paperspace.com", "lambda.ai", "digitalocean.com", "developers.cloudflare.com",
+    "cloudflare.com", "cloud.ibm.com", "docs.vultr.com", "vultr.com", "linode.com",
+    "docs.hetzner.com", "hetzner.com", "ovhcloud.com", "alibabacloud.com",
+)
+OFFICIAL_REFERENCE_PATH_MARKERS = (
+    "/docs/", "/documentation", "/pricing", "/billing", "/terms", "/policy",
+    "/policies", "/faq", "/free/", "/free-", "/free_", "freetier", "free-tier",
+    "/quota", "/usage",
+)
+INTERMEDIARY_PATH_MARKERS = (
+    "/blog", "/article", "/tutorial", "/guide", "/comparison",
+    "/compare", "/buyingguides", "/posts", "/news",
+)
+INTERMEDIARY_TITLE_PATTERNS = (
+    r"\bhow\s+to\b", r"\bguide\b", r"\btutorial\b", r"\bcompar(?:e|ison|ing)\b",
+    r"\bvs\.?\b", r"\bbest\s+\d+\b", r"\btop\s+\d+\b",
+    r"\bplatforms?\s+compared\b", r"\breview\b",
+)
+
+def is_recognized_provider_domain(domain: Any) -> bool:
+    """Display-only provider-domain heuristic; it does not verify a source."""
+    if not isinstance(domain, str) or not domain.strip():
+        return False
+    host = domain.rstrip(".").lower()
+    return any(host == root or host.endswith("." + root) for root in RECOGNIZED_PROVIDER_DOMAIN_ROOTS)
+
+def candidate_source_classification(item: dict[str, Any]) -> str:
+    """Classify source shape conservatively for display and ordering only."""
+    parsed = urlparse(str(item.get("source_url") or ""))
+    if is_recognized_provider_domain(parsed.hostname):
+        return "recognized_provider_domain"
+    path, title = parsed.path.casefold(), str(item.get("title") or "").casefold()
+    if (any(marker in path for marker in INTERMEDIARY_PATH_MARKERS)
+        or any(re.search(pattern, title, flags=re.IGNORECASE) for pattern in INTERMEDIARY_TITLE_PATTERNS)):
+        return "likely_intermediary_article"
+    return "unclassified_unverified_domain"
+
+def candidate_source_rank(item: dict[str, Any]) -> int:
+    """Prefer official references, recognized domains, unknown pages, then likely articles."""
+    parsed = urlparse(str(item.get("source_url") or ""))
+    if is_recognized_provider_domain(parsed.hostname):
+        if any(marker in parsed.path.casefold() for marker in OFFICIAL_REFERENCE_PATH_MARKERS):
+            return 0
+        return 1
+    return 3 if candidate_source_classification(item) == "likely_intermediary_article" else 2
