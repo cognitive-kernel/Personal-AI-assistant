@@ -598,107 +598,107 @@ def discover_resources(
             with closing(_connect()) as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 for candidate in unique.values():
-                previous = connection.execute(
-                    "SELECT id, content_sha256 FROM cloud_resource_candidates WHERE source_url=?",
-                    (candidate["source_url"],),
-                ).fetchone()
-                if previous is not None and previous["content_sha256"] != candidate["content_sha256"]:
+                    previous = connection.execute(
+                        "SELECT id, content_sha256 FROM cloud_resource_candidates WHERE source_url=?",
+                        (candidate["source_url"],),
+                    ).fetchone()
+                    if previous is not None and previous["content_sha256"] != candidate["content_sha256"]:
+                        connection.execute(
+                            "UPDATE cloud_resource_claims SET is_current=0 WHERE candidate_id=?",
+                            (previous["id"],),
+                        )
                     connection.execute(
-                        "UPDATE cloud_resource_claims SET is_current=0 WHERE candidate_id=?",
-                        (previous["id"],),
-                    )
-                connection.execute(
-                    """INSERT INTO cloud_resource_candidates(
-                           source_url, provider_domain, title, content_sha256,
-                           resource_signals_json, evidence_excerpt, discovery_query
-                       ) VALUES (?, ?, ?, ?, ?, ?, ?)
-                       ON CONFLICT(source_url) DO UPDATE SET
-                           provider_domain=excluded.provider_domain,
-                           title=excluded.title,
-                           content_sha256=excluded.content_sha256,
-                           resource_signals_json=excluded.resource_signals_json,
-                           evidence_excerpt=excluded.evidence_excerpt,
-                           discovery_query=excluded.discovery_query,
-                           review_status=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.review_status ELSE 'unreviewed' END,
-                           availability_status=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                                AND cloud_resource_candidates.freshness_status!='stale'
-                               THEN cloud_resource_candidates.availability_status ELSE 'unknown' END,
-                           quota_json=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.quota_json ELSE '{}' END,
-                           terms_url=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.terms_url ELSE NULL END,
-                           reviewed_at=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.reviewed_at ELSE NULL END,
-                           reviewed_content_sha256=CASE
-                               WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
-                                AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
-                               THEN cloud_resource_candidates.reviewed_content_sha256 ELSE NULL END,
-                           freshness_status='fresh',
-                           last_seen_at=CURRENT_TIMESTAMP,
-                           updated_at=CURRENT_TIMESTAMP""",
-                    (
-                        candidate["source_url"],
-                        candidate["provider_domain"],
-                        candidate["title"],
-                        candidate["content_sha256"],
-                        candidate["resource_signals_json"],
-                        candidate["evidence_excerpt"],
-                        candidate["discovery_query"],
-                    ),
-                )
-                candidate_row = connection.execute(
-                    "SELECT id FROM cloud_resource_candidates WHERE source_url=?",
-                    (candidate["source_url"],),
-                ).fetchone()
-                candidate_id = int(candidate_row["id"])
-                claims = extract_resource_claims(
-                    candidate["provider_domain"],
-                    candidate["title"],
-                    candidate["normalized_text"],
-                    source_url=candidate["source_url"],
-                )
-                for claim in claims:
-                    value_json = json.dumps(
-                        claim.value,
-                        ensure_ascii=False,
-                        sort_keys=True,
-                        allow_nan=False,
-                        separators=(",", ":"),
-                    )
-                    connection.execute(
-                        """INSERT INTO cloud_resource_claims(
-                               candidate_id, source_content_sha256, claim_type, value_json,
-                               unit, evidence_quote, adapter_id, is_current
-                           ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-                           ON CONFLICT(candidate_id, source_content_sha256, claim_type,
-                                       value_json, evidence_quote)
-                           DO UPDATE SET is_current=1""",
+                        """INSERT INTO cloud_resource_candidates(
+                               source_url, provider_domain, title, content_sha256,
+                               resource_signals_json, evidence_excerpt, discovery_query
+                           ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                           ON CONFLICT(source_url) DO UPDATE SET
+                               provider_domain=excluded.provider_domain,
+                               title=excluded.title,
+                               content_sha256=excluded.content_sha256,
+                               resource_signals_json=excluded.resource_signals_json,
+                               evidence_excerpt=excluded.evidence_excerpt,
+                               discovery_query=excluded.discovery_query,
+                               review_status=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                   THEN cloud_resource_candidates.review_status ELSE 'unreviewed' END,
+                               availability_status=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                    AND cloud_resource_candidates.freshness_status!='stale'
+                                   THEN cloud_resource_candidates.availability_status ELSE 'unknown' END,
+                               quota_json=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                   THEN cloud_resource_candidates.quota_json ELSE '{}' END,
+                               terms_url=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                   THEN cloud_resource_candidates.terms_url ELSE NULL END,
+                               reviewed_at=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                   THEN cloud_resource_candidates.reviewed_at ELSE NULL END,
+                               reviewed_content_sha256=CASE
+                                   WHEN cloud_resource_candidates.content_sha256=excluded.content_sha256
+                                    AND cloud_resource_candidates.reviewed_content_sha256=cloud_resource_candidates.content_sha256
+                                   THEN cloud_resource_candidates.reviewed_content_sha256 ELSE NULL END,
+                               freshness_status='fresh',
+                               last_seen_at=CURRENT_TIMESTAMP,
+                               updated_at=CURRENT_TIMESTAMP""",
                         (
-                            candidate_id,
+                            candidate["source_url"],
+                            candidate["provider_domain"],
+                            candidate["title"],
                             candidate["content_sha256"],
-                            claim.claim_type,
-                            value_json,
-                            claim.unit,
-                            claim.evidence_quote,
-                            claim.adapter_id,
+                            candidate["resource_signals_json"],
+                            candidate["evidence_excerpt"],
+                            candidate["discovery_query"],
                         ),
                     )
-                    _mark_stale_candidates(connection, max_age_days=30)
-                    _assert_task_ownership(
-                        task_connection, task_context, expected_task_type, expected_payload
+                    candidate_row = connection.execute(
+                        "SELECT id FROM cloud_resource_candidates WHERE source_url=?",
+                        (candidate["source_url"],),
+                    ).fetchone()
+                    candidate_id = int(candidate_row["id"])
+                    claims = extract_resource_claims(
+                        candidate["provider_domain"],
+                        candidate["title"],
+                        candidate["normalized_text"],
+                        source_url=candidate["source_url"],
                     )
-                    connection.commit()
+                    for claim in claims:
+                        value_json = json.dumps(
+                            claim.value,
+                            ensure_ascii=False,
+                            sort_keys=True,
+                            allow_nan=False,
+                            separators=(",", ":"),
+                        )
+                        connection.execute(
+                            """INSERT INTO cloud_resource_claims(
+                                   candidate_id, source_content_sha256, claim_type, value_json,
+                                   unit, evidence_quote, adapter_id, is_current
+                               ) VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+                               ON CONFLICT(candidate_id, source_content_sha256, claim_type,
+                                           value_json, evidence_quote)
+                               DO UPDATE SET is_current=1""",
+                            (
+                                candidate_id,
+                                candidate["content_sha256"],
+                                claim.claim_type,
+                                value_json,
+                                claim.unit,
+                                claim.evidence_quote,
+                                claim.adapter_id,
+                            ),
+                        )
+                _mark_stale_candidates(connection, max_age_days=30)
+                _assert_task_ownership(
+                    task_connection, task_context, expected_task_type, expected_payload
+                )
+                connection.commit()
 
         if errors and unique:
             status = "partial"
