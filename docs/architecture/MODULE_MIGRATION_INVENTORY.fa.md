@@ -385,7 +385,7 @@ app/
 
 ## اجرای مهاجرت مرحله‌ای — Platform Adapters
 
-`app/modules/platform_adapters/` اکنون شامل `hardware.py` و `windows_powershell.py` با import نسبی داخلی است. package فقط از stdlib استفاده می‌کند؛ `psutil` یک extra اختیاری برای telemetry بهتر است. تست‌های hardware و نصب/import ایزوله اضافه شدند. مسیرهای قدیمی `app/hardware.py` و `app/windows_powershell.py` aliasهای سازگاری هستند.
+`app/modules/platform_adapters/` شامل `hardware.py` و `windows_powershell.py` با import نسبی داخلی است. package فقط از stdlib استفاده می‌کند؛ `psutil` یک extra اختیاری برای telemetry بهتر است. تست‌های hardware، نصب ایزوله و ایجاد دیتابیس خصوصی افزوده شده‌اند. مسیرهای قدیمی `app/hardware.py` و `app/windows_powershell.py` aliasهای سازگاری Host هستند. این بستهٔ leaf برای محدودهٔ سخت‌افزار/PowerShell مستقل است؛ تنظیمات سراسری در Host و usage telemetry در LLM Runtime مالکیت جداگانه دارند.
 
 این بسته به‌عنوان shared internal Platform برای ماژول‌های دیگر استفاده نخواهد شد؛ مطابق قرارداد، هر ماژول مصرف‌کننده در زمان مهاجرت نسخهٔ مستقل adapterهای موردنیازش را داخل پوشهٔ خودش خواهد داشت. config، usage metrics و bootstrap باقی مانده‌اند.
 
@@ -500,7 +500,7 @@ app/
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ Host فقط API عمومی package را مصرف می‌کند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، routes و UI باقی‌اند. |
-| Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] دادهٔ پیکربندی/تشخیص متعلق به adapterها هنوز به آن منتقل نشده است. |
+| Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter دیتابیس اختصاصی و تست ایجاد مستقل دارد؛ قابلیت‌های سخت‌افزار/PowerShell stateless هستند و به جدول دامنه‌ای نیاز ندارند. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
 
 **قاعدهٔ مهم:** نام مسیرهای مقصد برای ماژول‌هایی که هنوز مهاجرت DB آن‌ها انجام نشده، قرارداد مقصد است و به معنی وجود implementation فعلی نیست. هیچ ماژولی حق ندارد DB دیگری را با `ATTACH`, foreign key بین فایل‌ها یا repository مشترک مصرف کند. در زمان انتقال، schema هر دامنه باید به DB مالک خودش منتقل شود؛ schema مشترک Learning باید به migrationهای مستقل Learning، Knowledge، Experience، Task Runtime، Research، Chat و Self Improvement تفکیک شود.
@@ -716,7 +716,7 @@ app/
 
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
-- [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
+- [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
 - [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
 - [x] Cloud Quota تنها بسته‌ای است که در این مرحله `standalone = true` نگه داشته شد؛ scope آن parser/clientهای read-only به‌علاوهٔ persistence مالکیتی OCI/Kaggle است و README آن را بستهٔ قابل‌انتقال معرفی می‌کند.
