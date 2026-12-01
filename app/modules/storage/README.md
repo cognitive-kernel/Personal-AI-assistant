@@ -15,6 +15,8 @@ Install with `python -m pip install '.[http]'` to use `schema_migrations.api.cre
 - Transactional, versioned migrations with checksums.
 - Fail-closed handling of existing untracked schemas.
 - Explicit legacy baseline adoption only after an exact reviewed schema fingerprint.
+- `backup.py` creates atomic, hash-verified SQLite snapshots and stages restores only after checksum, integrity, foreign-key and manifest validation. Database paths are supplied through an explicit provider; no Host configuration is imported.
+- The optional API route factory receives backup/restore and authentication ports.
 - No dependency on the host application or another internal module.
 
 ## Tests
