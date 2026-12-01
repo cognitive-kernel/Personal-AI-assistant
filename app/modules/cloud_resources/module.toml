@@ -11,7 +11,7 @@ package = "portable-cloud-resource-primitives"
 external = []
 
 [capabilities]
-items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization", "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification"]
+items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization", "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification", "Module-owned ten-version resource discovery and selection schema with exact legacy-history adoption"]
 
 [database]
 engine = "sqlite"
