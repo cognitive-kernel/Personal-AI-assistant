@@ -810,118 +810,13 @@ def mark_stale_candidates(*, max_age_days: int = 30) -> int:
 
 # Domains are intentionally specific. Hosting platforms such as github.io are
 # excluded so a user-published article is not mistaken for provider documentation.
-_RECOGNIZED_PROVIDER_DOMAIN_ROOTS = (
-    "aws.amazon.com",
-    "azure.microsoft.com",
-    "learn.microsoft.com",
-    "cloud.google.com",
-    "research.google.com",
-    "oracle.com",
-    "docs.oracle.com",
-    "cloud.oracle.com",
-    "docs.github.com",
-    "developer.nvidia.com",
-    "docs.nvidia.com",
-    "modal.com",
-    "runpod.io",
-    "nebius.com",
-    "paperspace.com",
-    "lambda.ai",
-    "digitalocean.com",
-    "developers.cloudflare.com",
-    "cloudflare.com",
-    "cloud.ibm.com",
-    "docs.vultr.com",
-    "vultr.com",
-    "linode.com",
-    "docs.hetzner.com",
-    "hetzner.com",
-    "ovhcloud.com",
-    "alibabacloud.com",
-)
-_OFFICIAL_REFERENCE_PATH_MARKERS = (
-    "/docs/",
-    "/documentation",
-    "/pricing",
-    "/billing",
-    "/terms",
-    "/policy",
-    "/policies",
-    "/faq",
-    "/free/",
-    "/free-",
-    "/free_",
-    "freetier",
-    "free-tier",
-    "/quota",
-    "/usage",
-)
-
-
-def _is_recognized_provider_domain(domain: Any) -> bool:
-    """Return whether a host matches a known provider-owned documentation/product domain.
-
-    This is a display and ordering heuristic only; it does not verify page contents,
-    account eligibility, current capacity, or whether any usage is free.
-    """
-    if not isinstance(domain, str) or not domain.strip():
-        return False
-    host = domain.rstrip(".").lower()
-    return any(
-        host == root or host.endswith("." + root)
-        for root in _RECOGNIZED_PROVIDER_DOMAIN_ROOTS
-    )
-
-
-# Heuristics for separating likely editorial/roundup pages from provider-owned pages.
-# These labels are navigation hints only; they do not prove page ownership.
-_INTERMEDIARY_PATH_MARKERS = (
-    "/blog", "/article", "/tutorial", "/guide", "/comparison",
-    "/compare", "/buyingguides", "/posts", "/news",
-)
-_INTERMEDIARY_TITLE_PATTERNS = (
-    r"\bhow\s+to\b",
-    r"\bguide\b",
-    r"\btutorial\b",
-    r"\bcompar(?:e|ison|ing)\b",
-    r"\bvs\.?\b",
-    r"\bbest\s+\d+\b",
-    r"\btop\s+\d+\b",
-    r"\bplatforms?\s+compared\b",
-    r"\breview\b",
-)
-
-
-def _candidate_source_classification(item: dict[str, Any]) -> str:
-    """Classify source shape conservatively for display and ordering only."""
-    source_url = str(item.get("source_url") or "")
-    parsed = urlparse(source_url)
-    if _is_recognized_provider_domain(parsed.hostname):
-        return "recognized_provider_domain"
-
-    path = parsed.path.casefold()
-    title = str(item.get("title") or "").casefold()
-    if (
-        any(marker in path for marker in _INTERMEDIARY_PATH_MARKERS)
-        or any(re.search(pattern, title, flags=re.IGNORECASE) for pattern in _INTERMEDIARY_TITLE_PATTERNS)
-    ):
-        return "likely_intermediary_article"
-    return "unclassified_unverified_domain"
-
-
-def _candidate_source_rank(item: dict[str, Any]) -> int:
-    """Prefer official references, other recognized domains, unknown pages, then likely articles."""
-    source_url = str(item.get("source_url") or "")
-    parsed = urlparse(source_url)
-    if _is_recognized_provider_domain(parsed.hostname):
-        path = parsed.path.casefold()
-        if any(marker in path for marker in _OFFICIAL_REFERENCE_PATH_MARKERS):
-            return 0
-        return 1
-    if _candidate_source_classification(item) == "likely_intermediary_article":
-        return 3
-    return 2
-
+_RECOGNIZED_PROVIDER_DOMAIN_ROOTS = _candidate_extraction.RECOGNIZED_PROVIDER_DOMAIN_ROOTS
+_OFFICIAL_REFERENCE_PATH_MARKERS = _candidate_extraction.OFFICIAL_REFERENCE_PATH_MARKERS
+_INTERMEDIARY_PATH_MARKERS = _candidate_extraction.INTERMEDIARY_PATH_MARKERS
+_INTERMEDIARY_TITLE_PATTERNS = _candidate_extraction.INTERMEDIARY_TITLE_PATTERNS
+_is_recognized_provider_domain = _candidate_extraction.is_recognized_provider_domain
+_candidate_source_classification = _candidate_extraction.candidate_source_classification
+_candidate_source_rank = _candidate_extraction.candidate_source_rank
 
 def _serialize_candidate(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
     item = dict(row)
