@@ -98,3 +98,100 @@ def test_cloud_resources_domain_schema_rejects_tampered_history(tmp_path, monkey
         )
     with pytest.raises(ModuleDatabaseError, match="checksum mismatch"):
         initialize_store(schema.MIGRATIONS)
+
+
+
+def test_cloud_resources_adopts_exact_legacy_history_without_rewriting_rows(tmp_path, monkeypatch):
+    from app.modules.cloud_resources.schema import MIGRATIONS
+
+    path = tmp_path / "legacy-cloud-resources.sqlite3"
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
+    conn = sqlite3.connect(path)
+    conn.execute("PRAGMA foreign_keys=ON")
+    for migration in MIGRATIONS:
+        for statement in migration.statements:
+            conn.execute(statement)
+    conn.execute("""
+        CREATE TABLE schema_migrations (
+            version INTEGER PRIMARY KEY CHECK(version > 0),
+            migration_id TEXT NOT NULL UNIQUE,
+            checksum TEXT NOT NULL CHECK(length(checksum) = 64),
+            baseline_fingerprint TEXT,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    for migration in MIGRATIONS:
+        conn.execute(
+            "INSERT INTO schema_migrations(version,migration_id,checksum) VALUES(?,?,?)",
+            (migration.version, migration.name, migration.checksum),
+        )
+    conn.execute(
+        """INSERT INTO cloud_resource_candidates(
+               source_url,provider_domain,title,content_sha256,discovery_query
+           ) VALUES(?,?,?,?,?)""",
+        (
+            "https://example.org/compute",
+            "example.org",
+            "Example compute",
+            "a" * 64,
+            "free compute",
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    initialize_store(MIGRATIONS)
+
+    with connection() as owned:
+        assert owned.execute(
+            "SELECT version FROM module_schema_migrations ORDER BY version"
+        ).fetchall()[-1]["version"] == 10
+        assert owned.execute(
+            "SELECT title FROM cloud_resource_candidates WHERE source_url=?",
+            ("https://example.org/compute",),
+        ).fetchone()["title"] == "Example compute"
+        assert owned.execute(
+            "SELECT COUNT(*) FROM schema_migrations"
+        ).fetchone()[0] == 10
+
+    backups = list(tmp_path.glob("legacy-cloud-resources.sqlite3.pre-migration-*.bak"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as backup:
+        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_cloud_resources_rejects_legacy_history_checksum_tampering(tmp_path, monkeypatch):
+    from app.modules.cloud_resources.schema import MIGRATIONS
+
+    path = tmp_path / "tampered-legacy.sqlite3"
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
+    conn = sqlite3.connect(path)
+    conn.execute("PRAGMA foreign_keys=ON")
+    for migration in MIGRATIONS:
+        for statement in migration.statements:
+            conn.execute(statement)
+    conn.execute("""
+        CREATE TABLE schema_migrations (
+            version INTEGER PRIMARY KEY,
+            migration_id TEXT NOT NULL UNIQUE,
+            checksum TEXT NOT NULL,
+            baseline_fingerprint TEXT,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+    for migration in MIGRATIONS:
+        checksum = "0" * 64 if migration.version == 1 else migration.checksum
+        conn.execute(
+            "INSERT INTO schema_migrations(version,migration_id,checksum) VALUES(?,?,?)",
+            (migration.version, migration.name, checksum),
+        )
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(UntrackedSchemaError):
+        initialize_store(MIGRATIONS)
+
+    with sqlite3.connect(path) as unchanged:
+        assert unchanged.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='module_schema_migrations'"
+        ).fetchone() is None
