@@ -16,4 +16,4 @@ Run `python -m pytest tests`.
 
 ## Scope
 
-This package slice owns the proposal database and deterministic unified-diff governance validation. Its manifest remains `standalone = false` until Host orchestration, GitHub integration and sandbox validation are moved behind external protocols and independently tested.
+The package now owns proposal orchestration, Git worktree validation, GitHub review/rollback PR workflows, persistence, lifecycle transitions, governance, and its optional HTTP route factory. Sandbox consent and execution are injected through `configure_runtime`; no Host or Sandbox code is imported. The manifest remains `standalone = false` until the new isolated service workflow and full repository CI pass. The generic application UI shell remains Host-owned.

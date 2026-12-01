@@ -482,7 +482,8 @@ app/
 - [x] مصرف‌کنندهٔ Host برای initialize و transaction به DB اختصاصی Self Improvement متصل شد؛ تست‌های دامنه به مسیر DB مستقل تغییر کردند.
 - [x] تست‌های نصب/رفتار DB به CI اضافه شدند.
 - [x] repository مستقل proposal شامل create/read/list، immutable event history و compare-and-swap state transition به بسته منتقل شد؛ Host دیگر مستقیماً connection/SQL دیتابیس این ماژول را اجرا نمی‌کند.
-- [ ] orchestration، GitHub integration، اجرای تست ایزوله از طریق Sandbox و UI هنوز در Host هستند؛ بنابراین `standalone = false` باقی می‌ماند.
+- [x] orchestration proposal، Git worktree validation و GitHub review/rollback PR داخل `service.py` منتقل شدند؛ Host فقط Sandbox consent/execution ports را تزریق می‌کند.
+- [ ] اجرای تست نصب ایزولهٔ service و CI کامل باید سبز شود؛ UI shell عمومی در Host می‌ماند و جزء اختصاصی Self Improvement نیست.
 
 
 ## نقشهٔ مالکیت دیتابیس‌ها و جداسازی schema
@@ -490,7 +491,7 @@ app/
 | ماژول | دیتابیس مقصد مستقل | محل/مسیر تنظیمات مقصد | وضعیت واقعی در این شاخه |
 |---|---|---|---|
 | AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی با ۷ migration checksummed، service دامنه، pinned network transport، config/evaluation، browser worker، routes و dashboard/browser-extension assets داخل بسته منتقل شدند؛ [ ] CI سبز و wiring کامل Host هنوز باید تأیید شوند. |
-| Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event، migration مستقل، repository، immutable events، compare-and-swap lifecycle، deterministic patch governance و API route factory؛ [x] تست نصب ایزوله repository؛ [ ] orchestration/GitHub/Sandbox/UI هنوز در Host است. |
+| Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] proposal orchestration، Git/GitHub workflows، repository، immutable events، compare-and-swap lifecycle، governance، private DB و API route factory در بسته؛ Sandbox فقط از ports تزریقی Host؛ [ ] تست نصب ایزوله service و CI نهایی. |
 | Chat | `chat.sqlite3` و audit جداگانه | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [x] conversation/audit schema و API routes در بستهٔ Chat هستند؛ task fencing از protocol تزریقی استفاده می‌کند و دیگر `ATTACH` ندارد؛ [ ] UI/assets و Host bootstrap باقی‌اند. |
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] هر ۱۰ migration و پنج جدول دامنه‌ای در بسته؛ repository مالک freshness transition، review مبتنی بر content hash برای candidate/claim و selection-plan persistence؛ تست‌های repository مستقل اضافه شد؛ [ ] discovery orchestration، candidate listing، task/scheduler و Cloud Quota/Host composition باقی است؛ manifest عمداً `standalone = false` است. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی، rubric و semantic-review repository با migration مستقل اضافه شدند؛ [ ] سایر schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
