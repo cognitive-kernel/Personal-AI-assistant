@@ -3,12 +3,15 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "portable-storage-primitives"
+name = "portable-storage-module"
 version = "0.1.0"
-description = "Standalone transactional SQLite schema migration primitives"
+description = "Portable SQLite migration, backup API and storage primitives"
 requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["schema_migrations"]
-package-dir = { schema_migrations = "." }
+packages = ["schema_migrations", "schema_migrations.api"]
+package-dir = { schema_migrations = ".", "schema_migrations.api" = "api" }
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]
