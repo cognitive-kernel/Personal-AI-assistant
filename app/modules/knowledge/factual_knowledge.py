@@ -829,3 +829,171 @@ def traverse_knowledge_relations(
                 break
     return results
 
+
+
+def import_legacy_learning_store(source_path: str) -> dict[str, int]:
+    """Copy the complete factual-knowledge domain from Learning into Knowledge.
+
+    This is deliberately copy-and-verify only: it never drops or mutates legacy
+    tables. Host readers/writers must be cut over separately before legacy
+    cleanup is considered.
+    """
+    from contextlib import closing
+    from pathlib import Path
+    from . import schema
+
+    tables = (
+        "factual_knowledge",
+        "factual_evidence",
+        "factual_tests",
+        "knowledge_relations",
+        "factual_review_cache",
+        "factual_claim_revisions",
+        "factual_knowledge_review_events",
+        "factual_knowledge_manual_reviews",
+        "factual_source_checks",
+        "factual_oracle_reviews",
+    )
+    schema.initialize_store()
+    source_uri = Path(source_path).expanduser().resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(source_uri, uri=True, timeout=15)) as source:
+        source.row_factory = sqlite3.Row
+        source_tables = {
+            str(row[0]) for row in source.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        present = set(tables) & source_tables
+        if not present:
+            return {table: 0 for table in tables}
+        if present != set(tables):
+            missing = sorted(set(tables) - present)
+            raise RuntimeError(
+                "Legacy factual-knowledge schema is incomplete; missing: " + ", ".join(missing)
+            )
+        source_columns = {
+            table: tuple(str(row["name"]) for row in source.execute(
+                f"PRAGMA table_info({table})"
+            ))
+            for table in tables
+        }
+        source_primary_keys = {}
+        for table in tables:
+            info = source.execute(f"PRAGMA table_info({table})").fetchall()
+            primary = [str(row["name"]) for row in info if int(row["pk"]) > 0]
+            if len(primary) != 1:
+                raise RuntimeError(f"Legacy factual table {table} has an unsupported primary key.")
+            source_primary_keys[table] = primary[0]
+        source_counts = {
+            table: int(source.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            for table in tables
+        }
+        sequences = {}
+        if "sqlite_sequence" in source_tables:
+            sequences = {
+                str(row["name"]): int(row["seq"])
+                for row in source.execute(
+                    "SELECT name,seq FROM sqlite_sequence WHERE name IN (" +
+                    ",".join("?" for _ in tables) + ")",
+                    tables,
+                )
+            }
+
+        from . import database
+        copied: dict[str, int] = {}
+        with database.connection() as destination:
+            destination.execute("BEGIN IMMEDIATE")
+            destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_insert")
+            destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_update")
+            try:
+                for table in tables:
+                    target_columns = tuple(str(row["name"]) for row in destination.execute(
+                        f"PRAGMA table_info({table})"
+                    ))
+                    if target_columns != source_columns[table]:
+                        raise RuntimeError(
+                            f"Legacy factual table {table} does not match the Knowledge schema."
+                        )
+                    columns_sql = ",".join('"' + name.replace('"', '""') + '"' for name in target_columns)
+                    placeholders = ",".join("?" for _ in target_columns)
+                    primary_key = source_primary_keys[table]
+                    copied_rows = 0
+                    cursor = source.execute(f"SELECT {columns_sql} FROM {table} ORDER BY rowid")
+                    while True:
+                        batch = cursor.fetchmany(500)
+                        if not batch:
+                            break
+                        for row in batch:
+                            values = tuple(row[name] for name in target_columns)
+                            destination.execute(
+                                f"INSERT OR IGNORE INTO {table}({columns_sql}) VALUES ({placeholders})",
+                                values,
+                            )
+                            stored = destination.execute(
+                                f"SELECT {columns_sql} FROM {table} WHERE \"{primary_key}\"=?",
+                                (row[primary_key],),
+                            ).fetchone()
+                            if stored is None or tuple(stored) != values:
+                                raise RuntimeError(
+                                    f"Legacy factual table {table} conflicts at ID {row[primary_key]}."
+                                )
+                            copied_rows += 1
+                    target_count = int(destination.execute(
+                        f"SELECT COUNT(*) FROM {table}"
+                    ).fetchone()[0])
+                    if target_count < source_counts[table] or copied_rows != source_counts[table]:
+                        raise RuntimeError(f"Legacy factual table {table} failed row-count validation.")
+                    copied[table] = copied_rows
+
+                destination.execute("""CREATE TRIGGER factual_claim_revision_insert
+                    AFTER INSERT ON factual_knowledge
+                    BEGIN
+                      INSERT INTO factual_claim_revisions(
+                        knowledge_id,revision_number,claim,normalized_claim,claim_hash,
+                        scope_json,environment_name,environment_version,domain_name
+                      ) VALUES (
+                        NEW.id,1,NEW.claim,NEW.normalized_claim,NEW.claim_hash,NEW.scope_json,
+                        NEW.environment_name,NEW.environment_version,NEW.domain_name
+                      );
+                    END""")
+                destination.execute("""CREATE TRIGGER factual_claim_revision_update
+                    AFTER UPDATE OF claim,normalized_claim,claim_hash,scope_json,
+                                    environment_name,environment_version,domain_name
+                    ON factual_knowledge
+                    WHEN OLD.claim IS NOT NEW.claim OR OLD.normalized_claim IS NOT NEW.normalized_claim
+                      OR OLD.claim_hash IS NOT NEW.claim_hash OR OLD.scope_json IS NOT NEW.scope_json
+                      OR OLD.environment_name IS NOT NEW.environment_name
+                      OR OLD.environment_version IS NOT NEW.environment_version
+                      OR OLD.domain_name IS NOT NEW.domain_name
+                    BEGIN
+                      INSERT INTO factual_claim_revisions(
+                        knowledge_id,revision_number,claim,normalized_claim,claim_hash,
+                        scope_json,environment_name,environment_version,domain_name
+                      )
+                      SELECT NEW.id,COALESCE(MAX(revision_number),0)+1,NEW.claim,
+                             NEW.normalized_claim,NEW.claim_hash,NEW.scope_json,
+                             NEW.environment_name,NEW.environment_version,NEW.domain_name
+                      FROM factual_claim_revisions WHERE knowledge_id=NEW.id;
+                    END""")
+                for table, sequence in sequences.items():
+                    current = destination.execute(
+                        "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+                    ).fetchone()
+                    if current is None:
+                        destination.execute(
+                            "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
+                            (table, sequence),
+                        )
+                    elif int(current["seq"]) < sequence:
+                        destination.execute(
+                            "UPDATE sqlite_sequence SET seq=? WHERE name=?",
+                            (sequence, table),
+                        )
+                violations = destination.execute("PRAGMA foreign_key_check").fetchall()
+                if violations:
+                    raise RuntimeError("Knowledge factual transfer violates foreign-key constraints.")
+                destination.commit()
+            except BaseException:
+                destination.rollback()
+                raise
+    return copied
