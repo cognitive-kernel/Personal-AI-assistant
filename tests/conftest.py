@@ -100,3 +100,9 @@ def checkpoint_workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(checkpoint, "ROOT", repository)
     monkeypatch.setattr(checkpoint, "store_dir", lambda: state)
     return repository, state, launcher, base_sha
+
+
+@pytest.fixture(autouse=True)
+def _isolate_knowledge_module_database(tmp_path, monkeypatch):
+    """Keep the Knowledge module's private SQLite database isolated per test."""
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
