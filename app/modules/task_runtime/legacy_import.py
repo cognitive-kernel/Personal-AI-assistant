@@ -5,9 +5,10 @@ import hashlib
 import json
 import sqlite3
 from pathlib import Path
+from urllib.parse import quote
 from typing import Any
 
-from .database import connection
+from .database import connection, database_path
 from .migrations import initialize_store
 
 _TASK_COLUMNS = (
@@ -16,6 +17,37 @@ _TASK_COLUMNS = (
     "lease_owner", "lease_expires_at", "lease_epoch", "dedupe_key",
     "created_at", "updated_at",
 )
+_CREATE_EVENT_INSERT_TRIGGER = """CREATE TRIGGER task_runtime_events_after_insert
+   AFTER INSERT ON task_queue
+   BEGIN
+     INSERT INTO task_events(
+       task_id, event_type, old_status, new_status,
+       old_priority, new_priority, old_scheduled_at, new_scheduled_at
+     ) VALUES (
+       NEW.id, 'created', NULL, NEW.status,
+       NULL, NEW.priority, NULL, NEW.scheduled_at
+     );
+   END"""
+_CREATE_EVENT_UPDATE_TRIGGER = """CREATE TRIGGER task_runtime_events_after_update
+   AFTER UPDATE ON task_queue
+   WHEN OLD.status IS NOT NEW.status
+     OR OLD.priority IS NOT NEW.priority
+     OR OLD.scheduled_at IS NOT NEW.scheduled_at
+   BEGIN
+     INSERT INTO task_events(
+       task_id, event_type, old_status, new_status,
+       old_priority, new_priority, old_scheduled_at, new_scheduled_at
+     ) VALUES (
+       NEW.id,
+       CASE
+         WHEN OLD.status IS NOT NEW.status THEN 'status_changed'
+         WHEN OLD.priority IS NOT NEW.priority THEN 'priority_changed'
+         ELSE 'scheduled'
+       END,
+       OLD.status, NEW.status, OLD.priority, NEW.priority,
+       OLD.scheduled_at, NEW.scheduled_at
+     );
+   END"""
 _EVENT_COLUMNS = (
     "id", "task_id", "event_type", "old_status", "new_status", "old_priority",
     "new_priority", "old_scheduled_at", "new_scheduled_at", "occurred_at",
@@ -98,20 +130,28 @@ def import_legacy_learning_database(
     source_file = Path(source_path).expanduser().resolve()
     if not source_file.is_file():
         raise FileNotFoundError(source_file)
+    if source_file == database_path():
+        raise ValueError("Legacy source and Task Runtime target databases must be different files.")
 
     initialize_store()
-    source = sqlite3.connect(f"file:{source_file.as_posix()}?mode=ro", uri=True, timeout=15)
+    source_uri = "file:" + quote(source_file.as_posix(), safe="/:") + "?mode=ro"
+    source = sqlite3.connect(source_uri, uri=True, timeout=15)
     source.row_factory = sqlite3.Row
     try:
         source.execute("BEGIN")
         with connection() as target:
             target.execute("BEGIN IMMEDIATE")
+            # Queue inserts must not synthesize events with different timestamps.
+            target.execute("DROP TRIGGER IF EXISTS task_runtime_events_after_insert")
+            target.execute("DROP TRIGGER IF EXISTS task_runtime_events_after_update")
             task_count, task_digest = _import_table(
                 source, target, "task_queue", _TASK_COLUMNS, batch_size=batch_size
             )
             event_count, event_digest = _import_table(
                 source, target, "task_events", _EVENT_COLUMNS, batch_size=batch_size
             )
+            target.execute(_CREATE_EVENT_INSERT_TRIGGER)
+            target.execute(_CREATE_EVENT_UPDATE_TRIGGER)
             target.commit()
         return {
             "source": str(source_file),
