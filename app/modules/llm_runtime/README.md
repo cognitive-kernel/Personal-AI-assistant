@@ -1,6 +1,6 @@
 # LLM Runtime primitives module
 
-This package contains the independent, standard-library-only model metadata and hardware-aware context-window selection component, including its JSON CLI bridge.
+This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, and a JSON CLI bridge.
 
 ## Install
 
