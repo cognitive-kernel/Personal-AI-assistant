@@ -24,7 +24,7 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
             f"import sys; sys.path.insert(0, {str(target)!r}); "
             "import ai_learning; from ai_learning import service, browser_automation, routes, ui, integration; "
             "from ai_learning.infrastructure.database import initialize_store; "
-            "assert callable(service.create_course); assert callable(service.configure_runtime); assert callable(browser_automation.run_course); assert routes.router is not None; assert callable(ui.learning_dashboard); assert callable(integration.retrieve_context); "
+            "assert callable(service.create_course); assert callable(service.configure_runtime); assert callable(browser_automation.start_outline) and callable(browser_automation.start_lesson_run); assert routes.router is not None; assert callable(ui.learning_dashboard); assert callable(integration.retrieve_context); "
             "initialize_store(); print(ai_learning.normalize_text('آزمون'))",
         ],
         check=True, capture_output=True, text=True,
