@@ -33,11 +33,13 @@ def create_router(
     get_conversation: Callable[[int], dict[str, Any] | None],
     get_recent_history: Callable[..., list[dict[str, str]]],
     append_user_message: Callable[[int, str], Any],
-    require_client: Callable[..., Any] | None = None,
+    require_client: Callable[..., Any],
     research_task_type: str = "research.answer",
     plan_task_type: str = "research.plan",
 ) -> APIRouter:
     """Create routes without importing Host, Chat or Task Runtime implementations."""
+    if not callable(require_client):
+        raise ValueError("require_client must be callable.")
     required = (
         queue_task, get_task, validate_task_payload, validate_plan_payload,
         get_chat_limit, get_conversation, get_recent_history, append_user_message,
@@ -52,7 +54,7 @@ def create_router(
     router = APIRouter(
         prefix="/api/research",
         tags=["research-tasks"],
-        dependencies=[Depends(require_client)] if require_client is not None else [],
+        dependencies=[Depends(require_client)],
     )
 
     @router.post("/tasks", status_code=202)
