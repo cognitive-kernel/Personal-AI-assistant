@@ -6,6 +6,7 @@ from app import db, experience
 def setup_learning_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     experience.init_experience_tables()
 

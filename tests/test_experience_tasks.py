@@ -6,6 +6,11 @@ from app.sandbox import SandboxResult
 from types import SimpleNamespace
 
 
+@pytest.fixture(autouse=True)
+def isolated_experience_store(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
+
+
 class FakeContext:
     def __init__(self):
         self.task_id = 501
