@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 import hashlib
 import sqlite3
 
@@ -107,3 +109,29 @@ def test_task_fencing_uses_injected_protocol_without_attaching_task_database(tmp
     )
     assert message["task_id"] == 91
     assert context.calls == [("research", {"query": "example"})]
+
+
+def test_candidate_staging_uses_versioned_immutable_event_contract():
+    received = []
+    hooks.configure_candidate_sink(received.append)
+    conversation = history.create_conversation()
+    user = history.append_user_message(conversation["id"], "versioned event question")
+    answer = history.append_assistant_message(conversation["id"], "versioned event answer")
+    event = received[-1]
+    assert event.version == 1
+    assert event.conversation_id == conversation["id"]
+    assert event.message_id == answer["id"]
+    assert event.user_message_id == user["id"]
+    assert event.user_query == "versioned event question"
+    assert event.answer == "versioned event answer"
+    with pytest.raises((AttributeError, TypeError)):
+        event.version = 2
+
+
+def test_candidate_staging_rejects_unknown_payload_fields():
+    with pytest.raises(ValueError, match="fields do not match version 1"):
+        hooks.CandidateStagingEvent.from_payload({
+            "conversation_id": 1, "message_id": 2, "user_message_id": 3,
+            "task_id": None, "user_query": "question", "answer": "answer",
+            "created_at": "now", "unexpected": True,
+        })
