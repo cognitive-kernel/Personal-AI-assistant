@@ -138,6 +138,14 @@ class TaskWorker:
             for key, value in handlers.items()
         ):
             raise ValueError("handlers must map non-empty task types to callable handlers.")
+        required_queue_methods = (
+            "claim_next_task", "renew_lease", "save_checkpoint",
+            "get_worker_control", "get_owned_task", "complete_task", "fail_task",
+        )
+        if any(not callable(getattr(queue_api, name, None)) for name in required_queue_methods):
+            raise ValueError("queue_api does not implement the Task Runtime worker contract.")
+        if usage_capture is not None and not callable(usage_capture):
+            raise ValueError("usage_capture must be callable when provided.")
         self.worker_label = worker_id.strip()
         self.worker_id = f"{self.worker_label}:{uuid.uuid4().hex}"
         if exclude_task_types is not None and (
@@ -192,7 +200,7 @@ class TaskWorker:
                 if context.control_status() != "running":
                     return
                 renewal_started_at = time.monotonic()
-                self._queue_api().renew_lease(
+                self.queue_api.renew_lease(
                     context.task_id, context.worker_id,
                     lease_epoch=context.lease_epoch, lease_seconds=self.lease_seconds
                 )
