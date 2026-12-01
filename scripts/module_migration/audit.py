@@ -147,8 +147,15 @@ def database_contract_report() -> list[dict[str, object]]:
         if not isinstance(database, dict):
             database = {}
             errors.append("missing [database] table")
-        env_name = database.get("environment") or database.get("settings_path_env")
-        if not isinstance(env_name, str) or not env_name.strip():
+        env_names = [
+            value for value in (
+                database.get("environment"),
+                database.get("settings_path_env"),
+                database.get("audit_path_env"),
+            )
+            if isinstance(value, str) and value.strip()
+        ]
+        if not env_names:
             errors.append("missing module-specific database environment variable")
         adapter_candidates = (
             module_dir / "database.py",
@@ -160,19 +167,22 @@ def database_contract_report() -> list[dict[str, object]]:
             errors.append("missing module-owned database adapter")
         tests_root = module_dir / "tests"
         test_candidates = (
-            list(tests_root.rglob("test_database.py"))
-            + list(tests_root.rglob("test_store.py"))
-            + list(tests_root.rglob("test_standalone.py"))
-        ) if tests_root.is_dir() else []
+            list(module_dir.rglob("test_database.py"))
+            + list(module_dir.rglob("test_store.py"))
+            + list(module_dir.rglob("test_standalone.py"))
+        )
         if not test_candidates:
             errors.append("missing module-owned database isolation tests")
-        default_path = database.get("default")
-        if not isinstance(default_path, str) or not default_path.strip():
+        default_paths = [
+            value for value in (database.get("default"), database.get("audit_default_path"))
+            if isinstance(value, str) and value.strip()
+        ]
+        if not default_paths:
             errors.append("missing module-specific database default path")
         report.append({
             "module": module_dir.name,
-            "database_environment": env_name if isinstance(env_name, str) else None,
-            "database_default": default_path if isinstance(default_path, str) else None,
+            "database_environments": env_names,
+            "database_defaults": default_paths,
             "adapters": adapters,
             "test_files": [path.relative_to(ROOT).as_posix() for path in sorted(set(test_candidates))],
             "errors": errors,
@@ -234,18 +244,24 @@ def main():
     environment_owners: dict[str, list[str]] = {}
     default_path_owners: dict[str, list[str]] = {}
     for item in database_contracts:
-        env_name = item.get("database_environment")
-        default_path = item.get("database_default")
-        if isinstance(env_name, str) and env_name.strip():
-            environment_owners.setdefault(env_name, []).append(str(item["module"]))
-        if isinstance(default_path, str) and default_path.strip():
-            default_path_owners.setdefault(default_path, []).append(str(item["module"]))
+        for env_name in item.get("database_environments", []):
+            environment_owners.setdefault(str(env_name), []).append(str(item["module"]))
+        for default_path in item.get("database_defaults", []):
+            default_path_owners.setdefault(str(default_path), []).append(str(item["module"]))
     for item in database_contracts:
-        if len(environment_owners.get(str(item.get("database_environment")), [])) > 1:
-            item["errors"].append("database environment variable is shared by multiple modules")
+        shared_envs = [
+            name for name in item.get("database_environments", [])
+            if len(environment_owners.get(str(name), [])) > 1
+        ]
+        shared_paths = [
+            path for path in item.get("database_defaults", [])
+            if len(default_path_owners.get(str(path), [])) > 1
+        ]
+        if shared_envs:
+            item["errors"].append("database environment variable is shared by multiple modules: " + ", ".join(shared_envs))
             item["passed"] = False
-        if len(default_path_owners.get(str(item.get("database_default")), [])) > 1:
-            item["errors"].append("database default path is shared by multiple modules")
+        if shared_paths:
+            item["errors"].append("database default path is shared by multiple modules: " + ", ".join(shared_paths))
             item["passed"] = False
     report = {
         "schema_version": 2,
