@@ -553,9 +553,12 @@ app/
 - [x] برای schemaهای قدیمی، انتقال داده از دو connection مستقل انجام می‌شود؛ source/chunk counts، FTS و integrity بررسی می‌شوند و backup قبلی حفظ می‌شود.
 - [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
-- [ ] factual claims، revisions، evidence و source checks هنوز توسط reader/writerهای Host از Learning DB خوانده/نوشته می‌شوند؛ cutover همهٔ مسیرها و حذف schema legacy هنوز انجام نشده است. semantic assessment review متعلق به Learning است.
+- [ ] جداول legacy factual در Learning برای rollback نگه داشته شده‌اند؛ حذف آن‌ها فقط پس از اثبات CI، تطبیق داده و cutover نهایی در یک migration مستقل انجام می‌شود. semantic assessment review متعلق به Learning است.
 - [x] Knowledge migration 3 تمام جداول factual domain، کلیدهای خارجی، indexها و triggerهای lifecycle/revision را در دیتابیس خصوصی تعریف کرد.
 - [x] انتقال copy-only و idempotent برای ۱۰ جدول factual با حفظ ID، تطبیق سطر به سطر، بررسی FK و rollback روی تعارض پیاده‌سازی و تست شد؛ دادهٔ Learning تا پایان cutover دست‌نخورده می‌ماند.
+- [x] راه‌اندازی Host پیش از ارتقای Learning، شمارش و انتقال factual domain را انجام می‌دهد و در صورت اختلاف یا schema ناقص fail-closed می‌شود.
+- [x] factual API، verification worker، source freshness، chat retrieval و Learning claim writer به repository اختصاصی Knowledge متصل شدند؛ Learning evidence در تراکنش خودش commit می‌شود و سپس به‌صورت مستقل به Knowledge ارجاع داده می‌شود.
+- [x] تست‌های factual و integration برای خواندن/نوشتن دیتابیس خصوصی Knowledge به‌روزرسانی شدند؛ نتیجهٔ CI هنوز معیار تأیید نهایی است.
 ### LLM Runtime — انتقال model usage telemetry
 - [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
 - [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
