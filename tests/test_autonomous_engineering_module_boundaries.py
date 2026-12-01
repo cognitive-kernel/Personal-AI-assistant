@@ -178,7 +178,7 @@ def test_autonomous_engineering_settings_have_a_single_backend_owner():
 
 
 def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "autonomous_engineering_readiness.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "readiness.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def build_status_payload(" in backend

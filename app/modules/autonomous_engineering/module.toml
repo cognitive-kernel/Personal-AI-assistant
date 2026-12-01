@@ -11,7 +11,7 @@ package = "portable-autonomous-engineering-primitives"
 external = ["pydantic>=2"]
 
 [capabilities]
-items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction"]
+items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction", "Pure readiness/status payload projection"]
 
 [database]
 engine = "sqlite"
