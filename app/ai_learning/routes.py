@@ -1,6 +1,9 @@
 """Host adapter that applies the application's loopback-only API boundary."""
 import sys
 
+# Ensure the module's settings and embedding ports are wired before use.
+from . import service as _service_adapter
+
 from fastapi import Depends
 from app.task_routes import require_loopback_client
 from app.modules.ai_learning import routes as _implementation
