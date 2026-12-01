@@ -8,6 +8,7 @@ from .db import get_settings
 from .task_worker import PermanentTaskError, RetryableTaskError, TaskContext
 from .modules.programming import PROGRAMMING_TASK_TYPE, validate_payload as _validate_payload
 from .modules.programming.orchestration import execute_assistance
+from .modules.programming.repository import record_run
 
 
 def validate_payload(payload: dict[str, Any]) -> tuple[str, str]:
@@ -40,6 +41,7 @@ def handle_programming_task(
                 purpose="programming",
             ),
             checkpoint=context.checkpoint,
+            record_run=record_run,
         )
     except (ValueError, TypeError, KeyError) as exc:
         raise PermanentTaskError(str(exc)) from exc
