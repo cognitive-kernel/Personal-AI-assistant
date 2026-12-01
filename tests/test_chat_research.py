@@ -4,6 +4,7 @@ import platform
 import pytest
 
 from app import chat_research, main, ollama, web_sources
+from app.modules.knowledge import repository as knowledge_repository
 
 
 @pytest.fixture(autouse=True)
@@ -449,7 +450,7 @@ def test_verified_factual_knowledge_is_retrieved_only_for_relevant_python_querie
     )
     db.init_databases()
 
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         claim_id = factual_knowledge.create_claim(
             conn,
             "Python lists preserve order and support mutable indexed updates.",
@@ -493,7 +494,7 @@ def test_verified_factual_knowledge_is_retrieved_only_for_relevant_python_querie
     assert context[0]["sources"][0]["url"] == "https://docs.python.org/3/library/stdtypes.html"
     assert context[0]["passing_tests"][0]["name"] == "list-order-regression"
 
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         sql_id = factual_knowledge.create_claim(
             conn,
             "SQL Server query plans expose the chosen operations.",
