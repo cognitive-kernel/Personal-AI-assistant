@@ -488,19 +488,19 @@ app/
 |---|---|---|---|
 | AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی با ۷ migration checksummed، service دامنه، pinned network transport، config/evaluation، browser worker، routes و dashboard/browser-extension assets داخل بسته منتقل شدند؛ [ ] CI سبز و wiring کامل Host هنوز باید تأیید شوند. |
 | Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ orchestration هنوز وابستگی Host/Sandbox دارد. |
-| Chat | `chat.sqlite3` و audit جداگانه در حال حاضر | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [ ] adapter مستقل موجود است، اما Host هنوز factoryهای DB مشترک را تزریق می‌کند و Task Runtime را با ATTACH مصرف می‌کند. |
-| Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
+| Chat | `chat.sqlite3` و audit جداگانه | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [x] conversation/audit schema و API routes در بستهٔ Chat هستند؛ task fencing از protocol تزریقی استفاده می‌کند و دیگر `ATTACH` ندارد؛ [ ] UI/assets و Host bootstrap باقی‌اند. |
+| Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی و migration engine موجود است؛ تمام `ATTACH`های task ownership حذف و قفل Learning و Cloud با دو connection مستقل اعمال شد؛ [ ] schema دامنه‌ای و repositoryها هنوز از Host `schema_registry.py` به بسته منتقل نشده‌اند. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی، rubric و semantic-review repository با migration مستقل اضافه شدند؛ [ ] سایر schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
-| Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، chunks و FTS5 به DB اختصاصی Knowledge منتقل شدند؛ [ ] factual claims/reviews و repositoryهای دامنه هنوز در DB مشترک Learning هستند. |
+| Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index، FTS5، ده جدول factual، revisions، reviews و source checks در DB اختصاصی Knowledge هستند؛ startup انتقال copy-only را انجام می‌دهد و legacy factual tables تا پایان تأیید برای rollback حفظ می‌شوند. |
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] consent/audit، source checks، feedback، embedding cache، رکوردها، snapshotهای نسخه‌دار، hybrid retrieval و service lifecycle به DB مستقل منتقل شدند؛ روابط Knowledge فقط شناسهٔ خارجی‌اند. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] queue/events/lease هنوز در DB مشترک Learning هستند. |
-| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] execution consent و audit history به DB مستقل Sandbox منتقل شدند؛ [ ] task handlers، ownership، routes و UI هنوز بیرون بسته هستند. |
-| Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] adapter مستقل، source acquisition ایمن، planner و قرارداد قابل‌حمل اجرای Task با تزریق checkpoint/answer/persistence اضافه شدند؛ [ ] source sync/snapshot، orchestration کامل، task ownership، routes و UI هنوز نیازمند انتقال‌اند. |
+| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] runner ایمن، consent API و audit history با DB مستقل در بسته قابل‌نصب هستند؛ task handlers و UI میزبان adapterهای اختیاری‌اند و جزو scope کتابخانه نیستند. |
+| Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] source acquisition ایمن، planner، task contract، resumable plan runner و تاریخچهٔ خصوصی plan-run با schema نسخهٔ ۱ در بسته هستند؛ Host فقط model/answer/checkpoint/task ports را تزریق می‌کند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ Host فقط API عمومی package را مصرف می‌کند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
-| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical diagnostics و runner مستقل با تزریق inference/audit/model inventory منتقل شدند؛ [ ] DB دامنه‌ای، routes و UI باقی‌اند. |
+| Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical/lesson diagnostics، runner و تاریخچهٔ redacted benchmark در DB خصوصی هستند؛ کتابخانه عمداً API/UI ندارد و Host فقط inference/audit را تزریق می‌کند. |
 | Platform Adapters | `platform_adapters.sqlite3` | `PLATFORM_ADAPTERS_DB_PATH` | [x] adapter دیتابیس اختصاصی و تست ایجاد مستقل دارد؛ قابلیت‌های سخت‌افزار/PowerShell stateless هستند و به جدول دامنه‌ای نیاز ندارند. |
 | Storage | `storage.sqlite3` | `STORAGE_DB_PATH` | [x] پایگاه metadata مستقل و migration engine اضافه شد؛ [ ] ابزارهای backup/restore و عملیات storage هنوز کامل منتقل نشده‌اند. |
 
@@ -522,10 +522,10 @@ app/
 
 ## وضعیت زیرساخت دیتابیس مستقل — مرحلهٔ پایه
 
-- [x] برای Autonomous Engineering، AI Learning، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
-- [x] AI Learning و Self Improvement علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند.
-- [x] مسیر `ATTACH` به Task Runtime و تزریق مسیر/اتصال دیتابیس Learning از Chat حذف شد؛ موارد باقی‌ماندهٔ Chat در بخش وضعیت اختصاصی آن ثبت شده‌اند.
-- [ ] در ۱۴ ماژول دارای adapter پایه، schema دامنه‌ای و repositoryها هنوز باید از DB مشترک فعلی منتقل شوند؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
+- [x] برای Autonomous Engineering، AI Learning، Chat، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Self Improvement، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
+- [x] AI Learning، Chat، Cloud Quota، Experience، Knowledge، Quality، Research، Sandbox، Self Improvement و Task Runtime علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند؛ Learning/LLM Runtime/Storage نیز persistence اختصاصی محدود دارند.
+- [x] مسیرهای `ATTACH DATABASE` از Chat و Cloud Resources حذف شدند؛ task ownership با connection مستقل Host و بدون join دو فایل SQLite بررسی می‌شود. انتقال خود Task Runtime به دیتابیس خصوصی هنوز باقی است.
+- [ ] در ۹ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
 - [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
 
 ### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
