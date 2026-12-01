@@ -695,7 +695,7 @@ def test_playwright_capture_uses_visible_ui_and_keeps_extension_permissions_narr
     manifest = json.loads((extension / "manifest.json").read_text(encoding="utf-8"))
     assert "<all_urls>" not in manifest.get("host_permissions", [])
     assert not any("cookies" in permission for permission in manifest.get("permissions", []))
-    automation = (root / "app" / "ai_learning" / "browser_automation.py").read_text(encoding="utf-8")
+    automation = (root / "app" / "modules" / "ai_learning" / "browser_automation.py").read_text(encoding="utf-8")
     assert 'page.goto("https://chatgpt.com/"' in automation
     assert 'data-message-author-role="assistant"' in automation
     assert "launch_persistent_context" in automation
