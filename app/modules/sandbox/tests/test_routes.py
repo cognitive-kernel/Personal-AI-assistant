@@ -17,6 +17,7 @@ def _app(captured):
         is_configured=lambda: True,
         queue_task=queue_task,
         get_source_limit=lambda: 12000,
+        require_client=lambda: None,
     ))
     return app
 
