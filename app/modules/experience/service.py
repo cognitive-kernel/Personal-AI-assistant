@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Mapping
 
-from .modules.experience import records, schema, retrieval
+from . import records, schema, retrieval
 
 STATUSES = records.STATUSES
 
