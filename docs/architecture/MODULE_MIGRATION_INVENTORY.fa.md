@@ -553,7 +553,9 @@ app/
 - [x] برای schemaهای قدیمی، انتقال داده از دو connection مستقل انجام می‌شود؛ source/chunk counts، FTS و integrity بررسی می‌شوند و backup قبلی حفظ می‌شود.
 - [x] تست‌های قدیمی و standalone به دیتابیس مستقل Knowledge هدایت شدند؛ fixture مهاجرت legacy نیز انتقال داده را بررسی می‌کند.
 - [ ] اجرای CI روی آخرین commit و تأیید تست‌های Windows/Linux هنوز لازم است.
-- [ ] factual claims، revisions، evidence و source revalidation هنوز از Learning DB و adapterهای Host استفاده می‌کنند و مرحلهٔ بعدی مالکیت Knowledge هستند؛ semantic assessment review به Learning module منتقل شده است.
+- [ ] factual claims، revisions، evidence و source checks هنوز توسط reader/writerهای Host از Learning DB خوانده/نوشته می‌شوند؛ cutover همهٔ مسیرها و حذف schema legacy هنوز انجام نشده است. semantic assessment review متعلق به Learning است.
+- [x] Knowledge migration 3 تمام جداول factual domain، کلیدهای خارجی، indexها و triggerهای lifecycle/revision را در دیتابیس خصوصی تعریف کرد.
+- [x] انتقال copy-only و idempotent برای ۱۰ جدول factual با حفظ ID، تطبیق سطر به سطر، بررسی FK و rollback روی تعارض پیاده‌سازی و تست شد؛ دادهٔ Learning تا پایان cutover دست‌نخورده می‌ماند.
 ### LLM Runtime — انتقال model usage telemetry
 - [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
 - [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
