@@ -30,3 +30,30 @@ def test_programming_migration_checksum_is_enforced(tmp_path,monkeypatch):
 def test_programming_default_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("PROGRAMMING_DB_PATH",raising=False)
     assert database_path().name=="programming.sqlite3"
+
+
+def test_programming_repository_uses_private_redacted_run_history(tmp_path, monkeypatch):
+    import hashlib
+    from app.modules.programming.repository import record_run, list_runs
+    from app.modules.programming.schema import MIGRATIONS
+
+    path = tmp_path / "programming-domain.sqlite3"
+    monkeypatch.setenv("PROGRAMMING_DB_PATH", str(path))
+    initialize_store(MIGRATIONS)
+    instruction = "sensitive instruction"
+    source = "private source context"
+    run_id = record_run({
+        "instruction_sha256": hashlib.sha256(instruction.encode()).hexdigest(),
+        "context_sha256": hashlib.sha256(source.encode()).hexdigest(),
+    })
+    rows = list_runs()
+    assert rows[0]["id"] == run_id
+    assert rows[0]["run_status"] == "completed"
+    assert instruction not in str(rows)
+    assert source not in str(rows)
+    with connection() as conn:
+        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert conn.execute(
+            "SELECT COUNT(*) FROM module_schema_migrations"
+        ).fetchone()[0] == 1
