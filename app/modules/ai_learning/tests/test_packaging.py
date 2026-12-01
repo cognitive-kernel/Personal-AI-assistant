@@ -11,17 +11,21 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     subprocess.run(
-        [sys.executable, '-m', 'pip', 'install', '--no-deps', '--target', str(target), str(module_root)],
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)],
         check=True, capture_output=True, text=True, env=env,
     )
+    installed_package = target / "ai_learning"
+    assert (installed_package / "assets" / "dashboard" / "index.html").is_file()
+    assert (installed_package / "assets" / "dashboard" / "app.js").is_file()
+    assert (installed_package / "assets" / "browser_extension" / "manifest.json").is_file()
     probe = subprocess.run(
         [
-            sys.executable, '-c',
-            'import ai_learning; from ai_learning.infrastructure.database import initialize_store; '
-            'initialize_store(); print(ai_learning.normalize_text("آزمون"))',
+            sys.executable, "-c",
+            "import ai_learning; from ai_learning.infrastructure.database import initialize_store; "
+            "initialize_store(); print(ai_learning.normalize_text('آزمون'))",
         ],
         check=True, capture_output=True, text=True,
-        env={**env, 'PYTHONPATH': str(target), 'AI_LEARNING_DB_PATH': str(database)},
+        env={**env, "PYTHONPATH": str(target), "AI_LEARNING_DB_PATH": str(database)},
     )
     assert probe.stdout.strip() == "آزمون"
     assert database.is_file()
