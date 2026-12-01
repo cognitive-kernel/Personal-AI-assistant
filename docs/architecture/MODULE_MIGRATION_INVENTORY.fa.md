@@ -724,4 +724,5 @@ app/
 - [x] تست نصب ایزوله برای import سرویس افزوده شد؛ نتیجهٔ CI مربوط به commit جدید هنوز باید بررسی شود.
 - [x] browser automation و managed Chromium runtime به بسته منتقل شدند.
 - [x] FastAPI routes و dashboard UI به بسته منتقل شدند؛ Host shims فقط loopback security را تزریق می‌کنند.
+- [x] bounded chat-context retrieval و query tracing به integration.py منتقل شدند.
 - [ ] اتصال Host و آزمون end-to-end باید تأیید شوند.
