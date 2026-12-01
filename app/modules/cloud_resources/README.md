@@ -8,7 +8,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 
 ## Scope
 
-This is not the full Cloud Resources domain. Persistence, schema migrations, task ownership/leases, discovery orchestration, provider consent, quota snapshot storage, routes, UI, and provider execution adapters remain outside this slice. The independent quota package is maintained separately in `cloud_quota`.
+This is not yet the full Cloud Resources service. The package now owns the complete 10-version discovery/selection schema and private database lifecycle, plus extraction, policy, planning and candidate APIs. Host discovery orchestration and its SQL repository functions still need to move into this package. Provider consent and quota snapshot storage are owned separately by `cloud_quota`; task ownership remains an injected Host port.
 
 ## Tests
 
@@ -19,7 +19,7 @@ Run `python -m pytest tests`. Runtime uses only the Python standard library.
 
 This module owns its SQLite database path through `CLOUD_RESOURCES_DB_PATH` (default: `~/.cloud-resources/cloud_resources.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The module owns four domain tables through migrations 1–10. When opening a database created by the legacy Host migration registry, it adopts the old migration history only after verifying every migration ID/checksum, the exact SQLite schema signature, integrity, and foreign keys. Adoption creates a module-owned migration ledger without rewriting or deleting domain rows. New upgrades are backed up before applying and validated after commit.
 
 
 ## Candidate evidence extraction
