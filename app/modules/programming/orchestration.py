@@ -14,6 +14,7 @@ def execute_assistance(
     max_context_chars: int,
     model_call: Callable[[str], str],
     checkpoint: Callable[[dict[str, Any]], Any],
+    record_run: Callable[[dict[str, Any]], int] | None = None,
 ) -> dict[str, Any]:
     """Validate, checkpoint, and request a draft without executing generated code."""
     instruction, source_context = validate_payload(
@@ -35,4 +36,15 @@ def execute_assistance(
         "instruction_sha256": instruction_hash,
         "context_sha256": context_hash,
     })
-    return {"reply": reply, "execution_performed": False, "tests_executed": False}
+    result = {"reply": reply, "execution_performed": False, "tests_executed": False}
+    if record_run is not None:
+        try:
+            result["run_record_id"] = record_run({
+                "instruction_sha256": instruction_hash,
+                "context_sha256": context_hash,
+            })
+            result["run_persistence"] = "saved"
+        except Exception as exc:
+            result["run_persistence"] = "unavailable"
+            result["run_persistence_error"] = type(exc).__name__
+    return result
