@@ -46,6 +46,12 @@ def configure_routes(*, task_manager_provider: Any, sandbox_consent_provider: An
     sandbox_consent = sandbox_consent_provider
     experience_tasks = experience_tasks_provider
 
+def _get_experience_status(experience_id: int) -> str:
+    """Resolve status through the Experience-owned service boundary."""
+    item = experience.get_experience(experience_id)
+    return str(item["status"])
+
+
 router = APIRouter(
     prefix="/api/experiences",
     tags=["experience-memory"],
@@ -281,7 +287,10 @@ def set_experience_feedback(
     request: ExperienceFeedbackRequest,
 ) -> dict[str, Any]:
     try:
-        feedback = experience_feedback.set_feedback(experience_id, request.rating)
+        feedback = experience_feedback.set_feedback(
+            experience_id, request.rating,
+            get_experience_status=_get_experience_status,
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Experience not found.") from exc
     except ValueError as exc:
@@ -302,7 +311,9 @@ def get_experience_feedback(experience_id: int) -> dict[str, Any]:
 @router.delete("/{experience_id}/feedback")
 def delete_experience_feedback(experience_id: int) -> dict[str, Any]:
     try:
-        deleted = experience_feedback.delete_feedback(experience_id)
+        deleted = experience_feedback.delete_feedback(
+            experience_id, get_experience_status=_get_experience_status
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Experience not found.") from exc
     return {"experience_id": experience_id, "deleted": deleted}
