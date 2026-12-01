@@ -7,6 +7,7 @@ This package owns the portable AI Learning service, configuration, evaluation, p
 - Course, topic, lesson, run, content-version, and source-validation use cases in service.py.
 - Visible browser worker and managed Chromium provisioning in browser_automation.py and browser_runtime.py.
 - Optional FastAPI routes and dashboard UI in routes.py and ui.py; Host supplies only its loopback security dependency.
+- Bounded chat-context retrieval and query tracing in integration.py.
 - Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
 - Private SQLite store, checksummed migrations, and fail-closed schema validation.
 - Environment-based feature gates and configurable database path.
