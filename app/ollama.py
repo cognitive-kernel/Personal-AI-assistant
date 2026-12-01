@@ -20,6 +20,10 @@ from .modules.llm_runtime.urls import (
     normalize_loopback_base_url as _normalize_loopback_base_url,
     normalize_openai_base_url as _normalize_openai_base_url,
 )
+from .modules.llm_runtime.transport import (
+    ProviderTransportError,
+    request_json,
+)
 
 class OllamaError(RuntimeError):
     def __init__(self, message: str, *, retryable: bool = False) -> None:
@@ -108,58 +112,19 @@ def _request(
         options = dict(options) if isinstance(options, dict) else {}
         options["num_gpu"] = 0
         payload["options"] = options
-    request = urllib.request.Request(
-        _base_url() + path,
-        data=None if payload is None else json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="GET" if payload is None else "POST",
-    )
-    def perform_request() -> dict[str, Any]:
-        # Never let environment-configured proxies forward local prompts elsewhere.
-        opener = urllib.request.build_opener(
-            urllib.request.ProxyHandler({}),
-            _NoRedirectHandler(),
-        )
-        with opener.open(
-            request, timeout=timeout or int(settings["ollama_timeout_seconds"])
-        ) as response:
-            body = response.read(_MAX_RESPONSE_BYTES + 1)
-        if len(body) > _MAX_RESPONSE_BYTES:
-            raise OllamaError("Ollama response exceeded the 8 MiB limit.")
-        result = json.loads(body.decode("utf-8"))
-        if not isinstance(result, dict):
-            raise OllamaError("Unexpected Ollama response shape.")
-        return result
-
     try:
-        if path in _INFERENCE_PATHS:
-            # Bound both queue wait and inference time. Recheck resources only after
-            # acquiring the lock so waiting requests cannot all pass a stale preflight.
-            wait_timeout = timeout if timeout is not None else int(settings["ollama_timeout_seconds"])
-            acquired = _INFERENCE_LOCK.acquire(timeout=max(1.0, float(wait_timeout)))
-            if not acquired:
-                raise OllamaError("Timed out waiting for the local inference budget.", retryable=True)
-            try:
-                _ensure_resource_headroom()
-                return perform_request()
-            finally:
-                _INFERENCE_LOCK.release()
-        return perform_request()
-    except urllib.error.HTTPError as exc:
-        # Redirects are deliberately not followed by _NoRedirectHandler. Keep their
-        # message generic and permanent; never expose or fetch the redirect target.
-        # Configuration errors are permanent; transient throttling/server errors retry.
-        retryable_statuses = {408, 425, 429, 500, 502, 503, 504}
-        if 300 <= exc.code < 400:
-            message = f"Ollama request failed: HTTP {exc.code}."
-        else:
-            message = f"Ollama returned HTTP {exc.code}."
-        raise OllamaError(
-            message,
-            retryable=exc.code in retryable_statuses,
-        ) from exc
-    except (urllib.error.URLError, TimeoutError, socket.timeout, OSError, http.client.HTTPException, json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise OllamaError(f"Ollama request failed: {type(exc).__name__}", retryable=True) from exc
+        return request_json(
+            _base_url(),
+            path,
+            payload,
+            timeout if timeout is not None else int(settings["ollama_timeout_seconds"]),
+            inference_paths=_INFERENCE_PATHS,
+            inference_lock=_INFERENCE_LOCK,
+            before_inference=_ensure_resource_headroom,
+            max_response_bytes=_MAX_RESPONSE_BYTES,
+        )
+    except ProviderTransportError as exc:
+        raise OllamaError(str(exc), retryable=exc.retryable) from exc
 
 def health() -> dict[str, Any]:
     try:
