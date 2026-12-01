@@ -4,7 +4,7 @@ Portable bounded container execution and cleanup primitives. The runner uses dig
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. FastAPI is declared for the optional HTTP API. The public package exports the bounded runner APIs and module-owned consent APIs.
+Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. Install the optional HTTP API dependency with `python -m pip install '.[http]'`; the core runner has no Python runtime dependencies. The public package exports the bounded runner APIs, consent APIs and portable task handler.
 
 ## External service
 
