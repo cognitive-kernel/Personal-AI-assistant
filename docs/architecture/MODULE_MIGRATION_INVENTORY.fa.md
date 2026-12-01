@@ -506,17 +506,22 @@ app/
 **قاعدهٔ مهم:** نام مسیرهای مقصد برای ماژول‌هایی که هنوز مهاجرت DB آن‌ها انجام نشده، قرارداد مقصد است و به معنی وجود implementation فعلی نیست. هیچ ماژولی حق ندارد DB دیگری را با `ATTACH`, foreign key بین فایل‌ها یا repository مشترک مصرف کند. در زمان انتقال، schema هر دامنه باید به DB مالک خودش منتقل شود؛ schema مشترک Learning باید به migrationهای مستقل Learning، Knowledge، Experience، Task Runtime، Research، Chat و Self Improvement تفکیک شود.
 
 
-### Chat database status correction
+### Chat database and task-fencing isolation progress
 
-- [x] Standalone Chat already creates module-local SQLite files for conversations and audit metadata under `~/.chat-module/` or the two explicit `CHAT_MODULE_*_DB_PATH` settings.
-- [ ] Legacy Host adapters still inject shared Settings/Learning DB connections; assistant task writes also attach the Task Runtime DB for fencing. This is a known architecture violation and must be removed before Chat's DB independence can be accepted.
+- [x] Conversation/message/feedback persistence uses the Chat-owned conversation database; research audit uses its separate checksummed Chat audit database.
+- [x] Removed the cross-database `ATTACH DATABASE` path from assistant-message writes. Lease validation now uses the injected task-context protocol without opening or joining the Task Runtime database.
+- [x] Removed obsolete Learning database path/connection ports from Chat storage; the Host adapter no longer injects Settings or Learning database connections.
+- [x] Added a standalone regression test proving task fencing is called through the protocol and does not require a database connection argument.
+- [ ] The optional candidate-staging callback is still wired by a Host compatibility adapter to Learning; replace this direct in-process callback with a versioned external boundary before claiming zero module-to-module dependency.
+- [ ] Conversation-store schema still uses local table creation rather than the same checksummed migration lifecycle as the audit DB; unify migration/backup/restore handling.
+- [ ] Chat API routes, UI/assets and full Host bootstrap ownership are not fully transferred. Chat remains `standalone=false`.
 
 
 ## وضعیت زیرساخت دیتابیس مستقل — مرحلهٔ پایه
 
 - [x] برای Autonomous Engineering، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
 - [x] AI Learning و Self Improvement علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند.
-- [ ] Chat هنوز به‌طور کامل از connection factoryهای Host و `ATTACH` به Task Runtime جدا نشده است.
+- [x] مسیر `ATTACH` به Task Runtime و تزریق مسیر/اتصال دیتابیس Learning از Chat حذف شد؛ موارد باقی‌ماندهٔ Chat در بخش وضعیت اختصاصی آن ثبت شده‌اند.
 - [ ] در ۱۴ ماژول دارای adapter پایه، schema دامنه‌ای و repositoryها هنوز باید از DB مشترک فعلی منتقل شوند؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
 - [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
 
