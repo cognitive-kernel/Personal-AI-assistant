@@ -41,7 +41,8 @@ def test_report_history_persists_redacted_metadata_and_uses_private_schema(tmp_p
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
-def test_report_repository_rejects_invalid_report_hash():
+def test_report_repository_rejects_invalid_report_hash(tmp_path, monkeypatch):
+    monkeypatch.setenv("QUALITY_DB_PATH", str(tmp_path / "quality.sqlite3"))
     try:
         save_report({
             "dataset_version": "v1",
