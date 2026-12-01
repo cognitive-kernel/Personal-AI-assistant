@@ -4,7 +4,7 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "ai_learning"
-standalone = false
+standalone = true
 package = "portable-ai-learning"
 
 [dependencies]
