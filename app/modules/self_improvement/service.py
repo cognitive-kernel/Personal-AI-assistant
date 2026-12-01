@@ -3,11 +3,6 @@
 Repository access, GitHub REST, temporary Git worktrees and proposal governance
 are owned here. Optional sandbox execution is injected through a narrow port.
 """
-"""Governed self-improvement proposal ledger.
-
-This module records and validates patches but never applies them. Approval means
-"approved to open/review as a PR", not deployed or trusted production code.
-"""
 from __future__ import annotations
 
 import base64

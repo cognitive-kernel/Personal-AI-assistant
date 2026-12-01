@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-self-improvement-ledger"
 version = "0.1.0"
-description = "Portable governed self-improvement proposal ledger and optional HTTP API"
+description = "Portable governed self-improvement service, proposal ledger, Git/GitHub integration, and optional HTTP API"
 requires-python = ">=3.10"
 dependencies = []
 
