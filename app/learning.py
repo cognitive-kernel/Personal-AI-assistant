@@ -484,11 +484,7 @@ def _persist_factual_review_claims(
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
 ) -> int:
-    """Persist allow-listed domain claims as unverified records with source provenance.
-
-    Ambiguous or unrecognized topics are skipped. Model-assisted review is metadata
-    only: this function never promotes evidence level or lifecycle status.
-    """
+    """Persist allow-listed claims after their Learning evidence transaction commits."""
     domain = _factual_domain_for_topic(topic)
     if domain is None:
         return 0
@@ -502,6 +498,8 @@ def _persist_factual_review_claims(
         for item in _claim_review_sources(source_text)
         if isinstance(item.get("url"), str)
     }
+    # Learning owns the source snapshots; Knowledge owns factual claims/evidence.
+    # Read each database through its own connection and never attach either file.
     with learning_connection() as source_connection:
         source_hashes = {
             row["source_ref"]: row["content_hash"]
@@ -511,6 +509,7 @@ def _persist_factual_review_claims(
                 (job_id,),
             ).fetchall()
         }
+
     stored = 0
     with knowledge_repository.connection() as knowledge_connection:
         if task_context is not None:
@@ -519,60 +518,62 @@ def _persist_factual_review_claims(
                 expected_payload=expected_payload,
             )
         for item in claims[:30]:
-        if not isinstance(item, dict) or not isinstance(item.get("claim"), str):
-            continue
-        claim_text = item["claim"].strip()
-        if not claim_text:
-            continue
-        knowledge_id = factual_knowledge.create_claim(
-            knowledge_connection,
-            claim_text,
-            environment_name=environment_name,
-            environment_version=environment_version,
-            scope={"topic": topic, "version_specificity": version_specificity},
-            risk_level="low",
-        )
-        urls = item.get("evidence_urls", [])
-        if not isinstance(urls, list):
-            urls = []
-        quote_items = item.get("evidence_quotes", [])
-        if not isinstance(quote_items, list):
-            quote_items = []
-        quotes_by_url: dict[str, str] = {}
-        for quote_item in quote_items[:10]:
-            if not isinstance(quote_item, dict):
+            if not isinstance(item, dict) or not isinstance(item.get("claim"), str):
                 continue
-            quote_url = quote_item.get("url")
-            source = sources.get(quote_url) if isinstance(quote_url, str) else None
-            if source is None or quote_url not in urls:
+            claim_text = item["claim"].strip()
+            if not claim_text:
                 continue
-            matched_quote = _matching_source_quote(source["content"], quote_item.get("quote"))
-            if matched_quote is not None:
-                quotes_by_url[quote_url] = matched_quote
-        for url in urls:
-            source = sources.get(url) if isinstance(url, str) else None
-            source_hash = source_hashes.get(url) if isinstance(url, str) else None
-            quote = quotes_by_url.get(url) if isinstance(url, str) else None
-            # A URL/model verdict alone is not a source excerpt. Keep the claim
-            # unverified and do not attach evidence unless a quote matches the snapshot.
-            if source is None or not source_hash or quote is None:
-                continue
-            factual_knowledge.add_evidence(
+            knowledge_id = factual_knowledge.create_claim(
                 knowledge_connection,
-                knowledge_id,
-                source_type=_source_type_for_factual_claim(url),
-                source_ref=url,
-                source_hash=source_hash,
-                excerpt=quote,
-                applicability={
-                    "topic": topic,
-                    "reviewer": str(review.get("reviewer", "unknown"))[:120],
-                    "quote_match": "whitespace_normalized_exact_substring",
-                    "model_assisted_review_only": True,
-                    "independent_verification": False,
-                },
+                claim_text,
+                environment_name=environment_name,
+                environment_version=environment_version,
+                scope={"topic": topic, "version_specificity": version_specificity},
+                risk_level="low",
             )
-        stored += 1
+            urls = item.get("evidence_urls", [])
+            if not isinstance(urls, list):
+                urls = []
+            quote_items = item.get("evidence_quotes", [])
+            if not isinstance(quote_items, list):
+                quote_items = []
+            quotes_by_url: dict[str, str] = {}
+            for quote_item in quote_items[:10]:
+                if not isinstance(quote_item, dict):
+                    continue
+                quote_url = quote_item.get("url")
+                source = sources.get(quote_url) if isinstance(quote_url, str) else None
+                if source is None or quote_url not in urls:
+                    continue
+                matched_quote = _matching_source_quote(
+                    source["content"], quote_item.get("quote")
+                )
+                if matched_quote is not None:
+                    quotes_by_url[quote_url] = matched_quote
+            for url in urls:
+                source = sources.get(url) if isinstance(url, str) else None
+                source_hash = source_hashes.get(url) if isinstance(url, str) else None
+                quote = quotes_by_url.get(url) if isinstance(url, str) else None
+                # A URL/model verdict alone is not a source excerpt. Keep the claim
+                # unverified and do not attach evidence unless a quote matches.
+                if source is None or not source_hash or quote is None:
+                    continue
+                factual_knowledge.add_evidence(
+                    knowledge_connection,
+                    knowledge_id,
+                    source_type=_source_type_for_factual_claim(url),
+                    source_ref=url,
+                    source_hash=source_hash,
+                    excerpt=quote,
+                    applicability={
+                        "topic": topic,
+                        "reviewer": str(review.get("reviewer", "unknown"))[:120],
+                        "quote_match": "whitespace_normalized_exact_substring",
+                        "model_assisted_review_only": True,
+                        "independent_verification": False,
+                    },
+                )
+            stored += 1
     return stored
 
 
