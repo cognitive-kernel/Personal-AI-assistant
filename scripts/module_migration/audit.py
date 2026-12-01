@@ -100,7 +100,18 @@ class ImportVisitor(ast.NodeVisitor):
 
     def visit_ImportFrom(self, node):
         base = "." * node.level + (node.module or "")
-        self.imports.append({"name": base, "line": node.lineno, "kind": "from"})
+        if node.level == 0 and node.module == "app" and node.names:
+            # "from app import db" resolves to app.db, not merely the
+            # unclassified app package. Preserve each imported module edge.
+            for alias in node.names:
+                if alias.name != "*":
+                    self.imports.append({
+                        "name": f"app.{alias.name}",
+                        "line": node.lineno,
+                        "kind": "from-import",
+                    })
+        else:
+            self.imports.append({"name": base, "line": node.lineno, "kind": "from"})
         self.generic_visit(node)
 
     def visit_Call(self, node):
@@ -240,6 +251,22 @@ def main():
             found = [marker for marker in markers if marker in source]
             if found:
                 path_sensitive.append({"path": rel.as_posix(), "markers": found})
+    module_source_files = {
+        item["path"]: item for item in files
+        if item["path"].startswith("app/modules/")
+    }
+    module_boundary_violations = [
+        edge for edge in edges
+        if edge["source"] in module_source_files
+        and edge["resolved_target"].startswith("app.")
+        and edge["target_owner"] != edge["source_owner"]
+    ]
+    legacy_host_files = [
+        item for item in files
+        if item["path"].startswith("app/")
+        and not item["path"].startswith("app/modules/")
+        and item["owner"] != "unassigned"
+    ]
     database_contracts = database_contract_report()
     environment_owners: dict[str, list[str]] = {}
     default_path_owners: dict[str, list[str]] = {}
@@ -280,6 +307,10 @@ def main():
             if edge["source_owner"] not in {"unassigned"}
             and edge["target_owner"] not in {"external_or_unclassified", "unassigned", edge["source_owner"]}
         ],
+        "module_boundary_violations": module_boundary_violations,
+        "module_boundary_violation_count": len(module_boundary_violations),
+        "legacy_host_files_by_module": legacy_host_files,
+        "legacy_host_file_count": len(legacy_host_files),
     }
     output = ROOT / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -293,6 +324,8 @@ def main():
         "parse_errors": len(parse_errors),
         "unassigned_files": len(report["unassigned_files"]),
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
+        "module_boundary_violations": report["module_boundary_violation_count"],
+        "legacy_host_files": report["legacy_host_file_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
