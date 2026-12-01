@@ -1,14 +1,70 @@
-"""Portable Autonomous Engineering protocol contracts and log-safety primitives."""
-from .contracts import ACTIVE_RUN_STATES, CODEX_CONTEXT_VARIANT_PATTERN, CORRELATION_ID_PATTERN, HTTP_ERROR_CODES, MODEL_PATTERN, RETRYABLE_HTTP_STATUSES, CancelRequest, ClearEngineeringQueueRequest, EngineeringSettings, ManualTaskRequest, ModelPullRequest
-from .run_log_safety import sanitize_workflow_log, workflow_failure_summary
-from .progress_projection import enrich_progress_payload
-from .run_diagnostics import select_run_failure
-from .readiness import build_status_payload
-from .pr_preflight import PreflightError, has_open_autonomous_pr
-from .run_logs import build_run_logs_payload
-from .locking import exclusive_file_lock
-from .task_lifecycle import LifecycleConflict, archive_task, list_archived, list_pending, restore_task
-from .run_history import RunHistoryError, cached_run_diagnostics, read_run_diagnostics, verified_workflow_run, workflow_runs
-from .task_owner import MAX_FENCING_EPOCH, OWNER_FILENAME, SCHEMA_VERSION, WORKFLOW_LEASE_SECONDS, claim_pending_task_owner_unlocked, owner_fence, pending_task_owner_path, task_digest, validate_owner_record, validate_pending_task_owner_unlocked, reconcile_pending_task_owner_unlocked, pending_task_claim_fingerprint_unlocked
+"""Public, lazily-loaded API for portable Autonomous Engineering primitives.
 
-__all__ = ["ACTIVE_RUN_STATES", "CODEX_CONTEXT_VARIANT_PATTERN", "CORRELATION_ID_PATTERN", "HTTP_ERROR_CODES", "MODEL_PATTERN", "RETRYABLE_HTTP_STATUSES", "CancelRequest", "ClearEngineeringQueueRequest", "EngineeringSettings", "ManualTaskRequest", "ModelPullRequest", "sanitize_workflow_log", "workflow_failure_summary", "enrich_progress_payload", "select_run_failure", "build_status_payload", "PreflightError", "has_open_autonomous_pr", "MAX_FENCING_EPOCH", "OWNER_FILENAME", "SCHEMA_VERSION", "WORKFLOW_LEASE_SECONDS", "claim_pending_task_owner_unlocked", "owner_fence", "pending_task_owner_path", "task_digest", "validate_owner_record", "validate_pending_task_owner_unlocked", "reconcile_pending_task_owner_unlocked", "pending_task_claim_fingerprint_unlocked", "build_run_logs_payload", "RunHistoryError", "cached_run_diagnostics", "read_run_diagnostics", "verified_workflow_run", "workflow_runs", "exclusive_file_lock", "LifecycleConflict", "archive_task", "list_archived", "list_pending", "restore_task"]
+Importing a focused submodule (for example locking) must not load optional
+API-contract dependencies such as Pydantic. Public names remain available from
+the package root for installed-package consumers.
+"""
+from __future__ import annotations
+
+from importlib import import_module
+from typing import Any
+
+_EXPORTS = {
+    "ACTIVE_RUN_STATES": "contracts",
+    "CODEX_CONTEXT_VARIANT_PATTERN": "contracts",
+    "CORRELATION_ID_PATTERN": "contracts",
+    "HTTP_ERROR_CODES": "contracts",
+    "MODEL_PATTERN": "contracts",
+    "RETRYABLE_HTTP_STATUSES": "contracts",
+    "CancelRequest": "contracts",
+    "ClearEngineeringQueueRequest": "contracts",
+    "EngineeringSettings": "contracts",
+    "ManualTaskRequest": "contracts",
+    "ModelPullRequest": "contracts",
+    "sanitize_workflow_log": "run_log_safety",
+    "workflow_failure_summary": "run_log_safety",
+    "enrich_progress_payload": "progress_projection",
+    "select_run_failure": "run_diagnostics",
+    "build_status_payload": "readiness",
+    "PreflightError": "pr_preflight",
+    "has_open_autonomous_pr": "pr_preflight",
+    "build_run_logs_payload": "run_logs",
+    "RunHistoryError": "run_history",
+    "cached_run_diagnostics": "run_history",
+    "read_run_diagnostics": "run_history",
+    "verified_workflow_run": "run_history",
+    "workflow_runs": "run_history",
+    "exclusive_file_lock": "locking",
+    "LifecycleConflict": "task_lifecycle",
+    "archive_task": "task_lifecycle",
+    "list_archived": "task_lifecycle",
+    "list_pending": "task_lifecycle",
+    "restore_task": "task_lifecycle",
+    "MAX_FENCING_EPOCH": "task_owner",
+    "OWNER_FILENAME": "task_owner",
+    "SCHEMA_VERSION": "task_owner",
+    "WORKFLOW_LEASE_SECONDS": "task_owner",
+    "claim_pending_task_owner_unlocked": "task_owner",
+    "owner_fence": "task_owner",
+    "pending_task_owner_path": "task_owner",
+    "task_digest": "task_owner",
+    "validate_owner_record": "task_owner",
+    "validate_pending_task_owner_unlocked": "task_owner",
+    "reconcile_pending_task_owner_unlocked": "task_owner",
+    "pending_task_claim_fingerprint_unlocked": "task_owner",
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name: str) -> Any:
+    module_name = _EXPORTS.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(f".{module_name}", __name__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(__all__))

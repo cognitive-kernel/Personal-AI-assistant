@@ -240,7 +240,7 @@ def test_durable_and_checkpoint_locks_share_one_platform_primitive():
     checkpoint_lock = (root / "app" / "autonomous_engineering_checkpoint_lock.py").read_text(encoding="utf-8")
     script_checkpoint_lock = (scripts / "autonomous_engineering_checkpoint_lock.py").read_text(encoding="utf-8")
     primitive_facade = (scripts / "autonomous_engineering_file_lock.py").read_text(encoding="utf-8")
-    primitive = (root / "app" / "autonomous_engineering_state.py").read_text(encoding="utf-8")
+    primitive = (root / "app" / "modules" / "autonomous_engineering" / "locking.py").read_text(encoding="utf-8")
 
     assert "exclusive_file_lock" in state_lock
     assert "exclusive_file_lock" in checkpoint_lock
