@@ -8,7 +8,8 @@ standalone = true
 package = "portable-research"
 
 [dependencies]
-external = ["fastapi>=0.110,<1"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
 items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with injected inference port", "Portable research task contract with injected checkpoint, answer, and persistence ports", "Resumable multi-step research-plan execution with injected inference, answer, checkpoint, and interruption ports", "FastAPI route factory with injected task, conversation, validation and authentication ports"]
