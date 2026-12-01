@@ -23,7 +23,7 @@ from .cloud_resource_policy import assess_candidate
 from .schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_file
 from . import task_manager, web_sources
 from .task_worker import TaskInterrupted
-from .modules.cloud_quota import provider_store as _cloud_quota_store
+from .modules import cloud_quota as _cloud_quota
 
 CLOUD_DISCOVERY_TASK_TYPE = "cloud.discover_resources"
 MAX_RESULTS_PER_QUERY = 5
@@ -205,20 +205,20 @@ def _reconcile_abandoned_discovery_runs() -> int:
     return len(abandoned)
 
 
-KAGGLE_PROVIDER_ID = _cloud_quota_store.KAGGLE_PROVIDER_ID
-KAGGLE_QUOTA_CONSENT_VERSION = _cloud_quota_store.KAGGLE_QUOTA_CONSENT_VERSION
+KAGGLE_PROVIDER_ID = _cloud_quota.KAGGLE_PROVIDER_ID
+KAGGLE_QUOTA_CONSENT_VERSION = _cloud_quota.KAGGLE_QUOTA_CONSENT_VERSION
 
 
 def _cloud_quota_call(function: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     try:
         return function(*args, **kwargs)
-    except _cloud_quota_store.CloudQuotaStoreError as exc:
+    except _cloud_quota.CloudQuotaStoreError as exc:
         raise CloudResourceError(str(exc)) from exc
 
 
 def get_provider_consent(provider_id: str = KAGGLE_PROVIDER_ID) -> dict[str, Any]:
     """Compatibility facade; Kaggle consent is owned by the cloud-quota module."""
-    return _cloud_quota_call(_cloud_quota_store.get_provider_consent, provider_id)
+    return _cloud_quota_call(_cloud_quota.get_provider_consent, provider_id)
 
 
 def record_provider_consent(
@@ -226,7 +226,7 @@ def record_provider_consent(
     provider_id: str = KAGGLE_PROVIDER_ID,
 ) -> dict[str, Any]:
     return _cloud_quota_call(
-        _cloud_quota_store.record_provider_consent,
+        _cloud_quota.record_provider_consent,
         enabled=enabled, user_consent=user_consent,
         executable_path=executable_path, provider_id=provider_id,
     )
@@ -236,7 +236,7 @@ def list_provider_consent_events(
     provider_id: str = KAGGLE_PROVIDER_ID, *, limit: int = 20,
 ) -> list[dict[str, Any]]:
     return _cloud_quota_call(
-        _cloud_quota_store.list_provider_consent_events, provider_id, limit=limit,
+        _cloud_quota.list_provider_consent_events, provider_id, limit=limit,
     )
 
 
@@ -246,7 +246,7 @@ def save_provider_quota_snapshot(
     expected_consented_at: str | None = None,
 ) -> list[dict[str, Any]]:
     return _cloud_quota_call(
-        _cloud_quota_store.save_provider_quota_snapshot,
+        _cloud_quota.save_provider_quota_snapshot,
         snapshot, provider_id,
         expected_executable_path=expected_executable_path,
         expected_consented_at=expected_consented_at,
@@ -257,7 +257,7 @@ def list_provider_quota_snapshots(
     provider_id: str = KAGGLE_PROVIDER_ID,
 ) -> list[dict[str, Any]]:
     return _cloud_quota_call(
-        _cloud_quota_store.list_provider_quota_snapshots, provider_id,
+        _cloud_quota.list_provider_quota_snapshots, provider_id,
     )
 
 
@@ -1363,12 +1363,12 @@ def handle_discovery_task(
 
 
 
-OCI_PROVIDER_ID = _cloud_quota_store.OCI_PROVIDER_ID
-OCI_LIMIT_CONSENT_VERSION = _cloud_quota_store.OCI_LIMIT_CONSENT_VERSION
+OCI_PROVIDER_ID = _cloud_quota.OCI_PROVIDER_ID
+OCI_LIMIT_CONSENT_VERSION = _cloud_quota.OCI_LIMIT_CONSENT_VERSION
 
 
 def get_oci_limit_consent() -> dict[str, Any]:
-    return _cloud_quota_call(_cloud_quota_store.get_oci_limit_consent)
+    return _cloud_quota_call(_cloud_quota.get_oci_limit_consent)
 
 
 def record_oci_limit_consent(
@@ -1377,7 +1377,7 @@ def record_oci_limit_consent(
     compartment_id: str = "",
 ) -> dict[str, Any]:
     return _cloud_quota_call(
-        _cloud_quota_store.record_oci_limit_consent,
+        _cloud_quota.record_oci_limit_consent,
         enabled=enabled, user_consent=user_consent,
         executable_path=executable_path, config_file=config_file,
         profile=profile, region=region, compartment_id=compartment_id,
@@ -1385,20 +1385,20 @@ def record_oci_limit_consent(
 
 
 def list_oci_limit_consent_events(*, limit: int = 20) -> list[dict[str, Any]]:
-    return _cloud_quota_call(_cloud_quota_store.list_oci_limit_consent_events, limit=limit)
+    return _cloud_quota_call(_cloud_quota.list_oci_limit_consent_events, limit=limit)
 
 
 def save_oci_limit_snapshot(
     snapshot: Any, *, expected_consent: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     return _cloud_quota_call(
-        _cloud_quota_store.save_oci_limit_snapshot,
+        _cloud_quota.save_oci_limit_snapshot,
         snapshot, expected_consent=expected_consent,
     )
 
 
 def list_oci_limit_snapshots() -> list[dict[str, Any]]:
-    return _cloud_quota_call(_cloud_quota_store.list_oci_limit_snapshots)
+    return _cloud_quota_call(_cloud_quota.list_oci_limit_snapshots)
 
 
 def add_manual_candidate(*, source_url: str, title: str, description: str) -> dict[str, Any]:

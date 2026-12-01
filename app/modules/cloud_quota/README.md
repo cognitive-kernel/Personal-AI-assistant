@@ -18,6 +18,7 @@ Copy this directory into a project, then run `python -m pip install .` from this
 
 - `parse_limits_json`, `fetch_service_limits`
 - `parse_quota_csv`, `fetch_quota_snapshot`
+- Public persistence API: `get_provider_consent`, `record_provider_consent`, `list_provider_consent_events`, `save_provider_quota_snapshot`, `list_provider_quota_snapshots`, and OCI equivalents.
 
 ## Test
 

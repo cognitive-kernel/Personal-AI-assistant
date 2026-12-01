@@ -13,7 +13,7 @@ external = []
 services = ["Oracle Cloud CLI (optional, for OCI queries)", "Kaggle CLI (optional, for Kaggle queries)"]
 
 [capabilities]
-items = ["Parse OCI service-limit JSON", "Parse Kaggle quota CSV", "Run explicitly enabled, read-only quota commands with user consent"]
+items = ["Parse OCI service-limit JSON", "Parse Kaggle quota CSV", "Run explicitly enabled, read-only quota commands with user consent", "Persist Kaggle/OCI consent, audit events, and quota/service-limit snapshots in the module-owned database"]
 
 [database]
 engine = "sqlite"
