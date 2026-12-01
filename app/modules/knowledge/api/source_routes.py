@@ -26,14 +26,16 @@ def create_source_router(
     ingest_url: Callable[..., dict[str, Any]],
     list_sources: Callable[[], list[dict[str, Any]]],
     search_sources: Callable[..., list[dict[str, Any]]],
-    require_client: Callable[..., Any] | None = None,
+    require_client: Callable[..., Any],
 ) -> APIRouter:
+    if not callable(require_client):
+        raise ValueError("require_client must be callable.")
     if any(not callable(port) for port in (ingest_url, list_sources, search_sources)):
         raise ValueError("Knowledge source-index ports must be callable.")
     router = APIRouter(
         prefix="/api/knowledge/sources",
         tags=["knowledge-source-index"],
-        dependencies=[Depends(require_client)] if require_client is not None else [],
+        dependencies=[Depends(require_client)],
     )
 
     @router.post("")
