@@ -16,8 +16,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, StrictBool, StrictInt, ConfigDict, Field
 
 logger = logging.getLogger("storage_module.api")
-_BACKUP_ID = re.compile(r"^snapshot-\\d{8}T\\d{12}Z$")
-_RESTORE_ID = re.compile(r"^restore-\\d{8}T\\d{12}Z$")
+_BACKUP_ID = re.compile(r"^snapshot-\d{8}T\d{12}Z$")
+_RESTORE_ID = re.compile(r"^restore-\d{8}T\d{12}Z$")
 
 
 class BackupRequest(BaseModel):
