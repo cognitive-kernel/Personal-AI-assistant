@@ -12,4 +12,4 @@ Run `python -m pytest tests`.
 
 ## Scope
 
-This package currently owns the proposal database only. Proposal validation, GitHub integration, sandbox validation, routes, UI, and orchestration remain to be migrated behind standalone adapters.
+This package owns the proposal database and deterministic unified-diff governance validation. GitHub integration, sandbox validation, routes, UI, and orchestration remain host adapters.
