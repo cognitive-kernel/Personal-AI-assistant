@@ -4,7 +4,7 @@ Portable bounded container execution and cleanup primitives. The runner uses dig
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. The public package exports both the bounded runner APIs and the module-owned `get_consent`, `grant_consent`, `revoke_consent`, and `is_enabled` consent APIs.
+Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. FastAPI is declared for the optional HTTP API. The public package exports the bounded runner APIs and module-owned consent APIs.
 
 ## External service
 
@@ -12,7 +12,7 @@ Docker Engine/CLI is optional for importing and testing. It is required only to 
 
 ## Scope
 
-This is the execution-engine slice only. Consent persistence and audit history are now owned by this package. Task handlers, task ownership, routes, UI, learning practical assessments, and host policy wiring remain outside this package and will be migrated separately.
+The package owns the execution engine, consent persistence/audit history, and a FastAPI route factory. The route factory receives consent, runtime configuration, task submission and authentication through injected ports; it imports no Host or Task Runtime code. The task handler and Learning practical-assessment integration remain Host adapters and are not yet fully portable.
 
 ## Tests
 
