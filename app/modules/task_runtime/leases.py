@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from .database import connection
+from .locking import synchronized
 from . import contracts as _core
 from .contracts import (
     ACTIVE_STATUSES,
@@ -30,6 +31,7 @@ def _timestamp(value=None):
     return _core._timestamp(value)
 
 
+@synchronized
 def claim_next_task(
     worker_id: str, *, lease_seconds: int = 300, task_types: list[str] | tuple[str, ...] | None = None,
     exclude_task_types: list[str] | tuple[str, ...] | None = None
@@ -126,6 +128,7 @@ def assert_task_owner(
     """Validate a task lease and fencing epoch inside the caller's transaction."""
     return _owned_running_task(conn, task_id, worker_id, lease_epoch)
 
+@synchronized
 def renew_lease(
     task_id: int, worker_id: str, *, lease_epoch: int, lease_seconds: int = 300
 ) -> dict[str, Any]:
@@ -147,6 +150,7 @@ def renew_lease(
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def save_checkpoint(
     task_id: int, worker_id: str, checkpoint: dict[str, Any], *, lease_epoch: int
 ) -> dict[str, Any]:
@@ -174,6 +178,7 @@ def save_checkpoint(
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def complete_task(
     task_id: int, worker_id: str, result: dict[str, Any], *, lease_epoch: int
 ) -> dict[str, Any]:
@@ -193,6 +198,7 @@ def complete_task(
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def fail_task(
     task_id: int, worker_id: str, error: str, *, lease_epoch: int, retry: bool = True
 ) -> dict[str, Any]:
