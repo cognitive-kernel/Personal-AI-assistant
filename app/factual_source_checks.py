@@ -4,7 +4,8 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urlparse
 
-from . import db, factual_knowledge, web_sources
+from . import factual_knowledge, web_sources
+from .modules.knowledge import repository as knowledge_repository
 from .modules.knowledge import source_checks as knowledge_source_checks
 
 
@@ -23,8 +24,7 @@ def _normalized_https_url(value: str) -> str:
 
 
 def _get_claim(knowledge_id: int) -> dict[str, Any]:
-    db.init_databases()
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         row = connection.execute(
             """SELECT id, lifecycle_status, evidence_level
                FROM factual_knowledge WHERE id=?""",
@@ -41,8 +41,7 @@ def _get_claim(knowledge_id: int) -> dict[str, Any]:
 
 
 def _mark_needs_review(knowledge_id: int) -> None:
-    db.init_databases()
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         row = connection.execute(
             "SELECT lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -68,8 +67,7 @@ def _fetch_document(url: str, _user_agent: str, *, max_chars: int):
 def list_refresh_queue(limit: int = 50) -> list[dict[str, Any]]:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
         raise ValueError("limit must be between 1 and 200.")
-    db.init_databases()
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         rows = connection.execute(
             """SELECT k.id, k.claim, k.domain_name, k.environment_name,
                       k.environment_version, k.evidence_level, k.lifecycle_status,
