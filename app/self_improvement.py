@@ -169,66 +169,14 @@ def _github_api(method: str, path: str, payload: dict[str, Any] | None = None) -
     except (OSError, TimeoutError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ProposalError("GitHub API is unavailable or returned invalid JSON.") from exc
 
-
 def validate_patch_format(patch: str) -> dict[str, Any]:
-    if not isinstance(patch, str) or not patch.strip():
-        raise ProposalError("patch must be non-empty unified diff text.")
-    try:
-        encoded = patch.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        raise ProposalError("patch must be valid UTF-8 text.") from exc
-    if len(encoded) > _MAX_PATCH_BYTES or "\x00" in patch:
-        raise ProposalError("patch exceeds the 256 KiB limit or contains NUL characters.")
-    if "GIT binary patch" in patch or "Binary files " in patch:
-        raise ProposalError("Binary patches are not allowed.")
-    forbidden = (
-        "rename from ", "rename to ", "deleted file mode ", "old mode ",
-        "new mode ", "new file mode 120000", "new file mode 160000",
-    )
-    if any(token in patch for token in forbidden):
-        raise ProposalError("Renames, deletions, symlinks, and submodules are not allowed.")
-    if re.search(r"^index [0-9a-f]+\.\.0{6,}(?:\s|$)", patch, re.MULTILINE):
-        raise ProposalError("Deletion patches are not allowed.")
+    """Compatibility adapter for the portable patch governance contract."""
+    from .modules.self_improvement.governance import GovernanceError, validate_patch_format as validate
 
-    paths: list[str] = []
-    current_path: str | None = None
-    has_hunk = False
-    for line in patch.splitlines():
-        if line.startswith("diff --git "):
-            match = _DIFF_HEADER.fullmatch(line)
-            if not match:
-                raise ProposalError("Patch contains an unsupported or ambiguous diff path.")
-            old_path, new_path = match.groups()
-            if old_path != new_path:
-                raise ProposalError("Each patch file must keep the same path; renames are not allowed.")
-            path = old_path
-            if path.startswith("/") or "\\" in path or any(part in {"", ".", ".."} for part in path.split("/")):
-                raise ProposalError("Patch paths must be relative and cannot traverse directories.")
-            if not _ALLOWED_PATH.fullmatch(path):
-                raise ProposalError("Only Python files under app/ or tests/ and Markdown under docs/ are allowed.")
-            if path.startswith("docs/") and path.endswith(".md") is False:
-                raise ProposalError("Only Markdown documentation files are allowed.")
-            paths.append(path)
-            current_path = path
-        elif line.startswith("--- "):
-            old = line[4:].split("\t", 1)[0]
-            if old != "/dev/null" and (not current_path or old != "a/" + current_path):
-                raise ProposalError("Patch old-file header does not match the reviewed path.")
-            if old == "/dev/null" and not current_path:
-                raise ProposalError("New-file patch is missing its diff header.")
-        elif line.startswith("+++ "):
-            new = line[4:].split("\t", 1)[0]
-            if new != "b/" + current_path if current_path else True:
-                raise ProposalError("Patch new-file header does not match the reviewed path.")
-        elif line.startswith("@@ "):
-            if current_path is None:
-                raise ProposalError("Patch hunk appears before a file header.")
-            has_hunk = True
-    if not paths or len(paths) > _MAX_FILES or len(set(paths)) != len(paths):
-        raise ProposalError("Patch must touch between 1 and 20 unique allow-listed files.")
-    if not has_hunk:
-        raise ProposalError("Patch must contain at least one unified diff hunk.")
-    return {"files": paths, "file_count": len(paths), "sha256": _hash_patch(patch), "bytes": len(encoded)}
+    try:
+        return validate(patch)
+    except GovernanceError as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def _append_event(conn, proposal_id: int, event_type: str, details: dict[str, Any]) -> None:
