@@ -696,3 +696,10 @@ app/
 - [x] مسیر قبلی `app/autonomous_engineering_task_owner.py` به compatibility alias تبدیل شد تا مصرف‌کنندگان فعلی و ابزارهای عملیاتی بدون تغییر قرارداد کار کنند.
 - [x] تست‌های standalone برای claim، digest، lease و سقف epoch اضافه شدند؛ تست نصب ایزوله API مالکیت را import می‌کند.
 - [ ] lifecycle و storage قفل‌ها، checkpoint/broker، process runner، task routes و migration state هنوز در Host هستند؛ این انتقال به‌تنهایی استقلال کامل Task Ownership یا Autonomous Engineering را اثبات نمی‌کند.
+
+## اصلاح وضعیت ادعای استقلال در Manifestها
+
+- [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
+- [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
+- [x] Cloud Quota تنها بسته‌ای است که در این مرحله `standalone = true` نگه داشته شد؛ scope آن parser/clientهای read-only به‌علاوهٔ persistence مالکیتی OCI/Kaggle است و README آن را بستهٔ قابل‌انتقال معرفی می‌کند.
+- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۶ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
