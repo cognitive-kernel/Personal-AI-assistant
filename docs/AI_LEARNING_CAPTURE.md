@@ -21,7 +21,7 @@ The user starts a course workflow once. The extension retrieves and stores the o
 
 ## Isolation and compatibility
 
-- Backend code remains in app/ai_learning/ and must not rewrite app/learning.py or the existing chat model. Dashboard and browser-extension assets are packaged under app/modules/ai_learning/assets/dashboard/ and app/modules/ai_learning/assets/browser_extension/.
+- Portable domain service, configuration, evaluation, pinned network transport, and private database are in app/modules/ai_learning/. FastAPI routes and visible-browser automation remain Host adapters in app/ai_learning/. This module must not rewrite app/learning.py or the existing chat model. Dashboard and browser-extension assets are packaged under app/modules/ai_learning/assets/dashboard/ and app/modules/ai_learning/assets/browser_extension/.
 - A separate database, data/ai_learning.db, has its own checksummed migrations. The current learning database is not migrated or modified.
 - AI_LEARNING_ENABLED=1 is the default for capture management and persisted-run recovery; AI_LEARNING_RETRIEVAL_ENABLED=0 remains the default. Setting AI_LEARNING_ENABLED=0 disables the subsystem without deleting its database or records.
 - Knowledge-store errors must not break the existing chat path.
