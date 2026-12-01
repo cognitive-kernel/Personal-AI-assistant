@@ -128,6 +128,14 @@ def assert_task_owner(
     """Validate a task lease and fencing epoch inside the caller's transaction."""
     return _owned_running_task(conn, task_id, worker_id, lease_epoch)
 
+def get_owned_task(
+    task_id: int, worker_id: str, *, lease_epoch: int
+) -> dict[str, Any]:
+    """Validate and return the current task using the Task Runtime-owned database."""
+    with connection() as conn:
+        row = _owned_running_task(conn, task_id, worker_id, lease_epoch)
+    return _task(row)  # type: ignore[return-value]
+
 @synchronized
 def renew_lease(
     task_id: int, worker_id: str, *, lease_epoch: int, lease_seconds: int = 300
