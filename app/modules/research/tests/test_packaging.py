@@ -18,7 +18,7 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
     env["RESEARCH_DB_PATH"] = str(database)
     probe = (
         "import sys; sys.path.insert(0, r'%s'); import research; "
-        "from research.repository import record_run,get_run; "
+        "from research.repository import record_run,get_run; from research.api.routes import create_router; assert callable(create_router); "
         "assert callable(research.discover_sources); "
         "rid=record_run({'goal_sha256':'%s','plan':["
         "{'question':'q1','source_focus':'official','acceptance_criteria':'c1'},"
