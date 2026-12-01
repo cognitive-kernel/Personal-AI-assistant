@@ -198,3 +198,34 @@ def test_cloud_resources_rejects_legacy_history_checksum_tampering(tmp_path, mon
         assert unchanged.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='module_schema_migrations'"
         ).fetchone() is None
+
+
+
+def test_cloud_resources_upgrade_backup_is_pre_migration_snapshot(tmp_path, monkeypatch):
+    path = tmp_path / "upgrade.sqlite3"
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
+    v1 = (Migration(1, "upgrade-v1", (
+        "CREATE TABLE preserved (id INTEGER PRIMARY KEY, value TEXT NOT NULL)",
+    )),)
+    initialize_store(v1)
+    with connection() as conn:
+        conn.execute("INSERT INTO preserved(value) VALUES ('keep')")
+
+    v2 = v1 + (Migration(2, "upgrade-v2", (
+        "ALTER TABLE preserved ADD COLUMN new_value TEXT",
+    )),)
+    initialize_store(v2)
+
+    backups = list(tmp_path.glob("upgrade.sqlite3.pre-migration-*.bak"))
+    assert len(backups) == 1
+    with sqlite3.connect(backups[0]) as backup:
+        assert backup.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert backup.execute(
+            "SELECT value FROM preserved"
+        ).fetchone()[0] == "keep"
+        assert "new_value" not in {
+            row[1] for row in backup.execute("PRAGMA table_info(preserved)")
+        }
+        assert backup.execute(
+            "SELECT MAX(version) FROM module_schema_migrations"
+        ).fetchone()[0] == 1
