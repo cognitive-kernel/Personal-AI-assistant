@@ -8,7 +8,7 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This is only the hardware and Windows PowerShell adapter slice. Configuration loading, usage metrics, host bootstrap and any module-specific adapter copies remain outside this package. Other modules must not import this package as a shared internal dependency; each module will own its own adapter when migrated.
+This package's complete ownership scope is Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. Application-wide configuration remains owned by the Host composition layer; model usage telemetry belongs to LLM Runtime. Neither is a dependency of this package. The package does not import Host or another module and is independently installable. Other modules must not import it as a shared internal dependency; each consumer owns its own adapter implementation.
 
 ## Tests
 
