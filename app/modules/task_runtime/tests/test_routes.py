@@ -1,7 +1,8 @@
 import pytest
 
 
-pytest.importorskip("fastapi")
+fastapi = pytest.importorskip("fastapi")
+HTTPException = fastapi.HTTPException
 
 from app.modules.task_runtime.api.routes import create_task_router, TaskCreateRequest
 
@@ -59,6 +60,6 @@ def test_generic_task_route_blocks_feature_managed_types():
         task_not_found_error=NotFound,
     )
     route = next(route for route in router.routes if route.path == "/api/tasks" and "POST" in route.methods)
-    with pytest.raises(Exception) as error:
+    with pytest.raises(HTTPException) as error:
         route.endpoint(TaskCreateRequest(task_type="learning.run_job", payload={}))
     assert getattr(error.value, "status_code", None) == 422

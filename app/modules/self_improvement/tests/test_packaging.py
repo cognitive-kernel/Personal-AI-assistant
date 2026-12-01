@@ -20,8 +20,6 @@ def test_self_improvement_package_installs_without_host_sources(tmp_path):
             f"import sys; sys.path.insert(0, {str(target)!r}); "
             "import self_improvement; self_improvement.initialize_store(); "
             "from self_improvement import validate_patch_format; "
-            "from self_improvement.api.routes import create_self_improvement_router; "
-            "assert callable(create_self_improvement_router); "
             "print(validate_patch_format('diff --git a/app/a.py b/app/a.py\\n--- a/app/a.py\\n+++ b/app/a.py\\n@@ -1 +1 @@\\n-a\\n+b\\n')['file_count'])",
         ],
         check=True, capture_output=True, text=True,

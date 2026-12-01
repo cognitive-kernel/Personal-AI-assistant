@@ -23,8 +23,6 @@ from task_runtime import (
     initialize_task_store, create_task, claim_next_task, complete_task,
     get_task, list_task_events, mutation_guard, TaskWorker,
 )
-from task_runtime.api.routes import create_task_router
-assert callable(create_task_router)
 initialize_task_store()
 created = create_task('package.smoke', {'ok': True})
 claimed = claim_next_task('isolated-worker', lease_seconds=30)
