@@ -10,7 +10,7 @@ Copy this directory into another project and run:
 python -m pip install .
 ```
 
-Import the package as `programming`. FastAPI is the only runtime dependency for the optional HTTP route factory.
+Import the package as `programming`. The core package uses only the Python standard library. Install the optional HTTP API dependency with `python -m pip install '.[http]'`.
 
 ## Public APIs
 
