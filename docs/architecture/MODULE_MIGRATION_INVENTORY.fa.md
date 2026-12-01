@@ -559,7 +559,7 @@ app/
 - [x] انتقال copy-only و idempotent برای ۱۰ جدول factual با حفظ ID، تطبیق سطر به سطر، بررسی FK و rollback روی تعارض پیاده‌سازی و تست شد؛ دادهٔ Learning تا پایان cutover دست‌نخورده می‌ماند.
 - [x] راه‌اندازی Host پس از تکمیل migrationهای Learning، شمارش و انتقال factual domain را انجام می‌دهد و در صورت اختلاف یا schema ناقص fail-closed می‌شود.
 - [x] factual API، verification worker، source freshness، chat retrieval و Learning claim writer به repository اختصاصی Knowledge متصل شدند؛ Learning evidence در تراکنش خودش commit می‌شود و سپس به‌صورت مستقل به Knowledge ارجاع داده می‌شود.
-- [x] writerهای task-based قفل تراکنش Task Runtime را از Host می‌گیرند و آن را تا پایان تراکنش Knowledge نگه می‌دارند؛ lease/epoch پیش از commit دامنه دوباره بررسی می‌شود و هیچ `ATTACH` یا transaction مشترک SQLite وجود ندارد.
+- [x] writerهای task-based قفل تراکنش مالکیت Task را از Host می‌گیرند (این قفل فعلاً در DB قدیمی Learning است) و آن را تا پایان تراکنش Knowledge نگه می‌دارند؛ lease/epoch پیش از commit دامنه دوباره بررسی می‌شود و هیچ `ATTACH` یا transaction مشترک SQLite وجود ندارد. انتقال خود Task Runtime به DB اختصاصی هنوز باقی است.
 - [x] تست‌های factual و integration برای خواندن/نوشتن دیتابیس خصوصی Knowledge به‌روزرسانی شدند؛ نتیجهٔ CI هنوز معیار تأیید نهایی است.
 ### LLM Runtime — انتقال model usage telemetry
 - [x] محاسبهٔ خالص حافظهٔ مدل و تشخیص VRAM اختصاصی به `memory.py` منتقل شد؛ کشف سخت‌افزار و دریافت بودجهٔ RAM همچنان از مرز Host تزریق می‌شوند و در این primitive هیچ probing وابسته به سیستم‌عامل انجام نمی‌شود.
