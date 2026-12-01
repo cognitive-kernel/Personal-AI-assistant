@@ -648,7 +648,7 @@ app/
 - [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
 - [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
-- [x] persistence دامنه‌ای و API routes منتقل شدند؛ [ ] assessment review و UI هنوز در Host باقی‌اند.
+- [x] persistence دامنه‌ای، API routes و UI assets منتقل شدند؛ [ ] assessment review باید جداگانه بررسی شود.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
 
@@ -671,7 +671,7 @@ app/
 - [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
 - [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
 - [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
-- [x] test task handler و API routes به Experience منتقل شدند؛ [ ] claim/evidence repositories، assessment review و UI هنوز باید جداگانه بررسی شوند.
+- [x] test task handler، API routes و UI assets به Experience منتقل شدند؛ [ ] claim/evidence repositories و assessment review هنوز باید جداگانه بررسی شوند.
 
 ### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
 
@@ -764,4 +764,4 @@ app/
 - [x] task queue، sandbox consent و task handler از طریق configure_routes تزریق می‌شوند.
 - [x] app/experience_routes.py فقط Host wiring و loopback security dependency را اعمال می‌کند.
 - [x] تست نصب ایزوله برای import router بدون Host افزوده شد.
-- [ ] UI اصلی در app/static/index.html هنوز Host-owned است؛ انتقال asset آن به بسته و CI verification باقی مانده است.
+- [x] UI assets در app/modules/experience/assets/ui قرار گرفتند؛ app/static/index.html فقط mount point و script reference دارد.
