@@ -812,92 +812,10 @@ def _serialize_candidate(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
 
 
 def list_candidates(*, limit: int = 100) -> list[dict[str, Any]]:
-    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
-        raise ValueError("limit must be between 1 and 500.")
-    initialize_store()
-    with closing(_connect()) as connection:
-        _mark_stale_candidates(connection, max_age_days=30)
-        # Bound the scan while ranking official provider references in SQL. This
-        # avoids loading and parsing the entire historical candidate table on each
-        # dashboard refresh.
-        official_domain_conditions = []
-        official_domain_params: list[str] = []
-        for root in _RECOGNIZED_PROVIDER_DOMAIN_ROOTS:
-            official_domain_conditions.append(
-                "(lower(provider_domain)=? OR lower(provider_domain) LIKE ?)"
-            )
-            official_domain_params.extend((root, f"%.{root}"))
-        official_domain_clause = " OR ".join(official_domain_conditions)
-        reference_path_clause = " OR ".join(
-            "lower(source_url) LIKE ?" for _ in _OFFICIAL_REFERENCE_PATH_MARKERS
-        )
-        reference_path_params = [
-            f"%{marker.casefold()}%" for marker in _OFFICIAL_REFERENCE_PATH_MARKERS
-        ]
-        scan_limit = min(5000, max(limit * 20, 200))
-        rows = connection.execute(
-            f"""SELECT * FROM cloud_resource_candidates
-                ORDER BY CASE
-                    WHEN ({official_domain_clause}) THEN
-                        CASE WHEN ({reference_path_clause}) THEN 0 ELSE 1 END
-                    ELSE 2
-                END ASC, last_seen_at DESC, id DESC
-                LIMIT ?""",
-            (*official_domain_params, *reference_path_params, scan_limit),
-        ).fetchall()
-        eligible: list[dict[str, Any]] = []
-        seen_source_identities: set[str] = set()
-        for row in rows:
-            item = _serialize_candidate(row)
-            # Recheck older rows with the stored evidence excerpt; broad-catalog
-            # false positives are hidden without deleting their records.
-            stored_text = item.get("evidence_excerpt") or ""
-            current_signals = _resource_signals(
-                str(item.get("title") or ""), str(stored_text)
-            )
-            if not _has_cloud_compute_relevance(current_signals):
-                continue
-            item["resource_signals"] = current_signals
-            source_identity = web_sources.result_url_identity(item["source_url"])
-            if source_identity in seen_source_identities:
-                continue
-            seen_source_identities.add(source_identity)
-            parsed_host = urlparse(str(item.get("source_url") or "")).hostname
-            item["source_authority"] = (
-                "recognized_official_domain"
-                if _is_recognized_provider_domain(parsed_host)
-                else "unverified_domain"
-            )
-            item["source_classification"] = _candidate_source_classification(item)
-            eligible.append(item)
-
-        # Stable two-pass ordering: newest items first within each authority tier,
-        # but never let a newer third-party article displace a known official source.
-        eligible.sort(
-            key=lambda item: (str(item.get("last_seen_at") or ""), int(item.get("id") or 0)),
-            reverse=True,
-        )
-        eligible.sort(key=_candidate_source_rank)
-        results = eligible[:limit]
-
-        for item in results:
-            claim_rows = connection.execute(
-                """SELECT id, source_content_sha256, claim_type, value_json, unit,
-                          evidence_quote, adapter_id, review_status, is_current, extracted_at,
-                          reviewed_at
-                   FROM cloud_resource_claims
-                   WHERE candidate_id=? AND is_current=1
-                   ORDER BY claim_type, id""",
-                (item["id"],),
-            ).fetchall()
-            item["observed_claims"] = []
-            for claim in claim_rows:
-                claim_item = dict(claim)
-                claim_item["value"] = json.loads(claim_item.pop("value_json"))
-                item["observed_claims"].append(claim_item)
-            item["eligibility_assessment"] = assess_candidate(item, item["observed_claims"])
-        connection.commit()
-    return results
+    return cloud_resources_repository.list_candidates(
+        limit=limit,
+        source_identity=web_sources.result_url_identity,
+    )
 
 
 def save_resource_selection_plan(plan: Any) -> dict[str, Any]:
