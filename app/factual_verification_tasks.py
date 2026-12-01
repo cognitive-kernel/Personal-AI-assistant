@@ -27,12 +27,7 @@ def _task_mutation_guard(context: TaskContext, payload: dict[str, Any]):
             expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
             expected_payload=payload,
         )
-        yield
-        context.assert_current(
-            task_connection,
-            expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
-            expected_payload=payload,
-        )
+        yield task_connection
 
 
 _ALLOWED_PAYLOAD_KEYS = {
@@ -471,7 +466,7 @@ def _build_handler(
             "output_hash": log_hash,
         }
         summary_json = _bounded_summary_json(summary)
-        with _task_mutation_guard(context, payload):
+        with _task_mutation_guard(context, payload) as task_connection:
             with knowledge_repository.connection() as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 current = connection.execute(
@@ -512,6 +507,11 @@ def _build_handler(
                         connection, knowledge_id, "L2_tested"
                     )
                     promoted = True
+                context.assert_current(
+                    task_connection,
+                    expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
+                    expected_payload=payload,
+                )
 
         result_payload = {
             "knowledge_id": knowledge_id,
