@@ -8,7 +8,7 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This is not the full Autonomous Engineering module. Task ownership/fencing, lease lifecycle, checkpoint/state broker, process runner, GitHub/Codex adapters, persistence, orchestration, routes, UI, scripts and operational docs remain outside this slice and will be migrated in later phases.
+This is not the full Autonomous Engineering module. Portable task-owner/fencing contracts, bounded diagnostics, readiness projection, GitHub PR preflight, run-log/history projections, cross-platform file locking, and pending-task archive/restore are included. State-directory policy, broker protocol/server, checkpoint store, process runner, GitHub/Codex execution adapters, domain persistence, orchestration, routes, UI, scripts and operational docs remain outside this slice and will be migrated in later phases.
 
 ## Tests
 
