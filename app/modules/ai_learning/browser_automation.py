@@ -1765,7 +1765,7 @@ def recover_orphaned_runs() -> dict[str, Any]:
     if not config.is_enabled():
         return {"status": "disabled", "active": False}
 
-    from .db import initialize_store
+    from .infrastructure.database import initialize_store
 
     _ensure_process_identity()
     if _SHUTTING_DOWN:
