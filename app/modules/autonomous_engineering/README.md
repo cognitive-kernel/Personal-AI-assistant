@@ -1,6 +1,6 @@
 # Autonomous Engineering primitives
 
-This package contains strict Pydantic request contracts, stable protocol constants, standard-library-only workflow log redaction/root-cause extraction, pure GitHub-job-to-progress projection, evidence-based run-failure selection, a dependency-injected readiness/status projection, standard-library GitHub pull-request preflight with injected command execution, a standard-library fencing/lease ownership contract, pure run-log response assembly with injected redaction/diagnostic callbacks, and GitHub workflow history validation/cache with injected transport and diagnostics ports.
+This package contains strict Pydantic request contracts, stable protocol constants, standard-library-only workflow log redaction/root-cause extraction, pure GitHub-job-to-progress projection, evidence-based run-failure selection, a dependency-injected readiness/status projection, standard-library GitHub pull-request preflight with injected command execution, a standard-library fencing/lease ownership contract, pure run-log response assembly with injected redaction/diagnostic callbacks, GitHub workflow history validation/cache with injected transport and diagnostics ports, portable cross-platform file locking, and durable pending-task archive/restore lifecycle.
 
 ## Install
 
