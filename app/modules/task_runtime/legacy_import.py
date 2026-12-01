@@ -1,0 +1,128 @@
+"""Idempotent, non-destructive import from the former Learning task tables."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from .database import connection
+from .migrations import initialize_store
+
+_TASK_COLUMNS = (
+    "id", "task_type", "payload_json", "priority", "status", "attempts",
+    "max_attempts", "checkpoint_json", "result_json", "error", "scheduled_at",
+    "lease_owner", "lease_expires_at", "lease_epoch", "dedupe_key",
+    "created_at", "updated_at",
+)
+_EVENT_COLUMNS = (
+    "id", "task_id", "event_type", "old_status", "new_status", "old_priority",
+    "new_priority", "old_scheduled_at", "new_scheduled_at", "occurred_at",
+)
+
+
+class LegacyImportError(RuntimeError):
+    """Raised when legacy task data cannot be imported without ambiguity."""
+
+
+def _digest_update(digest, row: sqlite3.Row) -> None:
+    encoded = json.dumps(
+        [row[key] for key in row.keys()],
+        ensure_ascii=False,
+        separators=(",", ":"),
+        default=str,
+    ).encode("utf-8")
+    digest.update(len(encoded).to_bytes(8, "big"))
+    digest.update(encoded)
+
+
+def _require_columns(conn: sqlite3.Connection, table: str, expected: tuple[str, ...]) -> None:
+    exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    ).fetchone()
+    if exists is None:
+        raise LegacyImportError(f"Legacy database is missing required table: {table}")
+    actual = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+    missing = set(expected) - actual
+    if missing:
+        raise LegacyImportError(
+            f"Legacy table {table} is missing required columns: {', '.join(sorted(missing))}"
+        )
+
+
+def _import_table(
+    source: sqlite3.Connection,
+    target: sqlite3.Connection,
+    table: str,
+    columns: tuple[str, ...],
+    *,
+    batch_size: int,
+) -> tuple[int, str]:
+    _require_columns(source, table, columns)
+    names = ", ".join(columns)
+    placeholders = ", ".join("?" for _ in columns)
+    insert_sql = f"INSERT OR IGNORE INTO {table} ({names}) VALUES ({placeholders})"
+    select_sql = f"SELECT {names} FROM {table} WHERE id=?"
+    source_rows = source.execute(f"SELECT {names} FROM {table} ORDER BY id")
+    digest = hashlib.sha256()
+    count = 0
+
+    while True:
+        batch = source_rows.fetchmany(batch_size)
+        if not batch:
+            break
+        for row in batch:
+            values = tuple(row[column] for column in columns)
+            target.execute(insert_sql, values)
+            persisted = target.execute(select_sql, (row["id"],)).fetchone()
+            if persisted is None or tuple(persisted[column] for column in columns) != values:
+                raise LegacyImportError(
+                    f"Conflicting legacy {table} row id={row['id']}; target data was not overwritten."
+                )
+            _digest_update(digest, row)
+            count += 1
+    return count, digest.hexdigest()
+
+
+def import_legacy_learning_database(
+    source_path: str | Path, *, batch_size: int = 500
+) -> dict[str, Any]:
+    """Copy queue and event rows without ATTACH, deletion, or overwriting conflicts.
+
+    Legacy writers must be quiesced by the application before calling this
+    function. The source is opened read-only and held in one snapshot transaction.
+    """
+    if isinstance(batch_size, bool) or not isinstance(batch_size, int) or not 1 <= batch_size <= 5000:
+        raise ValueError("batch_size must be between 1 and 5000.")
+    source_file = Path(source_path).expanduser().resolve()
+    if not source_file.is_file():
+        raise FileNotFoundError(source_file)
+
+    initialize_store()
+    source = sqlite3.connect(f"file:{source_file.as_posix()}?mode=ro", uri=True, timeout=15)
+    source.row_factory = sqlite3.Row
+    try:
+        source.execute("BEGIN")
+        with connection() as target:
+            target.execute("BEGIN IMMEDIATE")
+            task_count, task_digest = _import_table(
+                source, target, "task_queue", _TASK_COLUMNS, batch_size=batch_size
+            )
+            event_count, event_digest = _import_table(
+                source, target, "task_events", _EVENT_COLUMNS, batch_size=batch_size
+            )
+            target.commit()
+        return {
+            "source": str(source_file),
+            "tasks_imported_or_verified": task_count,
+            "task_events_imported_or_verified": event_count,
+            "task_sha256": task_digest,
+            "task_events_sha256": event_digest,
+            "source_modified": False,
+        }
+    except BaseException:
+        raise
+    finally:
+        source.rollback()
+        source.close()
