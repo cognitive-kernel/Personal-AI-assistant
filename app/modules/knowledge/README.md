@@ -23,7 +23,7 @@ Import the public package as `knowledge`.
 
 ## HTTP API
 
-`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is declared as an external dependency. Factual verification and temporary-candidate lifecycle routes remain Host adapters until their task, sandbox and ownership ports are migrated.
+`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is declared as an external dependency. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
 
 ## Private database
 
@@ -42,11 +42,11 @@ The factual claim/evidence/test/revision domain is copied from Learning into Kno
 - is idempotent and rolls back on identifier conflicts;
 - never modifies or deletes the legacy factual rows.
 
-Host factual routes, verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Host task-ownership guard (the legacy ownership transaction still resides in Learning until Task Runtime cutover). The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
+Knowledge's factual-verification and source-index routes, Host verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Host task-ownership guard (the legacy ownership transaction still resides in Learning until Task Runtime cutover). The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
 
 ## Host integration ports
 
-The application Host composes Knowledge with task registration, model configuration/inference, and Task Runtime. The source-index route factory is module-owned; factual verification and lifecycle route adapters remain in Host. Knowledge itself never imports those Host implementations or opens another module's database.
+The application Host composes Knowledge with task registration, model configuration/inference, and Task Runtime. The source-index and factual-verification route factories are module-owned; temporary candidate lifecycle routes belong to Learning. Knowledge itself never imports those Host implementations or opens another module's database.
 
 ## Acceptance and tests
 
