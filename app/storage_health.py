@@ -14,7 +14,6 @@ from .config import defaults
 from .schema_migrations import schema_fingerprint
 from .modules.cloud_resources import schema as cloud_resources_schema
 from .schema_registry import (
-    CLOUD_RESOURCE_MIGRATIONS,
     LEARNING_MIGRATIONS,
     SETTINGS_MIGRATIONS,
     fingerprint_for_version,
