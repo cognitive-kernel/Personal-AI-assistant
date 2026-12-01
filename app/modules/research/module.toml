@@ -22,5 +22,3 @@ owned = true
 migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["research_plan_runs"]
-schema_version = 1
-tables = ["research_plan_runs"]
