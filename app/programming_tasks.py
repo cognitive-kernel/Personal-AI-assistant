@@ -6,8 +6,15 @@ from typing import Any
 from . import ollama
 from .db import get_settings
 from .task_worker import PermanentTaskError, RetryableTaskError, TaskContext
-from .modules.programming import PROGRAMMING_TASK_TYPE, validate_payload
+from .modules.programming import PROGRAMMING_TASK_TYPE, validate_payload as _validate_payload
 from .modules.programming.orchestration import execute_assistance
+
+
+def validate_payload(payload: dict[str, Any]) -> tuple[str, str]:
+    """Validate using the Host-configured source limit while the module stays pure."""
+    limit = int(get_settings().get("programming_source_max_chars", 12000))
+    return _validate_payload(payload, max_context_chars=limit)
+
 
 
 def handle_programming_task(

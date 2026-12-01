@@ -128,7 +128,10 @@ def _request(
             max_response_bytes=_MAX_RESPONSE_BYTES,
         )
     except ProviderTransportError as exc:
-        raise OllamaError(str(exc), retryable=exc.retryable) from exc
+        message = str(exc)
+        if message == "Provider response exceeded the configured size limit.":
+            message = "LLM response exceeded the 8 MiB limit."
+        raise OllamaError(message, retryable=exc.retryable) from exc
 
 def health() -> dict[str, Any]:
     try:
