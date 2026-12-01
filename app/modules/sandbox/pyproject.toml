@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-sandbox-runner"
 version = "0.1.0"
-description = "Standalone bounded no-network Docker sandbox runner"
+description = "Portable bounded Docker sandbox runner, consent store and injected HTTP API"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
-packages = ["sandbox_runner"]
-package-dir = { sandbox_runner = "." }
+packages = ["sandbox_runner", "sandbox_runner.api"]
+package-dir = { sandbox_runner = ".", "sandbox_runner.api" = "api" }
