@@ -13,7 +13,8 @@ Install with `python -m pip install '.[http]'` to use `schema_migrations.api.cre
 ## Capabilities
 
 - Transactional, versioned migrations with checksums.
-- Fail-closed handling of existing untracked schemas.
+- Fail-closed handling of existing untracked tables, indexes, views and triggers.
+- Exact live-schema comparison against the registered migration contract, plus SQLite integrity and foreign-key validation.
 - Explicit legacy baseline adoption only after an exact reviewed schema fingerprint.
 - `backup.py` creates atomic, hash-verified SQLite snapshots and stages restores only after checksum, integrity, foreign-key and manifest validation. Database paths are supplied through an explicit provider; no Host configuration is imported.
 - The optional API route factory receives backup/restore and authentication ports.
@@ -32,4 +33,4 @@ This package includes the portable local backup/restore HTTP route factory. It r
 
 This module owns its SQLite database path through `STORAGE_DB_PATH` (default: `~/.storage-module/storage.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete. Existing migration checksums remain stable; schema drift and unknown future migration history fail closed.
