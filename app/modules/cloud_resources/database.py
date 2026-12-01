@@ -161,9 +161,10 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = source.with_name(f"{source.name}.pre-migration-{stamp}.bak")
     backup.parent.mkdir(parents=True, exist_ok=True)
+    source_connection = sqlite3.connect(str(source), timeout=15)
     target = sqlite3.connect(str(backup), timeout=15)
     try:
-        connection.backup(target)
+        source_connection.backup(target)
         integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
             raise ModuleDatabaseError("Cloud Resources database backup failed integrity verification.")
@@ -172,6 +173,8 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
         target.close()
         backup.unlink(missing_ok=True)
         raise
+    finally:
+        source_connection.close()
     target.close()
     return backup
 

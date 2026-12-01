@@ -114,9 +114,10 @@ def _backup_before_upgrade(conn: sqlite3.Connection) -> Path:
     source = database_path()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     backup = source.with_name(f"{source.name}.pre-migration-{stamp}.bak")
+    source_connection = sqlite3.connect(str(source), timeout=15)
     target = sqlite3.connect(str(backup), timeout=15)
     try:
-        conn.backup(target)
+        source_connection.backup(target)
         if target.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ModuleDatabaseError("Knowledge pre-migration backup failed integrity verification.")
         target.commit()
@@ -124,6 +125,8 @@ def _backup_before_upgrade(conn: sqlite3.Connection) -> Path:
         target.close()
         backup.unlink(missing_ok=True)
         raise
+    finally:
+        source_connection.close()
     target.close()
     return backup
 
