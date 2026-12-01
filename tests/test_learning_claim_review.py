@@ -4,6 +4,7 @@ import json
 import pytest
 
 from app import claim_review, db, learning
+from app.modules.knowledge import repository as knowledge_repository
 
 
 LESSON = (
@@ -169,22 +170,22 @@ def test_sql_server_claims_are_persisted_unverified_with_version_scope(tmp_path,
                ) VALUES (?, 'web_page', ?, ?, ?)""",
             (job["id"], url, digest, "Source content hash for regression test."),
         )
-        stored = learning._persist_factual_review_claims(
-            connection,
-            job_id=job["id"],
-            topic="SQL Server 2022 execution plans",
-            source_text=source_text,
-            review={
-                "passed": True,
-                "reviewer": "model_assisted_test",
-                "claims": [{
-                    "claim": "An execution plan describes selected query operations.",
-                    "verdict": "supported",
-                    "evidence_urls": [url],
-                    "evidence_quotes": [{"url": url, "quote": "SQL Server documentation explains query plans and database engine behavior."}],
-                }],
-            },
-        )
+    stored = learning._persist_factual_review_claims(
+        job_id=job["id"],
+        topic="SQL Server 2022 execution plans",
+        source_text=source_text,
+        review={
+            "passed": True,
+            "reviewer": "model_assisted_test",
+            "claims": [{
+                "claim": "An execution plan describes selected query operations.",
+                "verdict": "supported",
+                "evidence_urls": [url],
+                "evidence_quotes": [{"url": url, "quote": "SQL Server documentation explains query plans and database engine behavior."}],
+            }],
+        },
+    )
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             """SELECT environment_name, environment_version, evidence_level, lifecycle_status
                FROM factual_knowledge WHERE claim = ?""",
