@@ -1,6 +1,6 @@
 # LLM Runtime primitives module
 
-This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, and a JSON CLI bridge.
+This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport with injected resource guards/inference locks, and a JSON CLI bridge.
 
 ## Install
 
@@ -8,7 +8,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 
 ## Scope
 
-This is not the complete LLM Runtime module. Ollama HTTP/API clients, model lifecycle, pinned HTTP transport, configuration, hardware discovery, process control, routes, and UI remain for subsequent migration phases. The context selector itself has no Host or sibling-module imports.
+This is not the complete LLM Runtime module. The Host-facing Ollama orchestration, model lifecycle, provider configuration, hardware discovery, process control, routes, and UI remain for subsequent migration phases. The bounded HTTP transport and URL security primitives are portable and do not import Host code. The context selector itself has no Host or sibling-module imports.
 
 ## Tests
 
