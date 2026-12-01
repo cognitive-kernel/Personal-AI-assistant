@@ -54,7 +54,7 @@ PREFIX_OWNERS = {
     "config": "platform_adapters",
     "hardware": "platform_adapters",
     "windows_powershell": "platform_adapters",
-    "usage_metrics": "platform_adapters",
+    "usage_metrics": "llm_runtime",
 }
 
 def owner_for_path(path: Path) -> str:
