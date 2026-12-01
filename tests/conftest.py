@@ -106,3 +106,4 @@ def checkpoint_workspace(tmp_path, monkeypatch):
 def _isolate_knowledge_module_database(tmp_path, monkeypatch):
     """Keep the Knowledge module's private SQLite database isolated per test."""
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
+    monkeypatch.setenv("QUALITY_DB_PATH", str(tmp_path / "quality.sqlite3"))
