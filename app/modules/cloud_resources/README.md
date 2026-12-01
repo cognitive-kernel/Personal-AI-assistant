@@ -26,4 +26,4 @@ The full discovery service remains in \`app/cloud_resources.py\`; it injects Hos
 
 ## Tests
 
-Run \`python -m pytest tests\`. Database tests verify the complete schema, migration idempotency, foreign keys, integrity, checksum tampering and fail-closed handling of untracked tables.
+Run \`python -m pytest tests\`. Database and repository tests verify the complete schema, migration idempotency, foreign keys, integrity, checksum tampering, fail-closed handling of untracked tables, optimistic content-hash review, stale-evidence rejection and approved-source claim acceptance.
