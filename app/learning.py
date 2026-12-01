@@ -576,12 +576,12 @@ def _persist_factual_review_claims(
                             "independent_verification": False,
                         },
                     )
-        if task_context is not None:
-            task_context.assert_current(
-                source_connection,
-                expected_task_type=expected_task_type,
-                expected_payload=expected_payload,
-            )
+            if task_context is not None:
+                task_context.assert_current(
+                    source_connection,
+                    expected_task_type=expected_task_type,
+                    expected_payload=expected_payload,
+                )
 
     return stored
 
