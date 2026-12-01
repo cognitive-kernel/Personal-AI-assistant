@@ -1,6 +1,7 @@
 import pytest
 
 from app import chat_history, db, task_manager
+from app.modules.chat import storage as chat_storage
 from app.task_worker import TaskContext
 
 
@@ -8,6 +9,8 @@ def _configure_databases(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
     db.init_databases()
 
 
@@ -76,7 +79,7 @@ def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypat
             expected_payload=payload,
         )
 
-    with db.settings_connection() as connection:
+    with chat_storage.settings_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM chat_messages WHERE task_id=?",
             (task["id"],),
