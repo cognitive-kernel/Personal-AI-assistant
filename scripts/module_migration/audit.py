@@ -143,8 +143,8 @@ def database_contract_report() -> list[dict[str, object]]:
         if not isinstance(module, dict):
             module = {}
             errors.append("missing [module] table")
-        if module.get("standalone") is not True:
-            errors.append("module.standalone must be true")
+        if not isinstance(module.get("standalone"), bool):
+            errors.append("module.standalone must be an explicit boolean; false is valid until independence is proven")
         for required_field in ("name", "version", "entrypoint"):
             value = module.get(required_field)
             if not isinstance(value, str) or not value.strip():
@@ -192,6 +192,7 @@ def database_contract_report() -> list[dict[str, object]]:
             errors.append("missing module-specific database default path")
         report.append({
             "module": module_dir.name,
+            "standalone_claim": module.get("standalone"),
             "database_environments": env_names,
             "database_defaults": default_paths,
             "adapters": adapters,
