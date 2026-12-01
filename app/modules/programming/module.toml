@@ -5,10 +5,10 @@ api_version = 1
 python = ">=3.10"
 entrypoint = "programming"
 standalone = true
-package = "portable-programming-contracts"
+package = "portable-programming-assistance"
 
 [dependencies]
-external = []
+external = ["fastapi>=0.110,<1"]
 
 [capabilities]
 items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "FastAPI route factory with injected task queue, validation and authentication ports"]
@@ -19,3 +19,5 @@ environment = "PROGRAMMING_DB_PATH"
 default = "~/.programming/programming.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["programming_assistance_runs"]
