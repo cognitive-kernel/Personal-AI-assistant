@@ -19,3 +19,5 @@ environment = "LLM_RUNTIME_DB_PATH"
 default = "~/.llm-runtime/llm_runtime.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["model_usage_events"]
