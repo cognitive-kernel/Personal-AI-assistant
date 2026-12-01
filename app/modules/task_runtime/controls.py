@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from .database import connection
+from .locking import synchronized
 from . import contracts as _core
 from .contracts import (
     ACTIVE_STATUSES,
@@ -21,6 +22,7 @@ def _timestamp(value=None):
     return _core._timestamp(value)
 
 
+@synchronized
 def delete_task(task_id: int) -> dict[str, Any]:
     """Delete a task only when no worker can still be executing it."""
     now = _timestamp()
@@ -44,6 +46,7 @@ def delete_task(task_id: int) -> dict[str, Any]:
         conn.execute("DELETE FROM task_queue WHERE id=?", (task_id,))
     return deleted
 
+@synchronized
 def request_cancel(task_id: int) -> dict[str, Any]:
     now = _timestamp()
     with connection() as conn:
@@ -67,6 +70,7 @@ def request_cancel(task_id: int) -> dict[str, Any]:
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def request_pause(task_id: int) -> dict[str, Any]:
     now = _timestamp()
     with connection() as conn:
@@ -88,6 +92,7 @@ def request_pause(task_id: int) -> dict[str, Any]:
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def resume_task(task_id: int, *, scheduled_at: datetime | None = None) -> dict[str, Any]:
     now = _timestamp()
     due = _timestamp(scheduled_at) if scheduled_at is not None else None
@@ -117,6 +122,7 @@ def get_worker_control(task_id: int, worker_id: str, *, lease_epoch: int) -> str
         row = _owned_running_task(conn, task_id, worker_id, lease_epoch)
     return str(row["status"])
 
+@synchronized
 def update_task_priority(task_id: int, priority: int) -> dict[str, Any]:
     if isinstance(priority, bool) or not isinstance(priority, int):
         raise ValueError("priority must be an integer.")
@@ -135,6 +141,7 @@ def update_task_priority(task_id: int, priority: int) -> dict[str, Any]:
         updated = conn.execute("SELECT * FROM task_queue WHERE id=?", (task_id,)).fetchone()
     return _task(updated)  # type: ignore[return-value]
 
+@synchronized
 def reschedule_task(task_id: int, scheduled_at: datetime) -> dict[str, Any]:
     due = _timestamp(scheduled_at)
     now = _timestamp()
