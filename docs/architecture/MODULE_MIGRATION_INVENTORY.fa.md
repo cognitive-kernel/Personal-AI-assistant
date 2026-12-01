@@ -19,7 +19,7 @@
 | بستهٔ مقصد | فایل‌های فعلی با پیشوند/دامنهٔ مربوط |
 |---|---|
 | `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering (برش contracts و log-safety منتقل شده؛ هستهٔ اجرا باقی است) |
-| `modules/ai_learning` | کل `app/ai_learning/` شامل browser_extension، static، templates و تست‌های اختصاصی |
+| `modules/ai_learning` | `service.py`، `evaluation.py`، `config.py`، `network.py`، دیتابیس مستقل، assetها و تست‌های بسته؛ routeها، UI و browser worker در Host adapterهای `app/ai_learning/` باقی‌اند |
 | `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` (برش rubric/scoring مستقل منتقل شده؛ بقیهٔ دامنه باقی است) |
 | `modules/knowledge` | `knowledge_base*.py`، `knowledge_lifecycle*.py`، `factual_*.py`، `claim_*.py`، `retrieval_evaluation.py` |
 | `modules/experience` | `experience*.py` |
@@ -47,7 +47,7 @@
 در حال حاضر چندین صفحه و asset دامنه‌ای زیر `app/static/` قرار دارند. این‌ها باید به مالک خود منتقل شوند:
 
 - Autonomous Engineering: فایل‌های `autonomous-engineering-*` و صفحهٔ `autonomous-engineering.html`.
-- AI Learning: فایل‌های `ai-learning.*`؛ باید با `app/ai_learning/static/` فعلی ادغام شوند، بدون دو نسخهٔ موازی.
+- AI Learning: فایل‌های `ai-learning.*` به `app/modules/ai_learning/assets/dashboard/` منتقل شده‌اند؛ مسیرهای عمومی از Host به این assetها نگاشت می‌شوند.
 - Learning: `learning.js` و `learning-candidates.js`.
 - Shell عمومی برنامه: `index.html`، `dashboard-*`، `page-navigation.js`، `favicon.ico` و CSS عمومی در مالکیت Host/UI Shell می‌مانند، مگر آنکه بررسی templateها مالک دیگری را ثابت کند.
 
@@ -438,7 +438,8 @@ app/
 - [x] مسیر قدیمی `app/ai_learning/evaluation.py` به alias سازگاری با حفظ هویت module تبدیل شد.
 - [x] تست‌های بستهٔ AI Learning به CI اضافه شدند.
 - [x] feature gateهای محیطی و تعیین مسیر DB در `app/modules/ai_learning/config.py` مستقل شدند؛ مسیر قدیمی به alias سازگاری تبدیل شد.
-- [ ] DB، browser automation، service، integration، routes، UI و assets AI Learning هنوز منتقل نشده‌اند؛ این برش به‌تنهایی استقلال کل AI Learning را اثبات نمی‌کند.
+- [x] DB مستقل، service دامنه، evaluation، config، pinned HTTP transport و assetهای dashboard/browser extension به بسته منتقل شدند.
+- [ ] browser automation، FastAPI routes، UI، اتصال Host و آزمون end-to-end نصب/اجرا هنوز باقی‌اند؛ این برش به‌تنهایی استقلال کامل AI Learning را اثبات نمی‌کند.
 
 
 ## اجرای مهاجرت مرحله‌ای — Programming task contracts
@@ -483,7 +484,7 @@ app/
 
 | ماژول | دیتابیس مقصد مستقل | محل/مسیر تنظیمات مقصد | وضعیت واقعی در این شاخه |
 |---|---|---|---|
-| AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی، ۷ migration checksummed، fail-closed و تست نصب مستقل منتقل شد. |
+| AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی با ۷ migration checksummed، service دامنه، pinned network transport، config/evaluation و assetها منتقل شدند؛ [ ] browser worker، routes، UI و Host wiring هنوز باقی‌اند. |
 | Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ orchestration هنوز وابستگی Host/Sandbox دارد. |
 | Chat | `chat.sqlite3` و audit جداگانه در حال حاضر | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [ ] adapter مستقل موجود است، اما Host هنوز factoryهای DB مشترک را تزریق می‌کند و Task Runtime را با ATTACH مصرف می‌کند. |
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی، migration engine و تست‌های fail-closed اضافه شد؛ [ ] schema دامنه‌ای و repositoryهای فعلی هنوز باید از Host منتقل شوند. |
@@ -713,3 +714,12 @@ app/
 - [x] تست نصب ایزوله APIهای lifecycle، lock، run history و run logs را بررسی می‌کند.
 - [ ] اجرای CI روی آخرین commit هنوز در صف است؛ تست‌ها تا دریافت نتیجه سبز تأییدشده محسوب نمی‌شوند.
 - [ ] broker و state-directory policy، checkpoint، process runner، GitHub/Codex execution adapters، domain persistence، orchestration، routes/UI و scripts اختصاصی همچنان خارج از بسته‌اند.
+
+
+## AI Learning — انتقال service دامنه و transport شبکه
+
+- [x] service دامنه شامل چرخهٔ course/topic/lesson/run، نسخه‌های محتوا، بازیابی و جست‌وجو به `app/modules/ai_learning/service.py` منتقل شد.
+- [x] وابستگی‌های settings و embedding از طریق `configure_runtime` تزریق می‌شوند؛ ماژول دیگر `app.db` یا `app.ollama` را import نمی‌کند.
+- [x] transport شبکهٔ pinned HTTP/HTTPS به `app/modules/ai_learning/network.py` منتقل شد؛ `app/pinned_http.py` و `app/ai_learning/service.py` فقط compatibility adapters هستند.
+- [x] تست نصب ایزوله برای import سرویس افزوده شد؛ نتیجهٔ CI مربوط به commit جدید هنوز باید بررسی شود.
+- [ ] browser automation، routes، UI و اتصال Host باید در برش بعدی منتقل/مستقل شوند.
