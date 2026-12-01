@@ -27,3 +27,30 @@ def test_task_runtime_migration_checksum_is_enforced(tmp_path,monkeypatch):
 def test_task_runtime_default_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("TASK_RUNTIME_DB_PATH",raising=False)
     assert database_path().name=="task_runtime.sqlite3"
+
+
+
+def test_task_runtime_rejects_schema_drift(tmp_path, monkeypatch):
+    path = tmp_path / "drift.sqlite3"
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE sample ADD COLUMN unexpected TEXT")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="schema does not match"):
+        initialize_store(migrations)
+
+
+def test_task_runtime_rejects_future_migration_history(tmp_path, monkeypatch):
+    path = tmp_path / "future.sqlite3"
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE module_schema_migrations SET version=2 WHERE version=1")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="incomplete or unordered"):
+        initialize_store(migrations)

@@ -25,6 +25,6 @@ Run `python -m pytest tests`.
 
 ## Private database foundation
 
-This module owns its SQLite database path through `TASK_RUNTIME_DB_PATH` (default: `~/.task-runtime/task_runtime.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
+This module owns its SQLite database path through `TASK_RUNTIME_DB_PATH` (default: `~/.task-runtime/task_runtime.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, fail-closed handling of untracked schema objects, exact schema-drift checks, and integrity/foreign-key validation. Existing databases are backed up and verified before a pending schema upgrade. It does not import the Storage module or Host database code.
 
 The private queue schema and repositories are now module-owned. The remaining cutover work is to migrate every Host and external writer/reader to this API, run the legacy importer under a controlled quiescence window, verify counts and hashes, and only then retire the legacy Learning tables.
