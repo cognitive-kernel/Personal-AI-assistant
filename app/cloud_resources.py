@@ -434,6 +434,7 @@ def discover_resources(
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             run_id = cloud_resources_repository.create_discovery_run(
+                connection,
                 task_id=task_context.task_id if task_context is not None else None,
                 worker_id=task_context.worker_id if task_context is not None else None,
                 lease_epoch=task_context.lease_epoch if task_context is not None else None,
