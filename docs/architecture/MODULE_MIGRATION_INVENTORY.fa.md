@@ -754,6 +754,8 @@ app/
 - [x] قرارداد mutation guard مشترک، قفل cross-process، ترتیب claim/reclaim و رفتار crash/expiry مشخص شد.
 - [x] دیتابیس خصوصی Task Runtime با migration شمارهٔ ۱، checksum، queue، event history، triggerها، indexها، lease epoch و dedupe key داخل `app/modules/task_runtime/` ایجاد شد؛ هیچ ATTACH یا FK بین دیتابیس‌ها ندارد.
 - [x] repositoryهای queue، event، lease/fencing، checkpoint، completion و task controls به بسته منتقل شدند و از connection factory دیتابیس خود ماژول استفاده می‌کنند؛ API مستقل در `manager.py` ارائه شد.
+- [x] قفل cross-process مستقل با POSIX `flock` و Windows byte-range lock، رد symlink/reparse point و decorator همگام‌سازی برای mutationهای queue/lease/control اضافه شد.
+- [x] `mutation_guard` برای اعتبارسنجی owner، expiry، epoch، task type و payload دقیق و نگه‌داشتن قفل تا پایان mutation دامنه اضافه شد؛ assertion نهایی باید داخل transaction دامنه و پیش از commit اجرا شود.
 - [x] تست‌های schema، fail-closed برای schema ناشناخته، event trigger و smoke test نصب بسته بدون Host اضافه شدند.
 - [ ] مسیرهای Host هنوز به پیاده‌سازی جدید متصل نشده‌اند؛ تا تکمیل writer/reader wiring، importer یک‌باره و مقایسهٔ رکوردها، DB قدیمی Learning منبع فعال باقی می‌ماند.
 - [ ] mutation guard با قفل cross-process مشترک باید قبل از تغییر مسیرهای mutation پیاده‌سازی و به تمام writerها تزریق شود.
