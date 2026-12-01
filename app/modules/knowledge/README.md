@@ -23,7 +23,7 @@ Import the public package as `knowledge`.
 
 ## HTTP API
 
-`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is declared as an external dependency. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
+`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is optional; install the HTTP API extra with `python -m pip install '.[http]'`. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
 
 ## Private database
 
