@@ -1,6 +1,6 @@
 # Quality primitives module
 
-This is the standalone, standard-library-only evaluation slice of Quality. It contains strict versioned bilingual dataset validation and transparent lexical diagnostics. It does **not** claim that the full Quality domain is migrated: Ollama integration, database/audit persistence, assessment review, routes, UI and their dependencies remain outside this package for a later phase.
+This package owns strict versioned bilingual dataset validation, transparent lexical diagnostics, deterministic lesson-structure diagnostics, and redacted benchmark run history. Host-specific Ollama and Chat-audit integration plus the optional HTTP/UI surface and semantic assessment-review workflow remain outside the package.
 
 ## Install and use
 
@@ -15,7 +15,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 
 ## Tests
 
-Run `python -m pytest tests`. No host application, database, model server or other module is required.
+Run `python -m pytest tests`. No host application or model server is required; database tests use a temporary private SQLite path.
 
 
 ## Private database foundation
