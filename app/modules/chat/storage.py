@@ -84,7 +84,7 @@ def _legacy_conversation_schema_matches(connection: sqlite3.Connection) -> bool:
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
         )
     }
-    if tables != expected_tables:
+    if tables - {_SETTINGS_MIGRATION_TABLE} != expected_tables:
         return False
 
     expected_columns = {
@@ -195,6 +195,8 @@ def initialize_conversation_store() -> None:
                 f"INSERT INTO {_SETTINGS_MIGRATION_TABLE}(version,migration_name,checksum) VALUES (?,?,?)",
                 (_SETTINGS_MIGRATION_VERSION, _SETTINGS_MIGRATION_NAME, _settings_checksum()),
             )
+        if not _legacy_conversation_schema_matches(conn):
+            raise ChatStorageError("Chat conversation schema does not match its migration contract.")
         conn.commit()
     except BaseException:
         conn.rollback()
