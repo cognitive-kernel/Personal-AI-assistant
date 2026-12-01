@@ -4,6 +4,7 @@ import json
 import pytest
 
 from app import claim_review, db, learning
+from app.modules.knowledge import repository as knowledge_repository
 
 
 @pytest.fixture
@@ -76,7 +77,7 @@ def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
     finished = learning.get_job(job["id"])
     assert finished["status"] == "completed"
 
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         claims = conn.execute(
             "SELECT id, claim, evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchall()
@@ -126,14 +127,15 @@ def test_repeated_factual_review_delivery_is_idempotent(learning_store):
                ) VALUES (?, 'web_page', ?, ?, ?)""",
             (job["id"], url, source_hash, "Captured source; not independently verified."),
         )
-        first_count = learning._persist_factual_review_claims(
-            conn, job_id=job["id"], topic="Python dictionaries",
-            source_text=source_chunk, review=review,
-        )
-        second_count = learning._persist_factual_review_claims(
-            conn, job_id=job["id"], topic="Python dictionaries",
-            source_text=source_chunk, review=review,
-        )
+    first_count = learning._persist_factual_review_claims(
+        job_id=job["id"], topic="Python dictionaries",
+        source_text=source_chunk, review=review,
+    )
+    second_count = learning._persist_factual_review_claims(
+        job_id=job["id"], topic="Python dictionaries",
+        source_text=source_chunk, review=review,
+    )
+    with knowledge_repository.connection() as conn:
         claim_rows = conn.execute(
             "SELECT id, evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchall()
@@ -172,10 +174,11 @@ def test_review_cannot_attach_evidence_from_an_unmatched_url(learning_store):
                ) VALUES (?, 'web_page', ?, ?, ?)""",
             (job["id"], url, source_hash, "Captured source; not independently verified."),
         )
-        stored = learning._persist_factual_review_claims(
-            conn, job_id=job["id"], topic="Python tuples",
-            source_text=source_chunk, review=review,
-        )
+    stored = learning._persist_factual_review_claims(
+        job_id=job["id"], topic="Python tuples",
+        source_text=source_chunk, review=review,
+    )
+    with knowledge_repository.connection() as conn:
         claim = conn.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchone()
@@ -199,9 +202,7 @@ def test_factual_review_integration_persists_allowlisted_domains_without_promoti
             "evidence_urls": ["https://docs.docker.com/network/"],
         }],
     }
-    with db.learning_connection() as conn:
-        stored = learning._persist_factual_review_claims(
-            conn,
+    stored = learning._persist_factual_review_claims(
             job_id=job["id"],
             topic="Docker container networking",
             source_text=(
@@ -211,24 +212,23 @@ def test_factual_review_integration_persists_allowlisted_domains_without_promoti
             ),
             review=review,
         )
+    with knowledge_repository.connection() as conn:
         claim_count = conn.execute(
             "SELECT COUNT(*) FROM factual_knowledge"
         ).fetchone()[0]
-
-    assert stored == 1
-    assert claim_count == 1
-    with db.learning_connection() as conn:
         claim = conn.execute(
             "SELECT environment_name, environment_version, evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchone()
+
+    assert stored == 1
+    assert claim_count == 1
     assert tuple(claim) == ("docker", "unspecified", "L0_raw", "unverified")
 
 
 def test_learning_context_uses_only_exact_scope_policy_eligible_claims(learning_store):
     from app import factual_knowledge
 
-    with db.learning_connection() as conn:
-        conn.row_factory = __import__("sqlite3").Row
+    with knowledge_repository.connection() as conn:
         knowledge_id = factual_knowledge.create_claim(
             conn,
             "SQL Server query plans expose selected execution operators",
@@ -406,8 +406,7 @@ def test_factual_claim_persistence_does_not_attach_unmatched_source_quotes(learn
                ) VALUES (?, 'web_page', ?, ?, ?)""",
             (job["id"], url, source_hash, "Captured source snapshot."),
         )
-        stored = learning._persist_factual_review_claims(
-            conn,
+    stored = learning._persist_factual_review_claims(
             job_id=job["id"],
             topic="Python tuple behavior",
             source_text=source_chunk,
@@ -424,6 +423,7 @@ def test_factual_claim_persistence_does_not_attach_unmatched_source_quotes(learn
                 }],
             },
         )
+    with knowledge_repository.connection() as conn:
         evidence_count = conn.execute("SELECT COUNT(*) FROM factual_evidence").fetchone()[0]
         claim = conn.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge"
