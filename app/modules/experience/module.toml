@@ -20,3 +20,4 @@ environment = "EXPERIENCE_DB_PATH"
 default = "~/.experience/experience.sqlite3"
 owned = true
 migration_table = "experience_schema_migrations"
+schema_version = 7
