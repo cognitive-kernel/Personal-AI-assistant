@@ -444,12 +444,33 @@ def add_manual_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
     from .candidate_extraction import candidate_source_classification, is_recognized_provider_domain
     from .cloud_resource_policy import assess_candidate
 
+    from .candidate_extraction import normalize_source_url, CandidateExtractionError
+
     required = {
         "source_url", "provider_domain", "title", "content_sha256",
         "resource_signals_json", "evidence_excerpt",
     }
     if not isinstance(candidate, dict) or not required.issubset(candidate):
         raise CloudResourceError("Manual candidate record is incomplete.")
+    source_url, domain = normalize_source_url(candidate["source_url"])
+    if (
+        source_url != candidate["source_url"]
+        or domain != candidate["provider_domain"]
+        or not isinstance(candidate["title"], str)
+        or not candidate["title"].strip()
+        or len(candidate["title"]) > 300
+        or not isinstance(candidate["evidence_excerpt"], str)
+        or len(candidate["evidence_excerpt"]) > 600
+        or not isinstance(candidate["content_sha256"], str)
+        or not re.fullmatch(r"[0-9a-f]{64}", candidate["content_sha256"])
+    ):
+        raise CloudResourceError("Manual candidate fields do not satisfy the module contract.")
+    try:
+        signals = json.loads(candidate["resource_signals_json"])
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise CloudResourceError("Manual candidate resource signals are invalid.") from exc
+    if not isinstance(signals, list) or any(not isinstance(item, str) for item in signals):
+        raise CloudResourceError("Manual candidate resource signals must be a string array.")
     _initialize_store()
     with closing(_connect()) as connection:
         connection.execute("BEGIN IMMEDIATE")
