@@ -1,15 +1,17 @@
 # AI Learning module
 
-This package is the portable boundary for AI Learning capabilities. Install the package with `python -m pip install .` from this directory and import its public evaluation/configuration APIs from `ai_learning`.
+This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
 
 ## Owned resources
 
+- Course, topic, lesson, run, content-version, and source-validation use cases in service.py.
+- Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
 - Private SQLite store, checksummed migrations, and fail-closed schema validation.
 - Environment-based feature gates and configurable database path.
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The host application's current FastAPI routes, browser worker, service orchestration, and model-provider integration are still adapters outside this portable package. They are not represented as standalone capabilities until their host dependencies have been removed or injected through explicit interfaces.
+The host application's FastAPI routes and visible-browser worker remain Host adapters. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
 
 ## Database
 
