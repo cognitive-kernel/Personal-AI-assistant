@@ -2234,20 +2234,6 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM factual_source_revalidation_history").fetchone()[0])
                 if pending_learning_upgrade and "factual_source_revalidation_history" in table_names else 0
             )
-            factual_domain_tables = (
-                "factual_knowledge", "factual_evidence", "factual_tests",
-                "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
-                "factual_knowledge_review_events", "factual_knowledge_manual_reviews",
-                "factual_source_checks", "factual_oracle_reviews",
-            )
-            factual_domain_ready = set(factual_domain_tables) <= table_names
-            factual_domain_counts = {
-                table: (
-                    int(probe.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
-                    if factual_domain_ready else 0
-                )
-                for table in factual_domain_tables
-            }
         if source_count or chunk_count:
             from app.modules.knowledge import source_index as knowledge_source_index
             imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
@@ -2291,11 +2277,6 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             imported_history = knowledge_source_checks.import_legacy_learning_history(str(target))
             if imported_history != factual_source_revalidation_count:
                 raise RuntimeError("Learning-to-Knowledge source-revalidation history transfer failed row-count validation.")
-        if factual_domain_ready and any(factual_domain_counts.values()):
-            from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
-            imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
-            if imported_factual != factual_domain_counts:
-                raise RuntimeError("Learning-to-Knowledge factual-domain transfer failed row-count validation.")
 
     if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
@@ -2395,7 +2376,36 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
         with closing(sqlite3.connect(str(target), timeout=10)) as connection:
             connection.execute("PRAGMA foreign_keys = ON")
             connection.execute("PRAGMA busy_timeout = 10000")
-            return initialize_connection(connection, migration_list)
+            initialized_version = initialize_connection(connection, migration_list)
+
+        if migration_list == LEARNING_MIGRATIONS:
+            factual_domain_tables = (
+                "factual_knowledge", "factual_evidence", "factual_tests",
+                "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
+                "factual_knowledge_review_events", "factual_knowledge_manual_reviews",
+                "factual_source_checks", "factual_oracle_reviews",
+            )
+            with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+                probe_tables = {
+                    str(row[0]) for row in probe.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    )
+                }
+                if set(factual_domain_tables) <= probe_tables:
+                    factual_domain_counts = {
+                        table: int(probe.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+                        for table in factual_domain_tables
+                    }
+                else:
+                    factual_domain_counts = {}
+            if factual_domain_counts and any(factual_domain_counts.values()):
+                from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
+                imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
+                if imported_factual != factual_domain_counts:
+                    raise RuntimeError(
+                        "Learning-to-Knowledge factual-domain transfer failed row-count validation."
+                    )
+        return initialized_version
     except UntrackedSchemaError as exc:
         details = [
             str(exc),
