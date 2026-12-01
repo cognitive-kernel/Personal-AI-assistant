@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from . import factual_knowledge, factual_source_checks, factual_verification_tasks, sandbox_consent, sandbox_tasks, task_manager
-from .db import get_settings, learning_connection
+from .db import get_settings
+from .modules.knowledge import repository as knowledge_repository
 from .task_routes import require_loopback_client
 
 router = APIRouter(
@@ -82,7 +83,7 @@ def list_factual_test_history(
 ) -> dict[str, Any]:
     """Return bounded factual-test outcomes with hashes and current claim state."""
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             rows = connection.execute(
                 """SELECT t.id AS test_id, t.knowledge_id, k.claim, k.domain_name,
                           t.test_kind, t.test_name, t.environment_name,
@@ -149,7 +150,7 @@ def queue_factual_claim_test(
         raise HTTPException(status_code=422, detail="Oracle reference must be an absolute HTTPS URL without embedded credentials.")
     source_hash = hashlib.sha256(request.source_code.encode("utf-8")).hexdigest()
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             candidate = factual_verification_tasks.get_verification_candidate(knowledge_id)
             oracle_review_id = factual_knowledge.record_oracle_review(
                 connection,
@@ -195,7 +196,7 @@ def list_factual_source_review_queue(
 ) -> dict[str, Any]:
     """List bounded L0 claims with traceable sources awaiting explicit human review."""
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             rows = connection.execute(
                 """SELECT k.id, k.claim, k.domain_name, k.environment_name,
                           k.environment_version, k.evidence_level, k.lifecycle_status,
@@ -279,7 +280,7 @@ def list_factual_test_queue(
 ) -> dict[str, Any]:
     """List sourced L1 claims for runtimes whose digest-pinned sandbox image is configured."""
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             rows = connection.execute(
                 """SELECT k.id, k.claim, k.domain_name, k.environment_name,
                           k.environment_version, k.evidence_level, k.lifecycle_status,
@@ -361,7 +362,7 @@ def approve_factual_source(
         raise HTTPException(status_code=422, detail="A meaningful human review note is required.")
 
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             row = connection.execute(
                 """SELECT id, claim, evidence_level, lifecycle_status, risk_level,
                           environment_name, environment_version
@@ -446,7 +447,7 @@ def reject_factual_source(
         raise HTTPException(status_code=422, detail="A meaningful human review note is required.")
 
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             row = connection.execute(
                 """SELECT id, evidence_level, lifecycle_status
                    FROM factual_knowledge WHERE id=?""",
