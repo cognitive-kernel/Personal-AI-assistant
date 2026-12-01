@@ -13,6 +13,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.db"))
     db.init_databases()
     evaluator_settings = {
         "factual_review_ollama_model": "independent-reviewer:1",

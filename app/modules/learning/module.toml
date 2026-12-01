@@ -5,13 +5,13 @@ api_version = 1
 python = ">=3.10"
 entrypoint = "learning_module"
 standalone = false
-package = "portable-learning-rubric"
+package = "portable-learning"
 
 [dependencies]
 external = []
 
 [capabilities]
-items = ["Deterministic weighted concept-rubric validation and scoring", "Persian/Arabic text normalization", "Versioned calibration fixture"]
+items = ["Deterministic weighted concept-rubric validation and scoring", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence"]
 
 [database]
 engine = "sqlite"

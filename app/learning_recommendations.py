@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 from typing import Any
 
+from . import assessment_review
 from .db import init_databases, learning_connection
 
 
@@ -68,19 +69,31 @@ def get_learning_recommendations(
         for prerequisite in prerequisite_rows:
             prerequisite_statuses.setdefault(int(prerequisite["topic_id"]), []).append(str(prerequisite["prerequisite_status"]))
 
-        semantic_rows = connection.execute(
-            """SELECT j.path_topic_id AS topic_id, a.id AS attempt_id, r.review_json
+        semantic_attempt_rows = connection.execute(
+            """SELECT j.path_topic_id AS topic_id, a.id AS attempt_id
                FROM learning_jobs j
                JOIN assessment_attempts a ON a.job_id=j.id
-               JOIN assessment_semantic_reviews r ON r.attempt_id=a.id
                WHERE j.path_topic_id IS NOT NULL
                  AND a.id=(
                     SELECT MAX(a2.id) FROM assessment_attempts a2
                     JOIN learning_jobs j2 ON j2.id=a2.job_id
                     WHERE j2.path_topic_id=j.path_topic_id
                  )
-               ORDER BY r.id DESC"""
+               ORDER BY a.id DESC"""
         ).fetchall()
+
+    review_json_by_attempt = assessment_review.get_assessment_reviews_for_attempts(
+        [int(row["attempt_id"]) for row in semantic_attempt_rows]
+    )
+    semantic_rows = [
+        {
+            "topic_id": int(row["topic_id"]),
+            "attempt_id": int(row["attempt_id"]),
+            "review_json": review_json_by_attempt[int(row["attempt_id"])],
+        }
+        for row in semantic_attempt_rows
+        if int(row["attempt_id"]) in review_json_by_attempt
+    ]
 
     semantic_gaps: dict[int, dict[str, Any]] = {}
     for review_row in semantic_rows:

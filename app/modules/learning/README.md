@@ -1,6 +1,6 @@
-# Learning rubric module
+# Learning module
 
-Standalone standard-library-only deterministic weighted concept rubric validation and scoring, including Persian/Arabic normalization and a versioned calibration fixture.
+A portable Learning package containing deterministic weighted concept-rubric validation and scoring, Persian/Arabic normalization, a versioned calibration fixture, and advisory semantic review with independent evaluator identity and private persistence.
 
 ## Install
 
@@ -8,7 +8,11 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This is only the rubric/scoring component of Learning. Learning curriculum, candidate workflows, persistence, task handlers, model integrations, retrieval, routes and UI remain outside this slice and will be migrated separately.
+The module currently owns rubric scoring and advisory semantic-review storage. Curriculum orchestration, candidate workflows, task handlers, retrieval, the full learning API and UI remain in the Host and will be migrated separately. Semantic review reads a saved attempt through an injected provider and stores its result in this module's private database.
+
+## Semantic review integration
+
+The assessment review API accepts injected settings, model transport, and saved-attempt lookup ports through `learning_module.assessment_review.configure_runtime`. Its results are explicitly advisory and never alter deterministic scores. Review records are stored in the module-owned database configured by `LEARNING_MODULE_DB_PATH`.
 
 ## Tests
 
