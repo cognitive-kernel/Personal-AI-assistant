@@ -36,3 +36,8 @@ The database foundation is in place; domain tables and repositories must still b
 ## Portable task contract
 
 `task_contracts.py` contains bounded research-task payload validation and execution orchestration. It receives checkpoint, answer, and optional conversation-persistence callbacks from the embedding application. It does not import the host task worker, model client, chat history store, or application database. Host-specific retry classification and task-ownership enforcement remain in the host adapter.
+
+
+## Resumable research plans
+
+`plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference, source-backed answer generation, task checkpointing, and interruption signals are injected by the Host adapter.

@@ -196,7 +196,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Quality در CI هنوز باید تأیید شود.
 - [x] برش Research برای دریافت منبع عمومی با HTTPS، اعتبارسنجی IP، redirect امن و DNS-pinned transport در بستهٔ مستقل قرار گرفت.
-- [ ] انتقال planner، task handlers، orchestration چت، persistence، API و UI ماژول Research باقی است.
+- [ ] انتقال orchestration چت، persistence، API و UI ماژول Research باقی است؛ planner و اجرای resumable plan منتقل شده‌اند.
 - [ ] اجرای تست‌های امنیتی و نصب مستقل بستهٔ Research در CI هنوز باید تأیید شود.
 - [x] برش مستقل LLM Runtime برای اعتبارسنجی metadata مدل و انتخاب context سازگار با حافظه، همراه CLI JSON، منتقل شد.
 - [ ] انتقال Ollama API/client، lifecycle مدل، hardware discovery، transport و سایر اجزای LLM Runtime باقی است.
@@ -599,7 +599,8 @@ app/
 - [x] مدل inference از طریق callable تزریقی دریافت می‌شود؛ Research package به Ollama، Chat، Task Runtime یا Host import وابسته نیست.
 - [x] `app/research_planner.py` به adapter میزبان برای تزریق Ollama و اجرای task/checkpoint تبدیل شد.
 - [x] تست standalone برای validation، parsing، حدود خروجی و inference port اضافه شد.
-- [ ] task execution، checkpoint persistence، research session store، API routes و UI هنوز باید منتقل شوند.
+- [x] اجرای resumable multi-step research plan با checkpoint validation و resume به `app/modules/research/plan_task.py` منتقل شد.
+- [ ] checkpoint persistence، research session store، API routes و UI هنوز باید منتقل شوند.
 
 ### Research — قرارداد قابل‌حمل اجرای Task
 

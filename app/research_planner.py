@@ -1,150 +1,29 @@
-"""Bounded, resumable source-oriented research planning.
-
-The planner creates questions only. Every step is executed by the existing
-source-aware research path; generated plan text is untrusted data and never
-becomes executable code or an instruction to change system policy.
-"""
+"""Host adapter for portable, resumable Research plan execution."""
 from __future__ import annotations
-
-import hashlib
 from typing import Any
-
-from . import chat_research, ollama, task_manager
-from .task_worker import PermanentTaskError, TaskContext, TaskInterrupted
+from . import chat_research, ollama
+from .task_worker import TaskContext, TaskInterrupted
+from .modules.research import planner as _planner
+from .modules.research import plan_task as _plan_task
 
 RESEARCH_PLAN_TASK_TYPE = "research.plan"
 _MAX_ANSWER_CHARS = 12000
-
-from .modules.research import planner as _research_planner
-
-validate_plan_payload = _research_planner.validate_plan_payload
-validate_plan = _research_planner.validate_plan
-_parse_plan_response = _research_planner.parse_plan_response
-
+validate_plan_payload = _planner.validate_plan_payload
+validate_plan = _planner.validate_plan
+_parse_plan_response = _planner.parse_plan_response
 
 def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
-    return _research_planner.build_plan(goal, chat=ollama.chat, max_steps=max_steps)
+    return _planner.build_plan(goal, chat=ollama.chat, max_steps=max_steps)
 
+def _valid_checkpoint(value: Any, max_steps: int):
+    return _plan_task._valid_checkpoint(value, max_steps)
 
-def _valid_checkpoint(value: Any, max_steps: int) -> tuple[list[dict[str, str]], list[dict[str, str]], int] | None:
-    if not isinstance(value, dict):
-        return None
+def handle_research_plan_task(payload: dict[str, Any], checkpoint: dict[str, Any] | None,
+                              context: TaskContext) -> dict[str, Any]:
     try:
-        plan = validate_plan({"steps": value["plan"]}, max_steps=max_steps)
-        completed = value["completed_results"]
-        next_index = value["next_step_index"]
-        if not isinstance(completed, list) or isinstance(next_index, bool) or not isinstance(next_index, int):
-            return None
-        if not 0 <= next_index <= len(plan) or len(completed) != next_index:
-            return None
-        normalized_results = []
-        for index, item in enumerate(completed):
-            if (
-                not isinstance(item, dict)
-                or set(item) != {"step_index", "question", "answer"}
-                or item["step_index"] != index
-                or item["question"] != plan[index]["question"]
-                or not isinstance(item["answer"], str)
-                or len(item["answer"]) > _MAX_ANSWER_CHARS
-            ):
-                return None
-            normalized_results.append(item)
-        return plan, normalized_results, next_index
-    except (KeyError, TypeError, ValueError):
-        return None
-
-
-def handle_research_plan_task(
-    payload: dict[str, Any],
-    checkpoint: dict[str, Any] | None,
-    context: TaskContext,
-) -> dict[str, Any]:
-    try:
-        goal, max_steps = validate_plan_payload(payload)
-    except (ValueError, TypeError) as exc:
+        return _plan_task.run_research_plan_task(payload, checkpoint, context,
+            build_plan=build_plan, answer=chat_research.answer,
+            interruption_exceptions=(TaskInterrupted,))
+    except _plan_task.ResearchPlanValidationError as exc:
+        from .task_worker import PermanentTaskError
         raise PermanentTaskError(str(exc)) from exc
-    goal_hash = hashlib.sha256(goal.encode("utf-8")).hexdigest()
-    resumed = _valid_checkpoint(checkpoint, max_steps)
-    if resumed is not None and checkpoint.get("goal_sha256") == goal_hash:
-        plan, results, next_index = resumed
-    else:
-        try:
-            plan = build_plan(goal, max_steps=max_steps)
-        except (ValueError, RuntimeError) as exc:
-            raise PermanentTaskError("Research plan could not be validated: " + str(exc)[:250]) from exc
-        results, next_index = [], 0
-        context.checkpoint({
-            "phase": "plan_created",
-            "goal_sha256": goal_hash,
-            "plan": plan,
-            "completed_results": results,
-            "next_step_index": next_index,
-            "total_steps": len(plan),
-        })
-
-    for index in range(next_index, len(plan)):
-        step = plan[index]
-        context.checkpoint({
-            "phase": "step_started",
-            "goal_sha256": goal_hash,
-            "plan": plan,
-            "completed_results": results,
-            "next_step_index": index,
-            "total_steps": len(plan),
-            "current_question": step["question"],
-        })
-        research_message = (
-            f"Research goal: {goal}\n"
-            f"Question {index + 1}/{len(plan)}: {step['question']}\n"
-            f"Source focus: {step['source_focus']}\n"
-            f"Acceptance criteria: {step['acceptance_criteria']}\n"
-            "Answer only this research question, prioritize traceable primary sources, cite exact URLs, "
-            "and explicitly state uncertainty or missing evidence."
-        )
-        def save_phase(state: dict[str, Any]) -> None:
-            context.checkpoint({
-                "phase": str(state.get("phase", "research_step")),
-                "goal_sha256": goal_hash,
-                "plan": plan,
-                "completed_results": results,
-                "next_step_index": index,
-                "total_steps": len(plan),
-                **{
-                    key: state[key]
-                    for key in ("source_count", "review_passed")
-                    if key in state
-                },
-            })
-        try:
-            answer = chat_research.answer(research_message, [], checkpoint=save_phase)
-        except TaskInterrupted:
-            raise
-        except Exception as exc:
-            raise RuntimeError(
-                f"Research plan stopped at step {index + 1}; resume from the saved checkpoint "
-                f"after resolving {type(exc).__name__}."
-            ) from exc
-        if not isinstance(answer, str) or not answer.strip():
-            raise RuntimeError(f"Research step {index + 1} returned an empty answer.")
-        results.append({
-            "step_index": index,
-            "question": step["question"],
-            "answer": answer[:_MAX_ANSWER_CHARS],
-        })
-        next_index = index + 1
-        context.checkpoint({
-            "phase": "step_completed",
-            "goal_sha256": goal_hash,
-            "plan": plan,
-            "completed_results": results,
-            "next_step_index": next_index,
-            "total_steps": len(plan),
-        })
-    return {
-        "goal_sha256": goal_hash,
-        "plan": plan,
-        "results": results,
-        "completed_steps": len(results),
-        "total_steps": len(plan),
-        "status": "completed",
-    }
