@@ -336,3 +336,105 @@ def review_claim(
     item = dict(updated)
     item["value"] = json.loads(item.pop("value_json"))
     return item
+
+def list_candidates(
+    *,
+    limit: int = 100,
+    source_identity: Any | None = None,
+) -> list[dict[str, Any]]:
+    """Return bounded, evidence-screened candidates; source identity is an optional Host port."""
+    from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
+    from .candidate_extraction import (
+        resource_signals, has_cloud_compute_relevance,
+        RECOGNIZED_PROVIDER_DOMAIN_ROOTS, OFFICIAL_REFERENCE_PATH_MARKERS,
+        is_recognized_provider_domain, candidate_source_classification,
+        candidate_source_rank,
+    )
+    from .cloud_resource_policy import assess_candidate
+
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
+        raise ValueError("limit must be between 1 and 500.")
+    _initialize_store()
+    with closing(_connect()) as connection:
+        connection.execute(
+            """UPDATE cloud_resource_candidates
+               SET freshness_status='stale', availability_status='unknown',
+                   updated_at=CURRENT_TIMESTAMP
+               WHERE last_seen_at < datetime('now', '-30 days')
+                 AND freshness_status != 'stale'"""
+        )
+        domain_conditions = []
+        domain_params: list[str] = []
+        for root in RECOGNIZED_PROVIDER_DOMAIN_ROOTS:
+            domain_conditions.append("(lower(provider_domain)=? OR lower(provider_domain) LIKE ?)")
+            domain_params.extend((root, f"%.{root}"))
+        domain_clause = " OR ".join(domain_conditions)
+        path_clause = " OR ".join(
+            "lower(source_url) LIKE ?" for _ in OFFICIAL_REFERENCE_PATH_MARKERS
+        )
+        path_params = [f"%{marker.casefold()}%" for marker in OFFICIAL_REFERENCE_PATH_MARKERS]
+        scan_limit = min(5000, max(limit * 20, 200))
+        rows = connection.execute(
+            f"""SELECT * FROM cloud_resource_candidates
+                ORDER BY CASE WHEN ({domain_clause}) THEN
+                    CASE WHEN ({path_clause}) THEN 0 ELSE 1 END ELSE 2 END ASC,
+                    last_seen_at DESC, id DESC LIMIT ?""",
+            (*domain_params, *path_params, scan_limit),
+        ).fetchall()
+        def identity(url: str) -> str:
+            if source_identity is not None:
+                return str(source_identity(url))
+            parsed = urlsplit(url)
+            host = (parsed.hostname or "").lower()
+            if host.startswith("www."):
+                host = host[4:]
+            query = [
+                (key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+                if not key.lower().startswith("utm_")
+                and key.lower() not in {"gclid", "fbclid", "ref", "source"}
+            ]
+            return urlunsplit((parsed.scheme.lower(), host, parsed.path.rstrip("/") or "/", urlencode(query), ""))
+
+        eligible: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for row in rows:
+            item = _serialize_candidate(row)
+            signals = resource_signals(str(item.get("title") or ""), str(item.get("evidence_excerpt") or ""))
+            if not has_cloud_compute_relevance(signals):
+                continue
+            item["resource_signals"] = signals
+            source_key = identity(str(item["source_url"]))
+            if source_key in seen:
+                continue
+            seen.add(source_key)
+            parsed_host = urlsplit(str(item.get("source_url") or "")).hostname
+            item["source_authority"] = (
+                "recognized_official_domain" if is_recognized_provider_domain(parsed_host)
+                else "unverified_domain"
+            )
+            item["source_classification"] = candidate_source_classification(item)
+            eligible.append(item)
+        eligible.sort(
+            key=lambda item: (str(item.get("last_seen_at") or ""), int(item.get("id") or 0)),
+            reverse=True,
+        )
+        eligible.sort(key=candidate_source_rank)
+        results = eligible[:limit]
+        for item in results:
+            claims = connection.execute(
+                """SELECT id, source_content_sha256, claim_type, value_json, unit,
+                          evidence_quote, adapter_id, review_status, is_current, extracted_at,
+                          reviewed_at
+                   FROM cloud_resource_claims WHERE candidate_id=? AND is_current=1
+                   ORDER BY claim_type, id""",
+                (item["id"],),
+            ).fetchall()
+            item["observed_claims"] = []
+            for claim in claims:
+                value = dict(claim)
+                value["value"] = json.loads(value.pop("value_json"))
+                item["observed_claims"].append(value)
+            item["eligibility_assessment"] = assess_candidate(item, item["observed_claims"])
+        connection.commit()
+    return results
+
