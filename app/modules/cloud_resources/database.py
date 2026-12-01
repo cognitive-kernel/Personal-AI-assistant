@@ -12,12 +12,13 @@ import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import Callable, Iterable, Iterator
 
 _MODULE_NAME = "cloud-resources"
 _DB_ENV = "CLOUD_RESOURCES_DB_PATH"
 _DB_FILENAME = "cloud_resources.sqlite3"
 _MIGRATION_TABLE = "module_schema_migrations"
+_DATABASE_PATH_PROVIDER: Callable[[], str | Path] | None = None
 
 
 class ModuleDatabaseError(RuntimeError):
@@ -48,13 +49,28 @@ class Migration:
     @property
     def checksum(self) -> str:
         payload = json.dumps(
-            {"version": self.version, "name": self.name, "statements": self.statements},
+            {
+                "version": self.version,
+                "migration_id": self.name,
+                "statements": [statement.strip() for statement in self.statements],
+            },
             ensure_ascii=False, separators=(",", ":"),
         )
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
+def configure_database_path(provider: Callable[[], str | Path] | None) -> None:
+    """Inject a Host-owned path provider without importing Host configuration."""
+    global _DATABASE_PATH_PROVIDER
+    if provider is not None and not callable(provider):
+        raise TypeError("database path provider must be callable or None.")
+    _DATABASE_PATH_PROVIDER = provider
+
+
 def database_path() -> Path:
+    if _DATABASE_PATH_PROVIDER is not None:
+        configured = _DATABASE_PATH_PROVIDER()
+        return Path(configured).expanduser().resolve()
     configured = os.getenv(_DB_ENV)
     if configured and configured.strip():
         return Path(configured).expanduser().resolve()
@@ -84,6 +100,61 @@ def connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _schema_rows(connection: sqlite3.Connection) -> tuple[tuple[str, str, str, str], ...]:
+    return tuple(
+        (str(row[0]), str(row[1]), str(row[2]), str(row[3]))
+        for row in connection.execute(
+            """SELECT type,name,tbl_name,COALESCE(sql,'')
+               FROM sqlite_master
+               WHERE name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'
+               ORDER BY type,name,tbl_name"""
+        )
+    )
+
+
+def _expected_schema_rows(migrations: tuple[Migration, ...]) -> tuple[tuple[str, str, str, str], ...]:
+    memory = sqlite3.connect(":memory:")
+    memory.execute("PRAGMA foreign_keys=ON")
+    try:
+        for migration in migrations:
+            for statement in migration.statements:
+                memory.execute(statement)
+        return _schema_rows(memory)
+    finally:
+        memory.close()
+
+
+def _legacy_schema_matches(
+    connection: sqlite3.Connection, migrations: tuple[Migration, ...]
+) -> bool:
+    if not migrations or connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+    ).fetchone() is None:
+        return False
+    try:
+        history = connection.execute(
+            "SELECT version,migration_id,checksum FROM schema_migrations ORDER BY version"
+        ).fetchall()
+        if len(history) != len(migrations):
+            return False
+        for row, migration in zip(history, migrations):
+            if (
+                int(row["version"]) != migration.version
+                or str(row["migration_id"]) != migration.name
+                or str(row["checksum"]) != migration.checksum
+            ):
+                return False
+        if _schema_rows(connection) != _expected_schema_rows(migrations):
+            return False
+        if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            return False
+        if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            return False
+        return True
+    except (sqlite3.DatabaseError, KeyError, TypeError, ValueError):
+        return False
+
+
 def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     """Apply only the caller module's ordered, checksummed migrations."""
     ordered = tuple(migrations)
@@ -104,9 +175,29 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             (_MIGRATION_TABLE,),
         ).fetchall()
         if not history_exists and user_tables:
-            raise UntrackedSchemaError(
-                f"{_MODULE_NAME} database has tables without trusted migration history; no changes were made."
+            if not _legacy_schema_matches(conn, ordered):
+                raise UntrackedSchemaError(
+                    f"{_MODULE_NAME} database has tables without a matching trusted migration history; no changes were made."
+                )
+            legacy_rows = conn.execute(
+                "SELECT version,migration_id,checksum FROM schema_migrations ORDER BY version"
+            ).fetchall()
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute(
+                f"""CREATE TABLE {_MIGRATION_TABLE} (
+                    version INTEGER PRIMARY KEY,
+                    migration_name TEXT NOT NULL,
+                    checksum TEXT NOT NULL,
+                    applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )"""
             )
+            for row in legacy_rows:
+                conn.execute(
+                    f"INSERT INTO {_MIGRATION_TABLE}(version,migration_name,checksum) VALUES(?,?,?)",
+                    (int(row["version"]), str(row["migration_id"]), str(row["checksum"])),
+                )
+            conn.commit()
+            return
 
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
