@@ -498,7 +498,7 @@ app/
 | Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] runner ایمن، consent API و audit history با DB مستقل در بسته قابل‌نصب هستند؛ task handlers و UI میزبان adapterهای اختیاری‌اند و جزو scope کتابخانه نیستند. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] source acquisition ایمن، planner، task contract، resumable plan runner و تاریخچهٔ خصوصی plan-run با schema نسخهٔ ۱ در بسته هستند؛ Host فقط model/answer/checkpoint/task ports را تزریق می‌کند. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
-| Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] schema و repositoryهای دامنه هنوز منتقل نشده‌اند. |
+| Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] API route factory با queue/validation/auth ports تزریقی، orchestration، schema checksummed و repository تاریخچهٔ redacted منتقل شده؛ تست نصب مستقل، API و DB اضافه شده است؛ Host فقط composition و model/task adapter را نگه می‌دارد. |
 | LLM Runtime | `llm_runtime.sqlite3` | `LLM_RUNTIME_DB_PATH` | [x] model usage telemetry و cost/energy estimator مستقل منتقل شدند؛ [ ] Ollama lifecycle، model registry و سایر stateهای runtime هنوز از Host جدا نشده‌اند. |
 | Cloud Quota | `cloud_quota.sqlite3` | `CLOUD_QUOTA_DB_PATH` | [x] Kaggle و OCI consent، audit events و quota snapshots/limits به `provider_store.py` و migrationهای اختصاصی منتقل شدند؛ Host فقط API عمومی package را مصرف می‌کند؛ [ ] تأیید CI و ممیزی سایر قابلیت‌های Cloud Quota باقی است. |
 | Quality | `quality.sqlite3` | `QUALITY_DB_PATH` | [x] dataset، lexical/lesson diagnostics، runner و تاریخچهٔ redacted benchmark در DB خصوصی هستند؛ کتابخانه عمداً API/UI ندارد و Host فقط inference/audit را تزریق می‌کند. |
@@ -729,11 +729,11 @@ app/
 
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
-- [x] Manifest ماژول‌های Chat، Cloud Resources، Learning، LLM Runtime، Programming و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
+- [x] Manifest ماژول‌های Chat، Cloud Resources، Learning، LLM Runtime و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
 - [x] Autonomous Engineering و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
-- [x] AI Learning، Cloud Quota، Experience، Knowledge، Platform Adapters، Programming، Quality، Research، Sandbox و Self Improvement نه بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Knowledge مالک factual claims/evidence/revisions/source checks و دیتابیس خصوصی است. هر نه README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
-- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۸ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
+- [x] AI Learning، Cloud Quota، Experience، Knowledge، Platform Adapters، Programming، Quality، Research، Sandbox و Self Improvement ده بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Knowledge مالک factual claims/evidence/revisions/source checks و دیتابیس خصوصی است. هر ده README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
+- [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۷ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
 
