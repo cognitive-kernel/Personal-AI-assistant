@@ -703,3 +703,13 @@ app/
 - [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
 - [x] Cloud Quota تنها بسته‌ای است که در این مرحله `standalone = true` نگه داشته شد؛ scope آن parser/clientهای read-only به‌علاوهٔ persistence مالکیتی OCI/Kaggle است و README آن را بستهٔ قابل‌انتقال معرفی می‌کند.
 - [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۶ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شود.
+
+### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
+
+- [x] ساخت payload گزارش لاگ اجرا به `run_logs.py` منتقل شد؛ sanitization و failure summary از طریق callback تزریق می‌شوند.
+- [x] اعتبارسنجی workflow run، cache محدود diagnostics و نرمال‌سازی گزارش خطا به `run_history.py` منتقل شد؛ transport و خواندن diagnostics از طریق callback تزریق می‌شوند.
+- [x] خطاهای portable در `RunHistoryError` تعریف شده‌اند و Host adapter آن‌ها را به HTTPException نگاشت می‌کند.
+- [x] قفل cross-platform و lifecycle آرشیو/بازیابی Task در بستهٔ مهندسی قرار گرفته‌اند؛ تست standalone برای round-trip archive/restore اضافه شده است.
+- [x] تست نصب ایزوله APIهای lifecycle، lock، run history و run logs را بررسی می‌کند.
+- [ ] اجرای CI روی آخرین commit هنوز در صف است؛ تست‌ها تا دریافت نتیجه سبز تأییدشده محسوب نمی‌شوند.
+- [ ] broker و state-directory policy، checkpoint، process runner، GitHub/Codex execution adapters، domain persistence، orchestration، routes/UI و scripts اختصاصی همچنان خارج از بسته‌اند.
