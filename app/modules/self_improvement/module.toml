@@ -17,4 +17,4 @@ default = "~/.self-improvement-module/self_improvement.sqlite3"
 owned = true
 
 [capabilities]
-items = ["Private proposal ledger", "Checksummed schema migration", "Fail-closed schema validation"]
+items = ["Private proposal ledger", "Checksummed schema migration", "Fail-closed schema validation", "Deterministic unified-diff validation with strict path and patch limits"]
