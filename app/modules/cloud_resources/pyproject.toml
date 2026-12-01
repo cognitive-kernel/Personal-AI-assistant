@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-cloud-resource-primitives"
 version = "0.1.0"
-description = "Standalone cloud resource evidence, policy and planning primitives"
+description = "Portable cloud resource evidence, policy, planning and private persistence primitives"
 requires-python = ">=3.10"
 dependencies = []
 
