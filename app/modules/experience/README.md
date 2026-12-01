@@ -52,7 +52,7 @@ The Experience UI markup and JavaScript live under assets/ui and are served by t
 
 ## Service API
 
-`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider, task-mutation guard, and retained-knowledge lookup through `configure_runtime`.
+`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider and task-mutation guard through `configure_runtime`. Retained legacy knowledge lookup is supplied by the Learning-owned `retained_knowledge` reader; Host injects only its legacy connection factory, and Experience performs no SQL against the Learning database.
 
 ## Hybrid retrieval
 
