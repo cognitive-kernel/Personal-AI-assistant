@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
-items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Local backup/restore API factory with injected filesystem, database and authentication ports"]
+items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Verified atomic SQLite backup and restore engine with injected database paths", "Local backup/restore API factory with injected filesystem, database and authentication ports"]
 
 [database]
 engine = "sqlite"
