@@ -438,3 +438,75 @@ def list_candidates(
         connection.commit()
     return results
 
+
+
+def add_manual_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
+    from .candidate_extraction import candidate_source_classification, is_recognized_provider_domain
+    from .cloud_resource_policy import assess_candidate
+
+    required = {
+        "source_url", "provider_domain", "title", "content_sha256",
+        "resource_signals_json", "evidence_excerpt",
+    }
+    if not isinstance(candidate, dict) or not required.issubset(candidate):
+        raise CloudResourceError("Manual candidate record is incomplete.")
+    _initialize_store()
+    with closing(_connect()) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        existing = connection.execute(
+            "SELECT id FROM cloud_resource_candidates WHERE source_url=?",
+            (candidate["source_url"],),
+        ).fetchone()
+        if existing is not None:
+            raise CloudResourceConflictError(
+                f"A resource with this source URL already exists (ID {existing['id']})."
+            )
+        cursor = connection.execute(
+            """INSERT INTO cloud_resource_candidates(
+                   source_url, provider_domain, title, content_sha256,
+                   resource_signals_json, evidence_excerpt, discovery_query
+               ) VALUES (?, ?, ?, ?, ?, ?, 'manual_user_entry')""",
+            tuple(candidate[key] for key in (
+                "source_url", "provider_domain", "title", "content_sha256",
+                "resource_signals_json", "evidence_excerpt",
+            )),
+        )
+        row = connection.execute(
+            "SELECT * FROM cloud_resource_candidates WHERE id=?", (int(cursor.lastrowid),)
+        ).fetchone()
+        connection.commit()
+    item = _serialize_candidate(row)
+    item["source_authority"] = (
+        "recognized_official_domain"
+        if is_recognized_provider_domain(item["provider_domain"])
+        else "unverified_domain"
+    )
+    item["source_classification"] = candidate_source_classification(item)
+    item["observed_claims"] = []
+    item["eligibility_assessment"] = assess_candidate(item, [])
+    return item
+
+
+def delete_candidate(candidate_id: int) -> dict[str, Any]:
+    if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
+        raise CloudResourceError("Candidate ID must be a positive integer.")
+    _initialize_store()
+    with closing(_connect()) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            "SELECT id, title, source_url FROM cloud_resource_candidates WHERE id=?",
+            (candidate_id,),
+        ).fetchone()
+        if row is None:
+            raise CloudResourceNotFoundError(f"Cloud resource candidate {candidate_id} does not exist.")
+        references = connection.execute(
+            "SELECT COUNT(*) AS count FROM cloud_resource_selection_decisions WHERE candidate_id=?",
+            (candidate_id,),
+        ).fetchone()
+        if references and int(references["count"]) > 0:
+            raise CloudResourceConflictError(
+                "This resource is referenced by saved selection-plan history; keep it for auditability."
+            )
+        connection.execute("DELETE FROM cloud_resource_candidates WHERE id=?", (candidate_id,))
+        connection.commit()
+    return {"id": int(row["id"]), "title": str(row["title"]), "source_url": str(row["source_url"])}
