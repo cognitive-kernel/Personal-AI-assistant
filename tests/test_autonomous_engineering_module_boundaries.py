@@ -142,7 +142,7 @@ def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_run_history_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "autonomous_engineering_run_history.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_history.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     for function in (
