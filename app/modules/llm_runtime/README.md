@@ -1,6 +1,6 @@
 # LLM Runtime primitives module
 
-This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport with injected resource guards/inference locks, and a JSON CLI bridge.
+This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport with injected resource guards/inference locks, conservative model-memory estimation, and a JSON CLI bridge.
 
 ## Install
 
