@@ -522,7 +522,7 @@ app/
 
 ## وضعیت زیرساخت دیتابیس مستقل — مرحلهٔ پایه
 
-- [x] برای Autonomous Engineering، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
+- [x] برای Autonomous Engineering، AI Learning، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
 - [x] AI Learning و Self Improvement علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند.
 - [x] مسیر `ATTACH` به Task Runtime و تزریق مسیر/اتصال دیتابیس Learning از Chat حذف شد؛ موارد باقی‌ماندهٔ Chat در بخش وضعیت اختصاصی آن ثبت شده‌اند.
 - [ ] در ۱۴ ماژول دارای adapter پایه، schema دامنه‌ای و repositoryها هنوز باید از DB مشترک فعلی منتقل شوند؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
@@ -729,7 +729,7 @@ app/
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
 - [x] Manifest ماژول‌های Chat، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Programming، Quality، Research، Sandbox و Storage به `standalone = false` اصلاح شد؛ README و Inventory هرکدام صریحاً باقی‌ماندن بخش‌هایی از دامنه در Host یا انتقال‌نیافتن persistence/UI/orchestration را اعلام می‌کنند.
-- [x] AI Learning، Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند.
+- [x] Autonomous Engineering، Self Improvement و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
 - [x] Cloud Quota و Platform Adapters دو بستهٔ `standalone = true` هستند؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است و Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است. هر دو README، requirements، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
 - [ ] این اصلاح صرفاً از اعلام استقلال کاذب جلوگیری می‌کند؛ استقلال واقعی ۱۵ ماژول دیگر هنوز باید با انتقال عمودی، حذف وابستگی‌ها و آزمون نصب در پروژهٔ خالی اثبات شوند.
