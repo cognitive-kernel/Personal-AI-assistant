@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_feedback, chat_history, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
+from . import backup_scheduler, assessment_review, browser_learning, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
 from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from . import learning_review_tasks, learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
@@ -29,6 +29,7 @@ from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
+from .modules.chat.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
 from .learning_review_routes import router as learning_review_router
 from .learning_source_sync_routes import router as learning_source_sync_router
@@ -82,6 +83,7 @@ app.include_router(ai_learning_router)
 app.include_router(ai_learning_ui_router)
 app.include_router(autonomous_engineering_router)
 app.include_router(storage_routes.router)
+app.include_router(chat_router)
 
 logger = logging.getLogger("personal_ai_assistant.http")
 
@@ -561,9 +563,6 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=30)
 
-class ChatMessageFeedbackRequest(BaseModel):
-    rating: StrictInt
-
 class SettingsPatch(BaseModel):
     values: dict[str, Any]
     temporary: StrictBool = False
@@ -720,55 +719,6 @@ def hardware_diagnostics(
         )
     except ollama.OllamaError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-
-@app.get("/api/conversations")
-def list_chat_conversations(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
-    return {"conversations": chat_history.list_conversations(limit=limit)}
-
-
-@app.post("/api/conversations", status_code=201)
-def create_chat_conversation() -> dict[str, Any]:
-    return {"conversation": chat_history.create_conversation()}
-
-
-@app.delete("/api/conversations/{conversation_id}")
-def delete_chat_conversation(conversation_id: int) -> dict[str, Any]:
-    if not chat_history.delete_conversation(conversation_id):
-        raise HTTPException(status_code=404, detail="Chat conversation not found.")
-    return {"deleted": True, "conversation_id": conversation_id}
-
-
-@app.get("/api/conversations/{conversation_id}/messages")
-def list_chat_messages(conversation_id: int) -> dict[str, Any]:
-    try:
-        conversation = chat_history.get_conversation(conversation_id)
-        if conversation is None:
-            raise HTTPException(status_code=404, detail="Chat conversation not found.")
-        return {"conversation": conversation, "messages": chat_history.list_messages(conversation_id)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
-
-
-@app.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback")
-def set_chat_message_feedback(
-    conversation_id: int,
-    message_id: int,
-    request: ChatMessageFeedbackRequest,
-) -> dict[str, Any]:
-    try:
-        return {
-            "feedback": chat_feedback.set_message_feedback(
-                conversation_id, message_id, request.rating
-            )
-        }
-    except KeyError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail="Message not found in this conversation.",
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/chat")
