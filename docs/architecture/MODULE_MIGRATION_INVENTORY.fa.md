@@ -489,7 +489,7 @@ app/
 | ماژول | دیتابیس مقصد مستقل | محل/مسیر تنظیمات مقصد | وضعیت واقعی در این شاخه |
 |---|---|---|---|
 | AI Learning | `ai_learning.sqlite3` | `AI_LEARNING_DB_PATH` | [x] DB اختصاصی با ۷ migration checksummed، service دامنه، pinned network transport، config/evaluation، browser worker، routes و dashboard/browser-extension assets داخل بسته منتقل شدند؛ [ ] CI سبز و wiring کامل Host هنوز باید تأیید شوند. |
-| Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ orchestration هنوز وابستگی Host/Sandbox دارد. |
+| Self Improvement | `self_improvement.sqlite3` | `SELF_IMPROVEMENT_DB_PATH` | [x] جداول proposal/event و migration مستقل منتقل شد؛ history، checksum، schema drift، integrity و FK در startup بررسی می‌شوند؛ [ ] orchestration هنوز وابستگی Host/Sandbox دارد. |
 | Chat | `chat.sqlite3` و audit جداگانه | `CHAT_MODULE_DB_PATH` / `CHAT_MODULE_AUDIT_DB_PATH` | [x] conversation/audit schema و API routes در بستهٔ Chat هستند؛ task fencing از protocol تزریقی استفاده می‌کند و دیگر `ATTACH` ندارد؛ [ ] UI/assets و Host bootstrap باقی‌اند. |
 | Cloud Resources | `cloud_resources.sqlite3` | `CLOUD_RESOURCES_DB_PATH` | [x] adapter اختصاصی و migration engine و هر ۱۰ نسخهٔ schema دامنه‌ای به بسته منتقل شده‌اند؛ تست idempotency/checksum/FK/integrity اضافه شد؛ تمام `ATTACH`های task ownership حذف و قفل Learning و Cloud با دو connection مستقل اعمال شد؛ [ ] orchestration، repositoryها، review workflows و Host dependencies هنوز در `app/cloud_resources.py` هستند و بسته عمداً `standalone = false` است. |
 | Learning | `learning.sqlite3` | `LEARNING_MODULE_DB_PATH` | [x] adapter اختصاصی، rubric و semantic-review repository با migration مستقل اضافه شدند؛ [ ] سایر schema و repositoryهای دامنه هنوز در DB مشترک Learning/Host هستند. |
@@ -527,7 +527,7 @@ app/
 - [x] برای Autonomous Engineering، AI Learning، Chat، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Self Improvement، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
 - [x] AI Learning، Chat، Cloud Quota، Experience، Knowledge، Quality، Research، Sandbox، Self Improvement و Task Runtime علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند؛ Learning/LLM Runtime/Storage نیز persistence اختصاصی محدود دارند.
 - [x] مسیرهای `ATTACH DATABASE` از Chat و Cloud Resources حذف شدند؛ task ownership با connection مستقل Host و بدون join دو فایل SQLite بررسی می‌شود. انتقال خود Task Runtime به دیتابیس خصوصی هنوز باقی است.
-- [ ] در ۹ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
+- [ ] در ۸ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
 - [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
 
 ### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
@@ -730,7 +730,7 @@ app/
 
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
-- [x] Manifest ماژول‌های Chat، Cloud Resources، Learning، LLM Runtime و Storage به `standalone = false` اصلاح شد؛ Experience با انتقال persistence، routes/UI و تزریق همهٔ integration ports به `standalone = true` ارتقا یافت.
+- [x] Manifest ماژول‌های Cloud Resources، Learning، LLM Runtime و Storage به `standalone = false` اصلاح شد؛ Chat و Experience با انتقال persistence، route factories و تزریق integration ports به `standalone = true` ارتقا یافت.
 - [x] Autonomous Engineering و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
 - [x] AI Learning، Chat، Cloud Quota، Experience، Platform Adapters، Programming، Quality، Research و Sandbox نه بستهٔ `standalone = true` هستند؛ AI Learning مالک service/routes/UI/assets و دیتابیس مستقل است؛ Cloud Quota مالک parser/client و persistence OCI/Kaggle است؛ Experience مالک records/versions/feedback/source-checks/cache/routes/UI و دیتابیس مستقل است؛ Platform Adapters مالک APIهای مستقل سخت‌افزار/PowerShell است؛ Programming مالک contracts، orchestration، API factory و تاریخچهٔ redacted است؛ Quality مالک evaluator، runner و تاریخچهٔ redacted benchmark است؛ Research مالک source acquisition، planning، task contracts، plan history و API factory است؛ Sandbox مالک runner، consent/audit، task handler و API factory با integration ports تزریقی است. Chat مالک conversation/audit DB، feedback، routes و candidate-staging protocol نسخه‌دار است؛ UI shell عمومی و candidate sink فقط از Host تزریق می‌شوند. هر نه README، manifest، دیتابیس خصوصی و تست نصب ایزوله دارند.
