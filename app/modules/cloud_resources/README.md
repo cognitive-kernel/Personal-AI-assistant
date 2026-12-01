@@ -1,27 +1,33 @@
-# Cloud Resources primitives module
+# Cloud Resources module
 
-This standalone slice contains pure-Python evidence extraction, fail-closed provider policy assessment and resource selection planning. It does not authorize or execute remote workloads; execution authorization remains false by design.
+Portable evidence, policy and planning primitives plus the private persistence schema for Cloud Resources. Remote execution and provisioning are deliberately not authorized by this package.
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `cloud_resources`.
+Copy this directory into another project and run:
 
-## Scope
+```sh
+python -m pip install .
+```
 
-This is not yet the full Cloud Resources service. The package now owns the complete 10-version discovery/selection schema and private database lifecycle, plus extraction, policy, planning and candidate APIs. Host discovery orchestration and its SQL repository functions still need to move into this package. Provider consent and quota snapshot storage are owned separately by `cloud_quota`; task ownership remains an injected Host port.
+Import the package as `cloud_resources`.
+
+## Portable APIs
+
+- Provider adapters extract evidence-bound compute claims from supplied source documents.
+- Candidate extraction validates HTTPS URLs and builds bounded candidate records.
+- Policy assessment and selection planning fail closed and never authorize remote execution.
+- `database.py` owns SQLite connections, transaction lifecycle, checksummed migrations and fail-closed handling of unknown schemas.
+- `schema.py` owns the ten-version Cloud Resources schema: candidates, discovery runs, evidence claims, review/freshness, selection plans and task lease metadata. Temporary legacy quota tables are removed by migrations 9–10 because quota persistence belongs to the separate Cloud Quota module.
+
+## Private database
+
+Set `CLOUD_RESOURCES_DB_PATH`; default is `~/.cloud-resources/cloud_resources.sqlite3`. The package uses `module_schema_migrations`, verifies every migration name and checksum, rejects untracked schemas without modifying them, and applies migrations transactionally.
+
+## Host integration still pending
+
+The full discovery service currently remains in the application adapter `app/cloud_resources.py`. It still injects Host web-source discovery, task manager/worker ownership, application configuration and Cloud Quota compatibility APIs. The portable package does not yet own the service orchestration, repositories, review workflows, routes, UI or scheduler. Therefore the module manifest correctly remains `standalone = false`; the private schema alone is not proof of full module isolation.
 
 ## Tests
 
-Run `python -m pytest tests`. Runtime uses only the Python standard library.
-
-
-## Private database foundation
-
-This module owns its SQLite database path through `CLOUD_RESOURCES_DB_PATH` (default: `~/.cloud-resources/cloud_resources.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
-
-The module owns five domain tables through migrations 1–10. When opening a database created by the legacy Host migration registry, it adopts the old migration history only after verifying every migration ID/checksum, the exact SQLite schema signature, integrity, and foreign keys. Adoption creates a module-owned migration ledger without rewriting or deleting domain rows. New upgrades are backed up before applying and validated after commit.
-
-
-## Candidate evidence extraction
-
-`candidate_extraction.py` owns strict HTTPS URL normalization, compute-offer relevance signals, candidate-record construction, provider-domain recognition, and display-only source classification/ranking. It has no Host, database, network-fetch, or provider dependency; callers supply source-document data.
+Run `python -m pytest tests`. The database tests verify the complete schema, migration idempotency, foreign keys, integrity, checksum tampering and fail-closed handling of untracked tables.
