@@ -1,22 +1,29 @@
-# Programming task contracts
+# Programming module
 
-A standard-library-only package that validates bounded, untrusted programming instructions and source context. It does not execute generated code or contact an LLM.
+Portable programming-assistance contracts, orchestration and HTTP API. The package validates bounded untrusted instructions, invokes a caller-supplied model adapter, checkpoints progress through a caller-supplied port, and never executes generated code.
 
 ## Install
 
-Copy this directory into another project and run `python -m pip install .`. Import from `programming`.
+Copy this directory into another project and run:
+
+```sh
+python -m pip install .
+```
+
+Import the package as `programming`. FastAPI is the only runtime dependency for the optional HTTP route factory.
+
+## Public APIs
+
+- `programming.validate_payload`: validate an untrusted task payload.
+- `programming.execute_assistance`: run the portable model/checkpoint workflow with injected callbacks.
+- `programming.api.routes.create_router`: create the `/api/programming/tasks` endpoint with injected queue, validation and authentication ports. No Host or Task Runtime implementation is imported.
+
+## Host integration
+
+The application Host composes this module with its task queue, configuration-aware validator and loopback authentication dependency in `app/programming_routes.py`. The module does not import Host, Learning, Task Runtime, Storage or another application module.
+
+The optional module-owned SQLite adapter is available through `programming.database` for module-owned persistent state. The current request/response workflow does not persist prompt or source text.
 
 ## Tests
 
-Run `python -m pytest tests`.
-
-## Scope
-
-This package contains only portable task type and payload validation. The host task handler, model adapter, queue, checkpoint and worker integration remain outside this package until independently migrated.
-
-
-## Private database foundation
-
-This module owns its SQLite database path through `PROGRAMMING_DB_PATH` (default: `~/.programming/programming.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
-
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+Run `python -m pytest tests`. The tests cover contracts, orchestration, route behavior, error redaction, private database isolation and installation outside the Host.
