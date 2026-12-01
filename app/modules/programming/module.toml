@@ -8,7 +8,8 @@ standalone = true
 package = "portable-programming-assistance"
 
 [dependencies]
-external = ["fastapi>=0.110,<1"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
 items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "FastAPI route factory with injected task queue, validation and authentication ports"]
