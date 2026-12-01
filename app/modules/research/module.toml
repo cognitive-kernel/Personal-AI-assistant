@@ -19,3 +19,5 @@ environment = "RESEARCH_DB_PATH"
 default = "~/.research/research.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["research_plan_runs"]
