@@ -19,3 +19,5 @@ environment = "CLOUD_RESOURCES_DB_PATH"
 default = "~/.cloud-resources/cloud_resources.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 10
+tables = ["cloud_resource_candidates", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]
