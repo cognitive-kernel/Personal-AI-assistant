@@ -1740,7 +1740,7 @@ def stop_browser_automation() -> dict[str, Any]:
 def recover_pending_runs() -> dict[str, Any]:
     """Initialize storage and delegate all stale-run recovery to the leased dispatcher."""
     global _SHUTTING_DOWN
-    from .db import initialize_store
+    from .infrastructure.database import initialize_store
 
     _ensure_process_identity()
     initialize_store()
