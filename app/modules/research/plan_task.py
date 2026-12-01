@@ -34,6 +34,7 @@ def run_research_plan_task(
     payload: dict[str, Any], checkpoint: dict[str, Any] | None, context: Any, *,
     build_plan: Callable[..., list[dict[str, str]]], answer: Callable[..., str],
     interruption_exceptions: tuple[type[BaseException], ...] = (),
+    record_run: Callable[[dict[str, Any]], int] | None = None,
 ) -> dict[str, Any]:
     """Run/resume a plan using injected model, research and checkpoint ports."""
     try:
@@ -81,5 +82,13 @@ def run_research_plan_task(
         next_index = index + 1
         context.checkpoint({"phase":"step_completed","goal_sha256":goal_hash,"plan":plan,
             "completed_results":results,"next_step_index":next_index,"total_steps":len(plan)})
-    return {"goal_sha256":goal_hash,"plan":plan,"results":results,
+    result = {"goal_sha256":goal_hash,"plan":plan,"results":results,
         "completed_steps":len(results),"total_steps":len(plan),"status":"completed"}
+    if record_run is not None:
+        try:
+            result["run_record_id"] = record_run(result)
+            result["run_persistence"] = "saved"
+        except Exception as exc:
+            result["run_persistence"] = "unavailable"
+            result["run_persistence_error"] = type(exc).__name__
+    return result
