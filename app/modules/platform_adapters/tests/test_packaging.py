@@ -24,10 +24,10 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
         "import platform_module; "
         "assert callable(platform_module.detect_hardware); "
         "assert callable(platform_module.windows_powershell_candidates); "
-        "from platform_module.database import initialize_store, connection; "
-        "initialize_store(); "
-        "with connection() as db: "
-        "assert db.execute('SELECT COUNT(*) FROM module_schema_migrations').fetchone()[0] == 0"
+        "from platform_module.database import initialize_store, connect; "
+        "initialize_store(); db = connect(); "
+        "assert db.execute('SELECT COUNT(*) FROM module_schema_migrations').fetchone()[0] == 0; "
+        "db.close()"
     ) % target
     subprocess.run(
         [sys.executable, "-I", "-c", probe],
