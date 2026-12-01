@@ -38,6 +38,10 @@ The module-owned database stores auto-capture consent and audit events, explicit
 `embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
 
 
+## Module-owned UI
+
+The Experience UI markup and JavaScript live under assets/ui and are served by the module routes. The main Host page contains only a mount point and script reference; the module UI uses textContent and DOMParser rather than HTML injection.
+
 ## HTTP routes
 
 `routes.py` owns the Experience API contracts and endpoints. The Host injects its task queue and sandbox-consent provider and adds its loopback-only security dependency; the module has no Host imports.

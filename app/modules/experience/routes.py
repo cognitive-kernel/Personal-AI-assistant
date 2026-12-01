@@ -6,8 +6,10 @@ Only a controlled runner may attach actual execution evidence and promote record
 from __future__ import annotations
 
 from typing import Any, Literal
+from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt, ConfigDict, field_validator
 
 from . import service as experience, consent as experience_capture_consent, feedback as experience_feedback, source_checks as experience_source_checks, task_handlers as experience_tasks
@@ -33,6 +35,8 @@ def configure_routes(*, task_manager_provider: Any, sandbox_consent_provider: An
     """Inject task queue and sandbox-consent ports without importing the Host."""
     if not callable(getattr(task_manager_provider, "create_task", None)):
         raise TypeError("task_manager_provider must expose create_task.")
+    if not callable(getattr(task_manager_provider, "get_task", None)):
+        raise TypeError("task_manager_provider must expose get_task.")
     if not callable(getattr(sandbox_consent_provider, "is_enabled", None)):
         raise TypeError("sandbox_consent_provider must expose is_enabled.")
     if not callable(getattr(experience_tasks_provider, "handler_from_environment", None)):
@@ -46,6 +50,28 @@ router = APIRouter(
     prefix="/api/experiences",
     tags=["experience-memory"],
 )
+
+
+_UI_ASSET_ROOT = Path(__file__).resolve().parent / "assets" / "ui"
+
+
+@router.get("/ui.js", include_in_schema=False)
+def experience_ui_script() -> FileResponse:
+    return FileResponse(_UI_ASSET_ROOT / "experience.js", media_type="application/javascript")
+
+
+@router.get("/ui/experience.html", response_class=HTMLResponse, include_in_schema=False)
+def experience_ui_markup() -> HTMLResponse:
+    return HTMLResponse((_UI_ASSET_ROOT / "experience.html").read_text(encoding="utf-8"))
+
+
+@router.get("/tasks/{task_id}")
+def get_experience_task(task_id: int) -> dict[str, Any]:
+    task = task_manager.get_task(task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="Task not found.")
+    return task
+
 
 EditableStatus = Literal[
     "identified",

@@ -1,0 +1,109 @@
+<h2>حافظهٔ تجربه‌ها</h2>
+<p class="muted">تجربه‌ها تا زمانی که شواهد و آزمون واقعی نداشته باشند تأییدشده محسوب نمی‌شوند. این پنل امکان ثبت، بازبینی و جست‌وجوی حافظه را می‌دهد؛ نتیجهٔ آزمون را نمی‌توان از این رابط جعل یا تجربه را تأیید کرد.</p>
+<form id="experience-create-form">
+<div class="cloud-form-grid">
+<label>موضوع<input id="experience-topic" maxlength="300" required></label>
+<label>فرضیه<textarea id="experience-hypothesis" rows="2" maxlength="5000"></textarea></label>
+</div>
+<label>مشکل یا مشاهده<textarea id="experience-problem" rows="3" maxlength="10000" required></textarea></label>
+<button type="submit">ثبت تجربهٔ جدید</button>
+</form>
+<div class="cloud-actions"><button id="experience-refresh" type="button">بارگذاری تجربه‌ها</button></div>
+<form id="experience-search-form">
+<label>جست‌وجو در حافظه<input id="experience-query" maxlength="3000" required placeholder="موضوع یا مسئله را وارد کنید" aria-label="موضوع یا مسئله را وارد کنید"></label>
+<button type="submit">جست‌وجو</button>
+</form>
+<section id="experience-auto-capture-section"><h3>ذخیرهٔ خودکار پژوهش (اختیاری)</h3>
+<p class="muted">به‌صورت پیش‌فرض خاموش است. با رضایت صریح، پرسش‌ها و پاسخ‌های فنیِ دارای منبع HTTPS به‌همراه نشانی و گزیدهٔ کوتاه از حداکثر سه منبع، در پایگاه محلی ذخیره می‌شوند. گفت‌وگوی عادی ذخیره نمی‌شود. این موارد تأییدنشده می‌مانند و هیچ آزمونی اجرا یا تجربه‌ای خودکار تأیید نمی‌شود. لغو رضایت ذخیره‌سازی آینده را متوقف می‌کند؛ رکوردهای قبلی باقی می‌مانند.</p>
+<label><input id="experience-auto-capture-confirm" type="checkbox" style="width:auto"> رضایت می‌دهم پرسش و پاسخ‌های فنیِ دارای منبع به‌صورت محلی در حافظهٔ تجربه‌ها ذخیره شوند.</label>
+<div class="cloud-actions"><button id="experience-auto-capture-enable" type="button">ثبت رضایت و فعال‌سازی</button><button id="experience-auto-capture-revoke" type="button">لغو رضایت</button><button id="experience-auto-capture-refresh" type="button">به‌روزرسانی وضعیت</button></div>
+<pre id="experience-auto-capture-status">ذخیرهٔ خودکار غیرفعال است.</pre></section>
+<pre id="experience-output">هنوز تجربه‌ای بارگذاری نشده است.</pre>
+<div id="experience-list"></div></section>
+<section id="cloud-resources-section"><h2>کشف منابع پردازشی ابری</h2>
+<p class="muted">سیستم منابع عمومی را خودکار جست‌وجو می‌کند. نامزدها ابتدا بر اساس دامنه‌های رسمی شناخته‌شده و صفحات رسمی مستندات/قیمت‌گذاری، سپس بر اساس تازگی مرتب می‌شوند. فهرست همچنان فقط نامزدها و شواهد است؛ برچسب دامنه، صحت ادعاها یا ظرفیت زنده را تأیید نمی‌کند و هیچ منبعی صرفاً با دیده‌شدن در این صفحه مجاز به اجرا نمی‌شود.</p>
+<form id="cloud-manual-form" class="cloud-candidate">
+ <h3>افزودن منبع به‌صورت دستی</h3>
+ <p class="muted">منبع به‌عنوان نامزد تأییدنشده ثبت می‌شود. برای جلوگیری از ثبت اطلاعات نامرتبط، عنوان و توضیحات باید شواهد مشخصی دربارهٔ منبع پردازشی ابری و طرح/سهمیهٔ آن داشته باشند. ثبت منبع به معنی تأیید یا مجوز اجرا نیست.</p>
+ <div class="cloud-form-grid">
+  <label>نشانی منبع (HTTPS)<input id="cloud-manual-url" type="url" maxlength="2048" placeholder="https://provider.example/compute" aria-label="نشانی منبع (HTTPS)" required></label>
+  <label>عنوان منبع<input id="cloud-manual-title" type="text" maxlength="300" required></label>
+  <label>توضیحات و شواهد<textarea id="cloud-manual-description" rows="4" maxlength="4000" aria-label="توضیحات و شواهد منبع ابری" required placeholder="نوع ماشین/پردازش، طرح رایگان یا پولی، سهمیه و محدودیت‌های ذکرشده در منبع"></textarea></label>
+ </div>
+ <button id="cloud-manual-submit" type="submit">ثبت منبع</button>
+ <p id="cloud-manual-feedback" class="muted" role="status" aria-live="polite"></p>
+</form>
+<div class="cloud-actions"><button id="cloud-refresh" type="button">بارگذاری منابع</button><button id="cloud-discover" type="button">اجرای جست‌وجوی جدید</button><label for="cloud-candidate-limit">تعداد نامزدهای نمایشی <select id="cloud-candidate-limit"><option value="10" selected>۱۰ مورد اخیر</option><option value="25">۲۵ مورد اخیر</option><option value="50">۵۰ مورد اخیر</option><option value="100">۱۰۰ مورد اخیر</option></select></label></div>
+<div id="cloud-candidates"></div>
+<pre id="cloud-output">هنوز اطلاعات منابع بارگذاری نشده است.</pre>
+</section>
+<section id="cloud-plan-section"><h2>برنامه‌ریزی انتخاب منبع (آزمایشی، بدون اجرا)</h2>
+<p class="muted">این بخش نامزدهای ذخیره‌شده را با نیازهای شما مقایسه می‌کند. فقط شواهد فعلی و تأییدشده استفاده می‌شوند. این برنامه‌ریزی هیچ وظیفه‌ای اجرا نمی‌کند، به ارائه‌دهنده وصل نمی‌شود و مجوز اجرای راه دور صادر نمی‌کند.</p>
+<div class="cloud-form-grid">
+<label>حداقل تعداد CPU<input id="plan-min-cpu" type="number" min="0" max="256" step="1" value="1"></label>
+<label>حداقل حافظه (GiB)<input id="plan-min-memory" type="number" min="0" max="1048576" step="0.5" value="0"></label>
+<label><input id="plan-require-gpu" type="checkbox" style="width:auto"> نیاز به GPU دارم</label>
+<label>مدل‌های GPU مجاز (با ویرگول جدا کنید)<input id="plan-gpu-models" type="text" maxlength="1000" placeholder="NVIDIA A10, NVIDIA T4" aria-label="NVIDIA A10, NVIDIA T4"></label>
+<label>دامنه‌های ارائه‌دهندهٔ مجاز (با ویرگول جدا کنید)<input id="plan-provider-domains" type="text" maxlength="2000" placeholder="compute.example.org" aria-label="compute.example.org"></label>
+</div>
+<div class="cloud-actions"><button id="cloud-plan-run" type="button">ساخت برنامهٔ انتخاب</button></div>
+<pre id="cloud-plan-output">برای ساخت برنامه، نیازهای منابع را وارد کنید.</pre>
+</section>
+<section id="kaggle-quota-section"><h2>سهمیهٔ حساب Kaggle (اختیاری)</h2>
+<p class="muted">به‌طور پیش‌فرض غیرفعال است. فقط با فعال‌سازی صریح، برنامه از CLI رسمی Kaggle استفاده می‌کند تا سهمیهٔ GPU/TPU حساب فعلی را بخواند. هیچ notebook ارسال یا اجرا نمی‌شود؛ توکن‌ها ذخیره نمی‌شوند. شرایط استفادهٔ Kaggle و محدودیت یک حساب فعال را رعایت کنید.</p>
+<label>مسیر کامل فایل اجرایی Kaggle CLI<input id="kaggle-cli-path" type="text" maxlength="2048" placeholder="مسیر کامل kaggle یا kaggle.exe روی همین دستگاه" aria-label="مسیر کامل kaggle یا kaggle.exe روی همین دستگاه"></label>
+<label><input id="kaggle-quota-consent" type="checkbox" style="width:auto"> رضایت می‌دهم برنامه با اعتبارنامهٔ از قبل تنظیم‌شدهٔ حساب فعلی، سهمیهٔ GPU/TPU را فقط هنگام درخواست من بخواند.</label>
+<div class="cloud-actions"><button id="kaggle-quota-enable" type="button">ثبت رضایت و فعال‌سازی</button><button id="kaggle-quota-revoke" type="button">لغو رضایت</button><button id="kaggle-quota-refresh" type="button" disabled>خواندن سهمیه اکنون</button></div>
+<pre id="kaggle-quota-status">سهمیهٔ Kaggle غیرفعال است.</pre>
+</section>
+<section id="oci-limits-section"><h2>محدودیت‌های حساب Oracle Cloud (فقط‌خواندنی، اختیاری)</h2>
+<p class="muted">به‌صورت پیش‌فرض غیرفعال است. با رضایت صریح، فقط فرمان رسمی و خواندنیِ فهرست محدودیت‌های Compute اجرا می‌شود. مسیرها، profile، region و شناسهٔ compartment در پایگاه محلی ذخیره می‌شوند؛ کلید خصوصی یا خروجی خام CLI ذخیره نمی‌شود. این داده‌ها اثبات‌کنندهٔ رایگان‌بودن یا ظرفیت فعلی نیستند. هیچ ماشین ساخته یا کدی در ابر اجرا نمی‌شود و مجوز اجرای remote همیشه false است.</p>
+<div class="cloud-form-grid">
+<label>مسیر کامل OCI CLI<input id="oci-cli-path" type="text" maxlength="2048" placeholder="مسیر کامل oci یا oci.exe" aria-label="مسیر کامل oci یا oci.exe"></label>
+<label>مسیر فایل config محلی OCI<input id="oci-config-path" type="text" maxlength="2048" placeholder="مسیر کامل فایل ~/.oci/config" aria-label="مسیر کامل فایل ~/.oci/config"></label>
+<label>Profile<input id="oci-profile" type="text" maxlength="64" value="DEFAULT"></label>
+<label>Region<input id="oci-region" type="text" maxlength="80" placeholder="مثلاً us-ashburn-1" aria-label="مثلاً us-ashburn-1"></label>
+<label>Compartment یا Tenancy OCID<input id="oci-compartment-id" type="text" maxlength="512" placeholder="ocid1.compartment..." aria-label="ocid1.compartment..."></label>
+</div>
+<label><input id="oci-limits-consent" type="checkbox" style="width:auto"> رضایت می‌دهم برنامه فقط با درخواست دستی من، از CLI رسمی و config محلی فعلی برای خواندن محدودیت‌های Compute حساب Oracle استفاده کند.</label>
+<div class="cloud-actions"><button id="oci-limits-enable" type="button">ثبت رضایت و فعال‌سازی</button><button id="oci-limits-revoke" type="button">لغو رضایت و حذف snapshotها</button><button id="oci-limits-refresh" type="button" disabled>خواندن محدودیت‌ها اکنون</button></div>
+<pre id="oci-limits-status">خواندن محدودیت‌های OCI غیرفعال است.</pre>
+</section>
+<section id="sandbox-section"><h2>اجرای آزمایشی کد در محیط ایزوله</h2>
+<p class="muted">این قابلیت به‌صورت پیش‌فرض غیرفعال است. اجرا فقط در Docker با image رسمی و digest ثابت، بدون شبکه و با محدودیت زمان و خروجی انجام می‌شود. پیش از فعال‌سازی، پیکربندی مدیر و رضایت صریح شما لازم است.</p>
+<pre id="sandbox-status">در حال بررسی وضعیت sandbox…</pre>
+<label><input id="sandbox-consent-confirm" type="checkbox" style="width:auto"> ریسک اجرای کد را می‌پذیرم و رضایت می‌دهم کد واردشده در محیط ایزولهٔ محلی اجرا شود.</label>
+<div class="cloud-actions"><button id="sandbox-consent-grant" type="button">ثبت رضایت</button><button id="sandbox-consent-revoke" type="button">لغو رضایت</button><button id="sandbox-refresh" type="button">به‌روزرسانی وضعیت</button><button id="sandbox-cancel" type="button" disabled>لغو اجرای فعال</button></div>
+<form id="sandbox-run-form">
+<label>کد Python<textarea id="sandbox-source" dir="ltr" rows="7" maxlength="65536" required placeholder="print('Hello')" aria-label="print('Hello')"></textarea></label>
+<div class="cloud-form-grid"><label>مهلت اجرا (ثانیه)<input id="sandbox-timeout" type="number" min="1" max="120" value="10" required></label><label>حداکثر خروجی (بایت)<input id="sandbox-output-limit" type="number" min="1" max="65536" value="32768" required></label></div>
+<button id="sandbox-run" type="submit" disabled>اجرای ایزوله</button></form>
+<pre id="sandbox-run-output">برای شروع، وضعیت محیط را بررسی کنید.</pre></section>
+<section id="self-improvement-section"><h2>پیشنهادهای خودبهبود کد</h2>
+<p class="muted">این بخش diff را ثبت و اعتبارسنجی می‌کند، سپس بررسی نحوی و آزمون‌های رفتاری را در کانتینر Docker ایزوله اجرا می‌کند. کد پیشنهادی فقط داخل کانتینر اجرا می‌شود و خودکار روی checkout اعمال یا مستقر نمی‌شود. «تأیید برای PR» همچنان نیازمند بازبینی انسانی است. برای فعال‌سازی، SELF_IMPROVEMENT_REPO_ROOT، رضایت Sandbox و تصویر آزمون SANDBOX_TEST_IMAGE را تنظیم کنید.</p>
+<section id="programming-assist-section"><h3>برنامه‌نویسی با مدل محلی</h3>
+<p class="muted">این کار در صف مستقل برنامه‌نویسی اجرا می‌شود و از مدل تنظیم‌شده در بخش «برنامه‌نویسی و تست» استفاده می‌کند. کد تولیدشده خودکار اجرا نمی‌شود و نتیجهٔ آزمون ساختگی گزارش نمی‌شود.</p>
+<form id="programming-assist-form">
+<label>درخواست برنامه‌نویسی<textarea id="programming-instruction" rows="3" maxlength="6000" required placeholder="تغییر موردنظر، خطا یا پروژه را توضیح دهید" aria-label="درخواست برنامه‌نویسی"></textarea></label>
+<label>کد یا متن زمینه (اختیاری)<textarea id="programming-context" dir="auto" rows="7" maxlength="12000" placeholder="کد فعلی، traceback یا مشخصات پروژه" aria-label="کد یا متن زمینه"></textarea></label>
+<button id="programming-assist-submit" type="submit">ارسال به مدل برنامه‌نویسی</button></form>
+<pre id="programming-assist-status" role="status" aria-live="polite">درخواست برنامه‌نویسی هنوز اجرا نشده است.</pre>
+<pre id="programming-assist-output" dir="auto"></pre>
+</section>
+<form id="self-improvement-form">
+<input id="self-improvement-title" required maxlength="160" placeholder="عنوان تغییر" aria-label="عنوان تغییر">
+<textarea id="self-improvement-rationale" required maxlength="4000" rows="3" placeholder="دلیل و هدف تغییر" aria-label="دلیل و هدف تغییر"></textarea>
+<textarea id="self-improvement-patch" dir="ltr" required maxlength="262144" rows="8" placeholder="Unified diff؛ فقط app/*.py، tests/*.py یا docs/*.md" aria-label="Unified diff؛ فقط app/*.py، tests/*.py یا docs/*.md"></textarea>
+<button type="submit">ثبت پیشنهاد</button>
+</form>
+<p id="self-improvement-output" role="status"></p>
+<button id="self-improvement-refresh" type="button">بارگذاری پیشنهادها</button>
+<div id="self-improvement-list"></div>
+</section>
+<section id="settings-section"><h2>تنظیمات محلی</h2><p class="muted">برای هر بخش می‌توانید Ollama یا هر سرویس سازگار با OpenAI Chat Completions را انتخاب کنید؛ از جمله LM Studio، vLLM، llama.cpp server و سرویس‌های ابری. با انتخاب endpoint غیرمحلی، متن درخواست، تاریخچه و زمینهٔ لازم برای استنتاج به همان سرویس ارسال می‌شود؛ فقط در صورت پذیرش این انتقال provider خارجی را فعال کنید. برای مدل‌های OpenAI-compatible نام مدل و نشانی Base URL را وارد کنید؛ کلید API فقط از متغیر محیطی خوانده می‌شود و در پایگاه داده ذخیره نمی‌شود. تغییر تنظیمات در درخواست بعدی اعمال می‌شود.</p><datalist id="ollama-model-options"></datalist><button id="refresh-ollama-models" type="button">به‌روزرسانی فهرست مدل‌های نصب‌شده</button><form id="settings-form">
+<fieldset><legend>گفتگو</legend><label>موتور LLM گفتگو<select id="chat-provider"><option value="ollama">Ollama</option><option value="openai_compatible">OpenAI-compatible API</option></select></label><label>Base URL گفتگو<input id="chat-base-url" type="url" maxlength="2048" placeholder="https://api.openai.com/v1" aria-label="Base URL گفتگو"></label><label>نام متغیر محیطی کلید API گفتگو<input id="chat-api-key-env" maxlength="128" placeholder="OPENAI_API_KEY" aria-label="نام متغیر محیطی کلید API گفتگو"></label><label>مدل‌های نصب‌شده برای چت<select id="chat-model-installed"><option value="">انتخاب مدل نصب‌شده</option></select></label><label>نام مدل چت<input id="chat-model" list="ollama-model-options" required autocomplete="off"></label><label>تعداد توکن زمینه<input id="chat-ctx" type="number" min="1" step="1" required></label><p id="chat-ctx-hint" class="muted" aria-live="polite">در حال بررسی سقف مدل…</p><label>تعداد thread پردازنده (۰ = تشخیص خودکار)<input id="chat-threads" type="number" min="0" max="64" required></label><label>مهلت درخواست (ثانیه)<input id="chat-timeout" type="number" min="5" max="600" required></label><label>حداکثر کار هم‌زمان گفتگو<input id="chat-concurrency" type="number" min="1" max="8" required></label><label>حداکثر طول پیام گفتگو (کاراکتر)<input id="chat-source-limit" type="number" min="1000" max="12000" step="1000" required></label><label>مدت نگه‌داشتن مدل در RAM<select id="chat-keep-alive"><option value="auto">خودکار بر اساس RAM آزاد</option><option value="0">تخلیه پس از پاسخ</option><option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option><option value="10m">۱۰ دقیقه</option><option value="30m">۳۰ دقیقه</option></select></label></fieldset>
+<fieldset><legend>برنامه‌ریزی پژوهش</legend><label>موتور برنامه‌ریزی<select id="research-plan-provider"><option value="ollama">Ollama</option><option value="openai_compatible">OpenAI-compatible API</option></select></label><label>Base URL برنامه‌ریزی پژوهش<input id="research-plan-base-url" type="url" maxlength="2048" aria-label="Base URL برنامه‌ریزی پژوهش" placeholder="https://api.openai.com/v1"></label><label>نام متغیر محیطی کلید API برنامه‌ریزی پژوهش<input id="research-plan-api-key-env" maxlength="128" aria-label="نام متغیر محیطی کلید API برنامه‌ریزی پژوهش" placeholder="OPENAI_API_KEY"></label><label>نام مدل برنامه‌ریزی پژوهش<input id="research-plan-model" list="ollama-model-options" maxlength="200" aria-label="نام مدل برنامه‌ریزی پژوهش"></label></fieldset>
+<fieldset><legend>یادگیری و آموزش</legend><label>موتور LLM یادگیری<select id="learning-provider"><option value="ollama">Ollama</option><option value="openai_compatible">OpenAI-compatible API</option></select></label><label>Base URL یادگیری<input id="learning-base-url" type="url" maxlength="2048" placeholder="https://api.openai.com/v1" aria-label="Base URL یادگیری"></label><label>نام متغیر محیطی کلید API یادگیری<input id="learning-api-key-env" maxlength="128" placeholder="OPENAI_API_KEY" aria-label="نام متغیر محیطی کلید API یادگیری"></label><label>مدل‌های نصب‌شده برای یادگیری<select id="learning-model-installed"><option value="">انتخاب مدل نصب‌شده</option></select></label><label>نام مدل یادگیری<input id="learning-model" list="ollama-model-options" required autocomplete="off"></label><label>تعداد توکن زمینه<input id="learning-ctx" type="number" min="1" step="1" required></label><p id="learning-ctx-hint" class="muted" aria-live="polite">در حال بررسی سقف مدل…</p><label>تعداد thread پردازنده (۰ = تشخیص خودکار)<input id="learning-threads" type="number" min="0" max="64" required></label><label>مهلت درخواست (ثانیه)<input id="learning-timeout" type="number" min="5" max="600" required></label><label>حداکثر یادگیری هم‌زمان<input id="learning-concurrency" type="number" min="1" max="8" required></label><label>حداکثر طول متن منبع یادگیری (کاراکتر)<input id="learning-source-limit" type="number" min="1000" max="100000" step="1000" required></label><label>مدت نگه‌داشتن مدل در RAM<select id="learning-keep-alive"><option value="0">تخلیه پس از پاسخ (پیش‌فرض)</option><option value="auto">خودکار بر اساس RAM آزاد</option><option value="1m">۱ دقیقه</option><option value="5m">۵ دقیقه</option><option value="10m">۱۰ دقیقه</option><option value="30m">۳۰ دقیقه</option></select></label></fieldset>
+<fieldset><legend>ارزش و هزینهٔ یادگیری</legend><label>پروفایل هزینه/کیفیت مدل‌ها (JSON)<textarea id="learning-cost-profiles" aria-label="پروفایل هزینه و کیفیت مدل‌ها به قالب JSON" rows="6" maxlength="12000" spellcheck="false" placeholder='{"model-name":{"provider":"local","input_cost_microusd_per_1k_tokens":0,"output_cost_microusd_per_1k_tokens":0,"quality_score":0.8,"energy_wh_per_1k_tokens":null}}'></textarea></label><label>حداقل کیفیت مدل (۰ تا ۱)<input id="learning-min-quality" type="number" min="0" max="1" step="0.05" required></label><label>سقف هزینهٔ تخمینی هر وظیفه (میکرودلار؛ خالی = بدون سقف)<input id="learning-task-budget" type="number" min="0" step="1"></label><p class="muted">هزینه و انرژی فقط با نرخ‌های صریح شما برآورد می‌شوند؛ نرخ نامشخص هرگز صفر فرض نمی‌شود. این سقف برآورد هزینه است و تضمین سقف سخت هزینهٔ واقعی نیست. quality_score یک تنظیم مدیر است و تضمین کیفیت مدل نیست. برای مدل محلی، هزینهٔ پولی و انرژی را فقط در صورت داشتن برآورد واقعی وارد کنید.</p></fieldset>
+<fieldset><legend>بازبین‌های هوش مصنوعی بیرونی</legend><label>پیکربندی providerها (JSON؛ کلید API در تنظیمات ذخیره نشود)<textarea id="learning-external-review-providers" aria-label="پیکربندی providerهای بازبینی هوش مصنوعی بیرونی" rows="6" maxlength="12000" spellcheck="false" placeholder='[{"provider_id":"provider_a","enabled":true,"data_sharing_approved":true,"base_url":"https://api.example.com/v1","host_allowlist":["api.example.com"],"model":"model-name","model_revision":"pinned-model-version","api_key_env":"LEARNING_REVIEW_API_KEY_PROVIDER_A"}]'></textarea></label><p class="muted">فعال‌سازی این بخش یعنی ارسال متن نامزد دانش و گزیده‌های منبع به provider انتخاب‌شده. هر provider باید enabled و data_sharing_approved داشته باشد، میزبان HTTPS در allowlist باشد و پاسخ system_fingerprint بدهد؛ کلید فقط از متغیر محیطی با پیشوند LEARNING_REVIEW_API_KEY_ خوانده می‌شود. بدون اثر انگشت مدل، خروجی inconclusive است.</p></fieldset>
+<fieldset><legend>برنامه‌نویسی و تست</legend><l
