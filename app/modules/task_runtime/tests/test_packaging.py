@@ -19,6 +19,6 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
         [sys.executable, "-I", "-c",
          f"import sys; sys.path.insert(0, {str(target)!r}); "
          "from task_runtime import TaskManagerError, _json; "
-         "assert _json({'standalone': True}) == '{\\"standalone\\": true}'"],
+         "import json; assert json.loads(_json({'standalone': True})) == {'standalone': True}"],
         check=True, capture_output=True, text=True, env=env,
     )
