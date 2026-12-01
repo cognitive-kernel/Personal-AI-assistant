@@ -15,10 +15,21 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
     )
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
+    env["TASK_RUNTIME_DB_PATH"] = str(tmp_path / "standalone-task-runtime.sqlite3")
+    script = (
+        f"import sys; sys.path.insert(0, {str(target)!r}); "
+        "from task_runtime import initialize_task_store, create_task, claim_next_task, "
+        "complete_task, get_task, list_task_events; "
+        "initialize_task_store(); "
+        "created = create_task('package.smoke', {'ok': True}); "
+        "claimed = claim_next_task('isolated-worker', lease_seconds=30); "
+        "assert claimed and claimed['id'] == created['id']; "
+        "complete_task(created['id'], 'isolated-worker', {'done': True}, lease_epoch=claimed['lease_epoch']); "
+        "assert get_task(created['id'])['result'] == {'done': True}; "
+        "assert [e['event_type'] for e in list_task_events(created['id'])['events']] == "
+        "['status_changed', 'status_changed', 'created']"
+    )
     subprocess.run(
-        [sys.executable, "-I", "-c",
-         f"import sys; sys.path.insert(0, {str(target)!r}); "
-         "from task_runtime import TaskManagerError, _json; "
-         "import json; assert json.loads(_json({'standalone': True})) == {'standalone': True}"],
+        [sys.executable, "-I", "-c", script],
         check=True, capture_output=True, text=True, env=env,
     )
