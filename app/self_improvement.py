@@ -20,7 +20,8 @@ import urllib.request
 from typing import Any
 
 from . import sandbox, sandbox_consent, sandbox_tasks
-from .modules.self_improvement.database import connection, initialize_store
+from .modules.self_improvement.database import initialize_store
+from .modules.self_improvement import repository as proposal_repository
 
 _MAX_PATCH_BYTES = 256 * 1024
 _MAX_FILES = 20
@@ -179,42 +180,7 @@ def validate_patch_format(patch: str) -> dict[str, Any]:
         raise ProposalError(str(exc)) from exc
 
 
-def _append_event(conn, proposal_id: int, event_type: str, details: dict[str, Any]) -> None:
-    conn.execute(
-        "INSERT INTO self_improvement_events(proposal_id, event_type, actor, details_json, created_at) VALUES (?, ?, ?, ?, ?)",
-        (proposal_id, event_type, "local_user", _json(details), _now()),
-    )
-
-
-def _proposal(row: Any, *, include_patch: bool = False) -> dict[str, Any]:
-    result = {
-        "id": int(row["id"]),
-        "title": row["title"],
-        "rationale": row["rationale"],
-        "patch_sha256": row["patch_sha256"],
-        "status": row["status"],
-        "base_commit_sha": row["base_commit_sha"],
-        "validation_report": json.loads(row["validation_report_json"]) if row["validation_report_json"] else None,
-        "static_check": json.loads(row["static_check_json"]) if row["static_check_json"] else None,
-        "static_checked_at": row["static_checked_at"],
-        "created_at": row["created_at"],
-        "updated_at": row["updated_at"],
-        "validated_at": row["validated_at"],
-        "approved_at": row["approved_at"],
-        "rejected_at": row["rejected_at"],
-    }
-    if include_patch:
-        result["patch"] = row["patch_text"]
-    return result
-
-
 def create_proposal(title: str, rationale: str, patch: str) -> dict[str, Any]:
-    title = title.strip() if isinstance(title, str) else ""
-    rationale = rationale.strip() if isinstance(rationale, str) else ""
-    if not title or len(title) > 160:
-        raise ProposalError("title must contain 1–160 characters.")
-    if not rationale or len(rationale) > 4000:
-        raise ProposalError("rationale must contain 1–4000 characters.")
     patch_meta = validate_patch_format(patch)
     root = _repo_root()
     _validate_repo_paths(root, patch_meta["files"])
@@ -224,46 +190,26 @@ def create_proposal(title: str, rationale: str, patch: str) -> dict[str, Any]:
     base_commit = head.stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40,64}", base_commit):
         raise ProposalError("Git returned an invalid commit identifier.")
-    initialize_store()
-    now = _now()
-    with connection() as conn:
-        cursor = conn.execute(
-            """INSERT INTO self_improvement_proposals(
-                   title, rationale, patch_text, patch_sha256, status, base_commit_sha,
-                   validation_report_json, created_at, updated_at
-               ) VALUES (?, ?, ?, ?, 'proposed', ?, NULL, ?, ?)""",
-            (title, rationale, patch, patch_meta["sha256"], base_commit, now, now),
+    try:
+        return proposal_repository.create_proposal(
+            title=title, rationale=rationale, patch=patch, base_commit_sha=base_commit
         )
-        proposal_id = int(cursor.lastrowid)
-        _append_event(conn, proposal_id, "proposed", {
-            "patch_sha256": patch_meta["sha256"],
-            "file_count": patch_meta["file_count"],
-            "files": patch_meta["files"],
-            "base_commit_sha": base_commit,
-        })
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True)
+    except (ValueError, RuntimeError) as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def get_proposal(proposal_id: int) -> dict[str, Any] | None:
-    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
-        raise ProposalError("proposal_id must be a positive integer.")
-    initialize_store()
-    with connection() as conn:
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True) if row else None
+    try:
+        return proposal_repository.get_proposal(proposal_id)
+    except ValueError as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def list_proposals(limit: int = 50) -> list[dict[str, Any]]:
-    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
-        raise ProposalError("limit must be an integer from 1 to 100.")
-    initialize_store()
-    with connection() as conn:
-        rows = conn.execute(
-            "SELECT * FROM self_improvement_proposals ORDER BY id DESC LIMIT ?", (limit,)
-        ).fetchall()
-    return [_proposal(row) for row in rows]
-
+    try:
+        return proposal_repository.list_proposals(limit)
+    except ValueError as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def _test_file_metrics(path: Path) -> dict[str, Any]:
@@ -386,19 +332,21 @@ def validate_proposal(proposal_id: int) -> dict[str, Any]:
     }
     if checked.returncode != 0:
         raise ProposalError("Patch does not apply cleanly to the recorded base; no files were changed.")
-    initialize_store()
-    with connection() as conn:
-        updated = conn.execute(
-            """UPDATE self_improvement_proposals
-               SET status='validated', validation_report_json=?, validated_at=?, updated_at=?
-               WHERE id=? AND status='proposed'""",
-            (_json(report), report["validated_at"], report["validated_at"], proposal_id),
+    try:
+        return proposal_repository.transition_proposal(
+            proposal_id,
+            expected_statuses=("proposed",),
+            values={
+                "status": "validated",
+                "validation_report_json": _json(report),
+                "validated_at": report["validated_at"],
+                "updated_at": report["validated_at"],
+            },
+            event_type="validated",
+            details=report,
         )
-        if updated.rowcount != 1:
-            raise ProposalError("Proposal state changed during validation; reload it before continuing.")
-        _append_event(conn, proposal_id, "validated", report)
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True)
+    except (ValueError, RuntimeError) as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
@@ -520,19 +468,23 @@ def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
             shutil.rmtree(workspace, ignore_errors=True)
 
     report["completed_at"] = _now()
-    initialize_store()
-    with connection() as conn:
-        updated = conn.execute(
-            """UPDATE self_improvement_proposals
-               SET static_check_json=?, static_checked_at=?, updated_at=?
-               WHERE id=? AND status='validated' AND base_commit_sha=? AND patch_sha256=?""",
-            (_json(report), report["completed_at"], report["completed_at"], proposal_id, proposal["base_commit_sha"], meta["sha256"]),
+    try:
+        current = get_proposal(proposal_id)
+        if current is None or current["base_commit_sha"] != proposal["base_commit_sha"] or current["patch_sha256"] != meta["sha256"]:
+            raise ProposalError("Proposal changed during syntax checking; reload it before continuing.")
+        return proposal_repository.transition_proposal(
+            proposal_id,
+            expected_statuses=("validated",),
+            values={
+                "static_check_json": _json(report),
+                "static_checked_at": report["completed_at"],
+                "updated_at": report["completed_at"],
+            },
+            event_type="static_checked",
+            details=report,
         )
-        if updated.rowcount != 1:
-            raise ProposalError("Proposal state changed during syntax checking; reload it before continuing.")
-        _append_event(conn, proposal_id, "static_checked", report)
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True)
+    except (ValueError, RuntimeError) as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def approve_for_pr(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
@@ -560,24 +512,21 @@ def approve_for_pr(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
     ):
         raise ProposalError("Isolated syntax-check evidence does not match this patch and base commit.")
     now = _now()
-    initialize_store()
-    with connection() as conn:
-        updated = conn.execute(
-            """UPDATE self_improvement_proposals
-               SET status='approved_for_pr', approved_at=?, updated_at=?
-               WHERE id=? AND status='validated'""",
-            (now, now, proposal_id),
+    try:
+        return proposal_repository.transition_proposal(
+            proposal_id,
+            expected_statuses=("validated",),
+            values={"status": "approved_for_pr", "approved_at": now, "updated_at": now},
+            event_type="approved_for_pr",
+            details={
+                "patch_sha256": meta["sha256"],
+                "base_commit_sha": proposal["base_commit_sha"],
+                "confirm": True,
+                "code_applied": False,
+            },
         )
-        if updated.rowcount != 1:
-            raise ProposalError("Proposal state changed during approval; reload it before continuing.")
-        _append_event(conn, proposal_id, "approved_for_pr", {
-            "patch_sha256": meta["sha256"],
-            "base_commit_sha": proposal["base_commit_sha"],
-            "confirm": True,
-            "code_applied": False,
-        })
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True)
+    except (ValueError, RuntimeError) as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def open_review_pull_request(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
@@ -730,13 +679,9 @@ def open_review_pull_request(proposal_id: int, *, confirm: bool) -> dict[str, An
                 "merged": False,
                 "deployed": False,
             }
-            initialize_store()
-            with connection() as conn:
-                _append_event(conn, proposal_id, "approved_for_pr", {
-                    **details,
-                    "publication": "pr_opened",
-                    "confirm": True,
-                })
+            proposal_repository.append_publication_event(
+                proposal_id, {**details, "publication": "pr_opened", "confirm": True}
+            )
             return {"proposal_id": proposal_id, **details, "already_opened": False}
     except Exception:
         if ref_created and not pr_created:
@@ -941,9 +886,9 @@ def open_rollback_pull_request(proposal_id: int, *, confirm: bool) -> dict[str, 
             "merged": False,
             "deployed": False,
         }
-        initialize_store()
-        with connection() as conn:
-            _append_event(conn, proposal_id, "approved_for_pr", {**details, "confirm": True})
+        proposal_repository.append_publication_event(
+            proposal_id, {**details, "confirm": True}
+        )
         return {"proposal_id": proposal_id, **details, "already_opened": False}
     except Exception:
         if ref_created and not pr_created:
@@ -966,33 +911,20 @@ def reject_proposal(proposal_id: int, *, confirm: bool, reason: str = "") -> dic
     if proposal["status"] not in {"proposed", "validated"}:
         raise ProposalError("Only proposed or validated changes can be rejected.")
     now = _now()
-    initialize_store()
-    with connection() as conn:
-        updated = conn.execute(
-            """UPDATE self_improvement_proposals
-               SET status='rejected', rejected_at=?, updated_at=?
-               WHERE id=? AND status IN ('proposed','validated')""",
-            (now, now, proposal_id),
+    try:
+        return proposal_repository.transition_proposal(
+            proposal_id,
+            expected_statuses=("proposed", "validated"),
+            values={"status": "rejected", "rejected_at": now, "updated_at": now},
+            event_type="rejected",
+            details={"reason": reason, "confirm": True},
         )
-        if updated.rowcount != 1:
-            raise ProposalError("Proposal state changed during rejection; reload it before continuing.")
-        _append_event(conn, proposal_id, "rejected", {"reason": reason, "confirm": True})
-        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
-    return _proposal(row, include_patch=True)
+    except (ValueError, RuntimeError) as exc:
+        raise ProposalError(str(exc)) from exc
 
 
 def proposal_events(proposal_id: int) -> list[dict[str, Any]]:
-    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
-        raise ProposalError("proposal_id must be a positive integer.")
-    initialize_store()
-    with connection() as conn:
-        if conn.execute("SELECT 1 FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone() is None:
-            raise KeyError(proposal_id)
-        rows = conn.execute(
-            "SELECT event_type, actor, details_json, created_at FROM self_improvement_events WHERE proposal_id=? ORDER BY id",
-            (proposal_id,),
-        ).fetchall()
-    return [
-        {"event_type": row["event_type"], "actor": row["actor"], "details": json.loads(row["details_json"]), "created_at": row["created_at"]}
-        for row in rows
-    ]
+    try:
+        return proposal_repository.proposal_events(proposal_id)
+    except ValueError as exc:
+        raise ProposalError(str(exc)) from exc
