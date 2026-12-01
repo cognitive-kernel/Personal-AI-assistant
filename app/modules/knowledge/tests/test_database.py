@@ -55,3 +55,30 @@ def test_knowledge_database_rejects_changed_migration_checksum(tmp_path, monkeyp
 def test_knowledge_default_database_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("KNOWLEDGE_DB_PATH", raising=False)
     assert database_path().name == "knowledge.sqlite3"
+
+
+
+def test_knowledge_database_rejects_schema_drift(tmp_path, monkeypatch):
+    path = tmp_path / "drift.sqlite3"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("ALTER TABLE sample ADD COLUMN unexpected TEXT")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="schema does not match"):
+        initialize_store(migrations)
+
+
+def test_knowledge_database_rejects_future_migration_history(tmp_path, monkeypatch):
+    path = tmp_path / "future.sqlite3"
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(path))
+    migrations = (Migration(1, "one", ("CREATE TABLE sample (id INTEGER)",)),)
+    initialize_store(migrations)
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE module_schema_migrations SET version=2 WHERE version=1")
+    conn.commit()
+    conn.close()
+    with pytest.raises(ModuleDatabaseError, match="incomplete or unordered"):
+        initialize_store(migrations)

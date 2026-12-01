@@ -27,7 +27,7 @@ Import the public package as `knowledge`.
 
 ## Private database
 
-The database path is controlled by `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). Knowledge owns its connection lifecycle, transactions, checksummed migration history, and fail-closed handling of unknown or tampered schemas.
+The database path is controlled by `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). Knowledge owns its connection lifecycle, transactions, checksummed migration history, fail-closed handling of unknown schema objects, exact schema-drift checks, and integrity/foreign-key validation. Existing databases are backed up and verified before a pending schema upgrade.
 
 Schema version 3 owns ten factual-domain tables: claims, evidence, tests, relations, review cache, immutable revisions, lifecycle review events, manual reviews, source checks, and oracle reviews. Source-index and source-freshness tables are also Knowledge-owned.
 
