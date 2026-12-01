@@ -29,9 +29,11 @@ def create_router(
     is_configured: Callable[[], bool],
     queue_task: Callable[[dict[str, Any], int], dict[str, Any]],
     get_source_limit: Callable[[], int],
-    require_client: Callable[..., Any] | None = None,
+    require_client: Callable[..., Any],
     task_type: str = "sandbox.run_python",
 ) -> APIRouter:
+    if not callable(require_client):
+        raise ValueError("require_client must be callable.")
     ports = (get_consent, grant_consent, revoke_consent, is_configured,
              queue_task, get_source_limit)
     if any(not callable(port) for port in ports):
@@ -42,7 +44,7 @@ def create_router(
     router = APIRouter(
         prefix="/api/sandbox",
         tags=["sandbox"],
-        dependencies=[Depends(require_client)] if require_client is not None else [],
+        dependencies=[Depends(require_client)],
     )
 
     @router.get("/consent")
