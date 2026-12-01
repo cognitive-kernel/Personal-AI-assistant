@@ -1,49 +1,61 @@
-# Knowledge primitives module
+# Knowledge module
 
-This is the first independently distributable slice of Knowledge. It contains deterministic, standard-library-only policy/evaluation primitives and their versioned acceptance dataset. It does **not** claim that the full Knowledge domain (database-backed claims, source verification, routes, tasks, retrieval orchestration, UI) has been migrated.
+Portable, independently installable Knowledge domain package. The package owns factual-claim policy and persistence, evidence and test records, immutable claim revisions, review/lifecycle audit history, source freshness history, source-attributed HTML indexing, semantic-review contracts, and the private SQLite schema. It does not import Host, Learning, Research, Storage, or another application module.
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `knowledge`.
+Copy this directory into another project and run:
 
-## APIs
+```sh
+python -m pip install .
+```
 
-- `extract_candidate_claims`, `evaluate_claim_test_coverage`
-- `recall_at_k`, `precision_at_k`, `reciprocal_rank`, `evaluate_ranked_queries`
+Import the public package as `knowledge`.
 
-## Acceptance benchmark
+## Public APIs
 
-Run `python scripts/run_acceptance_eval.py`. The benchmark is deterministic and evaluates structural mapping policy only; it does not establish semantic adequacy of tests or truth of claims.
+- `knowledge.factual_knowledge`: create/search claims, attach evidence and tests, enforce lifecycle/evidence transitions, read immutable revisions and review history, and perform the copy-only legacy factual transfer.
+- `knowledge.repository.connection()`: open a transaction against the module-owned database and initialize checksummed migrations.
+- `knowledge.source_checks`: maintain bounded source-revalidation history through injected claim lookup, lifecycle-transition, URL-validation, and document-fetch ports.
+- `knowledge.source_index`: index and retrieve source-attributed HTML chunks using the module-owned FTS5 index and DNS-pinned HTTPS transport.
+- `knowledge.semantic_review`: deterministic factual-review rubric, documentation-version matching, strict response validation, and fail-closed adjudication. Model inference and settings are injected callables.
+- `knowledge.evaluate_claim_test_coverage`, `knowledge.recall_at_k`, `knowledge.precision_at_k`, and `knowledge.reciprocal_rank`: deterministic policy and retrieval metrics.
 
-## Tests
+## Private database
 
-Run `python -m pytest tests`. No host application, database, model server, or other module is required.
+The database path is controlled by `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). Knowledge owns its connection lifecycle, transactions, checksummed migration history, and fail-closed handling of unknown or tampered schemas.
 
+Schema version 3 owns ten factual-domain tables: claims, evidence, tests, relations, review cache, immutable revisions, lifecycle review events, manual reviews, source checks, and oracle reviews. Source-index and source-freshness tables are also Knowledge-owned.
 
-## Private database foundation
+## Legacy data transfer and rollback
 
-This module owns its SQLite database path through `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
+Learning migration 49 copies the source-index rows/chunks into Knowledge through separate connections, verifies the transfer, and removes the old Learning-owned source-index tables. Learning migration 57 similarly transfers the former factual source-revalidation history before dropping that legacy table.
 
-The database foundation is in place; domain tables and repositories must still be moved into this module's own migrations before its persistence boundary is considered complete.
+The factual claim/evidence/test/revision domain is copied from Learning into Knowledge at Learning database initialization. The transfer:
+- uses separate read-only source and private target connections (never `ATTACH`);
+- preserves primary keys, timestamps, cache keys, and revision history;
+- validates source/target columns, every copied row, row counts, and foreign keys;
+- is idempotent and rolls back on identifier conflicts;
+- never modifies or deletes the legacy factual rows.
 
-## Independent source index
+Host factual routes, verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Task Runtime ownership guard. The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
 
-The source-attributed HTML index is implemented in `source_index.py` and uses this module's `KNOWLEDGE_DB_PATH` SQLite database. Its schema, FTS5 index, migrations, chunking, search, and source metadata are owned by Knowledge. The module carries its own DNS-pinned HTTPS transport in `pinned_http.py`; it does not import Research, Host, or Learning internals.
+## Host integration ports
 
-The former Learning database tables are removed by Learning migration 49. During upgrade, source rows and chunks are copied through separate SQLite connections into the Knowledge database, validated, and only then removed from Learning. No cross-database `ATTACH` or shared connection is used.
+The application Host owns HTTP routing, task registration, model configuration/inference, and integration with Task Runtime. It injects these ports into Knowledge operations; the Knowledge package itself never imports those Host implementations or opens another module's database.
 
-## Factual source freshness history
+## Acceptance and tests
 
-`source_checks.py` owns bounded revalidation history in the same private Knowledge database. It receives claim lookup, lifecycle transition, URL validation, and document-fetch operations as injected ports; it does not import Learning, Research, or Host code. Only up to three saved official/source-code URLs are checked per request. A changed, missing, blocked, or unavailable source can request a lifecycle transition to `needs_review`; the module never upgrades evidence levels or claims truth.
+Run the deterministic acceptance benchmark:
 
-Learning migration 57 copies the former `factual_source_revalidation_history` rows into Knowledge using separate read-only/source and destination connections, validates the transferred row count, then drops the old Learning-owned table. The claim/evidence records themselves remain in Learning for a later, separately tested migration.
+```sh
+python scripts/run_acceptance_eval.py
+```
 
+Run the package tests:
 
-## Independent semantic review contract
+```sh
+python -m pytest tests
+```
 
-`semantic_review.py` owns the deterministic factual-review rubric, documentation-version matching, strict response validation, and final fail-closed adjudication. Settings lookup, model identity, and model inference are injected callables. The portable package does not import Ollama, the Host configuration layer, or another module. A model review remains advisory evidence: it is not proof of truth, and unattested model weights cannot approve a claim.
-
-
-## Factual claim policy extraction
-
-The deterministic factual-claim domain policy now lives in `factual_knowledge.py` and is exported as `knowledge.factual_knowledge`. The former `app.factual_knowledge` import path is a compatibility alias only. This extraction moves policy ownership, not persistence: the factual claim/evidence/test/revision tables and their repository connections are still owned by the legacy Learning database. The module does not claim database-backed factual-knowledge independence until its own schema, repositories, data migration, and host cutover are completed.
+The packaging test installs the package outside the Host, initializes the private database, and verifies the module's public APIs. Transfer tests cover idempotency, exact row preservation, foreign-key validation, fail-closed behavior, and rollback on conflicts.
