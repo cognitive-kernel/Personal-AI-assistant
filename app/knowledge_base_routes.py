@@ -9,9 +9,9 @@ from .modules.knowledge.api.source_routes import (
 
 
 router = create_source_router(
-    ingest_url=knowledge_base.ingest_url,
-    list_sources=knowledge_base.list_sources,
-    search_sources=knowledge_base.search,
+    ingest_url=lambda url, *, title=None: knowledge_base.ingest_url(url, title=title),
+    list_sources=lambda: knowledge_base.list_sources(),
+    search_sources=lambda query, *, limit=5: knowledge_base.search(query, limit=limit),
     require_client=require_loopback_client,
 )
 
