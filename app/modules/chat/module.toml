@@ -13,7 +13,7 @@ external = []
 [database]
 engine = "sqlite"
 owned = true
-status = "partial_host_factories_still_injected"
+status = "host_adapters_use_module_owned_databases"
 settings_path_env = "CHAT_MODULE_DB_PATH"
 default = "~/.chat-module/chat.sqlite3"
 audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
