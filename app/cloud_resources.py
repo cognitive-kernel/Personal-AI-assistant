@@ -11,13 +11,14 @@ import json
 import math
 import re
 import sqlite3
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
 
 from .config import defaults
+from .db import learning_connection
 from .cloud_provider_adapters import extract_resource_claims
 from .cloud_resource_policy import assess_candidate
 from .schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_file
@@ -79,38 +80,41 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
-def _prepare_task_ownership_check(
-    connection: sqlite3.Connection,
+@contextmanager
+def _task_mutation_guard(
     task_context: Any | None,
     expected_task_type: str | None,
     expected_payload: dict[str, Any] | None,
-) -> None:
-    if task_context is None or (
-        expected_task_type is None and expected_payload is None
-    ):
+):
+    """Hold the legacy Task Runtime transaction while mutating the private Cloud DB."""
+    if task_context is None:
+        if expected_task_type is not None or expected_payload is not None:
+            raise CloudResourceError("Cloud discovery task ownership contract is incomplete.")
+        yield None
         return
     if expected_task_type is None or expected_payload is None:
         raise CloudResourceError("Cloud discovery task ownership contract is incomplete.")
-    # Task ownership lives in the learning database, while cloud-resource
-    # records use a dedicated database. Attach the task store before beginning
-    # the transaction so the owner check and cloud write share one transaction.
-    connection.execute(
-        "ATTACH DATABASE ? AS task_store",
-        (str(defaults.learning_db_path),),
-    )
+    with learning_connection() as task_connection:
+        task_connection.execute("BEGIN IMMEDIATE")
+        task_context.assert_current(
+            task_connection,
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
+        yield task_connection
 
 
 def _assert_task_ownership(
-    connection: sqlite3.Connection,
+    task_connection: sqlite3.Connection | None,
     task_context: Any | None,
     expected_task_type: str | None,
     expected_payload: dict[str, Any] | None,
 ) -> None:
-    if task_context is not None and (
-        expected_task_type is not None or expected_payload is not None
-    ):
+    if task_context is not None:
+        if task_connection is None:
+            raise CloudResourceError("Cloud discovery task ownership lock is unavailable.")
         task_context.assert_current(
-            connection,
+            task_connection,
             expected_task_type=expected_task_type,
             expected_payload=expected_payload,
         )
