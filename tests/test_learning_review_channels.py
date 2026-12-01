@@ -1213,14 +1213,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
             "SELECT status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-    experiences = [
-        item for item in experience.list_experiences(limit=5000)
-        if item["problem"].startswith(f"Candidate {candidate_id} ")
-    ]
         candidate = connection.execute(
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert ledger["status"] == "failed"
     assert len(experiences) == 1
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
