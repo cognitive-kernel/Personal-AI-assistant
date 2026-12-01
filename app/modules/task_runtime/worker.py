@@ -94,6 +94,19 @@ class TaskContext:
         if owned["status"] != "running":
             raise TaskInterrupted(f"Task ownership is active but control state is {owned['status']!r}.")
 
+    def mutation_guard(
+        self, *, expected_task_type: str, expected_payload: dict[str, Any]
+    ):
+        """Guard a domain DB transaction with the current task's fencing lease."""
+        from .mutation_guard import mutation_guard
+        return mutation_guard(
+            task_id=self.task_id,
+            worker_id=self.worker_id,
+            lease_epoch=self.lease_epoch,
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
+
     def checkpoint(self, value: dict[str, Any]) -> dict[str, Any]:
         saved = self._queue_api().save_checkpoint(self.task_id, self.worker_id, value, lease_epoch=self.lease_epoch)
         self.checkpoint_data = saved["checkpoint"]
