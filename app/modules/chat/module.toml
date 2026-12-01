@@ -9,6 +9,7 @@ package = "portable-chat-module"
 [dependencies]
 python = ">=3.11"
 external = []
+optional = ["fastapi>=0.110, pydantic>=2 (only when exposing the optional HTTP router)"]
 
 [database]
 engine = "sqlite"
