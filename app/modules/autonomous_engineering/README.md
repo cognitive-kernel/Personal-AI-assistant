@@ -10,6 +10,10 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 This is not the full Autonomous Engineering module. Portable task-owner/fencing contracts, bounded diagnostics, readiness projection, GitHub PR preflight, run-log/history projections, cross-platform file locking, and pending-task archive/restore are included. State-directory policy, broker protocol/server, checkpoint store, process runner, GitHub/Codex execution adapters, domain persistence, orchestration, routes, UI, scripts and operational docs remain outside this slice and will be migrated in later phases.
 
+## Optional HTTP API
+
+Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.build_autonomous_engineering_router`. The route factory receives the application facade resolver, route class, loopback/auth dependency and broker-setup port explicitly; the package does not import the Host facade or broker implementation. The Host adapter supplies these ports while retaining the legacy route-handler exports.
+
 ## Tests
 
 Run `python -m pytest tests`.
