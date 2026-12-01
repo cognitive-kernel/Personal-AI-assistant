@@ -85,3 +85,25 @@ def test_chat_module_connection_factories_are_injectable(tmp_path):
     conversation = history.create_conversation()
     assert conversation["id"] == 1
     configure()
+
+
+def test_task_fencing_uses_injected_protocol_without_attaching_task_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
+    configure()
+
+    class TaskContext:
+        def __init__(self):
+            self.calls = []
+
+        def assert_current(self, *, expected_task_type, expected_payload):
+            self.calls.append((expected_task_type, expected_payload))
+
+    conversation = history.create_conversation()
+    context = TaskContext()
+    message = history.append_assistant_message(
+        conversation["id"], "fenced answer", task_id=91,
+        task_context=context, expected_task_type="research",
+        expected_payload={"query": "example"},
+    )
+    assert message["task_id"] == 91
+    assert context.calls == [("research", {"query": "example"})]
