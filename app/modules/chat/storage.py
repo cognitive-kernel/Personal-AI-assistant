@@ -99,6 +99,27 @@ def _legacy_conversation_schema_matches(connection: sqlite3.Connection) -> bool:
         if actual != columns:
             return False
 
+    def normalize_sql(value: str) -> str:
+        return " ".join(value.casefold().split()).replace("create table if not exists ", "create table ")
+
+    expected_ddl = {
+        statement.split("(", 1)[0].split()[-1]: normalize_sql(statement)
+        for statement in _SETTINGS_MIGRATION_STATEMENTS
+        if statement.lstrip().casefold().startswith("create table")
+    }
+    for table, expected in expected_ddl.items():
+        row = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone()
+        if row is None or normalize_sql(str(row["sql"])) != expected:
+            return False
+
+    expected_index = "idx_chat_messages_conversation_id"
+    if connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (expected_index,)
+    ).fetchone() is None:
+        return False
+
     message_fks = connection.execute("PRAGMA foreign_key_list(chat_messages)").fetchall()
     feedback_fks = connection.execute("PRAGMA foreign_key_list(chat_message_feedback)").fetchall()
     if not any(
