@@ -757,6 +757,7 @@ app/
 - [x] قفل cross-process مستقل با POSIX `flock` و Windows byte-range lock، رد symlink/reparse point و decorator همگام‌سازی برای mutationهای queue/lease/control اضافه شد.
 - [x] `mutation_guard` برای اعتبارسنجی owner، expiry، epoch، task type و payload دقیق و نگه‌داشتن قفل تا پایان mutation دامنه اضافه شد؛ assertion نهایی باید داخل transaction دامنه و پیش از commit اجرا شود.
 - [x] تست‌های schema، fail-closed برای schema ناشناخته، event trigger و smoke test نصب بسته بدون Host اضافه شدند.
+- [x] importer یک‌بارهٔ idempotent و non-destructive برای انتقال task/event با ID، timestamp، checkpoint و lease epoch حفظ‌شده اضافه شد؛ از دو connection جداگانه استفاده می‌کند و هیچ ATTACH یا حذف منبعی ندارد.
 - [ ] مسیرهای Host هنوز به پیاده‌سازی جدید متصل نشده‌اند؛ تا تکمیل writer/reader wiring، importer یک‌باره و مقایسهٔ رکوردها، DB قدیمی Learning منبع فعال باقی می‌ماند.
 - [ ] mutation guard با قفل cross-process مشترک باید قبل از تغییر مسیرهای mutation پیاده‌سازی و به تمام writerها تزریق شود.
 - [ ] تمام writerهای Python، PowerShell، C# و POSIX باید به قرارداد guard منتقل شوند.
