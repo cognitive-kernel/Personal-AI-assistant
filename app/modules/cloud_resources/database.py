@@ -107,7 +107,7 @@ def _schema_rows(connection: sqlite3.Connection) -> tuple[tuple[str, str, str, s
         for row in connection.execute(
             """SELECT type,name,tbl_name,COALESCE(sql,'')
                FROM sqlite_master
-               WHERE name NOT LIKE 'sqlite_%' AND name != 'schema_migrations' AND tbl_name != 'schema_migrations'
+               WHERE name NOT LIKE 'sqlite_%' AND name NOT IN ('schema_migrations','module_schema_migrations') AND tbl_name NOT IN ('schema_migrations','module_schema_migrations')
                ORDER BY type,name,tbl_name"""
         )
     )
@@ -261,6 +261,12 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             applied[migration.version] = expected
         if applied and ordered and max(applied) > ordered[-1].version:
             raise ModuleDatabaseError("Database schema is newer than this module package.")
+        if ordered and _schema_rows(conn) != _expected_schema_rows(ordered):
+            raise ModuleDatabaseError("Cloud Resources schema does not match its checksummed migration contract.")
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ModuleDatabaseError("Cloud Resources database integrity check failed.")
+        if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+            raise ModuleDatabaseError("Cloud Resources database contains foreign-key violations.")
         conn.commit()
     except BaseException:
         conn.rollback()
