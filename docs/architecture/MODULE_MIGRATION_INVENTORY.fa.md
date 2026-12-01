@@ -186,7 +186,8 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
 - [x] برش مستقل Cloud Resources شامل provider claim adapters، policy و planner به بستهٔ قابل نصب منتقل شد؛ هیچ اجرای remote را مجاز نمی‌کند.
-- [ ] انتقال persistence، schema، task ownership، discovery orchestration، provider consent، quota snapshot storage، routes و UI در Cloud Resources باقی است.
+- [x] schema و migrationهای checksummed مربوط به candidate/discovery/claim/review/selection در DB اختصاصی Cloud Resources منتقل شده‌اند؛ provider consent و quota snapshots متعلق به Cloud Quota هستند.
+- [ ] انتقال repositoryها و discovery orchestration، task ownership adapter، routes و UI در Cloud Resources باقی است.
 - [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
 - [ ] انتقال consent persistence، sandbox task handlers، task ownership integration، routes و UI در Sandbox باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
@@ -226,7 +227,7 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] manifest و گراف وابستگی کامل تولید نشده است.
 - [x] برش persistence/feedback/audit ماژول Chat ایجاد شده است.
 - [x] بستهٔ مستقل Cloud Quota (OCI/Kaggle quota parser و read-only CLI clients) ایجاد شده است.
-- [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است؛ Cloud Resources orchestration، storage و UI هنوز منتقل نشده‌اند.
+- [ ] انتقال کامل همهٔ اجزای Chat و ماژول‌های دیگر انجام نشده است؛ Cloud Resources هنوز orchestration، repositoryها، task integration، routes و UI را در Host دارد؛ schema اختصاصی منتقل شده است.
 - [ ] هیچ ادعایی دربارهٔ استقلال عملیاتی ماژول‌ها تا عبور تست‌های نصب/انتقال پذیرفته نیست.
 
 
@@ -318,7 +319,7 @@ app/
 - مسیرهای قدیمی `app/oci_quota*.py` و `app/kaggle_quota*.py` به adapterهای سازگاری تبدیل شدند؛ حذف آن‌ها تا اثبات نبود مصرف‌کننده انجام نمی‌شود.
 - تست‌های قدیمی میزبان حفظ شده‌اند و نسخهٔ module-owned آن‌ها نیز به `app/modules/cloud_quota/tests/` اضافه شده است.
 
-این انتقال فقط بستهٔ quota را پوشش می‌دهد؛ `cloud_resources.py`، orchestration، ذخیره‌سازی snapshotها، provider adapters، routes و UI هنوز بخشی از مهاجرت Cloud Resources هستند و مستقل اعلام نمی‌شوند.
+این انتقال فقط بستهٔ quota را پوشش می‌دهد؛ orchestration و repositoryهای discovery در `app/cloud_resources.py` باقی‌اند؛ provider consent و quota snapshots به Cloud Quota تعلق دارند؛ provider adapters و schema پایه در بستهٔ Cloud Resources قرار گرفته‌اند. routes و UI هنوز منتقل نشده‌اند.
 
 
 ## اجرای مهاجرت مرحله‌ای — Knowledge primitives
@@ -359,7 +360,7 @@ app/
 
 در `app/modules/cloud_resources/` سه جزء بدون وابستگی داخلی منتقل شدند: `cloud_provider_adapters.py` (استخراج ادعاهای دارای شواهد)، `cloud_resource_policy.py` (ارزیابی fail-closed سیاست provider) و `cloud_resource_planner.py` (انتخاب نامزد منابع). پیاده‌سازی planner از policy داخل همان بسته استفاده می‌کند. تست‌های رفتاری و تست نصب/import مستقل نیز داخل بسته قرار دارند. مسیرهای قدیمی `app/cloud_provider_adapters.py`، `app/cloud_resource_policy.py` و `app/cloud_resource_planner.py` به aliasهای سازگاری تبدیل شدند تا هویت ماژول و monkeypatchهای مصرف‌کنندگان حفظ شود.
 
-این بسته فقط primitives تصمیم‌گیری را پوشش می‌دهد؛ orchestration و persistence در `app/cloud_resources.py`، schema migrations، task lease/ownership، source discovery، provider consent و snapshot storage، routes و UI هنوز منتقل نشده‌اند. اجرای remote همچنان صریحاً خارج از این بسته است.
+این بسته primitives تصمیم‌گیری و schema/migrationهای checksummed برای candidate، discovery run، evidence claim و selection plan را پوشش می‌دهد. orchestration و repositoryهای Host، task lease/ownership integration، source discovery orchestration، routes و UI هنوز منتقل نشده‌اند؛ provider consent و quota snapshotها در Cloud Quota هستند. اجرای remote همچنان صریحاً خارج از این بسته است.
 
 
 ## اجرای مهاجرت مرحله‌ای — Learning rubric
@@ -532,7 +533,7 @@ app/
 
 - [x] repository مستقل `app/modules/cloud_quota/provider_store.py` برای رضایت Kaggle، رویدادهای audit و quota snapshots اضافه شد.
 - [x] schema با migration checksummed داخل دیتابیس مستقل `CLOUD_QUOTA_DB_PATH` ایجاد می‌شود؛ اتصال یا repository از Cloud Resources/Storage مصرف نمی‌شود.
-- [x] `app/cloud_resources.py` فقط facade سازگاری برای API قدیمی باقی مانده و عملیات persistence را به Cloud Quota واگذار می‌کند.
+- [ ] `app/cloud_resources.py` هنوز orchestration و repositoryهای Cloud Resources را در Host نگه می‌دارد؛ انتقال کامل آن به بستهٔ Cloud Resources باقی است.
 - [x] migration شمارهٔ ۹ در Cloud Resources جداول قدیمی Kaggle را پس از حفظ تاریخچهٔ migrationهای قبلی حذف می‌کند؛ مالکیت schema دیگر در DB آن ماژول نیست.
 - [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
 - [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
