@@ -619,7 +619,7 @@ app/
 - [x] تست‌های مستقل برای baseline/unchanged/changed، URL مسدود، سقف سه منبع و شناسهٔ نامعتبر اضافه شدند.
 - [ ] اجرای CI روی commit جدید و تأیید تست‌های Windows/Linux باقی است.
 - [x] تجربه‌ها، نسخه‌ها، feedback و embedding cache به Experience DB مستقل منتقل شدند؛ روابط Knowledge فقط external IDs هستند.
-- [ ] routes/UI باید تکمیل و با CI تأیید شوند.
+- [x] API routes به بسته منتقل شدند؛ [ ] UI و CI هنوز باید تکمیل/تأیید شوند.
 
 
 ### Experience — انتقال persistence بازخورد
@@ -648,7 +648,7 @@ app/
 - [x] تولید پاسخ، lookup ممیزی محرمانه و inventory مدل از طریق callableهای تزریق‌شده دریافت می‌شوند؛ metadata اجرا و hashهای کد ورودی صریح هستند.
 - [x] `scripts/run_answer_quality_eval.py` به adapter میزبان برای اتصال Chat audit، Ollama و تنظیمات تبدیل شد؛ دسترسی مستقیم SQL به Learning/Chat حذف شد.
 - [x] تست‌های standalone برای source discovery failure، generation failure، redaction و unavailable audit port اضافه شدند؛ نصب بسته نیز runner را import می‌کند.
-- [ ] ارزیابی semantic، persistence دامنه‌ای، assessment review، routes و UI هنوز در Host باقی‌اند.
+- [x] persistence دامنه‌ای و API routes منتقل شدند؛ [ ] assessment review و UI هنوز در Host باقی‌اند.
 - [ ] CI روی آخرین commit باید به نتیجهٔ سبز برسد.
 
 
@@ -671,7 +671,7 @@ app/
 - [x] دریافت تنظیمات، هویت مدل و inference از طریق callback تزریق می‌شوند؛ package به Ollama، Host یا LLM Runtime import وابسته نیست.
 - [x] `app/factual_semantic_review.py` به adapter میزبان تبدیل شد و API قبلی برای taskها و تست‌ها را حفظ می‌کند.
 - [x] تست‌های standalone برای fail-closed rubric، version matching، تزریق model ports و رد هویت مدل بدون digest اضافه شدند.
-- [ ] claim/evidence/test repositories، orchestration، routes و UI هنوز در Host/Learning هستند و باید در انتقال‌های جداگانه بررسی شوند.
+- [x] test task handler و API routes به Experience منتقل شدند؛ [ ] claim/evidence repositories، assessment review و UI هنوز باید جداگانه بررسی شوند.
 
 ### Knowledge — انتقال تاریخچهٔ بازبینی freshness منابع factual
 
@@ -756,3 +756,12 @@ app/
 - [x] app/experience_tasks.py به Host adapter برای wiring این portها تبدیل شد.
 - [x] تست نصب ایزوله برای import task_handlers و رفتار fail-closed بدون provider اضافه شد.
 - [ ] تست‌های میزبان و CI روی آخرین commit باید سبز شوند؛ standalone همچنان false است.
+
+
+### Experience — انتقال API routes
+
+- [x] API contracts و endpoints تجربه‌ها به app/modules/experience/routes.py منتقل شدند.
+- [x] task queue، sandbox consent و task handler از طریق configure_routes تزریق می‌شوند.
+- [x] app/experience_routes.py فقط Host wiring و loopback security dependency را اعمال می‌کند.
+- [x] تست نصب ایزوله برای import router بدون Host افزوده شد.
+- [ ] UI اصلی در app/static/index.html هنوز Host-owned است؛ انتقال asset آن به بسته و CI verification باقی مانده است.
