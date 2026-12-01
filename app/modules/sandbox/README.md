@@ -12,7 +12,7 @@ Docker Engine/CLI is optional for importing and testing. It is required only to 
 
 ## Scope
 
-The package owns the execution engine, consent persistence/audit history, and a FastAPI route factory. The route factory receives consent, runtime configuration, task submission and authentication through injected ports; it imports no Host or Task Runtime code. The task handler and Learning practical-assessment integration remain Host adapters and are not yet fully portable.
+The package owns the execution engine, consent persistence/audit history, task-handler factory, orphan cleanup contract and FastAPI route factory. Task ownership/control and task queue operations are injected structural ports; optional Learning practical grading is supplied through a dedicated adapter. The package imports no Host, Task Runtime or Learning code.
 
 ## Tests
 
