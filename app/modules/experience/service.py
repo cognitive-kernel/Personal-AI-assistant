@@ -29,12 +29,15 @@ _RETAINED_KNOWLEDGE_PROVIDER: Callable[[int], Mapping[str, Any] | None] | None =
 def configure_runtime(
     *,
     ollama_provider: Any,
+    settings_provider: Callable[[], dict[str, Any]] | None = None,
     task_guard_factory: Callable[..., Any] | None = None,
     retained_knowledge_provider: Callable[[int], Mapping[str, Any] | None] | None = None,
 ) -> None:
     """Inject LLM, task-ownership, and retained-knowledge ports from the Host."""
     if not callable(getattr(ollama_provider, "chat", None)):
         raise TypeError("ollama_provider must expose a callable chat method.")
+    if settings_provider is not None and not callable(settings_provider):
+        raise TypeError("settings_provider must be callable.")
     if task_guard_factory is not None and not callable(task_guard_factory):
         raise TypeError("task_guard_factory must be callable.")
     if retained_knowledge_provider is not None and not callable(retained_knowledge_provider):
@@ -43,6 +46,10 @@ def configure_runtime(
     ollama = ollama_provider
     _TASK_GUARD_FACTORY = task_guard_factory
     _RETAINED_KNOWLEDGE_PROVIDER = retained_knowledge_provider
+    retrieval.configure_runtime(
+        settings_provider=settings_provider or (lambda: {}),
+        ollama_provider=ollama_provider,
+    )
 
 
 def task_mutation_guard(

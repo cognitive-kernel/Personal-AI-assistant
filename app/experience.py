@@ -49,6 +49,7 @@ def _load_retained_knowledge(knowledge_id: int):
 _implementation.learning_connection = _host_db.learning_connection
 _implementation.configure_runtime(
     ollama_provider=_host_ollama,
+    settings_provider=_host_db.get_settings,
     task_guard_factory=_task_mutation_guard,
     retained_knowledge_provider=_load_retained_knowledge,
 )
