@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from programming.api.routes import create_router
+from app.modules.programming.api.routes import create_router
 
 
 def test_programming_route_uses_injected_validation_queue_and_auth_ports():
