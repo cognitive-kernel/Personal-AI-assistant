@@ -11,6 +11,7 @@ from . import ollama
 from .ollama import _request
 from . import learning_prerequisites
 from . import curricula, factual_knowledge, learning_evidence_gate
+from .modules.knowledge import repository as knowledge_repository
 from .hardware import detect_hardware, runtime_limits
 from .learning_quality import evaluate_learning_value
 from .learning_prompt_registry import PROMPT_REGISTRY_VERSION, fingerprint_prompt, prompt_version
@@ -118,7 +119,7 @@ class LearningError(RuntimeError):
 
 def maintain_factual_knowledge() -> int:
     """Scheduled maintenance: quarantine claims whose re-verification deadline elapsed."""
-    with learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         source_checks = factual_knowledge.reverify_due_sources(connection, limit=2, extension_days=30)
         deadline_reviews = factual_knowledge.mark_due_claims_for_review(connection, limit=100)
         return source_checks + deadline_reviews
@@ -420,7 +421,7 @@ def _verified_factual_context_for_topic(topic: str, *, limit: int = 5) -> list[d
         return []
     environment_name, environment_version, _specificity = domain
     try:
-        with learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             claims = factual_knowledge.search_retrievable_claims(
                 connection,
                 topic,
@@ -474,12 +475,14 @@ def _verified_factual_context_for_topic(topic: str, *, limit: int = 5) -> list[d
 
 
 def _persist_factual_review_claims(
-    connection,
     *,
     job_id: int,
     topic: str,
     source_text: str,
     review: dict[str, Any],
+    task_context: Any | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
 ) -> int:
     """Persist allow-listed domain claims as unverified records with source provenance.
 
@@ -499,23 +502,30 @@ def _persist_factual_review_claims(
         for item in _claim_review_sources(source_text)
         if isinstance(item.get("url"), str)
     }
-    source_hashes = {
-        row["source_ref"]: row["content_hash"]
-        for row in connection.execute(
-            """SELECT source_ref, content_hash FROM learning_evidence
-               WHERE job_id=? AND evidence_type='web_page' AND content_hash IS NOT NULL""",
-            (job_id,),
-        ).fetchall()
-    }
+    with learning_connection() as source_connection:
+        source_hashes = {
+            row["source_ref"]: row["content_hash"]
+            for row in source_connection.execute(
+                """SELECT source_ref, content_hash FROM learning_evidence
+                   WHERE job_id=? AND evidence_type='web_page' AND content_hash IS NOT NULL""",
+                (job_id,),
+            ).fetchall()
+        }
     stored = 0
-    for item in claims[:30]:
+    with knowledge_repository.connection() as knowledge_connection:
+        if task_context is not None:
+            task_context.assert_current(
+                expected_task_type=expected_task_type,
+                expected_payload=expected_payload,
+            )
+        for item in claims[:30]:
         if not isinstance(item, dict) or not isinstance(item.get("claim"), str):
             continue
         claim_text = item["claim"].strip()
         if not claim_text:
             continue
         knowledge_id = factual_knowledge.create_claim(
-            connection,
+            knowledge_connection,
             claim_text,
             environment_name=environment_name,
             environment_version=environment_version,
@@ -548,7 +558,7 @@ def _persist_factual_review_claims(
             if source is None or not source_hash or quote is None:
                 continue
             factual_knowledge.add_evidence(
-                connection,
+                knowledge_connection,
                 knowledge_id,
                 source_type=_source_type_for_factual_claim(url),
                 source_ref=url,
@@ -1334,6 +1344,7 @@ def run_job(
             if evidence_gate.get("accepted") is not True:
                 quality["verification_status"] = "needs_review"
 
+        persist_factual_claims_after_commit = False
         with learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             if task_context is not None:
@@ -1376,13 +1387,7 @@ def run_job(
                     (job_id, claim_note),
                 )
                 if source_kind == "web_retrieved":
-                    _persist_factual_review_claims(
-                        conn,
-                        job_id=job_id,
-                        topic=topic,
-                        source_text=source_text,
-                        review=claim_review_result,
-                    )
+                    persist_factual_claims_after_commit = True
             if result["lesson"].strip():
                 def normalize_lesson_content(value: str) -> str:
                     value = value.casefold().replace("ي", "ی").replace("ك", "ک")
@@ -1440,6 +1445,22 @@ def run_job(
                     )
             # Never delete user-provided or retrieved source material because a
             # heuristic score is low. It remains provenance-labelled and untrusted.
+        if persist_factual_claims_after_commit and claim_review_result is not None:
+            try:
+                _persist_factual_review_claims(
+                    job_id=job_id,
+                    topic=topic,
+                    source_text=source_text,
+                    review=claim_review_result,
+                    task_context=task_context,
+                    expected_task_type=expected_task_type,
+                    expected_payload=expected_payload,
+                )
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Factual claim staging failed after Learning job %s was committed.",
+                    job_id,
+                )
     except Exception as exc:
         with learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
