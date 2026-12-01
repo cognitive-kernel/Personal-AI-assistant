@@ -3,6 +3,7 @@ import sys
 from contextlib import contextmanager
 from typing import Any
 
+from app import db as _host_db
 from app import ollama as _host_ollama
 from app.modules.experience import service as _implementation
 
@@ -39,7 +40,7 @@ def _load_retained_knowledge(knowledge_id: int):
 
 _implementation.configure_runtime(
     ollama_provider=_host_ollama,
-    settings_provider=_host_ollama.get_settings,
+    settings_provider=_host_db.get_settings,
     task_guard_factory=_task_mutation_guard,
     retained_knowledge_provider=_load_retained_knowledge,
 )
