@@ -136,16 +136,17 @@ def _legacy_schema_matches(
         history = connection.execute(
             "SELECT version,migration_id,checksum FROM schema_migrations ORDER BY version"
         ).fetchall()
-        if len(history) != len(migrations):
+        if not history or len(history) > len(migrations):
             return False
-        for row, migration in zip(history, migrations):
+        legacy_migrations = migrations[:len(history)]
+        for row, migration in zip(history, legacy_migrations):
             if (
                 int(row["version"]) != migration.version
                 or str(row["migration_id"]) != migration.name
                 or str(row["checksum"]) != migration.checksum
             ):
                 return False
-        if _schema_rows(connection) != _expected_schema_rows(migrations):
+        if _schema_rows(connection) != _expected_schema_rows(legacy_migrations):
             return False
         if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             return False
@@ -220,7 +221,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                     (int(row["version"]), str(row["migration_id"]), str(row["checksum"])),
                 )
             conn.commit()
-            return
+            history_exists = True
 
         applied_before = {}
         if history_exists:
