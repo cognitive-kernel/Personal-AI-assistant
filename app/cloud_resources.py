@@ -804,13 +804,6 @@ _is_recognized_provider_domain = _candidate_extraction.is_recognized_provider_do
 _candidate_source_classification = _candidate_extraction.candidate_source_classification
 _candidate_source_rank = _candidate_extraction.candidate_source_rank
 
-def _serialize_candidate(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
-    item = dict(row)
-    item["resource_signals"] = json.loads(item.pop("resource_signals_json"))
-    item["quota"] = json.loads(item.pop("quota_json"))
-    return item
-
-
 def list_candidates(*, limit: int = 100) -> list[dict[str, Any]]:
     return cloud_resources_repository.list_candidates(
         limit=limit,
