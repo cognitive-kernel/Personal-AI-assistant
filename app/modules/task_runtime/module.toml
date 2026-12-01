@@ -4,14 +4,14 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "task_runtime"
-standalone = true
+standalone = false
 package = "portable-task-runtime-contracts"
 
 [dependencies]
 external = []
 
 [capabilities]
-items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec"]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory"]
 
 [database]
 engine = "sqlite"
