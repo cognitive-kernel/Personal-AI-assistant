@@ -1494,6 +1494,8 @@ LEARNING_MIGRATIONS = (
 # This exact fingerprint was captured by the read-only target-host diagnostic on
 # 2026-10-18. It is accepted only as a migration source, never as an already
 # current schema. The fixture and row-preserving conversion are regression-tested.
+_KNOWLEDGE_FACTUAL_TRANSFERRED: set[tuple[str, str]] = set()
+
 LEGACY_LEARNING_SCHEMA_FINGERPRINT = "8932fae6e02d89dfb8230f4dc9becce3cc0e86c53d4b6b90c49652b1c6b9b83b"
 _LEGACY_LEARNING_DATA_TABLES = (
     "assessment_attempts",
@@ -2399,12 +2401,19 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 else:
                     factual_domain_counts = {}
             if factual_domain_counts and any(factual_domain_counts.values()):
-                from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
-                imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
-                if imported_factual != factual_domain_counts:
-                    raise RuntimeError(
-                        "Learning-to-Knowledge factual-domain transfer failed row-count validation."
-                    )
+                from app.modules.knowledge import database as knowledge_database
+                transfer_key = (
+                    str(target.resolve()),
+                    str(knowledge_database.database_path()),
+                )
+                if transfer_key not in _KNOWLEDGE_FACTUAL_TRANSFERRED:
+                    from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
+                    imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
+                    if imported_factual != factual_domain_counts:
+                        raise RuntimeError(
+                            "Learning-to-Knowledge factual-domain transfer failed row-count validation."
+                        )
+                    _KNOWLEDGE_FACTUAL_TRANSFERRED.add(transfer_key)
         return initialized_version
     except UntrackedSchemaError as exc:
         details = [
