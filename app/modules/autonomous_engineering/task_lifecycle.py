@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 import stat
-from .modules.autonomous_engineering.locking import exclusive_file_lock
+from .locking import exclusive_file_lock
 import tempfile
 import time
 from pathlib import Path
@@ -61,7 +61,7 @@ def _safe_owner(task: bytes, owner_raw: bytes | None) -> dict[str, Any]:
         raise LifecycleConflict("Pending task owner metadata is missing.", ["owner_metadata_missing"])
     owner = _json(owner_raw, "owner_metadata_unreadable")
     try:
-        from .modules.autonomous_engineering.task_owner import validate_owner_record
+        from .task_owner import validate_owner_record
         return validate_owner_record(owner, task.decode("utf-8"))
     except (RuntimeError, UnicodeDecodeError, ImportError) as exc:
         raise LifecycleConflict("Pending task owner metadata does not match the task.", ["owner_metadata_mismatch"]) from exc
@@ -318,7 +318,7 @@ def restore_task(state: Path, task_id: str, revision: str, *, locks_held: bool =
     restored_owner_raw = owner_raw
     restore_now = time.time()
     if float(owner["lease_expires_at"]) > restore_now:
-        from .modules.autonomous_engineering.task_owner import MAX_FENCING_EPOCH
+        from .task_owner import MAX_FENCING_EPOCH
 
         if restore_now < float(owner["claimed_at"]):
             raise LifecycleConflict("System time is earlier than the archived task claim.", ["task_clock_invalid"])
