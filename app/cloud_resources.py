@@ -794,16 +794,6 @@ def mark_stale_candidates(*, max_age_days: int = 30) -> int:
     return cloud_resources_repository.mark_stale_candidates(max_age_days=max_age_days)
 
 
-# Domains are intentionally specific. Hosting platforms such as github.io are
-# excluded so a user-published article is not mistaken for provider documentation.
-_RECOGNIZED_PROVIDER_DOMAIN_ROOTS = _candidate_extraction.RECOGNIZED_PROVIDER_DOMAIN_ROOTS
-_OFFICIAL_REFERENCE_PATH_MARKERS = _candidate_extraction.OFFICIAL_REFERENCE_PATH_MARKERS
-_INTERMEDIARY_PATH_MARKERS = _candidate_extraction.INTERMEDIARY_PATH_MARKERS
-_INTERMEDIARY_TITLE_PATTERNS = _candidate_extraction.INTERMEDIARY_TITLE_PATTERNS
-_is_recognized_provider_domain = _candidate_extraction.is_recognized_provider_domain
-_candidate_source_classification = _candidate_extraction.candidate_source_classification
-_candidate_source_rank = _candidate_extraction.candidate_source_rank
-
 def list_candidates(*, limit: int = 100) -> list[dict[str, Any]]:
     return cloud_resources_repository.list_candidates(
         limit=limit,
