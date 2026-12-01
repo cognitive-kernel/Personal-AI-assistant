@@ -289,21 +289,15 @@ def _update_run(
     ) as task_connection:
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            connection.execute(
-                """UPDATE cloud_resource_discovery_runs
-                   SET finished_at=CURRENT_TIMESTAMP, status=?, queries_attempted=?,
-                       sources_seen=?, candidates_upserted=?, query_results_json=?,
-                       error_summary=?
-                   WHERE id=?""",
-                (
-                    status,
-                    queries_attempted,
-                    sources_seen,
-                    candidates_upserted,
-                    json.dumps(query_results, ensure_ascii=False, separators=(",", ":")),
-                    error_summary[:1000] if error_summary else None,
-                    run_id,
-                ),
+            cloud_resources_repository.update_discovery_run(
+                connection,
+                run_id,
+                status=status,
+                queries_attempted=queries_attempted,
+                sources_seen=sources_seen,
+                candidates_upserted=candidates_upserted,
+                query_results=query_results,
+                error_summary=error_summary,
             )
             _assert_task_ownership(
                 task_connection, task_context, expected_task_type, expected_payload
@@ -439,17 +433,11 @@ def discover_resources(
     ) as task_connection:
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
-            cursor = connection.execute(
-                """INSERT INTO cloud_resource_discovery_runs(
-                       status, task_id, task_worker_id, task_lease_epoch
-                   ) VALUES ('running', ?, ?, ?)""",
-                (
-                    task_context.task_id if task_context is not None else None,
-                    task_context.worker_id if task_context is not None else None,
-                    task_context.lease_epoch if task_context is not None else None,
-                ),
+            run_id = cloud_resources_repository.create_discovery_run(
+                task_id=task_context.task_id if task_context is not None else None,
+                worker_id=task_context.worker_id if task_context is not None else None,
+                lease_epoch=task_context.lease_epoch if task_context is not None else None,
             )
-            run_id = int(cursor.lastrowid)
             _assert_task_ownership(
                 task_connection, task_context, expected_task_type, expected_payload
             )
@@ -848,18 +836,8 @@ def review_claim(
 
 
 def latest_discovery_run() -> dict[str, Any] | None:
-    initialize_store()
     _reconcile_abandoned_discovery_runs()
-    with closing(_connect()) as connection:
-        row = connection.execute(
-            """SELECT * FROM cloud_resource_discovery_runs
-               ORDER BY id DESC LIMIT 1"""
-        ).fetchone()
-    if row is None:
-        return None
-    item = dict(row)
-    item["query_results"] = json.loads(item.pop("query_results_json"))
-    return item
+    return cloud_resources_repository.latest_discovery_run()
 
 
 def _enqueue_with_key(
