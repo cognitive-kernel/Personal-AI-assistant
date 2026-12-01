@@ -16,9 +16,9 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
     env["TASK_RUNTIME_DB_PATH"] = str(tmp_path / "standalone-task-runtime.sqlite3")
-    script = f"""
+    script = """
 import sys
-sys.path.insert(0, {str(target)!r})
+sys.path.insert(0, __TARGET__)
 from task_runtime import (
     initialize_task_store, create_task, claim_next_task, complete_task,
     get_task, list_task_events, mutation_guard, TaskWorker,
@@ -50,7 +50,7 @@ worker = TaskWorker(
 )
 assert worker.run_once() is True
 assert get_task(job['id'])['result'] == {'value': 9, 'owned': True}
-"""
+""".replace("__TARGET__", repr(str(target)))
     subprocess.run(
         [sys.executable, "-I", "-c", script],
         check=True, capture_output=True, text=True, env=env,
