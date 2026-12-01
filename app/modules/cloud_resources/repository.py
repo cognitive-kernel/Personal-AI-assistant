@@ -534,21 +534,19 @@ def delete_candidate(candidate_id: int) -> dict[str, Any]:
 
 
 def create_discovery_run(
-    *, task_id: int | None = None, worker_id: str | None = None,
+    connection: Any,
+    *,
+    task_id: int | None = None,
+    worker_id: str | None = None,
     lease_epoch: int | None = None,
 ) -> int:
-    _initialize_store()
-    with closing(_connect()) as connection:
-        connection.execute("BEGIN IMMEDIATE")
-        cursor = connection.execute(
-            """INSERT INTO cloud_resource_discovery_runs(
-                   status, task_id, task_worker_id, task_lease_epoch
-               ) VALUES ('running', ?, ?, ?)""",
-            (task_id, worker_id, lease_epoch),
-        )
-        run_id = int(cursor.lastrowid)
-        connection.commit()
-    return run_id
+    cursor = connection.execute(
+        """INSERT INTO cloud_resource_discovery_runs(
+               status, task_id, task_worker_id, task_lease_epoch
+           ) VALUES ('running', ?, ?, ?)""",
+        (task_id, worker_id, lease_epoch),
+    )
+    return int(cursor.lastrowid)
 
 
 def update_discovery_run(
