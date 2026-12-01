@@ -84,6 +84,18 @@ def owner_for_import(name: str) -> str:
                 return owner
     return "external_or_unclassified"
 
+def is_module_boundary_violation(
+    source_path: str, source_owner: str, resolved_target: str
+) -> bool:
+    """Reject every app-internal import from a module to Host, Platform or another module."""
+    if not source_path.startswith("app/modules/"):
+        return False
+    own_prefix = f"app.modules.{source_owner}"
+    return resolved_target.startswith("app.") and not (
+        resolved_target == own_prefix or resolved_target.startswith(own_prefix + ".")
+    )
+
+
 def module_name(path: Path) -> str:
     rel = path.with_suffix("")
     return ".".join(rel.parts)
@@ -259,8 +271,9 @@ def main():
     module_boundary_violations = [
         edge for edge in edges
         if edge["source"] in module_source_files
-        and edge["resolved_target"].startswith("app.")
-        and edge["target_owner"] != edge["source_owner"]
+        and is_module_boundary_violation(
+            edge["source"], edge["source_owner"], edge["resolved_target"]
+        )
     ]
     legacy_host_files = [
         item for item in files
@@ -332,7 +345,7 @@ def main():
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["database_contract_failures"]:
+    if report["database_contract_failures"] or report["module_boundary_violations"] or report["parse_errors"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
