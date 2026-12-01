@@ -518,4 +518,8 @@ def create_factual_router(
         except (OSError, sqlite3.Error) as exc:
             raise HTTPException(status_code=503, detail="Source rejection could not be saved.") from exc
 
+    # Expose selected service handlers for legacy Host adapters and deterministic tests.
+    router.list_factual_source_review_queue = list_factual_source_review_queue
+    router.approve_factual_source = approve_factual_source
+    router.reject_factual_source = reject_factual_source
     return router
