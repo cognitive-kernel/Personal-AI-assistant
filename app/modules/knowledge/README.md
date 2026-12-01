@@ -42,3 +42,8 @@ Learning migration 57 copies the former `factual_source_revalidation_history` ro
 ## Independent semantic review contract
 
 `semantic_review.py` owns the deterministic factual-review rubric, documentation-version matching, strict response validation, and final fail-closed adjudication. Settings lookup, model identity, and model inference are injected callables. The portable package does not import Ollama, the Host configuration layer, or another module. A model review remains advisory evidence: it is not proof of truth, and unattested model weights cannot approve a claim.
+
+
+## Factual claim policy extraction
+
+The deterministic factual-claim domain policy now lives in `factual_knowledge.py` and is exported as `knowledge.factual_knowledge`. The former `app.factual_knowledge` import path is a compatibility alias only. This extraction moves policy ownership, not persistence: the factual claim/evidence/test/revision tables and their repository connections are still owned by the legacy Learning database. The module does not claim database-backed factual-knowledge independence until its own schema, repositories, data migration, and host cutover are completed.
