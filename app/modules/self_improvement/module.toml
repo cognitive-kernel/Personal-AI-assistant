@@ -9,6 +9,7 @@ package = "portable-self-improvement-ledger"
 
 [dependencies]
 external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [database]
 engine = "sqlite"
