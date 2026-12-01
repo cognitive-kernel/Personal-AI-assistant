@@ -1,15 +1,25 @@
-# AI Learning evaluation primitives
+# AI Learning module
 
-A standard-library-only package for deterministic Persian/Arabic text normalization, retrieval evaluation, and answer-quality diagnostics. Metrics are regression signals, not proof of factual correctness.
+This package is the portable boundary for AI Learning capabilities. Install the package with `python -m pip install .` from this directory and import its public evaluation/configuration APIs from `ai_learning`.
 
-## Install
+## Owned resources
 
-Copy this directory into another project and run `python -m pip install .`. Import from `ai_learning`.
+- Private SQLite store, checksummed migrations, and fail-closed schema validation.
+- Environment-based feature gates and configurable database path.
+- Browser-extension assets under `assets/browser_extension/`.
+- Dashboard assets under `assets/dashboard/`.
 
-## Tests
+The host application's current FastAPI routes, browser worker, service orchestration, and model-provider integration are still adapters outside this portable package. They are not represented as standalone capabilities until their host dependencies have been removed or injected through explicit interfaces.
 
-Run `python -m pytest tests`.
+## Database
 
-## Scope
+The module owns its SQLite database. Configure `AI_LEARNING_DB_PATH`; the default is `data/ai_learning.db`. The host adapter may initialize this store, but it must not substitute the host application's general database.
 
-This package contains only deterministic evaluation primitives. The private AI Learning SQLite store, checksummed schema migrations, fail-closed schema validation, environment feature gates and configurable database path are included. Browser automation, service orchestration, routes, UI, and model integration remain separate migration work.
+## Install and verify
+
+```bash
+python -m pip install .
+python -m pytest tests
+```
+
+The package's deterministic evaluation metrics are regression signals, not proof of factual correctness. Browser assets are packaged resources; their presence does not imply that browser automation is independently installable.
