@@ -4,7 +4,7 @@ Portable bounded container execution and cleanup primitives. The runner uses dig
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`.
+Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. The public package exports both the bounded runner APIs and the module-owned `get_consent`, `grant_consent`, `revoke_consent`, and `is_enabled` consent APIs.
 
 ## External service
 
