@@ -4,4 +4,4 @@ from .answer_quality_evaluation import evaluate_answer_surface, normalize_text, 
 from .runner import run_evaluation
 from .learning_quality import evaluate_learning_value
 
-__all__ = ["DATASET_VERSION", "DEFAULT_DATASET", "load_cases", "evaluate_answer_surface", "normalize_text", "summarize_surface_results", "run_evaluation"]
+__all__ = ["DATASET_VERSION", "DEFAULT_DATASET", "load_cases", "evaluate_answer_surface", "normalize_text", "summarize_surface_results", "run_evaluation", "evaluate_learning_value"]
