@@ -1,7 +1,6 @@
 """Research-owned redacted plan-run history repository."""
 from __future__ import annotations
 
-import hashlib
 import json
 import sqlite3
 from contextlib import contextmanager
