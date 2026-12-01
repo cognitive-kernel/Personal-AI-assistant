@@ -14,7 +14,7 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## Scope
 
-This package includes portable HTTPS source acquisition and bounded research-plan validation/generation contracts. Chat orchestration, task workers, API routes, and UI remain outside this migration slice. The package owns its own pinned HTTP transport implementation and imports no host or other module code.
+This package includes portable HTTPS source acquisition and bounded research-plan validation/generation contracts. Chat orchestration and task workers are external ports injected by the embedding application. This is a portable research library and intentionally has no application-specific HTTP routes or UI. The package owns its pinned HTTP transport and imports no Host or other module code.
 
 ## Tests
 
