@@ -7,11 +7,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, StrictBool
 
-from . import cloud_resource_planner, cloud_resources
-from .kaggle_quota_client import KaggleQuotaClientError, fetch_quota_snapshot
-from .oci_quota_client import OciQuotaClientError, fetch_service_limits
-from .task_routes import require_loopback_client
-from .modules.cloud_resources.api.routes import (
+from ... import cloud_resource_planner, cloud_resources
+from ...kaggle_quota_client import KaggleQuotaClientError, fetch_quota_snapshot
+from ...oci_quota_client import OciQuotaClientError, fetch_service_limits
+from ...task_routes import require_loopback_client
+from ...modules.cloud_resources.api.routes import (
     CandidateReviewRequest, ClaimReviewRequest, ManualCandidateRequest,
     ResourcePlanningRequest, create_cloud_resources_router,
 )
