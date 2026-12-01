@@ -19,7 +19,7 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
     script = (
         f"import sys; sys.path.insert(0, {str(target)!r}); "
         "from task_runtime import initialize_task_store, create_task, claim_next_task, "
-        complete_task, get_task, list_task_events, mutation_guard, TaskWorker; 
+        "complete_task, get_task, list_task_events, mutation_guard, TaskWorker; "
         "initialize_task_store(); "
         "created = create_task('package.smoke', {'ok': True}); "
         "claimed = claim_next_task('isolated-worker', lease_seconds=30); "
