@@ -4,7 +4,7 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "sandbox_runner"
-standalone = false
+standalone = true
 package = "portable-sandbox-runner"
 
 [dependencies]
@@ -12,7 +12,7 @@ external = ["fastapi>=0.110,<1"]
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task-control cancellation hooks", "Orphan container cleanup with explicit terminal-task allowlist", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with injected task queue, configuration and authentication ports"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler with injected task-control and optional Learning practical ports", "Orphan container cleanup with injected terminal-task ID provider", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with injected task queue, configuration and authentication ports"]
 
 [database]
 engine = "sqlite"
