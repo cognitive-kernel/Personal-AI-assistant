@@ -527,7 +527,7 @@ app/
 - [x] برای Autonomous Engineering، AI Learning، Chat، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Self Improvement، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
 - [x] AI Learning، Chat، Cloud Quota، Experience، Knowledge، Quality، Research، Sandbox، Self Improvement و Task Runtime علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند؛ Learning/LLM Runtime/Storage نیز persistence اختصاصی محدود دارند.
 - [x] مسیرهای `ATTACH DATABASE` از Chat و Cloud Resources حذف شدند؛ task ownership با connection مستقل Host و بدون join دو فایل SQLite بررسی می‌شود. انتقال خود Task Runtime به دیتابیس خصوصی هنوز باقی است.
-- [ ] در ۸ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
+- [ ] در ۱۰ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
 - [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
 
 ### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
