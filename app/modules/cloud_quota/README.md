@@ -44,3 +44,13 @@ The module-owned database now stores Kaggle consent/audit/quota snapshots and OC
 ## Persisted OCI service-limit state
 
 `provider_store.py` also owns OCI consent scope, consent audit events, and service-limit snapshots. The complete CLI/config/profile/region/compartment identity and consent generation are checked atomically before a snapshot is stored. Changing the scope or revoking consent clears cached limits. All tables are created in the Cloud Quota database, never in Cloud Resources.
+
+
+## Internal package layout
+
+- `domain/`: pure Kaggle and OCI quota models and parsers.
+- `adapters/`: opt-in, read-only provider CLI clients.
+- `infrastructure/`: this module's private SQLite connection and persistence implementation.
+- `api/`: optional HTTP router; the Host injects authentication and mounts it.
+- Root-level import modules remain compatibility facades for the public package API.
+- `tests/domain/`, `tests/adapters/`, `tests/infrastructure/`, and `tests/api/` contain layer-specific tests.
