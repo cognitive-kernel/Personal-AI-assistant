@@ -12,9 +12,4 @@ _implementation.configure_task_runtime(
     experience_provider=_host_experience,
 )
 
-sys.modules[__name__] = _implementation
-
-
-# Preserve the legacy import path while composition resides under app.host.adapters.
-import sys as _sys
-_sys.modules["app.experience_tasks"] = _implementation
+sys.modules["app.experience_tasks"] = _implementation
