@@ -7,8 +7,9 @@ from contextlib import closing
 from typing import Any
 from urllib.parse import urlparse
 
-from . import database, schema
-from .errors import CloudResourceConflictError, CloudResourceError, CloudResourceNotFoundError
+from . import database
+from ..domain import schema
+from ..domain.errors import CloudResourceConflictError, CloudResourceError, CloudResourceNotFoundError
 
 
 def _initialize_store() -> None:
