@@ -1,6 +1,6 @@
 import json
 
-from app.learning_costs import estimate_usage_cost
+from learning_module.domain.costs import estimate_usage_cost
 
 
 def test_cost_estimate_uses_exact_model_rates_and_reported_usage():
