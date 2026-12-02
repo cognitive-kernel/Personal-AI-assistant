@@ -185,42 +185,41 @@ def _settle_cooperative_discovery_interruption(task_context: Any) -> None:
 
 
 def _reconcile_abandoned_discovery_runs() -> int:
-    """Settle discovery runs whose exact task lease is no longer authoritative.
+    """Close runs whose recorded task lease is no longer authoritative.
 
-    This is a scheduler-owned reconciliation: it never writes task state and only
-    closes a run after its recorded task/worker/epoch can no longer own a live lease.
-    Legacy runs without task metadata are intentionally left untouched.
+    Task state is read through the Task Runtime API; Cloud Resources never opens
+    or queries the Task Runtime database directly.
     """
     with closing(_connect()) as connection:
         connection.execute("BEGIN IMMEDIATE")
         rows = connection.execute(
-                """SELECT id, task_id, task_worker_id, task_lease_epoch
-                   FROM cloud_resource_discovery_runs
-                   WHERE status='running' AND task_id IS NOT NULL
-                     AND task_worker_id IS NOT NULL AND task_lease_epoch IS NOT NULL"""
-            ).fetchall()
-            now = task_manager._timestamp()
-            abandoned: list[int] = []
-            for run in rows:
-                task = task_manager.get_task(int(run["task_id"]))
-                if (
-                    task is None
-                    or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
-                    or task["lease_owner"] != run["task_worker_id"]
-                    or task["status"] not in {"running", "pause_requested", "cancel_requested"}
-                    or task["lease_expires_at"] is None
-                    or task["lease_expires_at"] <= now
-                ):
-                    abandoned.append(int(run["id"]))
-            for run_id in abandoned:
-                connection.execute(
-                    """UPDATE cloud_resource_discovery_runs
-                       SET status='failed', finished_at=CURRENT_TIMESTAMP,
-                           error_summary='discovery_abandoned:task_lease_lost'
-                       WHERE id=? AND status='running'""",
-                    (run_id,),
-                )
-            connection.commit()
+            """SELECT id, task_id, task_worker_id, task_lease_epoch
+               FROM cloud_resource_discovery_runs
+               WHERE status='running' AND task_id IS NOT NULL
+                 AND task_worker_id IS NOT NULL AND task_lease_epoch IS NOT NULL"""
+        ).fetchall()
+        now = task_manager._timestamp()
+        abandoned: list[int] = []
+        for run in rows:
+            task = task_manager.get_task(int(run["task_id"]))
+            if (
+                task is None
+                or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
+                or task["lease_owner"] != run["task_worker_id"]
+                or task["status"] not in {"running", "pause_requested", "cancel_requested"}
+                or task["lease_expires_at"] is None
+                or task["lease_expires_at"] <= now
+            ):
+                abandoned.append(int(run["id"]))
+        for run_id in abandoned:
+            connection.execute(
+                """UPDATE cloud_resource_discovery_runs
+                   SET status='failed', finished_at=CURRENT_TIMESTAMP,
+                       error_summary='discovery_abandoned:task_lease_lost'
+                   WHERE id=? AND status='running'""",
+                (run_id,),
+            )
+        connection.commit()
     return len(abandoned)
 
 
