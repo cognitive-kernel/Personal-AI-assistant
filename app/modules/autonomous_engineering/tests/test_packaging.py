@@ -49,3 +49,11 @@ assert not any(name == 'app' or name.startswith('app.') for name in sys.modules)
         env=env,
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_windows_state_scripts_are_included_in_the_package():
+    from importlib.resources import files
+
+    windows_scripts = files("engineering_module.scripts.windows")
+    assert windows_scripts.joinpath("AutonomousEngineeringTaskState.psm1").is_file()
+    assert windows_scripts.joinpath("persist_autonomous_manual_task.ps1").is_file()
