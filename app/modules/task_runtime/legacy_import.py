@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .database import connection, database_path
-from .migrations import initialize_store
+from .migrations import TASK_RUNTIME_MIGRATIONS, initialize_store
 
 _TASK_COLUMNS = (
     "id", "task_type", "payload_json", "priority", "status", "attempts",
@@ -16,37 +16,8 @@ _TASK_COLUMNS = (
     "lease_owner", "lease_expires_at", "lease_epoch", "dedupe_key",
     "created_at", "updated_at",
 )
-_CREATE_EVENT_INSERT_TRIGGER = """CREATE TRIGGER task_runtime_events_after_insert
-   AFTER INSERT ON task_queue
-   BEGIN
-     INSERT INTO task_events(
-       task_id, event_type, old_status, new_status,
-       old_priority, new_priority, old_scheduled_at, new_scheduled_at
-     ) VALUES (
-       NEW.id, 'created', NULL, NEW.status,
-       NULL, NEW.priority, NULL, NEW.scheduled_at
-     );
-   END"""
-_CREATE_EVENT_UPDATE_TRIGGER = """CREATE TRIGGER task_runtime_events_after_update
-   AFTER UPDATE ON task_queue
-   WHEN OLD.status IS NOT NEW.status
-     OR OLD.priority IS NOT NEW.priority
-     OR OLD.scheduled_at IS NOT NEW.scheduled_at
-   BEGIN
-     INSERT INTO task_events(
-       task_id, event_type, old_status, new_status,
-       old_priority, new_priority, old_scheduled_at, new_scheduled_at
-     ) VALUES (
-       NEW.id,
-       CASE
-         WHEN OLD.status IS NOT NEW.status THEN 'status_changed'
-         WHEN OLD.priority IS NOT NEW.priority THEN 'priority_changed'
-         ELSE 'scheduled'
-       END,
-       OLD.status, NEW.status, OLD.priority, NEW.priority,
-       OLD.scheduled_at, NEW.scheduled_at
-     );
-   END"""
+_CREATE_EVENT_INSERT_TRIGGER = TASK_RUNTIME_MIGRATIONS[0].statements[7]
+_CREATE_EVENT_UPDATE_TRIGGER = TASK_RUNTIME_MIGRATIONS[0].statements[8]
 _EVENT_COLUMNS = (
     "id", "task_id", "event_type", "old_status", "new_status", "old_priority",
     "new_priority", "old_scheduled_at", "new_scheduled_at", "occurred_at",
