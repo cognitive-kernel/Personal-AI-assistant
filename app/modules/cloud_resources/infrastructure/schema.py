@@ -5,7 +5,7 @@ through this module-owned definition.
 """
 from __future__ import annotations
 
-from ..infrastructure.database import Migration
+from .database import Migration
 
 MIGRATIONS = (
     Migration(
