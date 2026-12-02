@@ -43,7 +43,9 @@ def test_chat_module_runs_without_host_packages(tmp_path, monkeypatch):
         audit_db.close()
     assert row[0] == hashlib.sha256(b"private question").hexdigest()
     assert row[1] == hashlib.sha256(b"private answer").hexdigest()
-    assert "excerpt" not in row[2]
+    source_metadata = __import__("json").loads(row[2])
+    assert source_metadata[0]["excerpt_chars"] == len("excerpt")
+    assert "content" not in source_metadata[0]
 
 
 def test_chat_module_connection_factories_are_injectable(tmp_path):
