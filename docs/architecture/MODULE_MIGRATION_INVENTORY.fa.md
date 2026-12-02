@@ -901,3 +901,51 @@ app/
 - [x] تنظیمات، hardware/resource guards و telemetry از طریق `configure_runtime` و portهای تزریقی دریافت می‌شوند؛ ماژول هیچ import از `app.db`، `app.hardware` یا Host ندارد.
 - [x] `app/host/adapters/ollama.py` مسئول اتصال settings، Platform Adapters و usage telemetry است؛ `app/ollama.py` فقط compatibility shim است.
 - [x] تست‌های بسته‌بندی و provider-port مستقل اضافه شدند؛ model lifecycle، process control، route و UI همچنان در فهرست انتقال باقی‌اند.
+
+---
+
+## وضعیت مرجع و قابل اتکای مهاجرت — ۲۰۲۶-۱۲-۰۲
+
+این بخش آخرین وضعیت Manifestهای موجود در شاخهٔ مهاجرت را ثبت می‌کند و بر گزارش‌های تاریخی قدیمی‌تر همین سند اولویت دارد. مواردی که در بخش‌های قبلی تعداد دیگری برای ماژول‌های مستقل یا غیرمستقل گزارش کرده‌اند، snapshotهای تاریخی‌اند و نباید به‌عنوان وضعیت فعلی تفسیر شوند.
+
+### وضعیت Manifestهای فعلی
+
+| ماژول | standalone | وضعیت |
+|---|---:|---|
+| ai_learning | true | بسته و دیتابیس خصوصی؛ تست مستقل |
+| autonomous_engineering | false | انتقال کامل runner، state/checkpoint، persistence و Host cutover باقی است |
+| chat | true | persistence و audit خصوصی؛ UI مکالمه shell متعلق به Host است |
+| cloud_quota | true | consent، audit، quota persistence و API مستقل |
+| cloud_resources | true | discovery، repository، schema و API مستقل؛ وابستگی‌های بیرونی فقط از port |
+| experience | true | persistence، retrieval، task handler، API و assetهای اختصاصی |
+| knowledge | true | schema، repository، factual lifecycle و source index مستقل |
+| learning | false | curriculum، candidate workflow، persistence و orchestration هنوز کامل منتقل نشده‌اند |
+| llm_runtime | true | provider orchestration، transport و telemetry با portهای تزریقی |
+| platform_adapters | true | adapterهای leaf مستقل و stateless به‌جز DB خصوصی قراردادی |
+| programming | true | orchestration، repository، API و DB خصوصی |
+| quality | true | runner، benchmark و DB خصوصی؛ inference/audit از port تزریق می‌شود |
+| research | true | planner، task contract، plan runner، API و DB خصوصی |
+| sandbox | true | runner، consent، task handler، API و DB خصوصی |
+| self_improvement | true | proposal lifecycle، repository، governance، API و DB خصوصی |
+| storage | true | migration و backup/restore primitives با DB خصوصی |
+| task_runtime | false | Host و writerهای Python/PowerShell/C#/POSIX هنوز کامل به API و mutation guard خصوصی cut over نشده‌اند |
+
+در این snapshot، **۱۴ ماژول standalone=true و ۳ ماژول standalone=false** هستند. مقدار true فقط وضعیت Manifest است و جایگزین اجرای تست مستقل و اثبات نصب بسته در پروژهٔ خالی نیست. سه ماژول false تا تکمیل انتقال عمودی و قطع وابستگی‌های باقی‌مانده false می‌مانند.
+
+### Node.js و ابزارهای میزبان
+
+- نسخهٔ Node.js موردنیاز workflow میزبان Codex از فایل ریشهٔ `.node-version` خوانده می‌شود؛ مقدار فعلی `22` است.
+- تنها مصرف‌کنندهٔ Node.js در این شاخه workflow اجرای Codex CLI است؛ خود بسته‌های Python در `app/modules/` وابستگی Node.js ندارند.
+- نسخهٔ Codex CLI در workflow به‌صورت مستقل pin شده است؛ تغییر نسخهٔ Node باید با سازگاری همان CLI و Runner ویندوز بررسی شود.
+- نسخهٔ Node.js موردنیاز یک ماژول نباید از طریق Host یا ماژول دیگر به آن تحمیل شود؛ در صورت اضافه‌شدن ابزار Node به یک ماژول، manifest و فایل نسخه/lock اختصاصی باید داخل همان بسته قرار گیرد.
+
+### محدودهٔ تست‌ها
+
+- `.github/workflows/independent-module-tests.yml` فقط ماژول‌های تغییرکرده در `app/modules/<module>/` را انتخاب می‌کند؛ هر ماژول job مستقل، محیط نصب مستقل و مسیر تست اختصاصی خودش دارد.
+- `.github/workflows/tests.yml` مسیر `app/modules/**` را با `paths-ignore` مستثنا می‌کند؛ بنابراین تغییر صرفاً داخل یک بسته، تست کامل پروژه را فعال نمی‌کند.
+- تغییر Host adapters یا مرزهای اتصال باید در workflowهای integration/Host مربوط بررسی شود؛ این تست‌ها جای تست مستقل بسته را نمی‌گیرند.
+- اجرای دستی workflow مستقل می‌تواند همهٔ بسته‌ها را انتخاب کند؛ این رفتار فقط برای اجرای دستی و ممیزی سراسری است.
+
+### محدودیت ممیزی فعلی
+
+گزارش‌های شمارشی فایل‌های legacy و import edge در بخش‌های تاریخی این سند به commitهای مشخص خود تعلق دارند. تا اجرای مجدد `scripts/module_migration/audit.py` روی آخرین SHA و بررسی dynamic import، مسیرهای فایل، subprocessها و assetها، هیچ عدد قدیمی به‌عنوان شمارش قطعی فعلی استفاده نمی‌شود.
