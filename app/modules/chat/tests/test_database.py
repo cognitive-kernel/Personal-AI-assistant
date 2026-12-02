@@ -52,3 +52,36 @@ def test_unrecognized_legacy_audit_schema_fails_closed(tmp_path, monkeypatch):
         connection.execute("CREATE TABLE unrelated (id INTEGER)")
     with pytest.raises(database.UntrackedSchemaError):
         database.initialize_store()
+
+
+def test_research_audit_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    export_path = tmp_path / "chat-research-audit-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "chat-research-audit-export",
+        "version": 1,
+        "sequence": 8,
+        "records": [{
+            "id": 8,
+            "query_sha256": "a" * 64,
+            "answer_sha256": "b" * 64,
+            "route": "technical_research",
+            "source_count": 0,
+            "sources_json": "[]",
+            "review_status": "passed_model_assisted",
+            "review_summary_json": "{}",
+            "memory_refs_json": "[]",
+            "duration_ms": 10,
+            "created_at": "2026-01-03T10:00:00Z",
+        }],
+    }), encoding="utf-8")
+
+    assert database.import_research_audit_export(str(export_path)) == 1
+    assert database.import_research_audit_export(str(export_path)) == 1
+    with database.connection() as connection:
+        row = connection.execute(
+            "SELECT query_sha256,review_status,duration_ms FROM chat_research_runs WHERE id=8"
+        ).fetchone()
+        assert tuple(row) == ("a" * 64, "passed_model_assisted", 10)
