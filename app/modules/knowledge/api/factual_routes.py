@@ -52,7 +52,7 @@ def create_factual_router(
     sandbox_consent: Any,
     sandbox_tasks: Any,
     task_manager: Any,
-    task_runtime_connection: Any,
+    active_claim_ids_provider: Any,
     get_settings: Any,
     require_client: Any,
     configured_provider: Any = None,
@@ -61,9 +61,9 @@ def create_factual_router(
     """Create factual-verification endpoints without importing Host implementations."""
     ports = (
         factual_source_checks, factual_verification_tasks, sandbox_consent,
-        sandbox_tasks, task_manager, task_runtime_connection, get_settings, require_client,
+        sandbox_tasks, task_manager, active_claim_ids_provider, get_settings, require_client,
     )
-    if any(port is None for port in ports) or not callable(task_runtime_connection) or not callable(get_settings) or not callable(require_client):
+    if any(port is None for port in ports) or not callable(active_claim_ids_provider) or not callable(get_settings) or not callable(require_client):
         raise ValueError("Factual-verification service and authentication ports are required.")
 
     router = APIRouter(
@@ -305,17 +305,13 @@ def create_factual_router(
     ) -> dict[str, Any]:
         """List sourced L1 claims for runtimes whose digest-pinned sandbox image is configured."""
         try:
-            with task_runtime_connection() as task_connection:
-                active_claim_ids = {
-                    int(row[0])
-                    for row in task_connection.execute(
-                        """SELECT json_extract(payload_json, '$.knowledge_id')
-                           FROM task_queue
-                           WHERE task_type='factual.verify_claim'
-                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
-                    ).fetchall()
-                    if row[0] is not None
-                }
+            active_claim_ids = active_claim_ids_provider()
+            if not isinstance(active_claim_ids, (set, frozenset, list, tuple)):
+                raise TypeError("active_claim_ids_provider must return a collection of claim IDs.")
+            active_claim_ids = {
+                value for value in active_claim_ids
+                if isinstance(value, int) and not isinstance(value, bool) and value > 0
+            }
             with knowledge_repository.connection() as connection:
                 rows = connection.execute(
                     """SELECT k.id, k.claim, k.domain_name, k.environment_name,
