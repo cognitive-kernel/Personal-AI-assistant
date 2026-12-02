@@ -2,8 +2,8 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from app.modules.cloud_resources.api.routes import create_cloud_resources_router
-from app.modules.cloud_resources.errors import (
+from cloud_resources.api.routes import create_cloud_resources_router
+from cloud_resources.errors import (
     CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError,
 )
 
