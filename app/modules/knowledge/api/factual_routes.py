@@ -350,7 +350,7 @@ def create_factual_router(
                         else "rust" if item["domain_name"] == "rust"
                         else item["environment_name"]
                     )
-                    if not _configured(runner_language):
+                    if not is_configured(runner_language):
                         continue
                     evidence = connection.execute(
                         """SELECT source_type, source_ref, source_hash, excerpt
