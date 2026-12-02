@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 import sys
@@ -86,14 +87,52 @@ def _legacy_learning_database(path: Path) -> None:
         """, ("a" * 64, "e" * 64, "f" * 64))
 
 
+def _export_factual_database(source_path: Path, export_path: Path) -> None:
+    with sqlite3.connect(source_path) as source:
+        source.row_factory = sqlite3.Row
+        available = {
+            str(row[0]) for row in source.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        exported = {}
+        for table in TABLES:
+            if table not in available:
+                continue
+            info = source.execute(f"PRAGMA table_info({table})").fetchall()
+            columns = [str(row["name"]) for row in info]
+            primary = [str(row["name"]) for row in info if int(row["pk"]) > 0]
+            rows = [
+                list(row) for row in source.execute(
+                    "SELECT " + ",".join('"' + name + '"' for name in columns) + f" FROM {table} ORDER BY rowid"
+                )
+            ]
+            sequence_row = source.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).fetchone() if "sqlite_sequence" in available else None
+            exported[table] = {
+                "columns": columns,
+                "primary_key": primary[0] if len(primary) == 1 else None,
+                "rows": rows,
+                "sequence": int(sequence_row[0]) if sequence_row else 0,
+            }
+    export_path.write_text(json.dumps({
+        "format": "knowledge-factual-export",
+        "version": 1,
+        "tables": exported,
+    }), encoding="utf-8")
+
+
 def test_factual_knowledge_transfer_copies_all_owned_tables_and_is_idempotent(tmp_path, monkeypatch):
     legacy = tmp_path / "learning.sqlite3"
     knowledge = tmp_path / "knowledge.sqlite3"
     _legacy_learning_database(legacy)
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge))
 
-    first = factual_knowledge.import_legacy_learning_store(str(legacy))
-    second = factual_knowledge.import_legacy_learning_store(str(legacy))
+    export_path = tmp_path / "knowledge-factual-export-v1.json"
+    _export_factual_database(legacy, export_path)
+    first = factual_knowledge.import_factual_knowledge_export(str(export_path))
+    second = factual_knowledge.import_factual_knowledge_export(str(export_path))
 
     assert set(first) == set(TABLES)
     assert first["factual_knowledge"] == 2
@@ -128,8 +167,10 @@ def test_factual_knowledge_transfer_rejects_partial_legacy_schema(tmp_path, monk
         connection.execute("CREATE TABLE factual_knowledge(id INTEGER PRIMARY KEY)")
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
 
+    export_path = tmp_path / "partial-factual-export-v1.json"
+    _export_factual_database(legacy, export_path)
     with pytest.raises(RuntimeError, match="schema is incomplete"):
-        factual_knowledge.import_legacy_learning_store(str(legacy))
+        factual_knowledge.import_factual_knowledge_export(str(export_path))
 
 
 def test_factual_knowledge_transfer_rolls_back_on_identifier_conflict(tmp_path, monkeypatch):
@@ -145,8 +186,10 @@ def test_factual_knowledge_transfer_rolls_back_on_identifier_conflict(tmp_path, 
             ) VALUES (11, 'Different claim', 'Different claim', ?, '3.12')
         """, ("9" * 64,))
 
+    export_path = tmp_path / "conflicting-factual-export-v1.json"
+    _export_factual_database(legacy, export_path)
     with pytest.raises(RuntimeError, match="conflicts at ID 11"):
-        factual_knowledge.import_legacy_learning_store(str(legacy))
+        factual_knowledge.import_factual_knowledge_export(str(export_path))
 
     with database.connection() as destination:
         assert destination.execute(
