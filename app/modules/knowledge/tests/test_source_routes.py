@@ -3,7 +3,7 @@ import sqlite3
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.knowledge.api.source_routes import create_source_router
+from knowledge.api.source_routes import create_source_router
 
 
 def test_knowledge_source_routes_use_injected_index_ports():
