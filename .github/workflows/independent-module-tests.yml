@@ -1,0 +1,67 @@
+name: Independent Module Tests
+
+on:
+  push:
+    branches:
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/**"
+      - ".github/workflows/independent-module-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/modules/**"
+      - ".github/workflows/independent-module-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-module-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  module-tests:
+    name: ${{ matrix.module }} (isolated)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - ai_learning
+          - autonomous_engineering
+          - chat
+          - cloud_quota
+          - cloud_resources
+          - experience
+          - knowledge
+          - learning
+          - llm_runtime
+          - platform_adapters
+          - programming
+          - quality
+          - research
+          - sandbox
+          - self_improvement
+          - storage
+          - task_runtime
+    defaults:
+      run:
+        working-directory: app/modules/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/modules/${{ matrix.module }}/requirements.txt
+      - name: Install only this module and its declared dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+          python -m pip install .
+      - name: Run this module's tests without the Host or sibling modules
+        run: python -m pytest -q tests
