@@ -33,8 +33,13 @@ def test_module_installs_and_imports_outside_host(tmp_path):
         "assert conn.execute('SELECT MAX(version) FROM module_schema_migrations').fetchone()[0] == 3; "
         "ctx.__exit__(None,None,None)"
     ) % target
-    subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-I", "-c", probe],
-        check=True, capture_output=True, text=True, env=env,
+        check=False, capture_output=True, text=True, env=env,
+    )
+    assert result.returncode == 0, (
+        "Knowledge isolated import/database probe failed.\n"
+        f"stdout:\n{result.stdout}\n"
+        f"stderr:\n{result.stderr}"
     )
     assert database.is_file()
