@@ -18,6 +18,18 @@ def test_search_result_parser_extracts_duckduckgo_redirect_target():
     assert parser.results == [("Official Docs", "https://example.org/docs?x=1")]
 
 
+def test_redirect_parameter_from_lookalike_host_is_not_unwrapped():
+    parser = web_sources._SearchResultParser()
+    parser.feed(
+        '<a class="result__a" href="https://notduckduckgo.com/l/?uddg='
+        'https%3A%2F%2Fevil.example%2F">Untrusted</a>'
+    )
+
+    assert parser.results == [
+        ("Untrusted", "https://notduckduckgo.com/l/?uddg=https%3A%2F%2Fevil.example%2F")
+    ]
+
+
 def test_duckduckgo_redirect_preserves_encoded_target_query_parameters(monkeypatch):
     parser = web_sources._SearchResultParser()
     parser.feed(
