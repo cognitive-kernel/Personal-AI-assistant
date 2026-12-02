@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 from types import SimpleNamespace
 
 from .cloud_provider_adapters import extract_resource_claims
-from .cloud_resource_policy import assess_candidate
+from .domain.cloud_resource_policy import assess_candidate
 from . import database as cloud_resources_database
 from . import schema as cloud_resources_schema
 from .errors import CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError

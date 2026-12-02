@@ -1,6 +1,6 @@
 """Portable cloud resource extraction, policy and planning primitives."""
 from .cloud_provider_adapters import ExtractedResourceClaim, GenericPublicPageAdapter, KaggleCliDocsAdapter, OracleCloudAlwaysFreeDocsAdapter, extract_resource_claims
-from .cloud_resource_policy import assess_candidate
+from .domain.cloud_resource_policy import assess_candidate
 from .cloud_resource_planner import ResourcePlanningError, build_selection_plan
 from .candidate_extraction import (CandidateExtractionError, candidate_record, normalize_source_url, resource_signals, is_recognized_provider_domain, candidate_source_classification, candidate_source_rank)
 from .errors import CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError
