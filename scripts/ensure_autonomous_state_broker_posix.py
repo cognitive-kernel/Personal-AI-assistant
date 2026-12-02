@@ -35,6 +35,11 @@ _BROKER_MODULES = (
     "autonomous_engineering_task_lifecycle.py",
     "autonomous_engineering_task_owner.py",
 )
+_BROKER_PACKAGE_FILES = (
+    "modules/__init__.py",
+    "modules/autonomous_engineering/__init__.py",
+    "modules/autonomous_engineering/locking.py",
+)
 
 
 def _run(command: list[str], *, timeout: int = 30) -> subprocess.CompletedProcess[str]:
@@ -234,6 +239,11 @@ def _build_broker_archive(source: Path) -> bytes:
             if module_source.is_symlink() or not module_source.is_file():
                 raise RuntimeError("Broker state implementation is missing or unsafe.")
             archive.writestr(zipfile.ZipInfo(f"app/{module}"), module_source.read_bytes())
+        for relative in _BROKER_PACKAGE_FILES:
+            module_source = app_source / relative
+            if module_source.is_symlink() or not module_source.is_file():
+                raise RuntimeError("Broker module dependency is missing or unsafe.")
+            archive.writestr(zipfile.ZipInfo(f"app/{relative}"), module_source.read_bytes())
     return payload.getvalue()
 
 
