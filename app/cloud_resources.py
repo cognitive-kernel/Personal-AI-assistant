@@ -18,7 +18,6 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from .config import defaults
-from .db import learning_connection
 from .cloud_provider_adapters import extract_resource_claims
 from .cloud_resource_policy import assess_candidate
 from .modules.cloud_resources import database as cloud_resources_database
@@ -192,11 +191,9 @@ def _reconcile_abandoned_discovery_runs() -> int:
     closes a run after its recorded task/worker/epoch can no longer own a live lease.
     Legacy runs without task metadata are intentionally left untouched.
     """
-    with learning_connection() as task_connection:
-        task_connection.execute("BEGIN IMMEDIATE")
-        with closing(_connect()) as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            rows = connection.execute(
+    with closing(_connect()) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        rows = connection.execute(
                 """SELECT id, task_id, task_worker_id, task_lease_epoch
                    FROM cloud_resource_discovery_runs
                    WHERE status='running' AND task_id IS NOT NULL
@@ -205,11 +202,7 @@ def _reconcile_abandoned_discovery_runs() -> int:
             now = task_manager._timestamp()
             abandoned: list[int] = []
             for run in rows:
-                task = task_connection.execute(
-                    """SELECT status, lease_owner, lease_epoch, lease_expires_at
-                       FROM task_queue WHERE id=?""",
-                    (int(run["task_id"]),),
-                ).fetchone()
+                task = task_manager.get_task(int(run["task_id"]))
                 if (
                     task is None
                     or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
