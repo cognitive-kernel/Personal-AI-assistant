@@ -15,7 +15,7 @@ Former root import paths remain compatibility aliases; implementations live in t
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import from `engineering_module`.
+Run `python -m pip install .` from this directory. The package requires `pydantic>=2` and `psutil>=5.9`; the optional `http` extra adds FastAPI. Import from `engineering_module`.
 
 ## Current migration boundary
 

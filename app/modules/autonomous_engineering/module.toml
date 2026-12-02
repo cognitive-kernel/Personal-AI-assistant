@@ -8,7 +8,7 @@ standalone = false
 package = "portable-autonomous-engineering-primitives"
 
 [dependencies]
-external = ["pydantic>=2"]
+external = ["pydantic>=2", "psutil>=5.9"]
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
