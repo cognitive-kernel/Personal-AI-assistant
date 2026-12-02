@@ -33,11 +33,10 @@ def test_detects_only_controller_owned_open_pull_requests():
     ([{"user": []}], 0, 502),
 ])
 def test_unverifiable_state_fails_closed(payload, returncode, status):
-    runner = (
-        lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout=payload)
-        if payload == "not-json"
-        else _runner(payload, returncode)
-    )
+    if payload == "not-json":
+        runner = lambda *_args, **_kwargs: SimpleNamespace(returncode=0, stdout=payload)
+    else:
+        runner = _runner(payload, returncode)
     with pytest.raises(PreflightError) as error:
         has_open_autonomous_pr("gh", repository="owner/repo", run_command=runner)
     assert error.value.status_code == status
