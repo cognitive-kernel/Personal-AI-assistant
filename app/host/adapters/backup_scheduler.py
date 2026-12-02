@@ -12,7 +12,12 @@ class BackupScheduler(_scheduler.BackupScheduler):
     """Compatibility constructor that injects the Host backup operation."""
 
     def __init__(self, interval_hours: int, backup_root: str | Path) -> None:
-        super().__init__(interval_hours, backup_root, backup_configured_databases)
+        # Resolve the operation at execution time so Host overrides and tests can inject it.
+        super().__init__(
+            interval_hours,
+            backup_root,
+            lambda destination: backup_configured_databases(destination),
+        )
 
 
 def start_backup_scheduler(interval_hours: int | None = None) -> bool:
