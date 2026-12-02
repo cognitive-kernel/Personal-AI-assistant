@@ -35,3 +35,8 @@ Install `python -m pip install '.[http]'` to use `task_runtime.api.routes.create
 ## Tests
 
 Run `python -m pytest tests`.
+
+
+## Host compatibility
+
+The legacy `app.task_manager`, queue-store, lease-manager and control-manager imports now delegate to this module's application/domain/infrastructure APIs. They no longer use the Host-wide SQLite database; Task Runtime owns its queue, leases, checkpoints and events through `TASK_RUNTIME_DB_PATH`.
