@@ -10,11 +10,7 @@ from ... import web_sources
 from ...modules.experience import source_checks as _source_checks
 from ...modules.experience.source_urls import normalize_source_url as _normalized_source_url
 
-_implementation = _source_checks
-MAX_SOURCES_PER_REFRESH = _implementation.MAX_SOURCES_PER_REFRESH
-
-import sys
-sys.modules["app.experience_source_checks"] = _implementation
+MAX_SOURCES_PER_REFRESH = _source_checks.MAX_SOURCES_PER_REFRESH
 
 
 def refresh_experience_sources(experience_id: int):
@@ -28,10 +24,5 @@ def refresh_experience_sources(experience_id: int):
 
 
 def list_source_checks(experience_id: int, limit: int = 30):
-    experience.get_experience(experience_id)  # Validate the parent in its owning repository.
+    experience.get_experience(experience_id)
     return _source_checks.list_source_checks(experience_id, limit)
-
-
-# Preserve the legacy import path while composition resides under app.host.adapters.
-import sys as _sys
-_sys.modules["app.experience_source_checks"] = _implementation
