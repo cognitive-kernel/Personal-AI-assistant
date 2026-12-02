@@ -474,6 +474,9 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     result = handle_candidate_review(
         {"candidate_id": candidate_id, "query": "Python candidate review", "web_mode": "search"},
@@ -534,6 +537,9 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
     with pytest.raises(PermanentTaskError, match="test plan changed"):
         handle_candidate_sandbox_review(task["payload"], None, Context())
@@ -568,6 +574,9 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -623,6 +632,9 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -666,6 +678,9 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -705,6 +720,9 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -763,6 +781,9 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {
         "status": "failed", "error_type": "SourceFetchError"
@@ -857,6 +878,9 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     with pytest.raises(PermanentTaskError, match="Curated oracle validation failed closed"):
@@ -945,6 +969,9 @@ def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(rev
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     payload = {"candidate_id": candidate_id, "query": "Python retry recovery", "web_mode": "search"}
     with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
@@ -1089,6 +1116,9 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
@@ -1187,6 +1217,9 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
