@@ -1,6 +1,6 @@
 """Host composition adapter for the portable Sandbox API."""
 from ... import sandbox_consent, sandbox_tasks, task_manager
-from .db import get_settings
+from ...db import get_settings
 from ...task_routes import require_loopback_client
 from ...modules.sandbox.api.routes import (
     ConsentGrantRequest,
