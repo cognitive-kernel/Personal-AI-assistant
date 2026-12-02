@@ -5,7 +5,7 @@ api_version = 1
 python = ">=3.10"
 entrypoint = "llm_runtime"
 standalone = false
-package = "portable-llm-runtime-primitives"
+package = "portable-llm-runtime"
 
 [dependencies]
 external = []
