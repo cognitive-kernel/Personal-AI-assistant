@@ -7,7 +7,7 @@ name = "portable-sandbox-runner"
 version = "0.1.0"
 description = "Portable bounded Docker sandbox runner, consent store and injected HTTP API"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
