@@ -7,7 +7,7 @@ from contextlib import closing
 from typing import Any
 
 from . import database, schema
-from .errors import CloudResourceError, CloudResourceNotFoundError
+from .errors import CloudResourceConflictError, CloudResourceError, CloudResourceNotFoundError
 
 
 def _initialize_store() -> None:
