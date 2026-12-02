@@ -23,6 +23,7 @@ from .config import defaults
 from .hardware import detect_hardware, runtime_limits
 from .task_routes import require_loopback_client, router as task_router
 from .host.adapters.cloud_resource_routes import router as cloud_resource_router
+from .host.adapters.learning_task_routes import router as learning_task_router
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router
 from .research_routes import router as research_router
@@ -63,6 +64,7 @@ app = FastAPI(
 )
 
 app.include_router(task_router)
+app.include_router(learning_task_router)
 app.include_router(cloud_resource_router)
 app.include_router(sandbox_router)
 app.include_router(experience_router)
