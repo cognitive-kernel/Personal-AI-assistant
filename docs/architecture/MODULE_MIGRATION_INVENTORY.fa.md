@@ -999,3 +999,32 @@ app/
 - [x] تست مستقل بستهٔ Autonomous Engineering پس از افزودن این assetها موفق شد.
 - [ ] سایر PowerShell/C# ابزارهای State Broker، Ollama و Windows provisioning، به‌همراه Python runnerها و orchestration، هنوز باید به دسته‌های scripts/adapters/application منتقل شوند.
 - [ ] تا انتقال orchestration و اتصال‌های GitHub/Codex/Ollama به portهای Host، `standalone=false` باقی می‌ماند.
+
+---
+
+## ثبت تغییرات تکمیلی — ۲۰۲۶-۱۲-۰۲
+
+### نسخهٔ Node.js
+- [x] تنها runtime مستقیم Node.js در workflow مهندسی، از طریق فایل واحد ریشهٔ مخزن یعنی `.node-version` تعیین می‌شود.
+- [x] نسخهٔ Node.js به `26.13.1` (شاخهٔ Active LTS) pin شد؛ workflow ویندوز همان فایل را به `actions/setup-node` می‌دهد و نسخهٔ واقعی `node` و دسترسی `npm` را پیش از نصب Codex CLI بررسی می‌کند.
+- [x] فایل `scripts/global.json` مربوط به .NET SDK است و نسخهٔ Node.js محسوب نمی‌شود؛ بنابراین با Node اشتباه گرفته نمی‌شود.
+
+### استقلال UI و مالکیت فایل‌ها
+- [x] صفحه و bundle کامل Autonomous Engineering از `app/static/` به `app/modules/autonomous_engineering/assets/ui/` منتقل شد.
+- [x] اسکریپت‌های Learning از `app/static/` به `app/modules/learning/assets/ui/` منتقل شدند.
+- [x] نسخه‌های تکراری این assetها از پوشهٔ Host حذف شدند؛ Host فقط با mount اختصاصی و انتخاب صفحه از منوی فرم اصلی آن‌ها را ارائه می‌کند.
+- [x] assetهای UI در `pyproject.toml` بسته‌های مربوط ثبت و تست نصب مستقل برای وجود آن‌ها اضافه شد.
+- [x] قرارداد UI در این سند و manifest هر دو ماژول ثبت شد؛ Host فقط مسئول menu/mount و portهای عمومی shell است.
+- [ ] UI و منطق باقی‌ماندهٔ Learning و Autonomous Engineering هنوز کامل از Host خارج نشده‌اند؛ هیچ‌کدام صرفاً به‌دلیل انتقال assetها مستقل اعلام نمی‌شوند.
+
+### تست‌های مستقل
+- [x] ماتریس CI برای هر ماژول، تمام پوشه‌های حاوی `test_*.py` را فقط از داخل همان پوشهٔ ماژول کشف و اجرا می‌کند؛ دیگر مسیر تست دیتابیس AI Learning به‌صورت استثنای hard-coded نیست.
+- [x] تغییر خود workflow ماتریس مستقل همهٔ ماژول‌ها را اجرا می‌کند تا تغییرات runner بدون تست اعتبارسنجی نشوند.
+- [x] تغییرات فقط زیر `app/modules/<module>/` job همان ماژول را فعال می‌کند؛ workflow عمومی پروژه برای تغییرات ماژولی از طریق `paths-ignore` کنار گذاشته می‌شود.
+- [ ] اجرای CI روی commitهای تازهٔ این تغییرات و بررسی نتیجهٔ همهٔ jobهای ماتریس لازم است؛ تا دریافت نتیجه، تست موفق ادعا نمی‌شود.
+
+### وضعیت فعلی استقلال
+- تعداد بسته‌های ماژولی: ۱۷.
+- مقدار `standalone = false` در manifest فعلی: Autonomous Engineering و Learning.
+- سایر ۱۵ ماژول در manifest مقدار `standalone = true` دارند؛ این مقدار باید با تست نصب مستقل، تست DB و ممیزی مرزها پشتیبانی شود و به‌تنهایی معیار پذیرش نهایی نیست.
+- [ ] انتقال عمودی کامل Autonomous Engineering و Learning، تعیین تکلیف فایل‌های legacy، و اثبات استقلال UI/API/DB در پروژهٔ خالی همچنان باز است.
