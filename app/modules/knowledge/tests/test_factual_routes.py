@@ -12,7 +12,7 @@ def test_factual_verification_router_uses_injected_host_ports():
         "sandbox_consent": SimpleNamespace(),
         "sandbox_tasks": SimpleNamespace(),
         "task_manager": SimpleNamespace(),
-        "task_runtime_connection": lambda: None,
+        "active_claim_ids_provider": lambda: set(),
         "get_settings": lambda: {},
         "require_client": lambda: None,
     }
