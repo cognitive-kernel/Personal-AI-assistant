@@ -967,13 +967,18 @@ async function refreshLearningCapabilities() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
- learningEl("refresh-paths").addEventListener("click", loadLearningPaths);
- learningEl("refresh-due-reviews").addEventListener("click", refreshDueLearningReviews);
- learningEl("refresh-learning-recommendations").addEventListener("click", refreshLearningRecommendations);
- learningEl("refresh-capability-map").addEventListener("click", refreshLearningCapabilities);
- loadLearningPaths();
- refreshDueLearningReviews();
- refreshLearningRecommendations();
+ const refreshPaths = learningEl("refresh-paths");
+ const refreshDueReviews = learningEl("refresh-due-reviews");
+ const refreshRecommendations = learningEl("refresh-learning-recommendations");
+ const refreshCapabilityMap = learningEl("refresh-capability-map");
+ if (!refreshPaths && !refreshDueReviews && !refreshRecommendations && !refreshCapabilityMap) return;
+ if (refreshPaths) refreshPaths.addEventListener("click", loadLearningPaths);
+ if (refreshDueReviews) refreshDueReviews.addEventListener("click", refreshDueLearningReviews);
+ if (refreshRecommendations) refreshRecommendations.addEventListener("click", refreshLearningRecommendations);
+ if (refreshCapabilityMap) refreshCapabilityMap.addEventListener("click", refreshLearningCapabilities);
+ if (refreshPaths) loadLearningPaths();
+ if (refreshDueReviews) refreshDueLearningReviews();
+ if (refreshRecommendations) refreshLearningRecommendations();
 });
 
 
