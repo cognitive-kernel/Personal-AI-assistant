@@ -458,7 +458,7 @@ def discover_resources(
     search = discover_fn or web_sources.discover_sources
     with _task_mutation_guard(
         task_context, expected_task_type, expected_payload
-    ) as task_connection:
+    ) as assert_current:
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             run_id = cloud_resources_repository.create_discovery_run(
@@ -599,7 +599,7 @@ def discover_resources(
 
         with _task_mutation_guard(
             task_context, expected_task_type, expected_payload
-        ) as task_connection:
+        ) as assert_current:
             with closing(_connect()) as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 for candidate in unique.values():
