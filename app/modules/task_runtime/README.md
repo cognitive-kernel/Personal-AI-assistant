@@ -29,7 +29,7 @@ The portable allow-listed worker and worker-thread scheduler are included. The H
 
 The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
 
-The module remains `standalone = false` only while any actual reader/writer of the legacy `task_queue` or `task_events` tables remains outside this API, and until crash/restart acceptance is complete. Autonomous Engineering PowerShell/C# state-broker files are not Task Runtime queue writers; they belong to the Autonomous Engineering module and are audited there. The optional legacy importer is non-destructive and must only be run when an actual legacy queue store exists.
+The module is `standalone = true`: its queue, worker, API, mutation guard, scripts, tests, and SQLite schema install and run without Host or another module. The Host compatibility layer delegates to this package and injects only application-specific handlers/telemetry. The optional legacy importer remains available for an actual pre-existing Learning queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item, not a package dependency.
 
 ## Optional HTTP API
 
