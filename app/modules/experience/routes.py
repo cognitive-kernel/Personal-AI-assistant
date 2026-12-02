@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt, ConfigDict, field_validator
 
-from . import service as experience, consent as experience_capture_consent, feedback as experience_feedback, source_checks as experience_source_checks, task_handlers as experience_tasks
+from . import service as experience, consent as experience_capture_consent, feedback as experience_feedback, source_checks as _source_checks, task_handlers as experience_tasks
 
 
 class _UnavailableTaskManager:
@@ -27,11 +27,28 @@ class _ConsentDisabled:
         return False
 
 
+class _UnavailableSourceChecks:
+    @staticmethod
+    def refresh_experience_sources(*_args: Any, **_kwargs: Any):
+        raise RuntimeError("Experience source-check provider is not configured.")
+
+    @staticmethod
+    def list_source_checks(*_args: Any, **_kwargs: Any):
+        raise RuntimeError("Experience source-check provider is not configured.")
+
+
 task_manager: Any = _UnavailableTaskManager()
 sandbox_consent: Any = _ConsentDisabled()
+experience_source_checks: Any = _UnavailableSourceChecks()
 
 
-def configure_routes(*, task_manager_provider: Any, sandbox_consent_provider: Any, experience_tasks_provider: Any = experience_tasks) -> None:
+def configure_routes(
+    *,
+    task_manager_provider: Any,
+    sandbox_consent_provider: Any,
+    experience_tasks_provider: Any = experience_tasks,
+    source_checks_provider: Any,
+) -> None:
     """Inject task queue and sandbox-consent ports without importing the Host."""
     if not callable(getattr(task_manager_provider, "create_task", None)):
         raise TypeError("task_manager_provider must expose create_task.")
@@ -41,10 +58,15 @@ def configure_routes(*, task_manager_provider: Any, sandbox_consent_provider: An
         raise TypeError("sandbox_consent_provider must expose is_enabled.")
     if not callable(getattr(experience_tasks_provider, "handler_from_environment", None)):
         raise TypeError("experience_tasks_provider must expose handler_from_environment.")
-    global task_manager, sandbox_consent, experience_tasks
+    if not callable(getattr(source_checks_provider, "refresh_experience_sources", None)):
+        raise TypeError("source_checks_provider must expose refresh_experience_sources.")
+    if not callable(getattr(source_checks_provider, "list_source_checks", None)):
+        raise TypeError("source_checks_provider must expose list_source_checks.")
+    global task_manager, sandbox_consent, experience_tasks, experience_source_checks
     task_manager = task_manager_provider
     sandbox_consent = sandbox_consent_provider
     experience_tasks = experience_tasks_provider
+    experience_source_checks = source_checks_provider
 
 def _get_experience_status(experience_id: int) -> str:
     """Resolve status through the Experience-owned service boundary."""
