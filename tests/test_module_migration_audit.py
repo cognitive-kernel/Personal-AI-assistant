@@ -1,4 +1,8 @@
-from scripts.module_migration.audit import ImportVisitor, is_module_boundary_violation, owner_for_import
+from pathlib import Path
+
+from scripts.module_migration.audit import (
+    ImportVisitor, is_module_boundary_violation, owner_for_import, owner_for_path,
+)
 
 
 def test_from_app_import_expands_module_aliases_into_dependency_edges():
@@ -34,3 +38,7 @@ def test_module_packages_cannot_import_host_platform_or_sibling_modules():
     assert not is_module_boundary_violation(
         "app/host/adapters/chat.py", "chat", "app.modules.chat.history"
     )
+
+def test_host_adapters_are_classified_as_host_composition_not_module_code():
+    assert owner_for_path(Path("app/host/adapters/cloud_resources.py")) == "host"
+    assert owner_for_import("app.host.adapters.cloud_resources") == "host"
