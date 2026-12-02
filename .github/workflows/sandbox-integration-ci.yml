@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "app/sandbox.py"
+      - "app/modules/sandbox/**"
       - "app/sandbox_tasks.py"
       - "app/self_improvement.py"
       - "tests/test_sandbox.py"
@@ -35,6 +36,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: sandbox-integration-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   real-docker-sandbox:
