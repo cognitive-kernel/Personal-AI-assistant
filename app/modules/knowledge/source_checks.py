@@ -200,47 +200,80 @@ def list_source_checks(
     return [dict(row) for row in rows]
 
 
-def import_legacy_learning_history(source_path: str) -> int:
-    """Copy the former Learning-owned history into Knowledge, idempotently."""
-    from contextlib import closing
-    import sqlite3
+def import_source_checks_export(export_path: str) -> int:
+    """Import versioned source-check history without opening the Learning database."""
+    import json
     from pathlib import Path
 
-    schema.initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Knowledge source-check export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Knowledge source-check export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Knowledge source-check export is not valid UTF-8 JSON.") from exc
     columns = (
         "id", "knowledge_id", "source_ref", "outcome", "previous_content_sha256",
         "current_content_sha256", "evidence_excerpt_sha256", "error_kind", "checked_at",
     )
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='factual_source_revalidation_history'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            "SELECT " + ",".join(columns) + " FROM factual_source_revalidation_history ORDER BY id"
-        ).fetchall()
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records"}
+        or payload.get("format") != "knowledge-source-check-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > 50000
+    ):
+        raise ValueError("Knowledge source-check export contract is unsupported or invalid.")
 
+    normalized: list[tuple[Any, ...]] = []
+    for record in payload["records"]:
+        if not isinstance(record, dict) or set(record) != set(columns):
+            raise ValueError("Knowledge source-check export contains an invalid record shape.")
+        if any(
+            isinstance(record[key], bool) or not isinstance(record[key], int) or record[key] < 1
+            for key in ("id", "knowledge_id")
+        ):
+            raise ValueError("Knowledge source-check export contains invalid identifiers.")
+        if not isinstance(record["source_ref"], str) or not record["source_ref"].strip() or len(record["source_ref"]) > 2048:
+            raise ValueError("Knowledge source-check export contains an invalid source reference.")
+        if not isinstance(record["outcome"], str) or not record["outcome"].strip() or len(record["outcome"]) > 40:
+            raise ValueError("Knowledge source-check export contains an invalid outcome.")
+        for key in ("previous_content_sha256", "current_content_sha256", "evidence_excerpt_sha256"):
+            value = record[key]
+            if value is not None and (
+                not isinstance(value, str) or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                raise ValueError("Knowledge source-check export contains an invalid hash.")
+        if not isinstance(record["error_kind"], str) or len(record["error_kind"]) > 100:
+            raise ValueError("Knowledge source-check export contains an invalid error kind.")
+        if not isinstance(record["checked_at"], str) or not record["checked_at"].strip() or len(record["checked_at"]) > 64:
+            raise ValueError("Knowledge source-check export contains an invalid timestamp.")
+        normalized.append(tuple(record[key] for key in columns))
+    if len({row[0] for row in normalized}) != len(normalized):
+        raise ValueError("Knowledge source-check export contains duplicate IDs.")
+
+    schema.initialize_store()
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = tuple(row[key] for key in columns)
+        for values in normalized:
             destination.execute(
                 """INSERT INTO knowledge_source_revalidation_history(
                        id,knowledge_id,source_ref,outcome,previous_content_sha256,
                        current_content_sha256,evidence_excerpt_sha256,error_kind,checked_at
-                   ) VALUES (?,?,?,?,?,?,?,?,?)
-                   ON CONFLICT(id) DO NOTHING""",
+                   ) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING""",
                 values,
             )
             copied = destination.execute(
                 """SELECT knowledge_id,source_ref,outcome,previous_content_sha256,
                           current_content_sha256,evidence_excerpt_sha256,error_kind,checked_at
                    FROM knowledge_source_revalidation_history WHERE id=?""",
-                (int(row["id"]),),
+                (values[0],),
             ).fetchone()
             if copied is None or tuple(copied) != values[1:]:
-                raise RuntimeError("Knowledge source-check migration encountered a conflicting legacy identifier.")
-    return len(rows)
+                raise RuntimeError("Imported Knowledge source check conflicts with module-owned history.")
+    return len(normalized)
