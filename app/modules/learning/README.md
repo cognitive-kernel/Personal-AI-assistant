@@ -1,6 +1,6 @@
 # Learning module
 
-A portable Learning package containing its built-in curriculum catalog, deterministic rubric scoring, Persian/Arabic normalization, advisory semantic assessment review, retained-knowledge access contracts, and module-owned persistence.
+A portable Learning package containing its built-in curriculum catalog and deterministic curriculum expansion, deterministic rubric scoring, Persian/Arabic normalization, advisory semantic assessment review, retained-knowledge access contracts, and module-owned persistence.
 
 ## Package layout
 
