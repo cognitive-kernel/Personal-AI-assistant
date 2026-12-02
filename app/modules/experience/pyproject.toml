@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 
 [tool.setuptools]
-packages = ["experience"]
+packages = ["experience", "experience.api", "experience.application", "experience.domain", "experience.infrastructure"]
 package-dir = { experience = "." }
 
 [project.optional-dependencies]

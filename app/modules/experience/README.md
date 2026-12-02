@@ -61,3 +61,13 @@ The Experience UI markup and JavaScript live under assets/ui and are served by t
 ## Independent Experience records
 
 `records.py` owns Experience records, immutable version snapshots, evolution reports, rollback, and warning retrieval. The records and snapshots live in the Experience database; Knowledge and consensus IDs are external references without cross-database foreign keys. For asynchronous controlled mutations, the host injects a task-ownership context manager. It holds the Task Runtime transaction lock across the Experience transaction and revalidates the owner/epoch/expiry before commit; the package does not import Task Runtime or Host code.
+
+
+## Internal layout
+
+- `domain/`: source URL identity and normalization contracts.
+- `application/`: consent, feedback, records, retrieval, source checks and task orchestration.
+- `infrastructure/`: the private SQLite database and schema migrations.
+- `api/`: optional HTTP routes and their UI asset serving.
+- `assets/`: module-owned browser UI assets.
+- Root-level Python modules remain compatibility facades.
