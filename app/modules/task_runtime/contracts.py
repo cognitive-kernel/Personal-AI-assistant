@@ -62,11 +62,8 @@ def _task(row: sqlite3.Row | None) -> dict[str, Any] | None:
         return None
     item = dict(row)
     item["payload"] = json.loads(item.pop("payload_json"))
-    item["checkpoint"] = (
-        json.loads(item.pop("checkpoint_json"))
-        if item.get("checkpoint_json") is not None
-        else None
-    )
+    checkpoint_json = item.pop("checkpoint_json")
+    item["checkpoint"] = json.loads(checkpoint_json) if checkpoint_json is not None else None
     result_json = item.pop("result_json")
     item["result"] = json.loads(result_json) if result_json is not None else None
     return item
