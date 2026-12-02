@@ -840,11 +840,11 @@ app/
 
 - [x] آزمون نصب مستقل Knowledge نشان داد نصب wheel و وابستگی‌ها موفق است اما probe اجرای خارج از Host با exit code غیرصفر پایان می‌یابد. آزمون بسته‌بندی اصلاح شد تا stdout/stderr فرایند فرزند را در گزارش شکست نمایش دهد؛ علت ریشه‌ای تا دریافت CI جدید هنوز تأیید نشده است.
 - [x] در Cloud Resources مشخص شد snapshot دیتابیس با `Connection.backup()` روی همان connection پس از `BEGIN IMMEDIATE` می‌تواند متوقف شود. backup اکنون پیش از قفل نوشتن گرفته می‌شود و مقدار `PRAGMA data_version` برای رد snapshot که هم‌زمان با commit خارجی تغییر کرده باشد کنترل می‌شود. آزمون محلیِ رفتار backup و حفظ schema/data قبل از migration موفق شد؛ تأیید تست بسته در CI باقی است.
-- [x] اجرای ماتریس تست مستقل به یک رویداد push روی شاخهٔ بازآرایی محدود شد تا برای هر push، اجرای هم‌زمان push و pull_request ایجاد نشود. زمان هر job به ۱۵ دقیقه محدود و خروجی pytest verbose شد تا تست متوقف‌شده قابل شناسایی باشد.
+- [x] اجرای تست مستقل ماژول‌ها از رویداد push به pull_request منتقل شد تا هر PR ماتریس ۱۷ ماژولی را در jobهای جداگانه اجرا کند؛ تست‌های AI Learning database نیز در job مستقل AI Learning اجرا می‌شوند.
 - [ ] ممیزی read-only آخرین شاخه، وجود قرارداد دیتابیس برای هر ۱۷ ماژول را تأیید می‌کند؛ ۱۰ ماژول `standalone = true` و ۷ ماژول `standalone = false` هستند. این نتیجه فقط وجود adapter، مسیر یکتا و تست‌های پایه را می‌سنجد و اثبات استقلال کامل نیست.
-- [ ] ممیزی جدید ۱۶۲ فایل legacy با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۶۰ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند؛ ۵۲ لبه نیز به‌درستی به‌عنوان wiring در Host adapters طبقه‌بندی شده‌اند. فایل‌های legacy باید پس از انتقال مصرف‌کننده‌ها حذف شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
+- [ ] ممیزی جدید ۱۶۲ فایل legacy با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۶۲ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند؛ ۵۲ لبه نیز به‌درستی به‌عنوان wiring در Host adapters طبقه‌بندی شده‌اند. فایل‌های legacy باید پس از انتقال مصرف‌کننده‌ها حذف شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
 - [x] ممیزی جدید Host adapters را جداگانه طبقه‌بندی می‌کند: ۶۴ فایل بدون مالک ماژولی، ۱۶۲ فایل legacy ماژولی و ۵۲ edge مجاز Host composition.
-- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ ۳۶۰ edge کاندید در فایل‌های legacy خارج از بسته‌ها هنوز باید تعیین تکلیف شوند.
+- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ ۳۶۲ edge کاندید در فایل‌های legacy خارج از بسته‌ها هنوز باید تعیین تکلیف شوند.
 - [ ] آخرین اجرای CI پس از اصلاحات باید برای هر ۱۷ ماژول و تست‌های سراسری سبز شود. تا آن زمان هیچ‌یک از هفت ماژول دارای `standalone = false` مستقل اعلام نمی‌شوند و PR شمارهٔ ۹۰۵ ادغام نمی‌شود.
 
 ### Cloud Resources — انتقال discovery orchestration به بستهٔ مستقل (۲۰۲۶-۱۲-۰۲)
@@ -855,8 +855,8 @@ app/
 - [x] آزمون نصب مستقل بررسی می‌کند که import بسته هیچ `app` یا Host moduleای را بارگذاری نکند و دیتابیس خصوصی را initialize کند.
 - [x] بن‌بست SQLite در backup پیش از migration اصلاح شد؛ snapshot قبل از قفل نوشتن گرفته می‌شود و تغییر هم‌زمان دیتابیس با `PRAGMA data_version` تشخیص داده می‌شود.
 - [x] ماتریس CI برای هر ۱۷ ماژول در commit مربوط به انتقال، با موفقیت کامل شد؛ Cloud Resources و Knowledge نیز پس از اصلاحات سبز شدند.
-- [ ] routeهای Kaggle/OCI هنوز در `app/host/adapters/cloud_resource_routes.py` هستند و باید به Cloud Quota منتقل شوند؛ تست کامل Host و CI سراسری روی آخرین commit باید سبز بمانند.
-- [ ] تا تعیین تکلیف کامل legacy shims و انتقال routeهای Cloud Quota، وضعیت manifest این ماژول `standalone = false` باقی می‌ماند.
+- [x] routeهای Kaggle/OCI به `app/modules/cloud_quota/api/routes.py` منتقل شدند؛ Host فقط Router را mount می‌کند و authentication، persistence و CLI providerها را تزریق می‌کند.
+- [ ] تا تعیین تکلیف کامل legacy shims و قراردادهای نهایی UI و scheduler، وضعیت manifest این ماژول `standalone = false` باقی می‌ماند.
 
 
 
@@ -869,11 +869,11 @@ app/
 - [x] fixture مهاجرت دیتابیس Learning برای ساخت نسخهٔ ۴۸ اصلاح شد تا جدول‌های source index پیش از migration شمارهٔ ۴۹ (انتقال و حذف آن‌ها از Learning DB) وجود داشته باشند.
 - [x] انتقال رضایت‌نامهٔ Experience از Settings DB از مسیر export/import نسخه‌دار انجام می‌شود؛ ماژول Experience دیگر برای این انتقال به تابع importer مخصوص Sandbox وابسته نیست.
 - [x] تست‌های Self Improvement به API عمومی `append_publication_event` منتقل شدند و دیگر تابع داخلی Repository را از Service فراخوانی نمی‌کنند.
-- [ ] نتیجهٔ CI مربوط به commit این اصلاحات باید بررسی شود؛ تا موفقیت همهٔ jobهای مرتبط، این اصلاحات تأییدشدهٔ عملیاتی محسوب نمی‌شوند.
+- [x] در commit `65757ad` تست کامل Linux، تست کامل داخل Docker، تست واقعی Docker Sandbox و ماتریس مستقل هر ۱۷ ماژول (به‌همراه تست دیتابیس AI Learning) موفق شدند؛ تست کامل Windows در زمان ثبت این وضعیت هنوز در حال اجرا بود.
 
 ### ممیزی ماشینی آخرین commit
 
-- تعداد فایل‌های بررسی‌شده: ۷۹۳
+- تعداد فایل‌های بررسی‌شده: ۷۹۶
 - قرارداد دیتابیس خصوصی: هر ۱۷ ماژول دارای قرارداد و تست پایهٔ دیتابیس است؛ ممیزی هیچ خطای ساختاری در این قراردادها گزارش نکرد.
 - import boundary مستقیم داخل بسته‌های `app/modules/**`: صفر تخلف گزارش‌شده.
 - وابستگی‌های کاندید بین فایل‌های legacy: ۳۶۲
@@ -885,3 +885,11 @@ app/
 - خطای parse در ممیزی: صفر
 
 صفر بودن تخلف import در داخل بسته‌ها به معنی استقلال کامل نیست؛ ۳۶۲ edge در فایل‌های legacy، ۱۶۲ فایل خارج از پوشهٔ مالک، مسیرهای پویا و وابستگی‌های filesystem همچنان باید تعیین تکلیف شوند. هیچ فایل یا دیتابیس runtime در این اصلاحات تستی جابه‌جا یا حذف نشده است.
+
+
+### انتقال Ollama orchestration به LLM Runtime
+
+- [x] منطق provider orchestration شامل health، model inventory/metadata، chat، embeddings، provider selection و runtime diagnostics از `app/ollama.py` به `app/modules/llm_runtime/ollama.py` منتقل شد.
+- [x] تنظیمات، hardware/resource guards و telemetry از طریق `configure_runtime` و portهای تزریقی دریافت می‌شوند؛ ماژول هیچ import از `app.db`، `app.hardware` یا Host ندارد.
+- [x] `app/host/adapters/ollama.py` مسئول اتصال settings، Platform Adapters و usage telemetry است؛ `app/ollama.py` فقط compatibility shim است.
+- [x] تست‌های بسته‌بندی و provider-port مستقل اضافه شدند؛ model lifecycle، process control، route و UI همچنان در فهرست انتقال باقی‌اند.
