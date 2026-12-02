@@ -192,7 +192,7 @@ def execution_state_directory(
     """Resolve one stable state root shared by every participating process identity."""
     is_windows = is_windows_fn or _is_windows
     machine_state = machine_state_fn or _machine_configured_state_directory
-    from .autonomous_engineering_native_config import native_state_enabled, resolve_native_state_directory
+    from .native_config import native_state_enabled, resolve_native_state_directory
     if native_state_enabled():
         return resolve_native_state_directory(is_windows=is_windows(), machine_state=machine_state)
     process_configured = os.getenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "").strip()
@@ -201,7 +201,7 @@ def execution_state_directory(
         # Once the machine broker is installed, its protected configuration is
         # authoritative for every local account. Do not attempt per-user legacy
         # migration from an ordinary dashboard session.
-        from .autonomous_engineering_state_broker_config import configured_state_directory
+        from .state_broker_config import configured_state_directory
         broker_state = configured_state_directory()
         if broker_state is not None:
             return broker_state

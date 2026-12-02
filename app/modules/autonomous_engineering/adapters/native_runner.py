@@ -10,7 +10,7 @@ from typing import Literal
 
 import psutil
 
-from .native_config import validate_native_state_root
+from ..infrastructure.native_config import validate_native_state_root
 
 LocalOwnership = Literal["verified", "not_found", "mismatch", "ambiguous", "unverifiable", "suspended"]
 _LISTENER_NAMES = {"runner.listener", "runner.listener.exe"}
