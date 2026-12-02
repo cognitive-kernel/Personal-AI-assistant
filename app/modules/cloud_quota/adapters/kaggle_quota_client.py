@@ -10,7 +10,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .kaggle_quota import KaggleQuotaError, KaggleQuotaSnapshot, parse_quota_csv
+from ..domain.kaggle_quota import KaggleQuotaError, KaggleQuotaSnapshot, parse_quota_csv
 
 
 class KaggleQuotaClientError(RuntimeError):

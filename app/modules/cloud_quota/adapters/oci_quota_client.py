@@ -11,7 +11,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .oci_quota import OciQuotaError, OciQuotaSnapshot, parse_limits_json
+from ..domain.oci_quota import OciQuotaError, OciQuotaSnapshot, parse_limits_json
 
 
 class OciQuotaClientError(RuntimeError):
