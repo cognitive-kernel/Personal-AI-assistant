@@ -45,3 +45,4 @@ _implementation.configure_runtime(
 
 # Preserve the legacy app.experience import while keeping composition outside the package.
 sys.modules["app.experience"] = _implementation
+sys.modules[__name__] = _implementation
