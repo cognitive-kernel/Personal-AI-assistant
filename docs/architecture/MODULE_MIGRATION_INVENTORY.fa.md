@@ -928,7 +928,7 @@ app/
 | sandbox | true | runner، consent، task handler، API و DB خصوصی |
 | self_improvement | true | proposal lifecycle، repository، governance، API و DB خصوصی |
 | storage | true | migration و backup/restore primitives با DB خصوصی |
-| task_runtime | false | Host و writerهای Python/PowerShell/C#/POSIX هنوز کامل به API و mutation guard خصوصی cut over نشده‌اند |
+| task_runtime | false | Host worker اکنون فقط queue و telemetry را از طریق adapter تزریق می‌کند و TaskContext از دیتابیس خصوصی استفاده می‌کند؛ cutover تمام writerهای Python/PowerShell/C#/POSIX و تطبیق legacy هنوز باقی است |
 
 در این snapshot، **۱۴ ماژول standalone=true و ۳ ماژول standalone=false** هستند. مقدار true فقط وضعیت Manifest است و جایگزین اجرای تست مستقل و اثبات نصب بسته در پروژهٔ خالی نیست. سه ماژول false تا تکمیل انتقال عمودی و قطع وابستگی‌های باقی‌مانده false می‌مانند.
 
@@ -949,3 +949,12 @@ app/
 ### محدودیت ممیزی فعلی
 
 گزارش‌های شمارشی فایل‌های legacy و import edge در بخش‌های تاریخی این سند به commitهای مشخص خود تعلق دارند. تا اجرای مجدد `scripts/module_migration/audit.py` روی آخرین SHA و بررسی dynamic import، مسیرهای فایل، subprocessها و assetها، هیچ عدد قدیمی به‌عنوان شمارش قطعی فعلی استفاده نمی‌شود.
+
+
+### Task Runtime — حذف mutation guard متصل به Learning از Host worker (۲۰۲۶-۱۲-۰۲)
+
+- [x] پیاده‌سازی worker قابل‌حمل همچنان در `app/modules/task_runtime/application/worker.py` باقی ماند؛ Host فقط در `app/host/adapters/task_worker.py` queue facade و usage telemetry را تزریق می‌کند.
+- [x] `app/task_worker.py` به compatibility alias برای Host adapter تبدیل شد؛ کپی دوم worker و وابستگی مستقیم آن به `learning_connection` حذف شد.
+- [x] `TaskContext.mutation_guard` اکنون از mutation guard و دیتابیس خصوصی Task Runtime استفاده می‌کند؛ تست Host adapter نیز با مسیر DB مستقل بازنویسی شد.
+- [x] تست‌های Host worker برای صف خصوصی و connection مستقل Task Runtime هم‌راستا شدند؛ تست migration قدیمی Learning DB در تست‌های Host حذف شد و آزمون import نسخه‌دار در بستهٔ Task Runtime مالکیت دارد.
+- [ ] cutover تمام writer/readerهای Python، PowerShell، C# و POSIX، مقایسهٔ رکوردها و تست‌های crash/restart همچنان شرط حذف `standalone = false` است.
