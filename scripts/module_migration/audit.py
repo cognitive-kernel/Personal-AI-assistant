@@ -192,6 +192,7 @@ def database_contract_report() -> list[dict[str, object]]:
         adapter_candidates = (
             module_dir / "database.py",
             module_dir / "storage.py",
+            module_dir / "infrastructure" / "database.py",
             module_dir / "infrastructure" / "database" / "store.py",
         )
         adapters = [path.relative_to(ROOT).as_posix() for path in adapter_candidates if path.is_file()]
