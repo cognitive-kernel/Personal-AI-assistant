@@ -290,10 +290,10 @@ jobs:
             throw "Could not provision the project-local managed Python 3.11 runtime."
           }
 
-      - name: Provision Node.js runtime for this Runner job
+      - name: Provision the repository-pinned Node.js runtime for this Runner job
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "22"
+          node-version-file: .node-version
 
 
       - name: Resolve managed Python runtime under the Runner service identity
@@ -652,7 +652,7 @@ jobs:
           }
           $npm = Get-Command npm -ErrorAction SilentlyContinue
           if (-not $npm) {
-            throw "npm was not available after actions/setup-node provisioned Node.js 22 for this job."
+            throw "npm was not available after actions/setup-node provisioned the repository-pinned Node.js runtime for this job."
           }
           $npmPrefix = (npm config get prefix).Trim()
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($npmPrefix)) {
