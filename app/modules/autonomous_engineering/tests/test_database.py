@@ -32,9 +32,9 @@ def test_autonomous_engineering_database_rejects_untracked_schema_without_mutati
     with pytest.raises(UntrackedSchemaError):
         initialize_store()
     conn = sqlite3.connect(path)
-    tables = {{row[0] for row in conn.execute(
+    tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'"
-    )}}
+    )}
     conn.close()
     assert tables == {{"foreign_schema"}}
 
