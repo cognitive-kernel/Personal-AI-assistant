@@ -100,8 +100,35 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pytest
           python -m pip install .
-      - name: Run only this module's tests
-        run: python -m pytest -vv --durations=20 tests
-      - name: Run this module's database package tests
-        if: matrix.module == 'ai_learning'
-        run: python -m pytest -vv --durations=20 infrastructure/database/tests
+      - name: Run only this module's test suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          excluded = {".venv", "venv", "build", "dist", "__pycache__"}
+          test_dirs = sorted({
+              path.parent
+              for path in Path(".").rglob("test_*.py")
+              if not any(part in excluded for part in path.parts)
+          })
+          if not test_dirs:
+              raise SystemExit("This module has no discoverable module-owned tests.")
+          print("Running only this module's test directories:")
+          for directory in test_dirs:
+              print(f" - {directory.as_posix()}")
+          subprocess.run(
+              [
+                  sys.executable,
+                  "-m",
+                  "pytest",
+                  "-vv",
+                  "--durations=20",
+                  *(directory.as_posix() for directory in test_dirs),
+              ],
+              check=True,
+          )
+          PY
