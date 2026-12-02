@@ -233,7 +233,10 @@ def review_candidate(
         raise ValueError("quota must contain only finite JSON values.") from exc
     normalized_terms_url = None
     if terms_url is not None:
-        normalized_terms_url, _ = normalize_source_url(terms_url)
+        try:
+            normalized_terms_url, _ = normalize_source_url(terms_url)
+        except ValueError as exc:
+            raise CloudResourceError(str(exc)) from exc
     if review_status == "approved" and not normalized_terms_url:
         raise ValueError("An HTTPS terms_url is required to approve a provider candidate.")
     if review_status == "rejected" and availability_status == "available":
