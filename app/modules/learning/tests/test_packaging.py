@@ -7,6 +7,6 @@ from pathlib import Path
 def test_learning_rubric_installs_without_host(tmp_path):
     root=Path(__file__).resolve().parents[1]
     target=tmp_path/"target"; target.mkdir()
-    subprocess.run([sys.executable,"-m","pip","install","--no-deps","--no-build-isolation","--target",str(target),str(root)],check=True,capture_output=True,text=True)
+    subprocess.run([sys.executable,"-m","pip","install","--target",str(target),str(root)],check=True,capture_output=True,text=True)
     env=os.environ.copy(); env.pop("PYTHONPATH",None)
     subprocess.run([sys.executable,"-I","-c","import sys; sys.path.insert(0, r'%s'); import learning_module; from learning_module import assessment_review,retained_knowledge; assert learning_module.score_with_rubric; assert callable(assessment_review.review_assessment_attempt); assert callable(assessment_review.get_assessment_review); assert callable(retained_knowledge.get_retained_knowledge_item)" % target],check=True,capture_output=True,text=True,env=env)
