@@ -647,6 +647,7 @@ def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
         assert "app/modules/__init__.py" in zip_file.namelist()
         assert "app/modules/autonomous_engineering/__init__.py" in zip_file.namelist()
         assert "app/modules/autonomous_engineering/locking.py" in zip_file.namelist()
+        assert "app/modules/autonomous_engineering/task_lifecycle.py" in zip_file.namelist()
     archive_path.write_bytes(payload)
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
