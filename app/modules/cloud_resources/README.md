@@ -13,7 +13,7 @@ Copy this directory into another project and run \`python -m pip install .\`. Fo
 - Policy assessment and selection planning fail closed and never authorize remote execution.
 - \`database.py\` owns SQLite connections, transaction lifecycle, checksummed migrations and fail-closed handling of unknown schemas.
 - \`repository.py\` owns validation and persistence for dry-run selection plans.
-- \`api.routes.create_cloud_resources_router\` owns discovery, candidate review and dry-run planning HTTP contracts. It receives service, planner, domain errors and authentication as explicit ports. Cloud Quota endpoints remain in the Host composition layer pending transfer to their owning package.
+- \`api.routes.create_cloud_resources_router\` owns discovery, candidate review and dry-run planning HTTP contracts. It receives service, planner, domain errors and authentication as explicit ports. Kaggle and OCI quota HTTP contracts are owned by `app/modules/cloud_quota/api/routes.py`; the Host only mounts that router and injects authentication, persistence and CLI ports.
 - \`schema.py\` owns the ten-version Cloud Resources schema: candidates, discovery runs, evidence claims, review/freshness, selection plans and task lease metadata. Temporary legacy quota tables are removed by migrations 9–10 because quota persistence belongs to the separate Cloud Quota module.
 
 ## Private database
