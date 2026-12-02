@@ -7,18 +7,20 @@
 - [x] worker قابل‌حمل با handler registry تزریقی و usage-capture port در بسته قرار گرفته است.
 - [x] قفل cross-process در POSIX و Windows و `mutation_guard` با اعتبارسنجی owner/expiry/epoch/type/payload پیاده‌سازی شده‌اند.
 - [x] importer یک‌بارهٔ read-only و idempotent برای taskها و eventها ایجاد شده است؛ دادهٔ منبع حذف یا تغییر نمی‌کند.
-- [ ] Host هنوز به API جدید متصل نشده و Learning DB همچنان منبع عملیاتی فعلی است.
-- [ ] تمام writerها و readerهای Python، PowerShell، C# و POSIX هنوز باید به مرز جدید منتقل شوند.
-- [ ] importer هنوز در محیط کنترل‌شده اجرا و تعداد/hash داده‌ها در cutover واقعی تطبیق داده نشده است.
-- [ ] تست‌های مستقل جدید و CI لینوکس/ویندوز و تست‌های واقعی crash/restart هنوز تأیید سبز نگرفته‌اند.
-- [ ] تا تکمیل موارد بالا، `standalone=false` الزامی است و حذف schema قدیمی Learning ممنوع است.
+- [x] Host queue facade، worker و route adapter به API و دیتابیس خصوصی Task Runtime متصل‌اند؛ Host فقط handler registry و usage telemetry را تزریق می‌کند.
+- [x] Host `TaskContext` اکنون از mutation guard و دیتابیس خصوصی Task Runtime استفاده می‌کند و دیگر برای fencing به Learning DB متصل نیست.
+- [x] benchmark صف به `app/modules/task_runtime/scripts/benchmark.py` منتقل شد؛ entrypoint قدیمی فقط compatibility wrapper است.
+- [ ] هر مصرف‌کنندهٔ باقی‌ماندهٔ مستقیم جدول‌های legacy `task_queue` و `task_events` باید شناسایی و به API عمومی منتقل شود.
+- [ ] تست crash/restart واقعی روی سیستم‌عامل‌های پشتیبانی‌شده و تأیید CI روی آخرین SHA باقی است.
+- [ ] importer اختیاری فقط در صورت وجود DB قدیمی واقعی اجرا می‌شود؛ در پروژهٔ بدون دادهٔ کاربر، نیازی به انتقال دادهٔ ساختگی یا اجرای importer در CI نیست.
+- [ ] تا تکمیل گیت‌های باقی‌مانده، `standalone=false` حفظ می‌شود.
 
 
 ## هدف
 
 انتقال مالکیت کامل صف، رویدادها، lease و epoch به دیتابیس مستقل Task Runtime، بدون استفاده از ATTACH، foreign key بین فایل‌های SQLite یا transaction مشترک با دیتابیس ماژول‌های دامنه.
 
-این سند پیش‌نیاز انتقال task_queue_store.py و حذف وابستگی Task Runtime به Learning DB است. تا زمانی که تمام writerها از قرارداد mutation guard استفاده نکنند، انتقال جدول صف یا تغییر standalone به true مجاز نیست.
+این سند قرارداد انتقال صف و حذف وابستگی Task Runtime به Learning DB را تعریف می‌کند. مسیرهای Host قدیمی اکنون facade/adapter هستند؛ هر writer واقعی باید از API عمومی و mutation guard خصوصی استفاده کند. ابزارهای state broker مربوط به Autonomous Engineering که فایل‌های checkpoint/owner را مدیریت می‌کنند، جزو Task Runtime queue نیستند و باید در inventory همان ماژول بررسی شوند.
 
 ## مالکیت داده
 
