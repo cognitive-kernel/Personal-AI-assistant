@@ -1,1 +1,3 @@
 # Standard-library only; provider CLIs are optional external executables.
+fastapi>=0.110,<1
+pydantic>=2
