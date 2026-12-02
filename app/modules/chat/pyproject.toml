@@ -13,5 +13,5 @@ dependencies = []
 http = ["fastapi>=0.110", "pydantic>=2"]
 
 [tool.setuptools]
-packages = ["chat"]
+packages = ["chat", "chat.infrastructure"]
 package-dir = { chat = "." }
