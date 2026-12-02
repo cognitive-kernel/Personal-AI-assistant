@@ -216,7 +216,7 @@ def review_candidate(
     quota: dict[str, Any] | None = None,
     terms_url: str | None = None,
 ) -> dict[str, Any]:
-    from .candidate_extraction import normalize_source_url
+    from ..domain.candidate_extraction import normalize_source_url
 
     if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
         raise ValueError("candidate_id must be a positive integer.")
@@ -351,7 +351,7 @@ def list_candidates(
 ) -> list[dict[str, Any]]:
     """Return bounded, evidence-screened candidates; source identity is an optional Host port."""
     from urllib.parse import urlsplit, urlunsplit, parse_qsl, urlencode
-    from .candidate_extraction import (
+    from ..domain.candidate_extraction import (
         resource_signals, has_cloud_compute_relevance,
         RECOGNIZED_PROVIDER_DOMAIN_ROOTS, OFFICIAL_REFERENCE_PATH_MARKERS,
         is_recognized_provider_domain, candidate_source_classification,
@@ -448,10 +448,10 @@ def list_candidates(
 
 
 def add_manual_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
-    from .candidate_extraction import candidate_source_classification, is_recognized_provider_domain
+    from ..domain.candidate_extraction import candidate_source_classification, is_recognized_provider_domain
     from .cloud_resource_policy import assess_candidate
 
-    from .candidate_extraction import normalize_source_url, CandidateExtractionError
+    from ..domain.candidate_extraction import normalize_source_url, CandidateExtractionError
 
     required = {
         "source_url", "provider_domain", "title", "content_sha256",
