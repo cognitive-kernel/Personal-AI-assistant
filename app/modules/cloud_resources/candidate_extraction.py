@@ -49,7 +49,10 @@ def normalize_source_url(url: str) -> tuple[str, str]:
         or parsed.netloc.endswith(":") or port not in {None, 443}):
         raise CandidateExtractionError("Cloud resource sources must use public HTTPS URLs.")
     hostname = hostname.rstrip(".").lower()
-    return urlunparse(parsed._replace(fragment="")), hostname
+    authority_host = f"[{hostname}]" if ":" in hostname else hostname
+    # Rebuild the authority from the validated hostname so URL identity is
+    # case-normalized and the default HTTPS port is not duplicated.
+    return urlunparse(parsed._replace(netloc=authority_host, fragment="")), hostname
 
 def segment_matches_specific_compute_offer(segment: str) -> bool:
     return bool(
