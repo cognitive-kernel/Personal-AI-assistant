@@ -88,29 +88,50 @@ def delete_feedback(
     return cursor.rowcount > 0
 
 
-def import_legacy_learning_feedback(source_path: str) -> int:
-    """Idempotently transfer the former Learning-owned feedback rows."""
-    from contextlib import closing
-    import sqlite3
+def import_feedback_export(export_path: str) -> int:
+    """Import a versioned feedback exchange file without opening Learning's database."""
+    import json
     from pathlib import Path
 
-    schema.initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_experience_feedback'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            "SELECT experience_id,rating,updated_at FROM learning_experience_feedback ORDER BY experience_id"
-        ).fetchall()
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Experience feedback export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Experience feedback export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Experience feedback export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records"}
+        or payload.get("format") != "experience-feedback-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > 50000
+    ):
+        raise ValueError("Experience feedback export contract is unsupported or invalid.")
 
+    normalized: list[tuple[int, int, str]] = []
+    for row in payload["records"]:
+        if not isinstance(row, dict) or set(row) != {"experience_id", "rating", "updated_at"}:
+            raise ValueError("Experience feedback export contains an invalid record shape.")
+        experience_id = _validate_experience_id(row["experience_id"])
+        rating = row["rating"]
+        updated_at = row["updated_at"]
+        if isinstance(rating, bool) or not isinstance(rating, int) or rating not in (-1, 1):
+            raise ValueError("Experience feedback export contains an invalid rating.")
+        if not isinstance(updated_at, str) or not updated_at.strip() or len(updated_at) > 64:
+            raise ValueError("Experience feedback export contains an invalid timestamp.")
+        normalized.append((experience_id, rating, updated_at))
+    if len({row[0] for row in normalized}) != len(normalized):
+        raise ValueError("Experience feedback export contains duplicate experience IDs.")
+
+    schema.initialize_store()
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = (row["experience_id"], row["rating"], row["updated_at"])
+        for values in normalized:
             destination.execute(
                 """INSERT INTO experience_feedback(experience_id,rating,updated_at)
                    VALUES (?,?,?) ON CONFLICT(experience_id) DO NOTHING""",
@@ -121,5 +142,5 @@ def import_legacy_learning_feedback(source_path: str) -> int:
                 (values[0],),
             ).fetchone()
             if stored is None or tuple(stored) != values:
-                raise RuntimeError("Legacy Experience feedback conflicts with module-owned data.")
-    return len(rows)
+                raise RuntimeError("Imported Experience feedback conflicts with module-owned data.")
+    return len(normalized)
