@@ -7,7 +7,10 @@ from .config import is_enabled
 
 router = APIRouter(tags=["ai-learning-ui"])
 _ROOT = Path(__file__).resolve().parent / "assets" / "dashboard"
-_ASSETS = {"app.js": "text/javascript", "style.css": "text/css"}
+_ASSETS = {
+    "app.js": (_ROOT / "app.js", "text/javascript"),
+    "style.css": (_ROOT / "style.css", "text/css"),
+}
 
 @router.get("/ai-learning", include_in_schema=False)
 def learning_dashboard() -> FileResponse:
@@ -19,7 +22,8 @@ def learning_dashboard() -> FileResponse:
 def learning_asset(asset_name: str) -> FileResponse:
     if not is_enabled():
         raise HTTPException(status_code=404, detail="AI-learning module is disabled.")
-    media_type = _ASSETS.get(asset_name)
-    if media_type is None:
+    asset = _ASSETS.get(asset_name)
+    if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
-    return FileResponse(_ROOT / asset_name, media_type=media_type)
+    path, media_type = asset
+    return FileResponse(path, media_type=media_type)
