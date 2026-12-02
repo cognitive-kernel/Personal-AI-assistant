@@ -192,7 +192,7 @@ def append_assistant_message(
                     (conversation_id, result["id"]),
                 ).fetchone()
             if user_row is not None:
-                from . import hooks
+                from ..domain import hooks
                 hooks.capture_candidate(
                     conversation_id=conversation_id,
                     message_id=int(result["id"]),
