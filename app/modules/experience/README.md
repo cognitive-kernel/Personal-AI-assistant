@@ -20,7 +20,7 @@ The module-owned database stores auto-capture consent and audit events, explicit
 
 ## Independent auto-capture consent
 
-`consent.py` owns opt-in research-chat capture consent and append-only grant/revoke audit events in the `EXPERIENCE_DB_PATH` database. It fails closed when the private store is unavailable. Consent state is module-owned. The current legacy migration helper still reads the former Settings database directly; it must be replaced with a versioned external export before the package is declared fully standalone.
+`consent.py` owns opt-in research-chat capture consent and append-only grant/revoke audit events in the `EXPERIENCE_DB_PATH` database. It fails closed when the private store is unavailable. Consent state is module-owned. Legacy Settings consent is transferred only through the versioned `experience-consent-export` JSON contract; the package never opens the Settings database.
 
 
 ## Independent source revalidation history
@@ -52,7 +52,7 @@ The Experience UI markup and JavaScript live under assets/ui and are served by t
 
 ## Service API
 
-`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider and task-mutation guard through `configure_runtime`. Retained legacy knowledge lookup is supplied by the Learning-owned `retained_knowledge` reader; Host injects the retained-knowledge lookup. Experience does not use Learning SQL for normal service operations; migration-only import helpers for feedback, source checks, and records still read the legacy Learning database and must be converted to versioned export/import.
+`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider and task-mutation guard through `configure_runtime`. Retained legacy knowledge lookup is supplied by the Learning-owned `retained_knowledge` reader; Host injects the retained-knowledge lookup. Experience does not use Learning SQL; records and snapshots are imported through the versioned `experience-records-export` JSON contract.
 
 ## Hybrid retrieval
 
