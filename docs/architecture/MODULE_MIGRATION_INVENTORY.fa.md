@@ -928,9 +928,9 @@ app/
 | sandbox | true | runner، consent، task handler، API و DB خصوصی |
 | self_improvement | true | proposal lifecycle، repository، governance، API و DB خصوصی |
 | storage | true | migration و backup/restore primitives با DB خصوصی |
-| task_runtime | false | Host worker اکنون فقط queue و telemetry را از طریق adapter تزریق می‌کند و TaskContext از دیتابیس خصوصی استفاده می‌کند؛ cutover تمام writerهای Python/PowerShell/C#/POSIX و تطبیق legacy هنوز باقی است |
+| task_runtime | true | بستهٔ مستقل، دیتابیس خصوصی، API/worker، Host adapter، benchmark و تست نصب مستقل؛ crash/restart عملیاتی جداگانه پیگیری می‌شود |
 
-در این snapshot، **۱۴ ماژول standalone=true و ۳ ماژول standalone=false** هستند. مقدار true فقط وضعیت Manifest است و جایگزین اجرای تست مستقل و اثبات نصب بسته در پروژهٔ خالی نیست. سه ماژول false تا تکمیل انتقال عمودی و قطع وابستگی‌های باقی‌مانده false می‌مانند.
+در snapshot اولیهٔ این بخش ۱۴ ماژول standalone=true و ۳ ماژول standalone=false بودند؛ پس از تکمیل جداسازی Task Runtime، وضعیت فعلی **۱۵ ماژول standalone=true و ۲ ماژول standalone=false** است. مقدار true فقط وضعیت Manifest است و جایگزین اجرای تست مستقل و اثبات نصب بسته در پروژهٔ خالی نیست. سه ماژول false تا تکمیل انتقال عمودی و قطع وابستگی‌های باقی‌مانده false می‌مانند.
 
 ### Node.js و ابزارهای میزبان
 
@@ -978,3 +978,13 @@ app/
 | فایل‌های legacy متعلق به ماژول‌ها در Host/root | ۱۶۲ |
 
 صفر بودن نقض مستقیم مرز فقط ثابت می‌کند کد داخل `app/modules/**` مستقیماً از Host یا ماژول دیگر import نمی‌کند. **۳۴۹ ارجاع legacy هنوز تعیین تکلیف نشده‌اند** و باید به‌صورت مرحله‌ای به منطق داخل بستهٔ مالک یا adapterهای صرفاً Host تبدیل شوند. ۱۶۲ فایل legacy نیز باید یکی‌یکی به سه گروه implementation منتقل‌شده، Host adapter و compatibility shim قابل حذف طبقه‌بندی شوند؛ حذف کورکورانهٔ آن‌ها مجاز نیست.
+
+
+### تأیید استقلال Task Runtime — ۲۰۲۶-۱۲-۰۲
+
+- [x] Manifest به `standalone = true` تغییر کرد.
+- [x] تست‌های بسته، شامل نصب در target مستقل، دیتابیس خصوصی، worker، mutation guard و benchmark، روی workflow اختصاصی ماژول موفق شدند.
+- [x] ممیزی معماری روی همان تغییرات موفق شد؛ نقض مرز داخل بسته‌ها و شکست قرارداد دیتابیس گزارش نشد.
+- [x] تست‌های benchmark از `tests/` سراسری به `app/modules/task_runtime/tests/` منتقل شدند؛ ابزار benchmark نیز به `app/modules/task_runtime/scripts/` منتقل شد.
+- [x] کدهای compatibility قدیمی worker و ownership به Host adapter تبدیل شدند؛ کد اجرایی queue داخل بسته باقی ماند.
+- [ ] تست crash/restart واقعی روی Windows و POSIX هنوز پذیرش عملیاتی می‌خواهد و مانع قابل‌نصب/قابل‌انتقال بودن خود بسته نیست.
