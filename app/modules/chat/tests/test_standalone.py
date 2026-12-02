@@ -140,3 +140,12 @@ def test_candidate_staging_rejects_unknown_payload_fields():
             "task_id": None, "user_query": "question", "answer": "answer",
             "created_at": "now", "unexpected": True,
         })
+
+
+def test_public_hooks_export_is_the_domain_event_module():
+    from chat import hooks as public_hooks
+    from chat.domain import hooks as domain_hooks
+
+    assert public_hooks is domain_hooks
+    assert callable(public_hooks.configure_candidate_sink)
+    assert callable(public_hooks.capture_candidate)
