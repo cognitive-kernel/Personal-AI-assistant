@@ -43,6 +43,7 @@ class _UnavailableWebSources:
 
 
 sandbox_tasks: Any = _UnavailableSandboxTasks()
+sandbox_consent: Any = _UnavailableConsent()
 web_sources: Any = _UnavailableWebSources()
 
 
@@ -64,8 +65,9 @@ def configure_task_runtime(
         raise TypeError("experience_provider must expose get_experience.")
     if not callable(getattr(experience_provider, "update_experience", None)):
         raise TypeError("experience_provider must expose update_experience.")
-    global sandbox_tasks, web_sources, experience
+    global sandbox_tasks, sandbox_consent, web_sources, experience
     sandbox_tasks = sandbox_tasks_provider
+    sandbox_consent = consent
     web_sources = web_sources_provider
     experience = experience_provider
 
