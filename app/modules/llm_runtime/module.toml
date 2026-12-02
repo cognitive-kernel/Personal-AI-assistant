@@ -9,6 +9,7 @@ package = "portable-llm-runtime"
 
 [dependencies]
 external = []
+services = ["Settings provider (injected)", "Platform hardware/resource guard (injected)", "Usage telemetry provider (optional)"]
 
 [capabilities]
 items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Context-fit policy with injected live RAM/VRAM budget provider", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with injected resource guards", "Portable Ollama and OpenAI-compatible chat/embedding orchestration with injected settings, hardware and telemetry ports", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
