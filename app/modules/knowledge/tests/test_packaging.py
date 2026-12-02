@@ -24,7 +24,7 @@ def test_module_installs_and_imports_outside_host(tmp_path):
         "assert callable(knowledge.source_checks.refresh_claim_sources); "
         "assert callable(knowledge.factual_knowledge.create_claim); "
         "assert callable(knowledge.factual_knowledge.transition_lifecycle); "
-        "assert callable(knowledge.factual_knowledge.import_legacy_learning_store); "
+        "assert callable(knowledge.factual_knowledge.import_factual_knowledge_export); "
         "assert callable(connection); "
         "assert callable(knowledge.semantic_review.review_claim_against_source); "
         "assert evaluate_dataset()['passed_cases'] == 10; "
