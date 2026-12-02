@@ -581,6 +581,7 @@ def test_workspace_tests_report_failure_without_host_fallback(tmp_path, monkeypa
     ("image", "language", "expected"),
     [
         ("node:22-bookworm-slim@sha256:" + "a" * 64, "javascript", True),
+        ("node:20-bookworm-slim@sha256:" + "a" * 64, "javascript", False),
         ("rust:1.84-slim@sha256:" + "b" * 64, "rust", True),
         ("node:latest", "javascript", False),
         ("python:3.12-slim@sha256:" + "a" * 64, "javascript", False),

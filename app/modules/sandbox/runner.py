@@ -690,7 +690,7 @@ def run_python(
 
 
 
-_NODE_IMAGE = re.compile(r"^(?:node|docker\.io/library/node):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$")
+_NODE_IMAGE = re.compile(r"^(?:node|docker\.io/library/node):22(?:[-._][A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}$")
 _RUST_IMAGE = re.compile(r"^(?:rust|docker\.io/library/rust):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$")
 
 

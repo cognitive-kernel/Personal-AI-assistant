@@ -29,3 +29,8 @@ Execution consent state and audit events now use this module's own checksummed m
 ## Independent execution consent
 
 `consent.py` owns the opt-in execution-consent state and append-only grant/revoke audit events in the `SANDBOX_DB_PATH` database. It fails closed if its private store is unavailable. The legacy Settings consent tables are removed by Settings migration 6 after any active consent and audit history have been copied and validated through independent SQLite connections.
+
+
+## JavaScript runtime
+
+The JavaScript sandbox accepts only official Node.js 22 images pinned by SHA-256 digest. Other Node.js major versions are rejected so local and CI execution use the same runtime major.
