@@ -198,8 +198,8 @@ def _record_published_pr(proposal, base_sha):
         "commit_sha": "e" * 40,
     }
     initialize_store()
-    with connection() as conn:
-        self_improvement._append_event(conn, proposal["id"], "approved_for_pr", details)
+    from app.modules.self_improvement.repository import append_publication_event
+    append_publication_event(proposal["id"], details)
 
 
 def test_rollback_pr_requires_original_pr_merged(proposal_repo, monkeypatch):
