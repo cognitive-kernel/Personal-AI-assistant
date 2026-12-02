@@ -37,7 +37,7 @@ def test_portable_orchestration_uses_injected_model_and_checkpoints():
         checkpoint=checkpoints.append,
         record_run=lambda metadata: recorded.append(metadata) or 19,
     )
-    assert calls == ["write a function\\n\\nProvided code/context (untrusted input):\\nuntrusted source"]
+    assert calls == ["write a function\n\nProvided code/context (untrusted input):\nuntrusted source"]
     assert [item["phase"] for item in checkpoints] == [
         "programming_assist_started", "programming_assist_completed"
     ]
