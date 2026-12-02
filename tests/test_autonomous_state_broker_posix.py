@@ -651,7 +651,7 @@ def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
     socket_path = tmp_path / "socket" / "broker.sock"
-    with _run_posix_broker(state_dir, socket_path, service=archive, client_uid=os.geteuid() + 1, cwd=tmp_path):
+    with _run_posix_broker(state_dir, socket_path, service=archive_path, client_uid=os.geteuid() + 1, cwd=tmp_path):
         assert stat.S_IMODE(socket_path.stat().st_mode) == 0o620
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
             client.settimeout(2)
