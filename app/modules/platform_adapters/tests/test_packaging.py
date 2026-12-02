@@ -11,8 +11,8 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     database = tmp_path / "platform-adapters.sqlite3"
     subprocess.run(
         [
-            sys.executable, "-m", "pip", "install", "--no-deps",
-            "--no-build-isolation", "--target", str(target), str(root),
+            sys.executable, "-m", "pip", "install", 
+             "--target", str(target), str(root),
         ],
         check=True, capture_output=True, text=True,
     )
