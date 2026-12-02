@@ -12,7 +12,7 @@ external = ["pydantic>=2"]
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
-items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction", "Pure readiness/status payload projection", "Fail-closed GitHub pull-request preflight", "Portable task-owner schema, lease and fencing epoch validation", "Pure run-log response assembly with injected log-safety ports", "Workflow history validation and bounded diagnostics cache", "Portable cross-platform state locking", "Pending-task archive/restore lifecycle with lease-fence validation", "Portable Autonomous Engineering API route factory with injected facade and authentication ports"]
+items = ["Strict API request contracts", "Stable HTTP retry/error protocol constants", "Workflow log secret redaction and root-cause extraction", "Pure readiness/status payload projection", "Fail-closed GitHub pull-request preflight", "Portable task-owner schema, lease and fencing epoch validation", "Pure run-log response assembly with injected log-safety ports", "Workflow history validation and bounded diagnostics cache", "Portable cross-platform state locking", "Pending-task archive/restore lifecycle with lease-fence validation", "Private durable-state broker and restricted state store", "Native state migration/recovery and process runner adapters", "Portable Autonomous Engineering API route factory with injected facade and authentication ports"]
 
 [database]
 engine = "sqlite"

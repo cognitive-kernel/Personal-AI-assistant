@@ -6,7 +6,8 @@ Portable request contracts, progress/readiness projections, GitHub preflight, ru
 
 - `domain/`: request contracts and task-owner/fencing contracts.
 - `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
-- `infrastructure/`: private SQLite migration lifecycle and portable file locking.
+- `infrastructure/`: private SQLite lifecycle, durable state directory, broker/store, checkpoint/dispatch/execution locks, native migration and recovery.
+- `adapters/`: native runner/transport and platform-specific broker adapters.
 - `api/`: optional route factories that receive Host facade, authentication, and runtime ports explicitly.
 - `tests/`: tests owned exclusively by this package.
 
@@ -18,7 +19,7 @@ Run `python -m pip install .` from this directory. Import from `engineering_modu
 
 ## Current migration boundary
 
-This is not yet the full Autonomous Engineering module. State-directory policy, broker protocol/server, checkpoint store, process runner, GitHub/Codex execution adapters, domain persistence, orchestration, full routes/UI, scripts, and operational documentation remain in the Host and must be migrated before the module is considered standalone.
+This is not yet the full Autonomous Engineering module. Core state-directory policy, broker protocol/server, checkpoint/dispatch/execution locks, state store, native migration/recovery, and native runner/transport now live inside this package. High-level orchestration, GitHub/Codex/Ollama integrations, full UI, and remaining Host lifecycle wiring still need to move behind module-owned ports before this package can be marked standalone.
 
 The package owns its SQLite path through `AUTONOMOUS_ENGINEERING_DB_PATH` (default: `~/.autonomous-engineering/autonomous_engineering.sqlite3`). Its local adapter owns connection lifecycle, transactions, checksummed migration history, and fail-closed schema validation. It does not import the Storage module or Host database code.
 
