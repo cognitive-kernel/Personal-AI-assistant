@@ -11,7 +11,7 @@ package = "portable-learning"
 external = []
 
 [capabilities]
-items = ["Built-in curriculum catalog with defensive copies of topic, prerequisite, level and reference metadata", "Deterministic weighted concept-rubric validation and scoring", "Learning-owned retained legacy knowledge read contract with injected connection provider", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
+items = ["Built-in curriculum catalog and deterministic idempotent expansion with defensive copies of topic, prerequisite, level and reference metadata", "Deterministic weighted concept-rubric validation and scoring", "Learning-owned retained legacy knowledge read contract with injected connection provider", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
 
 [database]
 engine = "sqlite"
