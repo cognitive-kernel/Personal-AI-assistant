@@ -37,7 +37,7 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
         "from schema_migrations.database import Migration as DbMigration, initialize_store, connection; "
         "from schema_migrations.backup import backup_databases, restore_databases; "
         "from schema_migrations.backup_scheduler import BackupScheduler; "
-        "assert BackupScheduler(1, r'%s', lambda _path: {}) .stop() is True; "
+        "assert BackupScheduler(1, '.', lambda _path: {}).stop() is True; "
         "assert Migration(1, 'probe').checksum; "
         "assert MigrationRunner((Migration(1, 'probe'),)).migrations; "
         "initialize_store((DbMigration(1, 'storage-catalog', "
