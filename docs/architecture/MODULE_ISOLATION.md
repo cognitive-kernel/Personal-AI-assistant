@@ -200,7 +200,7 @@ Cross-module wiring belongs under `app/host/adapters/`. Root-level compatibility
 
 ## اجرای تست مستقل هر ماژول در CI
 
-Workflow با نام `.github/workflows/independent-module-tests.yml` برای هر یک از ۱۷ ماژول یک job مستقل ایجاد می‌کند. هر job روی runner تازه، فقط `requirements.txt` و `pyproject.toml` همان ماژول را نصب می‌کند و سپس فقط `app/modules/<module>/tests` را اجرا می‌کند؛ نصب ریشهٔ پروژه، Host یا بسته‌های همسایه در این job انجام نمی‌شود.
+Workflow با نام `.github/workflows/independent-module-tests.yml` برای هر یک از ۱۷ ماژول یک job مستقل ایجاد می‌کند. هر job روی runner تازه، فقط `requirements.txt` و `pyproject.toml` همان ماژول را نصب می‌کند و سپس تمام پوشه‌های داخل همان ماژول را که فایل `test_*.py` دارند اجرا می‌کند؛ این شامل تست‌های زیرپوشه‌هایی مانند `infrastructure/database/tests` نیز هست. نصب ریشهٔ پروژه، Host یا بسته‌های همسایه در این job انجام نمی‌شود.
 
 این workflow مکمل تست کامل پروژه است و جای آن را نمی‌گیرد:
 - تغییر یک ماژول باید ابتدا تست مستقل همان ماژول را اجرا کند.
