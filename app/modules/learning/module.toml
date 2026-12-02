@@ -19,3 +19,9 @@ environment = "LEARNING_MODULE_DB_PATH"
 default = "~/.learning/learning.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+
+[ui]
+entrypoint = "assets/ui/learning.js"
+integration = "host_menu_section"
+asset_mount = "/static/learning"
+host_port = "dashboardCore"
