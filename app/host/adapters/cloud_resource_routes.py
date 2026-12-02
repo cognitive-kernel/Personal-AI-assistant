@@ -29,11 +29,21 @@ resource_router = create_cloud_resources_router(
     planning_error=cloud_resource_planner.ResourcePlanningError,
 )
 
+def _fetch_quota_snapshot(**kwargs):
+    """Resolve the current Host-injected Kaggle adapter at request time."""
+    return fetch_quota_snapshot(**kwargs)
+
+
+def _fetch_service_limits(**kwargs):
+    """Resolve the current Host-injected OCI adapter at request time."""
+    return fetch_service_limits(**kwargs)
+
+
 quota_router = create_cloud_quota_router(
     require_client=require_loopback_client,
     store=provider_store,
-    fetch_kaggle=fetch_quota_snapshot,
-    fetch_oci=fetch_service_limits,
+    fetch_kaggle=_fetch_quota_snapshot,
+    fetch_oci=_fetch_service_limits,
 )
 
 router = APIRouter()
