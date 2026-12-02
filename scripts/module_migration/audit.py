@@ -59,6 +59,8 @@ PREFIX_OWNERS = {
 
 def owner_for_path(path: Path) -> str:
     parts = path.parts
+    if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
+        return "host"
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
         return parts[2]
     if len(parts) >= 2 and parts[0] == "app" and parts[1] == "ai_learning":
@@ -74,6 +76,8 @@ def owner_for_path(path: Path) -> str:
 
 def owner_for_import(name: str) -> str:
     parts = name.split(".")
+    if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
+        return "host"
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
         return parts[2]
     if len(parts) >= 2 and parts[0] == "app":
@@ -285,7 +289,7 @@ def main():
         item for item in files
         if item["path"].startswith("app/")
         and not item["path"].startswith("app/modules/")
-        and item["owner"] != "unassigned"
+        and item["owner"] not in {"unassigned", "host"}
     ]
     database_contracts = database_contract_report()
     environment_owners: dict[str, list[str]] = {}
@@ -324,8 +328,13 @@ def main():
         "unassigned_files": [item for item in files if item["owner"] == "unassigned"],
         "candidate_cross_module_edges": [
             edge for edge in edges
-            if edge["source_owner"] not in {"unassigned"}
-            and edge["target_owner"] not in {"external_or_unclassified", "unassigned", edge["source_owner"]}
+            if edge["source_owner"] not in {"unassigned", "host"}
+            and edge["target_owner"] not in {"external_or_unclassified", "unassigned", "host", edge["source_owner"]}
+        ],
+        "host_composition_edges": [
+            edge for edge in edges
+            if edge["source_owner"] == "host"
+            and edge["target_owner"] not in {"external_or_unclassified", "unassigned", "host"}
         ],
         "module_boundary_violations": module_boundary_violations,
         "module_boundary_violation_count": len(module_boundary_violations),
@@ -344,6 +353,7 @@ def main():
         "parse_errors": len(parse_errors),
         "unassigned_files": len(report["unassigned_files"]),
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
+        "host_composition_edges": len(report["host_composition_edges"]),
         "module_boundary_violations": report["module_boundary_violation_count"],
         "module_boundary_violation_details": module_boundary_violations[:20],
         "parse_error_details": parse_errors[:20],
