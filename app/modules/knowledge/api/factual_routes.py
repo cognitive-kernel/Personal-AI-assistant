@@ -52,6 +52,7 @@ def create_factual_router(
     sandbox_consent: Any,
     sandbox_tasks: Any,
     task_manager: Any,
+    task_runtime_connection: Any,
     get_settings: Any,
     require_client: Any,
     configured_provider: Any = None,
@@ -60,9 +61,9 @@ def create_factual_router(
     """Create factual-verification endpoints without importing Host implementations."""
     ports = (
         factual_source_checks, factual_verification_tasks, sandbox_consent,
-        sandbox_tasks, task_manager, get_settings, require_client,
+        sandbox_tasks, task_manager, task_runtime_connection, get_settings, require_client,
     )
-    if any(port is None for port in ports) or not callable(get_settings) or not callable(require_client):
+    if any(port is None for port in ports) or not callable(task_runtime_connection) or not callable(get_settings) or not callable(require_client):
         raise ValueError("Factual-verification service and authentication ports are required.")
 
     router = APIRouter(
@@ -235,6 +236,19 @@ def create_factual_router(
                        LIMIT ?""",
                     (limit,),
                 ).fetchall()
+            with task_runtime_connection() as task_connection:
+                active_claim_ids = {
+                    int(row[0])
+                    for row in task_connection.execute(
+                        """SELECT json_extract(payload_json, '$.knowledge_id')
+                           FROM task_queue
+                           WHERE task_type='factual.verify_claim'
+                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
+                    ).fetchall()
+                    if row[0] is not None
+                }
+            rows = [row for row in rows if int(row["id"]) not in active_claim_ids]
+            with knowledge_repository.connection() as connection:
                 items = []
                 for row in rows:
                     item = dict(row)
