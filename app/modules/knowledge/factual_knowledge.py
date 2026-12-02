@@ -1009,12 +1009,13 @@ def import_legacy_learning_store(source_path: str) -> dict[str, int]:
                 raise RuntimeError(f"Legacy Learning factual table {table} has an unsupported primary key.")
             if len(columns) > 128:
                 raise ValueError(f"Legacy Learning factual table {table} has too many columns.")
+            row_count = int(source.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+            if row_count > 500000:
+                raise ValueError(f"Legacy Learning factual table {table} exceeds the row limit.")
             columns_sql = ",".join('"' + name.replace('"', '""') + '"' for name in columns)
             rows = source.execute(
                 f"SELECT {columns_sql} FROM {table} ORDER BY \"{primary_keys[0]}\""
             ).fetchall()
-            if len(rows) > 500000:
-                raise ValueError(f"Legacy Learning factual table {table} exceeds the row limit.")
             try:
                 exported_rows = [list(row) for row in rows]
             except (TypeError, ValueError) as exc:
@@ -1044,7 +1045,10 @@ def import_legacy_learning_store(source_path: str) -> dict[str, int]:
             suffix=".json",
             delete=False,
         ) as handle:
-            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            try:
+                json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Legacy Learning factual data contains values unsupported by the versioned export.") from exc
             temporary_path = Path(handle.name)
         if temporary_path.stat().st_size > 50 * 1024 * 1024:
             raise ValueError("Legacy Learning factual export exceeds the 50 MiB transfer limit.")
