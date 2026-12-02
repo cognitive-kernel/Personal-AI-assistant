@@ -6,9 +6,13 @@ env:
 
 on:
   push:
-    branches: [main, feat/autonomous-engineering-complete-20261112, refactor/independent-module-layout]
+    branches: [main, feat/autonomous-engineering-complete-20261112]
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
