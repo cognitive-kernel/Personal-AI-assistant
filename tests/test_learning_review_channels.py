@@ -1,5 +1,6 @@
 import hashlib
 import json
+from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
@@ -416,6 +417,9 @@ def test_candidate_review_worker_runs_channels_independently_and_never_promotes(
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {"status": "unavailable"})
     monkeypatch.setattr(review, "consult_configured_peer_ais", lambda *args, **kwargs: {"status": "unconfigured"})
