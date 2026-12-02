@@ -1568,6 +1568,7 @@ def _migrate_recognized_legacy_learning_database(
     os.close(descriptor)
     temporary = Path(temporary_name)
     export_paths: list[Path] = []
+    source: sqlite3.Connection | None = None
 
     def write_export(suffix: str, payload: dict) -> Path:
         export_path = temporary.with_name(temporary.name + suffix)
@@ -1586,155 +1587,157 @@ def _migrate_recognized_legacy_learning_database(
 
     try:
         source_uri = target.resolve().as_uri() + "?mode=ro"
-        with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as source:
-            source.execute("PRAGMA query_only = ON")
-            if source.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
-            ).fetchone():
-                raise UntrackedSchemaError(
-                    "Reviewed legacy fingerprint is only eligible without migration history."
-                )
-            if schema_fingerprint(source) != LEGACY_LEARNING_SCHEMA_FINGERPRINT:
-                raise UntrackedSchemaError(
-                    "Legacy learning schema changed since review; refusing conversion."
-                )
-            table_rows = source.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' "
-                "AND name NOT LIKE 'sqlite_%' "
-                "AND name NOT LIKE 'knowledge_chunks_fts_%' "
-                "AND name != 'knowledge_chunks_fts' ORDER BY name"
-            ).fetchall()
-            actual_tables = {row[0] for row in table_rows}
-            if actual_tables != set(_LEGACY_LEARNING_DATA_TABLES):
-                raise UntrackedSchemaError(
-                    "Reviewed legacy learning table set changed; refusing conversion."
-                )
-            source_counts = {
-                table: int(source.execute(
+        source = sqlite3.connect(source_uri, uri=True, timeout=10)
+        source.execute("PRAGMA query_only = ON")
+        # Hold one read snapshot through copy and module exports; close it before os.replace on Windows.
+        source.execute("BEGIN")
+        if source.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+        ).fetchone():
+            raise UntrackedSchemaError(
+                "Reviewed legacy fingerprint is only eligible without migration history."
+            )
+        if schema_fingerprint(source) != LEGACY_LEARNING_SCHEMA_FINGERPRINT:
+            raise UntrackedSchemaError(
+                "Legacy learning schema changed since review; refusing conversion."
+            )
+        table_rows = source.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' "
+            "AND name NOT LIKE 'knowledge_chunks_fts_%' "
+            "AND name != 'knowledge_chunks_fts' ORDER BY name"
+        ).fetchall()
+        actual_tables = {row[0] for row in table_rows}
+        if actual_tables != set(_LEGACY_LEARNING_DATA_TABLES):
+            raise UntrackedSchemaError(
+                "Reviewed legacy learning table set changed; refusing conversion."
+            )
+        source_counts = {
+            table: int(source.execute(
+                f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
+            ).fetchone()[0])
+            for table in _LEGACY_LEARNING_DATA_TABLES
+        }
+
+        # Recheck the backup immediately before conversion. This catches a
+        # second application process changing rows after the backup was made.
+        backup_uri = verified_backup.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(backup_uri, uri=True, timeout=10)) as backup:
+            backup.execute("PRAGMA query_only = ON")
+            if schema_fingerprint(backup) != LEGACY_LEARNING_SCHEMA_FINGERPRINT:
+                raise RuntimeError("Verified backup no longer matches the reviewed legacy schema.")
+            backup_counts = {
+                table: int(backup.execute(
                     f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
                 ).fetchone()[0])
                 for table in _LEGACY_LEARNING_DATA_TABLES
             }
-
-            # Recheck the backup immediately before conversion. This catches a
-            # second application process changing rows after the backup was made.
-            backup_uri = verified_backup.resolve().as_uri() + "?mode=ro"
-            with closing(sqlite3.connect(backup_uri, uri=True, timeout=10)) as backup:
-                backup.execute("PRAGMA query_only = ON")
-                if schema_fingerprint(backup) != LEGACY_LEARNING_SCHEMA_FINGERPRINT:
-                    raise RuntimeError("Verified backup no longer matches the reviewed legacy schema.")
-                backup_counts = {
-                    table: int(backup.execute(
-                        f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
-                    ).fetchone()[0])
-                    for table in _LEGACY_LEARNING_DATA_TABLES
-                }
-                if backup_counts != source_counts:
-                    raise RuntimeError(
-                        "Source row counts changed after the pre-migration backup; "
-                        "refusing conversion to avoid an inconsistent snapshot."
-                    )
-                source_digests = {
-                    table: _table_data_fingerprint(source, table)
-                    for table in _LEGACY_LEARNING_DATA_TABLES
-                }
-                backup_digests = {
-                    table: _table_data_fingerprint(backup, table)
-                    for table in _LEGACY_LEARNING_DATA_TABLES
-                }
-                if backup_digests != source_digests:
-                    raise RuntimeError(
-                        "Source data changed after the pre-migration backup; "
-                        "refusing conversion to avoid migrating an unbacked snapshot."
-                    )
-
-            with closing(sqlite3.connect(str(temporary), timeout=10)) as destination:
-                destination.execute("PRAGMA foreign_keys = ON")
-                destination.execute("PRAGMA busy_timeout = 10000")
-                MigrationRunner(migrations).apply(destination)
-                destination.execute("BEGIN IMMEDIATE")
-                for table in _LEGACY_COPY_ORDER:
-                    source_columns = {
-                        row[1] for row in source.execute(
-                            f"PRAGMA table_info({_quote_identifier(table)})"
-                        ).fetchall()
-                    }
-                    destination_columns = {
-                        row[1] for row in destination.execute(
-                            f"PRAGMA table_info({_quote_identifier(table)})"
-                        ).fetchall()
-                    }
-                    columns = [
-                        row[1] for row in source.execute(
-                            f"PRAGMA table_info({_quote_identifier(table)})"
-                        ).fetchall()
-                        if row[1] in destination_columns
-                    ]
-                    if not columns or not set(columns) <= source_columns:
-                        raise RuntimeError(f"No compatible columns found while migrating {table}.")
-                    quoted_columns = ", ".join(_quote_identifier(column) for column in columns)
-                    select_sql = (
-                        f"SELECT {quoted_columns} FROM {_quote_identifier(table)} ORDER BY rowid"
-                    )
-                    insert_sql = (
-                        f"INSERT INTO {_quote_identifier(table)} ({quoted_columns}) "
-                        f"VALUES ({', '.join('?' for _ in columns)})"
-                    )
-                    cursor = source.execute(select_sql)
-                    while True:
-                        batch = cursor.fetchmany(500)
-                        if not batch:
-                            break
-                        destination.executemany(insert_sql, batch)
-
-                # Preserve AUTOINCREMENT high-water marks, including IDs deleted
-                # before migration. Copying only live rows would otherwise allow old IDs
-                # to be reused after the migration.
-                sequence_rows = source.execute(
-                    "SELECT name, seq FROM sqlite_sequence WHERE name IN ("
-                    + ", ".join("?" for _ in _LEGACY_COPY_ORDER)
-                    + ")",
-                    _LEGACY_COPY_ORDER,
-                ).fetchall()
-                for sequence_name, sequence_value in sequence_rows:
-                    current_sequence = destination.execute(
-                        "SELECT seq FROM sqlite_sequence WHERE name = ?",
-                        (sequence_name,),
-                    ).fetchone()
-                    if current_sequence is None:
-                        destination.execute(
-                            "INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)",
-                            (sequence_name, sequence_value),
-                        )
-                    elif int(current_sequence[0]) < int(sequence_value):
-                        destination.execute(
-                            "UPDATE sqlite_sequence SET seq = ? WHERE name = ?",
-                            (sequence_value, sequence_name),
-                        )
-
-                for table, expected_count in source_counts.items():
-                    if table in {"knowledge_sources", "knowledge_chunks", "learning_experiences", "learning_experience_versions"}:
-                        continue
-                    actual_count = int(destination.execute(
-                        f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
-                    ).fetchone()[0])
-                    if actual_count != expected_count:
-                        raise RuntimeError(
-                            f"Row-count validation failed for {table}: "
-                            f"expected {expected_count}, got {actual_count}."
-                        )
-                integrity = destination.execute("PRAGMA integrity_check").fetchall()
-                violations = destination.execute("PRAGMA foreign_key_check").fetchall()
-                if [row[0] for row in integrity] != ["ok"] or violations:
-                    raise RuntimeError(
-                        "Migrated learning database failed integrity or foreign-key validation."
-                    )
-                expected_fingerprint = fingerprint_for_version(
-                    migrations, migrations[-1].version
+            if backup_counts != source_counts:
+                raise RuntimeError(
+                    "Source row counts changed after the pre-migration backup; "
+                    "refusing conversion to avoid an inconsistent snapshot."
                 )
-                if schema_fingerprint(destination) != expected_fingerprint:
-                    raise RuntimeError("Migrated learning schema does not match the registered current schema.")
-                destination.commit()
+            source_digests = {
+                table: _table_data_fingerprint(source, table)
+                for table in _LEGACY_LEARNING_DATA_TABLES
+            }
+            backup_digests = {
+                table: _table_data_fingerprint(backup, table)
+                for table in _LEGACY_LEARNING_DATA_TABLES
+            }
+            if backup_digests != source_digests:
+                raise RuntimeError(
+                    "Source data changed after the pre-migration backup; "
+                    "refusing conversion to avoid migrating an unbacked snapshot."
+                )
+
+        with closing(sqlite3.connect(str(temporary), timeout=10)) as destination:
+            destination.execute("PRAGMA foreign_keys = ON")
+            destination.execute("PRAGMA busy_timeout = 10000")
+            MigrationRunner(migrations).apply(destination)
+            destination.execute("BEGIN IMMEDIATE")
+            for table in _LEGACY_COPY_ORDER:
+                source_columns = {
+                    row[1] for row in source.execute(
+                        f"PRAGMA table_info({_quote_identifier(table)})"
+                    ).fetchall()
+                }
+                destination_columns = {
+                    row[1] for row in destination.execute(
+                        f"PRAGMA table_info({_quote_identifier(table)})"
+                    ).fetchall()
+                }
+                columns = [
+                    row[1] for row in source.execute(
+                        f"PRAGMA table_info({_quote_identifier(table)})"
+                    ).fetchall()
+                    if row[1] in destination_columns
+                ]
+                if not columns or not set(columns) <= source_columns:
+                    raise RuntimeError(f"No compatible columns found while migrating {table}.")
+                quoted_columns = ", ".join(_quote_identifier(column) for column in columns)
+                select_sql = (
+                    f"SELECT {quoted_columns} FROM {_quote_identifier(table)} ORDER BY rowid"
+                )
+                insert_sql = (
+                    f"INSERT INTO {_quote_identifier(table)} ({quoted_columns}) "
+                    f"VALUES ({', '.join('?' for _ in columns)})"
+                )
+                cursor = source.execute(select_sql)
+                while True:
+                    batch = cursor.fetchmany(500)
+                    if not batch:
+                        break
+                    destination.executemany(insert_sql, batch)
+
+            # Preserve AUTOINCREMENT high-water marks, including IDs deleted
+            # before migration. Copying only live rows would otherwise allow old IDs
+            # to be reused after the migration.
+            sequence_rows = source.execute(
+                "SELECT name, seq FROM sqlite_sequence WHERE name IN ("
+                + ", ".join("?" for _ in _LEGACY_COPY_ORDER)
+                + ")",
+                _LEGACY_COPY_ORDER,
+            ).fetchall()
+            for sequence_name, sequence_value in sequence_rows:
+                current_sequence = destination.execute(
+                    "SELECT seq FROM sqlite_sequence WHERE name = ?",
+                    (sequence_name,),
+                ).fetchone()
+                if current_sequence is None:
+                    destination.execute(
+                        "INSERT INTO sqlite_sequence(name, seq) VALUES (?, ?)",
+                        (sequence_name, sequence_value),
+                    )
+                elif int(current_sequence[0]) < int(sequence_value):
+                    destination.execute(
+                        "UPDATE sqlite_sequence SET seq = ? WHERE name = ?",
+                        (sequence_value, sequence_name),
+                    )
+
+            for table, expected_count in source_counts.items():
+                if table in {"knowledge_sources", "knowledge_chunks", "learning_experiences", "learning_experience_versions"}:
+                    continue
+                actual_count = int(destination.execute(
+                    f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
+                ).fetchone()[0])
+                if actual_count != expected_count:
+                    raise RuntimeError(
+                        f"Row-count validation failed for {table}: "
+                        f"expected {expected_count}, got {actual_count}."
+                    )
+            integrity = destination.execute("PRAGMA integrity_check").fetchall()
+            violations = destination.execute("PRAGMA foreign_key_check").fetchall()
+            if [row[0] for row in integrity] != ["ok"] or violations:
+                raise RuntimeError(
+                    "Migrated learning database failed integrity or foreign-key validation."
+                )
+            expected_fingerprint = fingerprint_for_version(
+                migrations, migrations[-1].version
+            )
+            if schema_fingerprint(destination) != expected_fingerprint:
+                raise RuntimeError("Migrated learning schema does not match the registered current schema.")
+            destination.commit()
 
         # Export legacy rows to versioned files first. Module packages consume
         # only their own export contracts and never open the Learning database.
@@ -1840,6 +1843,7 @@ def _migrate_recognized_legacy_learning_database(
         # connection explicitly as well: Windows may refuse replacement while
         # any handle to the original database remains open.
         source.close()
+        source = None
         os.replace(temporary, target)
         return migrations[-1].version
     except Exception:
@@ -1850,6 +1854,11 @@ def _migrate_recognized_legacy_learning_database(
             pass
         raise
     finally:
+        if source is not None:
+            try:
+                source.close()
+            except sqlite3.Error:
+                pass
         for export_path in export_paths:
             try:
                 export_path.unlink(missing_ok=True)
