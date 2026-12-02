@@ -116,7 +116,7 @@ PROTECTED = {
     "scripts/autonomous_engineering_progress.py",
     "scripts/autonomous_engineering_checkpoint.py",
     "scripts/autonomous_engineering_pending_task.py",
-    "scripts/persist_autonomous_manual_task.ps1",
+    "app/modules/autonomous_engineering/scripts/windows/persist_autonomous_manual_task.ps1",
 }
 MARKERS = re.compile(r"(?im)^\s*(?:[-*]\s*)?(?:`{1,3}\s*)?(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)(?:\s*`{1,3})?[.!]?\s*$")
 CYCLE_LIMIT = WORKFLOW_LEASE_SECONDS
