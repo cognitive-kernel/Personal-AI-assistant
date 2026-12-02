@@ -4,12 +4,14 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import db, task_manager, task_manager_core, task_lease_manager
-from app.schema_registry import LEARNING_MIGRATIONS
+from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.task_worker import PermanentTaskError, RetryableTaskError, TaskContext, TaskWorker
 
 
 @pytest.fixture
 def worker_store(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
@@ -412,7 +414,7 @@ def test_task_dedupe_key_rejects_different_payload(worker_store):
 
 
 def test_task_store_creates_dedupe_key_column_and_index(worker_store):
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(task_queue)")}
         indexes = {
             row["name"] for row in conn.execute("PRAGMA index_list(task_queue)")
@@ -425,33 +427,6 @@ def test_task_store_creates_dedupe_key_column_and_index(worker_store):
 def test_task_creation_rejects_blank_dedupe_key(worker_store):
     with pytest.raises(ValueError, match="dedupe_key"):
         task_manager.create_task("test.deduplicated", {}, dedupe_key="  ")
-
-
-def test_task_store_migrates_preexisting_queue_schema(worker_store, tmp_path, monkeypatch):
-    legacy_path = tmp_path / "legacy-learning.db"
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(legacy_path))
-    with sqlite3.connect(legacy_path) as conn:
-        for statement in LEARNING_MIGRATIONS[0].statements:
-            conn.execute(statement)
-        conn.execute(
-            "INSERT INTO task_queue(task_type, payload_json) VALUES (?, ?)",
-            ("legacy.task", "{}"),
-        )
-
-    task_manager.initialize_task_store()
-    saved = task_manager.get_task(1)
-    with db.learning_connection() as conn:
-        columns = {row["name"] for row in conn.execute("PRAGMA table_info(task_queue)")}
-
-    backups = list(tmp_path.glob("legacy-learning.db.pre-migration-*.bak"))
-    assert saved["task_type"] == "legacy.task"
-    assert "dedupe_key" in columns
-    assert len(backups) == 1
-    with sqlite3.connect(backups[0]) as backup:
-        assert backup.execute(
-            "SELECT task_type FROM task_queue WHERE id=1"
-        ).fetchone() == ("legacy.task",)
-
 
 
 def test_cancel_requested_after_handler_work_wins_over_success_result(worker_store):
