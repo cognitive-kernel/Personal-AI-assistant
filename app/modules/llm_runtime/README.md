@@ -30,3 +30,12 @@ Model usage telemetry has a module-owned repository and checksummed schema migra
 ## Cost estimation
 
 `cost_estimation.py` validates explicit administrator-supplied model cost/energy profiles and estimates cost only when rates are configured. Unknown or invalid rates remain unknown; the module does not infer or invent provider pricing. Learning's model-selection adapter reuses this public estimator.
+
+
+## Internal layout
+
+- `domain/`: URL validation, model metadata and cost-estimation policies.
+- `application/`: model-memory planning and usage metrics.
+- `adapters/`: Ollama provider integration and HTTP transport.
+- `infrastructure/`: the module-owned SQLite persistence adapter.
+- Root-level Python modules remain compatibility facades for existing imports.
