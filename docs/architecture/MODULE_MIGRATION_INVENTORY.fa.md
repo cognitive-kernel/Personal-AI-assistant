@@ -732,11 +732,11 @@ app/
 
 ## اصلاح وضعیت ادعای استقلال در Manifestها
 
-- [x] Manifest ماژول‌های Autonomous Engineering، Cloud Resources، Knowledge، Learning، LLM Runtime، Self Improvement، Storage و Task Runtime به `standalone = false` باقی ماند؛ انتقال بخشی از persistence یا route factory به‌تنهایی استقلال کامل آن‌ها را ثابت نمی‌کند. Experience پس از حذف importهای Host از تست‌ها و ثبت هفت migration خصوصی به `standalone = true` تغییر کرد؛ تأیید نهایی آن منوط به CI است.
+- [x] Manifest ماژول‌های Autonomous Engineering، Cloud Resources، Learning، LLM Runtime، Self Improvement، Storage و Task Runtime به `standalone = false` باقی ماند؛ انتقال بخشی از persistence یا route factory به‌تنهایی استقلال کامل آن‌ها را ثابت نمی‌کند. Experience پس از حذف importهای Host از تست‌ها و ثبت هفت migration خصوصی، و Knowledge پس از تکمیل schema و تست نصب مستقل، به `standalone = true` تغییر کردند؛ تأیید نهایی آن‌ها منوط به CI است.
 - [x] Autonomous Engineering و Task Runtime نیز به‌درستی `standalone = false` باقی ماندند؛ AI Learning با بسته‌بندی service/routes/UI/assets، دیتابیس مستقل و تزریق providerها به‌عنوان بستهٔ قابل‌انتقال `standalone = true` شد.
 - [x] Platform Adapters به‌عنوان بستهٔ leaf مستقل برای سخت‌افزار و PowerShell تعریف شد؛ تنظیمات سراسری Host و usage telemetry متعلق به LLM Runtime هستند و در API این بسته تزریق می‌شوند. تست نصب ایزوله اکنون import و ایجاد دیتابیس خصوصی آن را نیز بررسی می‌کند.
-- [x] طبق Manifest فعلی ۹ بسته `standalone = true` هستند: AI Learning، Chat، Cloud Quota، Experience، Platform Adapters، Programming، Quality، Research و Sandbox. این بسته‌ها API و دیتابیس خصوصی یا persistence متناسب با scope خود دارند و تست نصب ایزوله برایشان تعریف شده است. استقلال آن‌ها همچنان باید در CI و آزمون‌های مصرف‌کننده تأیید شود.
-- [ ] هشت ماژول دارای `standalone = false` هنوز به انتقال عمودی کامل، حذف وابستگی‌های Host/ماژول‌های دیگر و آزمون نصب/اجرا در پروژهٔ خالی نیاز دارند؛ مقدار Manifest به‌تنهایی معیار پذیرش نهایی نیست.
+- [x] طبق Manifest فعلی ۱۰ بسته `standalone = true` هستند: AI Learning، Chat، Cloud Quota، Experience، Knowledge، Platform Adapters، Programming، Quality، Research و Sandbox. این بسته‌ها API و دیتابیس خصوصی یا persistence متناسب با scope خود دارند و تست نصب ایزوله برایشان تعریف شده است. استقلال آن‌ها همچنان باید در CI و آزمون‌های مصرف‌کننده تأیید شود.
+- [ ] هفت ماژول دارای `standalone = false` هنوز به انتقال عمودی کامل، حذف وابستگی‌های Host/ماژول‌های دیگر و آزمون نصب/اجرا در پروژهٔ خالی نیاز دارند؛ مقدار Manifest به‌تنهایی معیار پذیرش نهایی نیست.
 
 ### Autonomous Engineering — تکمیل برش‌های مستقل run history و lifecycle
 
