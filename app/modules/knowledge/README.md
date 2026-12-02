@@ -63,3 +63,14 @@ python -m pytest tests
 ```
 
 The packaging test installs the package outside the Host, initializes the private database, and verifies the module's public APIs. Transfer tests cover idempotency, exact row preservation, foreign-key validation, fail-closed behavior, and rollback on conflicts.
+
+
+## Internal layout
+
+- `domain/`: factual claims, semantic review, claim/test coverage and retrieval metrics.
+- `application/`: source freshness checks and source indexing workflows.
+- `adapters/`: DNS-pinned HTTP transport.
+- `infrastructure/`: private database, schema and repository.
+- `api/`: injected factual-verification and source-index routes.
+- `scripts/` and `benchmarks/`: module-owned evaluation tooling and fixtures.
+- Root-level modules remain compatibility facades.

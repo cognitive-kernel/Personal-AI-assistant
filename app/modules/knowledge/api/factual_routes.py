@@ -11,8 +11,8 @@ from urllib.parse import urlparse
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
-from .. import factual_knowledge
-from .. import repository as knowledge_repository
+from ..domain import factual_knowledge
+from ..infrastructure import repository as knowledge_repository
 
 
 class FactualSourceReviewRequest(BaseModel):
