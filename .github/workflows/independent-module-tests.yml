@@ -5,6 +5,12 @@ on:
     paths:
       - "app/modules/**"
       - ".github/workflows/independent-module-tests.yml"
+  push:
+    branches:
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/**"
+      - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,7 +36,7 @@ jobs:
       - id: changed
         name: Select only changed module packages
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           python - <<'PY'
@@ -44,12 +50,15 @@ jobs:
               for path in Path("app/modules").iterdir()
               if path.is_dir() and path.name != "__pycache__"
           )
-          if os.environ.get("EVENT_NAME") == "pull_request":
+          if os.environ.get("EVENT_NAME") in {"pull_request", "push"}:
               base_sha = os.environ["BASE_SHA"]
-              changed = subprocess.check_output(
-                  ["git", "diff", "--name-only", f"{base_sha}...HEAD"],
-                  text=True,
-              ).splitlines()
+              if base_sha and set(base_sha) != {"0"}:
+                  changed = subprocess.check_output(
+                      ["git", "diff", "--name-only", f"{base_sha}...HEAD"],
+                      text=True,
+                  ).splitlines()
+              else:
+                  changed = [f"app/modules/{name}/" for name in modules]
               selected = sorted({
                   parts[2]
                   for path in changed
