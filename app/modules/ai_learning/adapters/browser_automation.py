@@ -1775,7 +1775,7 @@ def recover_orphaned_runs() -> dict[str, Any]:
     if not Path(config.database_path()).expanduser().is_file():
         return {"status": "idle", "active": False}
 
-    from .infrastructure.database import initialize_store
+    from ..infrastructure.database import initialize_store
 
     _ensure_process_identity()
     if _SHUTTING_DOWN:
