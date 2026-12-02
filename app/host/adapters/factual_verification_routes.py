@@ -10,6 +10,7 @@ from ... import (
     task_manager,
 )
 from ...task_routes import require_loopback_client
+from ...modules.task_runtime import database as task_runtime_database
 from ...modules.knowledge.api.factual_routes import (
     FactualClaimTestRequest,
     FactualSourceRefreshRequest,
@@ -49,6 +50,7 @@ router = create_factual_router(
     sandbox_consent=sandbox_consent,
     sandbox_tasks=sandbox_tasks,
     task_manager=task_manager,
+    task_runtime_connection=task_runtime_database.connection,
     get_settings=lambda: db.get_settings(),
     require_client=require_loopback_client,
     configured_provider=lambda language="python": _configured(language),
