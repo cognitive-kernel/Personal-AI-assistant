@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from contextlib import contextmanager
 import logging
 import sqlite3
 import threading
@@ -111,6 +112,34 @@ class TaskContext:
             status = str(owned["status"])
         if status != "running":
             raise TaskInterrupted(f"Task ownership is active but control state is {status!r}.")
+
+    @contextmanager
+    def mutation_guard(
+        self,
+        *,
+        expected_task_type: str,
+        expected_payload: dict[str, Any],
+    ):
+        """Hold the Task Runtime ownership transaction around a domain mutation."""
+        if not isinstance(expected_task_type, str) or not expected_task_type.strip():
+            raise ValueError("expected_task_type must be a non-empty string.")
+        if not isinstance(expected_payload, dict):
+            raise ValueError("expected_payload must be an object.")
+        from .db import learning_connection
+
+        with learning_connection() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+
+            def assert_current() -> None:
+                self.assert_current(
+                    connection,
+                    expected_task_type=expected_task_type,
+                    expected_payload=expected_payload,
+                )
+
+            assert_current()
+            yield assert_current
+            assert_current()
 
     def checkpoint(self, value: dict[str, Any]) -> dict[str, Any]:
         saved = task_manager.save_checkpoint(self.task_id, self.worker_id, value, lease_epoch=self.lease_epoch)
