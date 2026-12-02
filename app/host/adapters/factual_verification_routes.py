@@ -33,6 +33,12 @@ def _configured(runner_language: str = "python") -> bool:
     return runner_language in {"python", "sqlite"}
 
 
+def _task_runtime_connection():
+    """Initialize the independent Task Runtime store before exposing its connection."""
+    task_manager.initialize_task_store()
+    return task_runtime_database.connection()
+
+
 def _reviewer_configured() -> bool:
     settings = db.get_settings()
     reviewer = str(settings.get("factual_review_ollama_model", "")).strip()
@@ -50,7 +56,7 @@ router = create_factual_router(
     sandbox_consent=sandbox_consent,
     sandbox_tasks=sandbox_tasks,
     task_manager=task_manager,
-    task_runtime_connection=task_runtime_database.connection,
+    task_runtime_connection=_task_runtime_connection,
     get_settings=lambda: db.get_settings(),
     require_client=require_loopback_client,
     configured_provider=lambda language="python": _configured(language),
