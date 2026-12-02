@@ -1,6 +1,6 @@
 import pytest
 
-from schema_migrations.backup_scheduler import BackupScheduler
+from storage.backup_scheduler import BackupScheduler
 
 
 def test_backup_scheduler_requires_a_valid_interval_and_injected_operation(tmp_path):
