@@ -10,7 +10,7 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
     target.mkdir()
     database = tmp_path / "research.sqlite3"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(root)],
+        [sys.executable, "-m", "pip", "install", "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
     env = os.environ.copy()
