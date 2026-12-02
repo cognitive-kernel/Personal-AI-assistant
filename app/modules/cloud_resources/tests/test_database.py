@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.modules.cloud_resources.database import (
+from cloud_resources.database import (
     Migration, ModuleDatabaseError, UntrackedSchemaError,
     connection, database_path, initialize_store,
 )
@@ -55,7 +55,7 @@ def test_cloud_resources_default_database_path_is_module_scoped(monkeypatch):
 
 
 def test_cloud_resources_private_schema_is_complete_and_idempotent(tmp_path, monkeypatch):
-    from app.modules.cloud_resources import schema
+    from cloud_resources import schema
 
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "domain.sqlite3"))
     initialize_store(schema.MIGRATIONS)
@@ -90,7 +90,7 @@ def test_cloud_resources_private_schema_is_complete_and_idempotent(tmp_path, mon
 
 
 def test_cloud_resources_domain_schema_rejects_tampered_history(tmp_path, monkeypatch):
-    from app.modules.cloud_resources import schema
+    from cloud_resources import schema
 
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "tampered.sqlite3"))
     initialize_store(schema.MIGRATIONS)
@@ -105,7 +105,7 @@ def test_cloud_resources_domain_schema_rejects_tampered_history(tmp_path, monkey
 
 
 def test_cloud_resources_adopts_exact_legacy_history_without_rewriting_rows(tmp_path, monkeypatch):
-    from app.modules.cloud_resources.schema import MIGRATIONS
+    from cloud_resources.schema import MIGRATIONS
 
     path = tmp_path / "legacy-cloud-resources.sqlite3"
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
@@ -164,7 +164,7 @@ def test_cloud_resources_adopts_exact_legacy_history_without_rewriting_rows(tmp_
 
 
 def test_cloud_resources_rejects_legacy_history_checksum_tampering(tmp_path, monkeypatch):
-    from app.modules.cloud_resources.schema import MIGRATIONS
+    from cloud_resources.schema import MIGRATIONS
 
     path = tmp_path / "tampered-legacy.sqlite3"
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
