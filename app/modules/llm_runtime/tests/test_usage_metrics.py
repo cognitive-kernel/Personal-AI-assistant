@@ -69,3 +69,36 @@ def test_usage_metrics_rejects_invalid_or_sensitive_values(tmp_path, monkeypatch
     with database.connection() as connection:
         row = connection.execute("SELECT estimated_cost_microusd FROM model_usage_events").fetchone()
         assert row["estimated_cost_microusd"] is None
+
+
+def test_usage_metrics_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.sqlite3"))
+    export_path = tmp_path / "llm-usage-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "llm-usage-export",
+        "version": 1,
+        "sequence": 12,
+        "records": [{
+            "id": 12,
+            "task_id": 321,
+            "purpose": "chat",
+            "model_name": "legacy-model",
+            "prompt_tokens": 5,
+            "completion_tokens": 7,
+            "total_duration_ns": 1000,
+            "load_duration_ns": 100,
+            "prompt_eval_duration_ns": 200,
+            "eval_duration_ns": 300,
+            "estimated_cost_microusd": 25,
+            "created_at": "2026-01-03T10:00:00Z",
+        }],
+    }), encoding="utf-8")
+
+    assert usage_metrics.import_usage_export(str(export_path)) == 1
+    assert usage_metrics.import_usage_export(str(export_path)) == 1
+    rows = usage_metrics.list_usage_events([321])
+    assert len(rows) == 1
+    assert rows[0]["id"] == 12
+    assert rows[0]["model_name"] == "legacy-model"
