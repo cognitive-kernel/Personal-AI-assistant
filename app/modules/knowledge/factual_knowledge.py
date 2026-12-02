@@ -956,3 +956,100 @@ def import_factual_knowledge_export(export_path: str) -> dict[str, int]:
             destination.rollback()
             raise
     return copied
+
+def import_legacy_learning_store(source_path: str) -> dict[str, int]:
+    """Copy the legacy Learning factual tables into Knowledge through the versioned export contract."""
+    import tempfile
+    from pathlib import Path
+
+    tables = (
+        "factual_knowledge",
+        "factual_evidence",
+        "factual_tests",
+        "knowledge_relations",
+        "factual_review_cache",
+        "factual_claim_revisions",
+        "factual_knowledge_review_events",
+        "factual_knowledge_manual_reviews",
+        "factual_source_checks",
+        "factual_oracle_reviews",
+    )
+    candidate = Path(source_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Legacy Learning database must not be a symbolic link.")
+    source_file = candidate.resolve(strict=True)
+    if not source_file.is_file():
+        raise ValueError("Legacy Learning database must be a regular file.")
+
+    source = sqlite3.connect(source_file.as_uri() + "?mode=ro", uri=True, timeout=10)
+    source.row_factory = sqlite3.Row
+    payload: dict[str, Any] = {
+        "format": "knowledge-factual-export",
+        "version": 1,
+        "tables": {},
+    }
+    try:
+        source.execute("PRAGMA query_only = ON")
+        source.execute("BEGIN")
+        existing_tables = {
+            str(row[0])
+            for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        }
+        missing = sorted(set(tables) - existing_tables)
+        if missing:
+            raise RuntimeError(
+                "Legacy Learning factual schema is incomplete; missing: " + ", ".join(missing)
+            )
+
+        for table in tables:
+            info = source.execute(f"PRAGMA table_info({table})").fetchall()
+            columns = [str(row["name"]) for row in info]
+            primary_keys = [str(row["name"]) for row in info if int(row["pk"]) > 0]
+            if not columns or len(primary_keys) != 1:
+                raise RuntimeError(f"Legacy Learning factual table {table} has an unsupported primary key.")
+            if len(columns) > 128:
+                raise ValueError(f"Legacy Learning factual table {table} has too many columns.")
+            columns_sql = ",".join('"' + name.replace('"', '""') + '"' for name in columns)
+            rows = source.execute(
+                f"SELECT {columns_sql} FROM {table} ORDER BY \"{primary_keys[0]}\""
+            ).fetchall()
+            if len(rows) > 500000:
+                raise ValueError(f"Legacy Learning factual table {table} exceeds the row limit.")
+            try:
+                exported_rows = [list(row) for row in rows]
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Legacy Learning factual table {table} contains unsupported values.") from exc
+            try:
+                sequence_row = source.execute(
+                    "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+                ).fetchone()
+                sequence = int(sequence_row[0]) if sequence_row is not None else 0
+            except sqlite3.OperationalError:
+                sequence = 0
+            payload["tables"][table] = {
+                "columns": columns,
+                "primary_key": primary_keys[0],
+                "rows": exported_rows,
+                "sequence": sequence,
+            }
+    finally:
+        source.close()
+
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            prefix="knowledge-legacy-transfer-",
+            suffix=".json",
+            delete=False,
+        ) as handle:
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            temporary_path = Path(handle.name)
+        if temporary_path.stat().st_size > 50 * 1024 * 1024:
+            raise ValueError("Legacy Learning factual export exceeds the 50 MiB transfer limit.")
+        return import_factual_knowledge_export(str(temporary_path))
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
