@@ -4,7 +4,7 @@ A portable Learning package containing deterministic rubric scoring, Persian/Ara
 
 ## Package layout
 
-- `domain/`: deterministic rubric and scoring rules.
+- `domain/`: deterministic rubric/scoring rules, fail-closed evidence gate, versioned prompt registry and explicit cost-estimation policy.
 - `application/`: semantic assessment-review use case with injected model and attempt providers.
 - `infrastructure/`: private database lifecycle and retained-knowledge persistence adapter.
 - `api/`: reserved for the module's HTTP boundary as migration proceeds.
