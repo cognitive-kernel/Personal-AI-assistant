@@ -61,7 +61,7 @@ jobs:
               selected = modules
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"modules={json.dumps(selected)}\\n")
+              output.write("modules=" + json.dumps(selected) + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
           PY
 
