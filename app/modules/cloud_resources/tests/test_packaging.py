@@ -17,7 +17,7 @@ def test_cloud_resources_primitives_install_and_initialize_private_schema(tmp_pa
     env.pop("PYTHONPATH", None)
     env["CLOUD_RESOURCES_DB_PATH"] = str(database)
     probe = (
-        "import sys; sys.path.insert(0, r'%s'); assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); import cloud_resources; "
+        "import os,sys; sys.path.insert(0, r'%s'); assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); import cloud_resources; "
         "assert callable(cloud_resources.extract_resource_claims); "
         "assert callable(cloud_resources.assess_candidate); "
         "assert callable(cloud_resources.build_selection_plan); "
