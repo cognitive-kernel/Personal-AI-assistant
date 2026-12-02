@@ -26,3 +26,12 @@ The default conversation database now uses its own checksummed migration history
 ## Independent research audit persistence
 
 `audit.py` stores privacy-preserving hashes, source provenance, bounded review metadata, and memory references in the Chat module's checksummed audit database. It never stores raw questions, answers, or source excerpts. Learning migration 51 transfers existing audit rows through separate SQLite connections and then removes the old Learning-owned table. Conversation/message persistence now uses the Chat-owned conversation database. The Chat module validates task ownership through the injected task-context protocol. It never attaches, joins, or opens the Task Runtime database from its private database transaction.
+
+
+## Internal layout
+
+- `domain/`: versioned integration-event contracts.
+- `application/`: conversation history, response feedback and privacy-preserving audit services.
+- `infrastructure/`: private SQLite database and storage adapters.
+- `api/`: optional FastAPI transport; it depends only on Chat application services.
+- Root-level modules remain compatibility facades for existing imports.
