@@ -14,4 +14,4 @@ packages = ["learning_module", "learning_module.application", "learning_module.d
 package-dir = { learning_module = ".", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure" }
 
 [tool.setuptools.package-data]
-learning_module = ["fixtures/learning_rubric_calibration.json"]
+learning_module = ["fixtures/learning_rubric_calibration.json", "assets/ui/*"]
