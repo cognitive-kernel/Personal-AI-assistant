@@ -13,5 +13,5 @@ dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 http = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
-packages = ["research", "research.api"]
-package-dir = { research = ".", "research.api" = "api" }
+packages = ["research", "research.api", "research.domain", "research.application", "research.adapters", "research.infrastructure"]
+package-dir = { research = ".", "research.api" = "api", "research.domain" = "domain", "research.application" = "application", "research.adapters" = "adapters", "research.infrastructure" = "infrastructure" }

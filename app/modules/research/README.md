@@ -41,3 +41,13 @@ The module owns a checksummed `research_plan_runs` table. The Host injects `repo
 ## Resumable research plans
 
 `plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference, source-backed answer generation, task checkpointing, and interruption signals are injected by the Host adapter.
+
+
+## Internal layout
+
+- `domain/`: bounded planning and task contracts.
+- `application/`: resumable plan execution.
+- `adapters/`: public-source acquisition and DNS-pinned HTTP transport.
+- `infrastructure/`: private database, schema and plan-run repository.
+- `api/`: optional HTTP transport with injected Host ports.
+- Root-level modules remain compatibility facades.
