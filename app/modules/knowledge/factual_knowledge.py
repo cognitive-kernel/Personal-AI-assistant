@@ -1045,11 +1045,11 @@ def import_legacy_learning_store(source_path: str) -> dict[str, int]:
             suffix=".json",
             delete=False,
         ) as handle:
+            temporary_path = Path(handle.name)
             try:
                 json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
                 raise ValueError("Legacy Learning factual data contains values unsupported by the versioned export.") from exc
-            temporary_path = Path(handle.name)
         if temporary_path.stat().st_size > 50 * 1024 * 1024:
             raise ValueError("Legacy Learning factual export exceeds the 50 MiB transfer limit.")
         return import_factual_knowledge_export(str(temporary_path))
