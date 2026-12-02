@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [tool.setuptools]
-packages = ["ai_learning", "ai_learning.infrastructure", "ai_learning.infrastructure.database", "ai_learning.infrastructure.database.tests"]
+packages = ["ai_learning", "ai_learning.api", "ai_learning.domain", "ai_learning.application", "ai_learning.adapters", "ai_learning.infrastructure", "ai_learning.infrastructure.database", "ai_learning.infrastructure.database.tests"]
 package-dir = { ai_learning = "." }
 include-package-data = true
 

@@ -28,3 +28,14 @@ python -m pytest tests
 ```
 
 The package's deterministic evaluation metrics are regression signals, not proof of factual correctness. Browser assets are packaged resources, and Playwright/Chromium are optional runtime requirements only when visible-browser automation is enabled.
+
+
+## Internal layout
+
+- `domain/`: feature gates and deterministic evaluation.
+- `application/`: learning use cases and retrieval integration ports.
+- `adapters/`: visible browser automation, managed browser runtime and pinned HTTP transport.
+- `infrastructure/`: private SQLite store and migrations.
+- `api/`: module-owned HTTP routes and dashboard UI.
+- `assets/`: module-owned browser extension and dashboard resources.
+- Root-level modules remain compatibility facades.

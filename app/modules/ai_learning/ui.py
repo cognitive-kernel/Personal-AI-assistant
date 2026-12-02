@@ -1,29 +1,6 @@
-"""Optional management page and static assets for AI knowledge capture."""
-from __future__ import annotations
-from pathlib import Path
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import FileResponse
-from .config import is_enabled
+"""Compatibility module alias for AI Learning ui."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-router = APIRouter(tags=["ai-learning-ui"])
-_ROOT = Path(__file__).resolve().parent / "assets" / "dashboard"
-_ASSETS = {
-    "app.js": (_ROOT / "app.js", "text/javascript"),
-    "style.css": (_ROOT / "style.css", "text/css"),
-}
-
-@router.get("/ai-learning", include_in_schema=False)
-def learning_dashboard() -> FileResponse:
-    if not is_enabled():
-        raise HTTPException(status_code=404, detail="AI-learning module is disabled.")
-    return FileResponse(_ROOT / "index.html", media_type="text/html")
-
-@router.get("/ai-learning-assets/{asset_name}", include_in_schema=False)
-def learning_asset(asset_name: str) -> FileResponse:
-    if not is_enabled():
-        raise HTTPException(status_code=404, detail="AI-learning module is disabled.")
-    asset = _ASSETS.get(asset_name)
-    if asset is None:
-        raise HTTPException(status_code=404, detail="Asset not found.")
-    path, media_type = asset
-    return FileResponse(path, media_type=media_type)
+_target = _import_module(f"{__package__}.api.ui")
+_sys.modules[__name__] = _target
