@@ -360,7 +360,7 @@ jobs:
           REPLACE_PENDING_TASK: ${{ inputs.replace_pending_task && 'true' || 'false' }}
         shell: powershell
         run: |
-          & "$env:GITHUB_WORKSPACE\scripts\persist_autonomous_manual_task.ps1"
+          & "$env:GITHUB_WORKSPACE\app\modules\autonomous_engineering\scripts\windows\persist_autonomous_manual_task.ps1"
 
       - name: Prepare Runner virtual environment and install runtime dependencies
         if: steps.pause.outcome == 'success' && (steps.pause.outputs.skip != 'true' || inputs.clear_pending_tasks)
