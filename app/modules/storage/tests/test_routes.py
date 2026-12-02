@@ -3,7 +3,7 @@ import json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.storage.api.routes import create_storage_router
+from schema_migrations.api.routes import create_storage_router
 
 
 def test_storage_backup_api_uses_injected_ports_and_never_exposes_paths(tmp_path):
