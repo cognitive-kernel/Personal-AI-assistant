@@ -114,4 +114,4 @@ def test_unified_schema_adopts_recognized_legacy_feature_history_without_rewriti
             )
         ]
     assert tuple(old_history) == (legacy.name, legacy.checksum)
-    assert new_versions == [1, 2, 3, 4]
+    assert new_versions == [1, 2, 3, 4, 5, 6, 7]
