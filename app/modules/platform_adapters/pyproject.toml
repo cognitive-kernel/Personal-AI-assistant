@@ -13,5 +13,5 @@ dependencies = []
 metrics = ["psutil>=5.9"]
 
 [tool.setuptools]
-packages = ["platform_module"]
-package-dir = { platform_module = "." }
+packages = ["platform_module", "platform_module.adapters", "platform_module.infrastructure"]
+package-dir = { platform_module = ".", "platform_module.adapters" = "adapters", "platform_module.infrastructure" = "infrastructure" }

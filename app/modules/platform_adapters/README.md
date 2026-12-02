@@ -20,3 +20,10 @@ Run `python -m pytest tests`.
 This module owns its SQLite database path through `PLATFORM_ADAPTERS_DB_PATH` (default: `~/.platform-adapters/platform_adapters.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
 The hardware and PowerShell capabilities are stateless and require no domain tables. The module-owned SQLite adapter is available for future module-owned diagnostics or settings, and can be initialized independently; it does not share Storage or Host state.
+
+
+## Internal layout
+
+- `adapters/`: hardware discovery and Windows PowerShell capability adapters.
+- `infrastructure/`: the module-owned SQLite database adapter.
+- Root-level Python modules remain compatibility facades for existing imports.
