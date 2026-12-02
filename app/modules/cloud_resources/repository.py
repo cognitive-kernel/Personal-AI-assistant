@@ -231,14 +231,6 @@ def review_candidate(
         quota_json = json.dumps(quota, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
     except (TypeError, ValueError) as exc:
         raise ValueError("quota must contain only finite JSON values.") from exc
-    normalized_terms_url = None
-    if terms_url is not None:
-        try:
-            normalized_terms_url, _ = normalize_source_url(terms_url)
-        except ValueError as exc:
-            raise CloudResourceError(str(exc)) from exc
-    if review_status == "approved" and not normalized_terms_url:
-        raise ValueError("An HTTPS terms_url is required to approve a provider candidate.")
     if review_status == "rejected" and availability_status == "available":
         raise ValueError("A rejected provider candidate cannot be marked available.")
     _initialize_store()
@@ -260,6 +252,14 @@ def review_candidate(
             raise CloudResourceConflictError("Source content changed; refresh the candidate before reviewing.")
         if row["freshness_status"] != "fresh":
             raise CloudResourceConflictError("Candidate evidence is stale; run discovery again before reviewing.")
+        normalized_terms_url = None
+        if terms_url is not None:
+            try:
+                normalized_terms_url, _ = normalize_source_url(terms_url)
+            except ValueError as exc:
+                raise CloudResourceError(str(exc)) from exc
+        if review_status == "approved" and not normalized_terms_url:
+            raise CloudResourceError("An HTTPS terms_url is required to approve a provider candidate.")
         connection.execute(
             """UPDATE cloud_resource_candidates
                SET review_status=?, availability_status=?, quota_json=?, terms_url=?,
