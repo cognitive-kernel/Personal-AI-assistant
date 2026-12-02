@@ -10,6 +10,7 @@ def test_readiness_projection_is_standalone_and_injected():
         ollama={
             "online": True, "model_installed": True, "model_selectable": True,
             "model_metadata_available": True, "model_context_supported": True,
+            "model_tools_metadata_available": True, "model_supports_tools": True,
         },
         pending_work={"available": True},
         progress_storage=True,
