@@ -1,2 +1,2 @@
 fastapi>=0.110,<1
-httpx2>=1,<2
+httpx2>=2,<3
