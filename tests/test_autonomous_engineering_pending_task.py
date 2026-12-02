@@ -34,7 +34,7 @@ def test_powershell_reconciles_github_pr_state_before_rejecting_a_replacement_ta
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
     pr_reconciliation = script.index("if ($pendingPrFound)")
     replacement_guard = script.index("Another manual task is still pending")
     owner_validation = script.index("Repair-AutonomousTaskOwnerRecord")
@@ -153,7 +153,7 @@ def test_early_manual_task_persistence_script_is_protected_and_validated_in_ci()
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
     controller = (root / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
 
@@ -174,8 +174,8 @@ def test_manual_task_state_uses_one_cross_process_lock_and_capture_is_read_only(
 
     root = Path(__file__).resolve().parents[1]
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
-    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows").read_text(encoding="utf-8")
-    task_state_module = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
+    task_state_module = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousEngineeringTaskState.psm1").read_text(encoding="utf-8")
     capture_start = workflow.index("from scripts.autonomous_engineering_state_paths import execution_state_directory")
     capture_end = workflow.index("Ensure Codex CLI is installed", capture_start)
     capture = workflow[capture_start:capture_end]
@@ -230,7 +230,7 @@ def test_owner_record_reader_separates_structural_validation_from_task_digest_ma
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    module = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows").read_text(encoding="utf-8")
+    module = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousEngineeringTaskState.psm1").read_text(encoding="utf-8")
     reader_start = module.index("function Get-AutonomousTaskOwnerRecord")
     reader_end = module.index("function Repair-AutonomousTaskOwnerRecord", reader_start)
     reader = module[reader_start:reader_end]
