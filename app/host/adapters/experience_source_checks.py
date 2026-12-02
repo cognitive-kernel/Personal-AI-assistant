@@ -10,7 +10,11 @@ from ... import web_sources
 from ...modules.experience import source_checks as _source_checks
 from ...modules.experience.source_urls import normalize_source_url as _normalized_source_url
 
-MAX_SOURCES_PER_REFRESH = _source_checks.MAX_SOURCES_PER_REFRESH
+_implementation = _source_checks
+MAX_SOURCES_PER_REFRESH = _implementation.MAX_SOURCES_PER_REFRESH
+
+import sys
+sys.modules["app.experience_source_checks"] = _implementation
 
 
 def refresh_experience_sources(experience_id: int):
