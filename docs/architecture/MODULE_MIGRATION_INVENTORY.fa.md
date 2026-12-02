@@ -1018,6 +1018,7 @@ app/
 
 - [x] صفحه‌های مستقل AI Learning و Autonomous Engineering دیگر منوی ماژول‌های دیگر را نمایش نمی‌دهند؛ فقط لینک بازگشت به فرم اصلی دارند.
 - [x] تست‌های مرز UI این دو ماژول داخل پوشهٔ تست اختصاصی خودشان قرار گرفتند و تست‌های ریشه‌ای مربوط به UI مهندسی به بسته منتقل شدند.
+- [x] کاتالوگ ثابت برنامه‌های درسی و گسترش قطعی/تکرارپذیر سرفصل‌ها از `app/curricula.py` و `app/curricula_expansion.py` به `app/modules/learning/domain/` منتقل شد؛ مسیرهای قدیمی فقط compatibility alias هستند و تست‌های کاتالوگ/گسترش به `app/modules/learning/tests/` منتقل شدند.
 - [x] قرارداد UI در این سند و manifest هر دو ماژول ثبت شد؛ Host فقط مسئول menu/mount و portهای عمومی shell است.
 - [ ] UI و منطق باقی‌ماندهٔ Learning و Autonomous Engineering هنوز کامل از Host خارج نشده‌اند؛ هیچ‌کدام صرفاً به‌دلیل انتقال assetها مستقل اعلام نمی‌شوند.
 
