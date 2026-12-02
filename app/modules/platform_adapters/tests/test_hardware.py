@@ -485,3 +485,15 @@ def test_windows_gpu_telemetry_falls_back_to_another_available_powershell(monkey
     assert calls == ["broken-pwsh.exe", "powershell.exe"]
     assert len(devices) == 1
     assert devices[0]["vendor"] == "Intel"
+
+
+def test_package_hardware_module_is_the_real_adapter_module():
+    import platform_module
+    from platform_module import hardware
+    from platform_module.adapters import hardware as implementation
+
+    assert hardware is implementation
+    assert callable(hardware._windows_powershell_candidates)
+    assert callable(hardware._detect_nvidia_gpus)
+    assert callable(hardware._run_gpu_command)
+    assert platform_module.hardware is implementation
