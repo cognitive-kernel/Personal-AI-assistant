@@ -407,6 +407,10 @@ def save_oci_limit_snapshot(snapshot: Any, *, expected_consent: dict[str, Any] |
     consent = get_oci_limit_consent()
     if not consent["enabled"] or not consent["user_consent"]:
         raise CloudQuotaStoreError("OCI limit snapshot cannot be stored without current consent.")
+    if expected_consent is not None and any(
+        consent.get(key) != expected_consent[key] for key in expected_keys
+    ):
+        raise CloudQuotaStoreError("OCI consent scope changed before limit snapshot persistence.")
     if snapshot.region != consent["region"]:
         raise CloudQuotaStoreError("OCI snapshot region does not match the consented region.")
     if not isinstance(snapshot.limits, (list, tuple)) or not snapshot.limits:
