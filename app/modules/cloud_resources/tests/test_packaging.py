@@ -10,7 +10,7 @@ def test_cloud_resources_primitives_install_and_initialize_private_schema(tmp_pa
     target.mkdir()
     database = tmp_path / "cloud-resources.sqlite3"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(root)],
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
     env = os.environ.copy()
