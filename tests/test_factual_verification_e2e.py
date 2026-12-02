@@ -2,7 +2,7 @@ import hashlib
 import json
 import re
 
-from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent
+from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent, task_manager
 from app.modules.knowledge import repository as knowledge_repository
 from app.task_worker import TaskWorker
 
@@ -103,11 +103,8 @@ def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, mo
     )
     assert worker.run_once() is True
 
+    task = task_manager.get_task(task_id)
     with knowledge_repository.connection() as connection:
-        task = connection.execute(
-            "SELECT status, result_json FROM task_queue WHERE id=?",
-            (task_id,),
-        ).fetchone()
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (claim_id,),
@@ -118,7 +115,7 @@ def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, mo
         ).fetchall()
 
     assert task["status"] == "succeeded"
-    result = json.loads(task["result_json"])
+    result = task["result"]
     assert result["outcome"] == "passed"
     assert result["evidence_level_promoted"] is True
     assert tuple(claim) == ("L2_tested", "active")
