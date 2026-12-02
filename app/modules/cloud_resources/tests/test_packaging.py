@@ -46,8 +46,13 @@ def test_cloud_resources_primitives_install_and_initialize_private_schema(tmp_pa
         "assert repository.list_candidates(limit=5)[0]['id']==item['id']; "
         "assert repository.delete_candidate(item['id'])['id']==item['id']"
     ) % target
-    subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-I", "-c", probe],
-        check=True, capture_output=True, text=True, env=env,
+        check=False, capture_output=True, text=True, env=env,
+    )
+    assert result.returncode == 0, (
+        "Cloud Resources isolated package probe failed.\\n"
+        f"stdout:\\n{result.stdout}\\n"
+        f"stderr:\\n{result.stderr}"
     )
     assert database.is_file()
