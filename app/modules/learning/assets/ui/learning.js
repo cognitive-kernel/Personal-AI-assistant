@@ -148,7 +148,7 @@ function renderTopicJobHistory(output, topic, jobs, tasksByJobId) {
     eventsStatus.textContent = "در حال بارگذاری رویدادهای ذخیره‌شده…";
     try {
      const cursor = beforeId === null ? "" : "&before_id=" + encodeURIComponent(beforeId);
-     const response = await learningApi("/api/tasks/" + task.id + "/events?limit=100" + cursor);
+     const response = await learningApi("/api/learning/tasks/" + task.id + "/events?limit=100" + cursor);
      const events = response.events || [];
      if (beforeId === null) {
       eventsList.replaceChildren();
@@ -574,7 +574,7 @@ async function loadLearningPaths() {
   const data = await learningApi("/api/learning/paths");
   const [jobData, taskData] = await Promise.all([
    learningApi("/api/learning/jobs?limit=200").catch(() => ({jobs: []})),
-   learningApi("/api/tasks?limit=100").catch(() => ({tasks: []}))
+   learningApi("/api/learning/tasks?limit=100").catch(() => ({tasks: []}))
   ]);
   const jobsByTopicId = new Map();
   (jobData.jobs || []).forEach(job => {
