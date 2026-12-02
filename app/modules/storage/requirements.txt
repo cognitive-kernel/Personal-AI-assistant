@@ -1,1 +1,2 @@
-# Standard-library-only module; no external runtime dependencies.
+fastapi>=0.110,<1
+httpx2>=1,<2
