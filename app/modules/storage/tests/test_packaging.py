@@ -33,10 +33,10 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
     env["STORAGE_DB_PATH"] = str(database)
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
-        "from schema_migrations import Migration, MigrationRunner; "
-        "from schema_migrations.database import Migration as DbMigration, initialize_store, connection; "
-        "from schema_migrations.backup import backup_databases, restore_databases; "
-        "from schema_migrations.backup_scheduler import BackupScheduler; "
+        "from storage import Migration, MigrationRunner; "
+        "from storage.database import Migration as DbMigration, initialize_store, connection; "
+        "from storage.backup import backup_databases, restore_databases; "
+        "from storage.backup_scheduler import BackupScheduler; "
         "assert BackupScheduler(1, '.', lambda _path: {}).stop() is True; "
         "assert Migration(1, 'probe').checksum; "
         "assert MigrationRunner((Migration(1, 'probe'),)).migrations; "
