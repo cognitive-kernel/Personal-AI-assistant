@@ -35,7 +35,7 @@ The module-owned database stores auto-capture consent and audit events, explicit
 
 ## Independent vector cache
 
-`embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. Importers can transfer legacy cache rows through independent SQLite connections before the old Learning table is removed. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
+`embedding_cache.py` owns the bounded, versioned vector cache. Cache keys use external experience IDs, versions, and model identifiers without foreign keys into Learning. The cache is rebuildable and capped at 5,000 vectors by default. The Host/legacy owner exports cache rows to the versioned `experience-embedding-export` JSON contract; Experience imports only that file and never opens or queries the Learning database. The module exposes validated get/save/metrics functions and contains no Ollama or Host dependency.
 
 
 ## Module-owned UI
