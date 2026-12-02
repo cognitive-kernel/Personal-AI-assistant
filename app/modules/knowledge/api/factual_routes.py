@@ -107,6 +107,17 @@ def create_factual_router(
     ) -> dict[str, Any]:
         """Return bounded factual-test outcomes with hashes and current claim state."""
         try:
+            with task_runtime_connection() as task_connection:
+                active_claim_ids = {
+                    int(row[0])
+                    for row in task_connection.execute(
+                        """SELECT json_extract(payload_json, '$.knowledge_id')
+                           FROM task_queue
+                           WHERE task_type='factual.verify_claim'
+                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
+                    ).fetchall()
+                    if row[0] is not None
+                }
             with knowledge_repository.connection() as connection:
                 rows = connection.execute(
                     """SELECT t.id AS test_id, t.knowledge_id, k.claim, k.domain_name,
@@ -346,16 +357,11 @@ def create_factual_router(
                                AND t.environment_name=k.environment_name
                                AND t.environment_version=k.environment_version
                          )
-                         AND NOT EXISTS (
-                             SELECT 1 FROM task_queue AS q
-                             WHERE q.task_type='factual.verify_claim'
-                               AND json_extract(q.payload_json, '$.knowledge_id')=k.id
-                               AND q.status IN ('queued','running','pause_requested','cancel_requested')
-                         )
                        ORDER BY k.updated_at DESC, k.id DESC
                        LIMIT ?""",
                     (limit,),
                 ).fetchall()
+                rows = [row for row in rows if int(row["id"]) not in active_claim_ids]
                 items = []
                 for row in rows:
                     item = dict(row)
