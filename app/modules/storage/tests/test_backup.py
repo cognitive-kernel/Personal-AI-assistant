@@ -1,6 +1,6 @@
 import sqlite3
 
-from app.modules.storage.backup import backup_databases, restore_databases
+from schema_migrations.backup import backup_databases, restore_databases
 
 
 def _database(path, table):
@@ -31,7 +31,7 @@ def test_portable_backup_engine_snapshots_and_restores_explicit_database_paths(t
 
 
 def test_portable_backup_engine_requires_explicit_database_path_provider(tmp_path):
-    from app.modules.storage import backup
+    from schema_migrations import backup
 
     backup.configure_database_paths(lambda: {
         "settings": tmp_path / "settings.sqlite3",
