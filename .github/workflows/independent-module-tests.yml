@@ -1,12 +1,6 @@
 name: Independent Module Tests
 
 on:
-  push:
-    branches:
-      - refactor/independent-module-layout
-    paths:
-      - "app/modules/**"
-      - ".github/workflows/independent-module-tests.yml"
   pull_request:
     branches:
       - main
