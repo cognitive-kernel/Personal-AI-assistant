@@ -13,6 +13,14 @@ on:
       - "tests/**"
       - "scripts/**"
       - ".github/workflows/module-isolation-audit.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/module-isolation-audit.yml"
   workflow_dispatch:
 
 permissions:
