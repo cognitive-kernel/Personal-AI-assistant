@@ -7,10 +7,9 @@ from ... import (
     factual_verification_tasks,
     sandbox_consent,
     sandbox_tasks,
+    task_manager,
 )
 from ...task_routes import require_loopback_client
-from ...modules import task_runtime as task_manager
-from ...modules.task_runtime import database as task_runtime_database
 from ...modules.knowledge.api.factual_routes import (
     FactualClaimTestRequest,
     FactualSourceRefreshRequest,
@@ -33,10 +32,21 @@ def _configured(runner_language: str = "python") -> bool:
     return runner_language in {"python", "sqlite"}
 
 
-def _task_runtime_connection():
-    """Initialize the independent Task Runtime store before exposing its connection."""
-    task_manager.initialize_task_store()
-    return task_runtime_database.connection()
+def _active_factual_claim_ids() -> set[int]:
+    """Expose active Host task IDs through the Task Manager API, not direct SQL."""
+    tasks = task_manager.list_tasks(
+        statuses=["queued", "running", "pause_requested", "cancel_requested"],
+        limit=1000,
+    )
+    return {
+        int(task["payload"]["knowledge_id"])
+        for task in tasks
+        if task.get("task_type") == "factual.verify_claim"
+        and isinstance(task.get("payload"), dict)
+        and isinstance(task["payload"].get("knowledge_id"), int)
+        and not isinstance(task["payload"].get("knowledge_id"), bool)
+        and task["payload"]["knowledge_id"] > 0
+    }
 
 
 def _reviewer_configured() -> bool:
@@ -56,7 +66,7 @@ router = create_factual_router(
     sandbox_consent=sandbox_consent,
     sandbox_tasks=sandbox_tasks,
     task_manager=task_manager,
-    task_runtime_connection=_task_runtime_connection,
+    active_claim_ids_provider=_active_factual_claim_ids,
     get_settings=lambda: db.get_settings(),
     require_client=require_loopback_client,
     configured_provider=lambda language="python": _configured(language),
