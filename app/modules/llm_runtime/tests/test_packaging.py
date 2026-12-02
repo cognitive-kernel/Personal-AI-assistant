@@ -17,7 +17,7 @@ def test_llm_runtime_primitives_and_usage_store_install_without_host(tmp_path):
     env.pop("PYTHONPATH", None)
     env["LLM_RUNTIME_DB_PATH"] = str(database)
     probe = (
-        "import sys; sys.path.insert(0, r'%s'); import llm_runtime; "
+        "import sys; sys.path.insert(0, r'%s'); import llm_runtime; from llm_runtime import ollama as ollama_runtime; assert callable(ollama_runtime.configure_runtime); "
         "from llm_runtime.urls import normalize_loopback_base_url,normalize_openai_base_url; "
         "from llm_runtime.transport import request_json; "
         "from llm_runtime.memory import _model_memory_estimate,recommended_context_tokens; "
