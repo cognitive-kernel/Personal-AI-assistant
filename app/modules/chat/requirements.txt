@@ -1,1 +1,2 @@
-# Chat core uses only Python standard-library modules.
+fastapi>=0.110,<1
+httpx2>=1,<2
