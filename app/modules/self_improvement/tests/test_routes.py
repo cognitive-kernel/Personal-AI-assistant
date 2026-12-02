@@ -3,7 +3,7 @@ import pytest
 
 fastapi = pytest.importorskip("fastapi")
 
-from app.modules.self_improvement.api.routes import create_self_improvement_router
+from self_improvement.api.routes import create_self_improvement_router
 
 
 class FakeService:
