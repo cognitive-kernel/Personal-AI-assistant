@@ -537,6 +537,7 @@ def _persist_factual_review_claims(
                     scope={"topic": topic, "version_specificity": version_specificity},
                     risk_level="low",
                 )
+                stored += 1
                 urls = item.get("evidence_urls", [])
                 if not isinstance(urls, list):
                     urls = []
