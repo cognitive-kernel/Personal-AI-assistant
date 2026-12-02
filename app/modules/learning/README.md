@@ -21,7 +21,7 @@ Run `python -m pip install .` from this directory. Import the package as `learni
 
 The module owns its SQLite database path through `LEARNING_MODULE_DB_PATH` (default: `~/.learning/learning.sqlite3`). Its database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, fail-closed schema validation, and verified backup-before-upgrade behavior. It does not import the Storage module or Host database code.
 
-The rubric scorer and semantic-review store are module-owned. Curriculum orchestration, candidate workflows, task handlers, retrieval, the full Learning API and UI, and their domain tables/repositories remain in the Host and are not yet considered migrated. The retained-knowledge reader still receives the legacy Learning connection provider from Host; the table remains in the legacy Learning database until persistence cutover.
+The rubric scorer and semantic-review store are module-owned. Curriculum orchestration, candidate workflows, task handlers, retrieval, the full Learning API, and their domain tables/repositories remain in the Host and are not yet considered migrated. The Learning browser assets (`learning.js` and `learning-candidates.js`) are module-owned under `assets/ui/`; the Host dashboard shell loads them only from the Learning menu/section and supplies its shell-level `dashboardCore` port. The retained-knowledge reader still receives the legacy Learning connection provider from Host; the table remains in the legacy Learning database until persistence cutover.
 
 ## Semantic review integration
 
