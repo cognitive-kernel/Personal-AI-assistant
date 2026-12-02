@@ -91,7 +91,7 @@ def create_factual_router(
         generation_models = {
             str(settings.get(key, "")).strip()
             for key in ("ollama_model", "chat_ollama_model", "learning_ollama_model", "programming_ollama_model")
-            if str(settings.get(key, "").strip())
+            if str(settings.get(key, "")).strip()
         }
         return bool(reviewer and reviewer not in generation_models)
 
