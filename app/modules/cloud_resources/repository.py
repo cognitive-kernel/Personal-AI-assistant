@@ -5,6 +5,7 @@ import json
 import re
 from contextlib import closing
 from typing import Any
+from urllib.parse import urlparse
 
 from . import database, schema
 from .errors import CloudResourceConflictError, CloudResourceError, CloudResourceNotFoundError
@@ -254,6 +255,8 @@ def review_candidate(
             raise CloudResourceConflictError("Candidate evidence is stale; run discovery again before reviewing.")
         normalized_terms_url = None
         if terms_url is not None:
+            if not isinstance(terms_url, str) or urlparse(terms_url).scheme.lower() != "https":
+                raise CloudResourceError("terms_url must use HTTPS.")
             try:
                 normalized_terms_url, _ = normalize_source_url(terms_url)
             except ValueError as exc:
