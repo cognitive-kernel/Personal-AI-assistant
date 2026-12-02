@@ -13,7 +13,6 @@ on:
       - "app/host/adapters/**"
       - "app/templates/**"
       - "app/static/**"
-      - "app/modules/**/assets/**"
       - "tests/test_browser_e2e.py"
       - ".github/workflows/browser-e2e.yml"
       - "pyproject.toml"
