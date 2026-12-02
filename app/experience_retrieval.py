@@ -2,6 +2,5 @@
 import sys
 
 from .host.adapters import experience_retrieval as _host_adapter
-from .modules.experience import experience_retrieval as _implementation
 
-sys.modules[__name__] = _implementation
+sys.modules[__name__] = _host_adapter._implementation
