@@ -1571,10 +1571,16 @@ def _migrate_recognized_legacy_learning_database(
 
     def write_export(suffix: str, payload: dict) -> Path:
         export_path = temporary.with_name(temporary.name + suffix)
-        export_path.write_text(
-            json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
-            encoding="utf-8",
+        descriptor = os.open(
+            export_path,
+            os.O_CREAT | os.O_EXCL | os.O_WRONLY,
+            0o600,
         )
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            json.dump(
+                payload, stream, ensure_ascii=False,
+                separators=(",", ":"), allow_nan=False,
+            )
         export_paths.append(export_path)
         return export_path
 
