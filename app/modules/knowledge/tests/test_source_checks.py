@@ -74,3 +74,31 @@ def test_source_check_rejects_invalid_identifiers(tmp_path, monkeypatch):
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
     with pytest.raises(ValueError):
         source_checks.list_source_checks(True)
+
+
+def test_source_checks_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
+    export_path = tmp_path / "knowledge-source-check-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "knowledge-source-check-export",
+        "version": 1,
+        "records": [{
+            "id": 11,
+            "knowledge_id": 7,
+            "source_ref": "https://docs.example.org/guide",
+            "outcome": "unchanged",
+            "previous_content_sha256": "a" * 64,
+            "current_content_sha256": "a" * 64,
+            "evidence_excerpt_sha256": "b" * 64,
+            "error_kind": "",
+            "checked_at": "2026-01-03T10:00:00Z",
+        }],
+    }), encoding="utf-8")
+
+    assert source_checks.import_source_checks_export(str(export_path)) == 1
+    assert source_checks.import_source_checks_export(str(export_path)) == 1
+    rows = source_checks.list_source_checks(7)
+    assert rows[0]["id"] == 11
+    assert rows[0]["outcome"] == "unchanged"
