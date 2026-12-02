@@ -2404,17 +2404,34 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                     int(probe.execute("SELECT COUNT(*) FROM experience_auto_capture_consent_events").fetchone()[0])
                     if "experience_auto_capture_consent_events" in table_names else 0
                 )
+                experience_events = (
+                    [
+                        dict(row) for row in probe.execute(
+                            """SELECT id,event_type,policy_version,created_at
+                               FROM experience_auto_capture_consent_events ORDER BY id"""
+                        )
+                    ]
+                    if "experience_auto_capture_consent_events" in table_names else []
+                )
             else:
                 experience_state = None
                 experience_event_count = 0
+                experience_events = []
         if (state is not None and bool(state["enabled"])) or event_count:
             from app.modules.sandbox import consent as sandbox_consent_store
             imported_consent = sandbox_consent_store.import_legacy_settings_consent(str(target))
             if imported_consent != {"events": event_count, "state": 1}:
                 raise RuntimeError("Settings-to-Sandbox consent transfer failed validation.")
         if (experience_state is not None and bool(experience_state["enabled"])) or experience_event_count:
+            if experience_state is None:
+                raise RuntimeError("Legacy Experience consent events exist without a state record.")
             from app.modules.experience import consent as experience_consent_store
-            imported_experience = experience_consent_store.import_legacy_settings_consent(str(target))
+            imported_experience = _import_legacy_module_export(target.parent, {
+                "format": "experience-consent-export",
+                "version": 1,
+                "state": dict(experience_state),
+                "events": experience_events,
+            }, experience_consent_store.import_consent_export)
             if imported_experience != {"events": experience_event_count, "state": 1}:
                 raise RuntimeError("Settings-to-Experience consent transfer failed validation.")
 
