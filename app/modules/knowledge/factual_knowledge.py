@@ -831,14 +831,8 @@ def traverse_knowledge_relations(
 
 
 
-def import_legacy_learning_store(source_path: str) -> dict[str, int]:
-    """Copy the complete factual-knowledge domain from Learning into Knowledge.
-
-    This is deliberately copy-and-verify only: it never drops or mutates legacy
-    tables. Host readers/writers must be cut over separately before legacy
-    cleanup is considered.
-    """
-    from contextlib import closing
+def import_factual_knowledge_export(export_path: str) -> dict[str, int]:
+    """Import a versioned factual-knowledge export; never open Learning's database."""
     from pathlib import Path
     from . import schema
 
@@ -854,122 +848,111 @@ def import_legacy_learning_store(source_path: str) -> dict[str, int]:
         "factual_source_checks",
         "factual_oracle_reviews",
     )
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Knowledge factual export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 50 * 1024 * 1024:
+        raise ValueError("Knowledge factual export must be a regular file no larger than 50 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Knowledge factual export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "tables"}
+        or payload.get("format") != "knowledge-factual-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("tables"), dict)
+    ):
+        raise ValueError("Knowledge factual export contract is unsupported or invalid.")
+
+    exported_tables = payload["tables"]
+    present = set(tables) & set(exported_tables)
+    if not present:
+        return {table: 0 for table in tables}
+    if present != set(tables) or set(exported_tables) != set(tables):
+        missing = sorted(set(tables) - present)
+        raise RuntimeError(
+            "Legacy factual-knowledge schema is incomplete; missing: " + ", ".join(missing)
+        )
+
     schema.initialize_store()
-    source_uri = Path(source_path).expanduser().resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=15)) as source:
-        source.row_factory = sqlite3.Row
-        source_tables = {
-            str(row[0]) for row in source.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
-        present = set(tables) & source_tables
-        if not present:
-            return {table: 0 for table in tables}
-        if present != set(tables):
-            missing = sorted(set(tables) - present)
-            raise RuntimeError(
-                "Legacy factual-knowledge schema is incomplete; missing: " + ", ".join(missing)
-            )
-        source_columns = {
-            table: tuple(str(row["name"]) for row in source.execute(
-                f"PRAGMA table_info({table})"
-            ))
-            for table in tables
-        }
-        source_primary_keys = {}
-        for table in tables:
-            info = source.execute(f"PRAGMA table_info({table})").fetchall()
-            primary = [str(row["name"]) for row in info if int(row["pk"]) > 0]
-            if len(primary) != 1:
-                raise RuntimeError(f"Legacy factual table {table} has an unsupported primary key.")
-            source_primary_keys[table] = primary[0]
-        source_counts = {
-            table: int(source.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
-            for table in tables
-        }
-        sequences = {}
-        if "sqlite_sequence" in source_tables:
-            sequences = {
-                str(row["name"]): int(row["seq"])
-                for row in source.execute(
-                    "SELECT name,seq FROM sqlite_sequence WHERE name IN (" +
-                    ",".join("?" for _ in tables) + ")",
-                    tables,
-                )
-            }
-
-        from . import database
-        copied: dict[str, int] = {}
-        with database.connection() as destination:
-            destination.execute("BEGIN IMMEDIATE")
-            destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_insert")
-            destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_update")
-            try:
-                for table in tables:
-                    target_columns = tuple(str(row["name"]) for row in destination.execute(
-                        f"PRAGMA table_info({table})"
-                    ))
-                    if target_columns != source_columns[table]:
+    copied: dict[str, int] = {}
+    with database.connection() as destination:
+        destination.execute("BEGIN IMMEDIATE")
+        destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_insert")
+        destination.execute("DROP TRIGGER IF EXISTS factual_claim_revision_update")
+        try:
+            for table in tables:
+                exported = exported_tables[table]
+                if (
+                    not isinstance(exported, dict)
+                    or set(exported) != {"columns", "primary_key", "rows", "sequence"}
+                    or not isinstance(exported["columns"], list)
+                    or not isinstance(exported["rows"], list)
+                    or isinstance(exported["sequence"], bool)
+                    or not isinstance(exported["sequence"], int)
+                    or exported["sequence"] < 0
+                ):
+                    raise ValueError(f"Knowledge factual export table {table} has an invalid shape.")
+                target_info = destination.execute(f"PRAGMA table_info({table})").fetchall()
+                target_columns = tuple(str(row["name"]) for row in target_info)
+                primary = [str(row["name"]) for row in target_info if int(row["pk"]) > 0]
+                columns = tuple(exported["columns"])
+                if columns != target_columns or len(primary) != 1 or exported["primary_key"] != primary[0]:
+                    raise RuntimeError(f"Legacy factual table {table} does not match the Knowledge schema.")
+                if len(exported["rows"]) > 500000:
+                    raise ValueError(f"Knowledge factual export table {table} exceeds the row limit.")
+                columns_sql = ",".join('"' + name.replace('"', '""') + '"' for name in columns)
+                placeholders = ",".join("?" for _ in columns)
+                copied_rows = 0
+                for row in exported["rows"]:
+                    if not isinstance(row, list) or len(row) != len(columns):
+                        raise ValueError(f"Knowledge factual export table {table} contains an invalid row.")
+                    values = tuple(row)
+                    destination.execute(
+                        f"INSERT OR IGNORE INTO {table}({columns_sql}) VALUES ({placeholders})",
+                        values,
+                    )
+                    stored = destination.execute(
+                        f"SELECT {columns_sql} FROM {table} WHERE \"{primary[0]}\"=?",
+                        (values[columns.index(primary[0])],),
+                    ).fetchone()
+                    if stored is None or tuple(stored) != values:
                         raise RuntimeError(
-                            f"Legacy factual table {table} does not match the Knowledge schema."
+                            f"Legacy factual table {table} conflicts at ID {values[columns.index(primary[0])]}."
                         )
-                    columns_sql = ",".join('"' + name.replace('"', '""') + '"' for name in target_columns)
-                    placeholders = ",".join("?" for _ in target_columns)
-                    primary_key = source_primary_keys[table]
-                    copied_rows = 0
-                    cursor = source.execute(f"SELECT {columns_sql} FROM {table} ORDER BY rowid")
-                    while True:
-                        batch = cursor.fetchmany(500)
-                        if not batch:
-                            break
-                        for row in batch:
-                            values = tuple(row[name] for name in target_columns)
-                            destination.execute(
-                                f"INSERT OR IGNORE INTO {table}({columns_sql}) VALUES ({placeholders})",
-                                values,
-                            )
-                            stored = destination.execute(
-                                f"SELECT {columns_sql} FROM {table} WHERE \"{primary_key}\"=?",
-                                (row[primary_key],),
-                            ).fetchone()
-                            if stored is None or tuple(stored) != values:
-                                raise RuntimeError(
-                                    f"Legacy factual table {table} conflicts at ID {row[primary_key]}."
-                                )
-                            copied_rows += 1
-                    target_count = int(destination.execute(
-                        f"SELECT COUNT(*) FROM {table}"
-                    ).fetchone()[0])
-                    if target_count < source_counts[table] or copied_rows != source_counts[table]:
-                        raise RuntimeError(f"Legacy factual table {table} failed row-count validation.")
-                    copied[table] = copied_rows
-
-                for statement in schema.MIGRATIONS[2].statements:
-                    normalized = statement.lstrip().casefold()
-                    if normalized.startswith("create trigger factual_claim_revision_insert") or normalized.startswith(
-                        "create trigger factual_claim_revision_update"
-                    ):
-                        destination.execute(statement)
-                for table, sequence in sequences.items():
+                    copied_rows += 1
+                target_count = int(destination.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
+                if target_count < len(exported["rows"]) or copied_rows != len(exported["rows"]):
+                    raise RuntimeError(f"Legacy factual table {table} failed row-count validation.")
+                copied[table] = copied_rows
+                sequence = exported["sequence"]
+                if sequence:
                     current = destination.execute(
                         "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
                     ).fetchone()
                     if current is None:
                         destination.execute(
-                            "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
-                            (table, sequence),
+                            "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table, sequence)
                         )
                     elif int(current["seq"]) < sequence:
                         destination.execute(
-                            "UPDATE sqlite_sequence SET seq=? WHERE name=?",
-                            (sequence, table),
+                            "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence, table)
                         )
-                violations = destination.execute("PRAGMA foreign_key_check").fetchall()
-                if violations:
-                    raise RuntimeError("Knowledge factual transfer violates foreign-key constraints.")
-                destination.commit()
-            except BaseException:
-                destination.rollback()
-                raise
+
+            for statement in schema.MIGRATIONS[2].statements:
+                normalized = statement.lstrip().casefold()
+                if normalized.startswith("create trigger factual_claim_revision_insert") or normalized.startswith(
+                    "create trigger factual_claim_revision_update"
+                ):
+                    destination.execute(statement)
+            violations = destination.execute("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise RuntimeError("Knowledge factual transfer violates foreign-key constraints.")
+            destination.commit()
+        except BaseException:
+            destination.rollback()
+            raise
     return copied
