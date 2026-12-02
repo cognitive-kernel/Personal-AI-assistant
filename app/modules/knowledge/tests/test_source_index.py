@@ -201,3 +201,39 @@ def test_knowledge_fetch_disables_proxies_and_resolves_only_at_pinned_connect(mo
 def test_knowledge_url_policy_rejects_non_text_or_oversized_url(url):
     with pytest.raises(ValueError):
         knowledge_base._parse_url_policy(url)
+
+
+def test_source_index_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
+    export_path = tmp_path / "knowledge-source-index-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "knowledge-source-index-export",
+        "version": 1,
+        "sources": [{
+            "id": 9,
+            "url": "https://learn.microsoft.com/en-us/sql/",
+            "title": "SQL Server documentation",
+            "content_hash": "a" * 64,
+            "license_note": "Official documentation",
+            "status": "indexed",
+            "fetched_at": "2026-01-03T10:00:00Z",
+            "created_at": "2026-01-03T10:00:00Z",
+        }],
+        "chunks": [{
+            "id": 11,
+            "source_id": 9,
+            "chunk_index": 0,
+            "content": "SQL Server supports relational database workloads.",
+            "embedding_json": None,
+            "embedding_model": None,
+        }],
+        "sequences": {"knowledge_sources": 9, "knowledge_chunks": 11},
+    }), encoding="utf-8")
+
+    assert knowledge_base.import_source_index_export(str(export_path)) == {"sources": 1, "chunks": 1}
+    assert knowledge_base.import_source_index_export(str(export_path)) == {"sources": 1, "chunks": 1}
+    sources = knowledge_base.list_sources()
+    assert sources[0]["url"] == "https://learn.microsoft.com/en-us/sql/"
+    assert sources[0]["chunk_count"] == 1
