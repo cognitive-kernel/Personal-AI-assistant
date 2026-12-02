@@ -189,6 +189,15 @@ app/
 Cross-module wiring belongs under `app/host/adapters/`. Root-level compatibility modules may re-export those adapters for legacy imports, but they must not contain new cross-module orchestration. Portable packages under `app/modules/<module>/` must not import `app.host`, Host adapters, or another module's implementation. Host adapters may inject versioned protocols, task-queue operations, settings, authentication and optional feature callbacks; they are not copied when moving a module into another project.
 
 
+## مرز مستقل رابط کاربری ماژول‌ها
+
+- تمام HTML، CSS، JavaScript، تصاویر، قالب‌ها و منابع UI اختصاصی باید فقط در `app/modules/<module>/assets/` یا `templates/` همان ماژول قرار گیرند.
+- UI یک ماژول فقط مجاز است به API همان ماژول و portهای عمومی‌ای که Host هنگام mount کردن تزریق می‌کند متصل شود؛ بارگذاری فایل، DOM selector، global object یا endpoint اختصاصی ماژول دیگر ممنوع است.
+- UI ماژول‌ها نباید یکدیگر را import یا بارگذاری کنند. هر ماژول باید bundle و entrypoint مستقل داشته باشد.
+- فرم اصلی تنها مالک منو، ناوبری و انتخاب ماژول است. Host با انتخاب منو، entrypoint ماژول مربوط را mount می‌کند؛ منطق و assetهای صفحه در Host قرار نمی‌گیرند.
+- تست بسته‌بندی هر ماژول باید وجود assetهای UI در بستهٔ نصب‌شده و نبود import از Host/ماژول دیگر را بررسی کند.
+- shell عمومی می‌تواند portهای عمومی مانند navigation یا dashboard utilities را تزریق کند؛ این portها نباید API داخلی یا state ماژول دیگری را در اختیار UI قرار دهند.
+
 ## اجرای تست مستقل هر ماژول در CI
 
 Workflow با نام `.github/workflows/independent-module-tests.yml` برای هر یک از ۱۷ ماژول یک job مستقل ایجاد می‌کند. هر job روی runner تازه، فقط `requirements.txt` و `pyproject.toml` همان ماژول را نصب می‌کند و سپس فقط `app/modules/<module>/tests` را اجرا می‌کند؛ نصب ریشهٔ پروژه، Host یا بسته‌های همسایه در این job انجام نمی‌شود.
