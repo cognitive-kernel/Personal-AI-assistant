@@ -9,7 +9,7 @@ def test_task_runtime_contracts_install_without_host(tmp_path):
     target = tmp_path / "target"
     target.mkdir()
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation",
+        [sys.executable, "-m", "pip", "install",  
          "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
