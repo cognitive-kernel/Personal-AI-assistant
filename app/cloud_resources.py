@@ -18,6 +18,7 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from .config import defaults
+from .db import learning_connection
 from .cloud_provider_adapters import extract_resource_claims
 from .cloud_resource_policy import assess_candidate
 from .modules.cloud_resources import database as cloud_resources_database
@@ -191,7 +192,7 @@ def _reconcile_abandoned_discovery_runs() -> int:
     closes a run after its recorded task/worker/epoch can no longer own a live lease.
     Legacy runs without task metadata are intentionally left untouched.
     """
-    with learning_connection() as assert_current:
+    with learning_connection() as task_connection:
         task_connection.execute("BEGIN IMMEDIATE")
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
@@ -475,7 +476,7 @@ def discover_resources(
                 lease_epoch=task_context.lease_epoch if task_context is not None else None,
             )
             _assert_task_ownership(
-                task_connection, task_context, expected_task_type, expected_payload
+                assert_current, task_context, expected_task_type, expected_payload
             )
             connection.commit()
 
@@ -708,7 +709,7 @@ def discover_resources(
                         )
                 _mark_stale_candidates(connection, max_age_days=30)
                 _assert_task_ownership(
-                    task_connection, task_context, expected_task_type, expected_payload
+                    assert_current, task_context, expected_task_type, expected_payload
                 )
                 connection.commit()
 
