@@ -834,7 +834,7 @@ def traverse_knowledge_relations(
 def import_factual_knowledge_export(export_path: str) -> dict[str, int]:
     """Import a versioned factual-knowledge export; never open Learning's database."""
     from pathlib import Path
-    from . import schema
+    from . import database, schema
 
     tables = (
         "factual_knowledge",
