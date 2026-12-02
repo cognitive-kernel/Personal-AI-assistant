@@ -36,3 +36,24 @@ def test_feedback_rejects_invalid_ids_and_ratings(tmp_path, monkeypatch):
         feedback.get_feedback_map([True])
     with pytest.raises(ValueError):
         feedback.set_feedback(7, True, get_experience_status=lambda _id: "verified")
+
+
+def test_feedback_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    export_path = tmp_path / "feedback-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "experience-feedback-export",
+        "version": 1,
+        "records": [
+            {"experience_id": 41, "rating": 1, "updated_at": "2026-01-02T10:00:00Z"},
+            {"experience_id": 42, "rating": -1, "updated_at": "2026-01-02T11:00:00Z"},
+        ],
+    }), encoding="utf-8")
+
+    assert feedback.import_feedback_export(str(export_path)) == 2
+    assert feedback.import_feedback_export(str(export_path)) == 2
+    saved = feedback.get_feedback_map([41, 42])
+    assert saved[41]["rating"] == 1
+    assert saved[42]["rating"] == -1
