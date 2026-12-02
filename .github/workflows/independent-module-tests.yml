@@ -66,7 +66,7 @@ jobs:
                   and parts[0:2] == ["app", "modules"]
                   and parts[2] in modules
               })
-              if not selected and ".github/workflows/independent-module-tests.yml" in changed:
+              if ".github/workflows/independent-module-tests.yml" in changed:
                   selected = modules
           else:
               selected = modules
