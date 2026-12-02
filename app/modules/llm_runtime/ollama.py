@@ -105,8 +105,8 @@ def runtime_limits(
     )
 
 
-def dynamic_ram_budget_gb() -> float:
-    return _hardware_call("dynamic_ram_budget_gb")
+def dynamic_ram_budget_gb(*args: Any, **kwargs: Any) -> float:
+    return _hardware_call("dynamic_ram_budget_gb", *args, **kwargs)
 
 
 def _ensure_resource_headroom() -> None:
