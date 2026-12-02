@@ -20,7 +20,7 @@ def request_unix(
     conflict_type: Type[RuntimeError],
     body: dict[str, Any] | None = None,
 ) -> Any:
-    from .autonomous_engineering_state_broker_config import configured_socket_path
+    from ..infrastructure.state_broker_config import configured_socket_path
 
     method = str(method).upper()
     if method not in {"GET", "POST"} or not isinstance(path, str):
@@ -35,11 +35,11 @@ def request_unix(
     task_paths = {"/v1/tasks/pending", "/v1/tasks/archived", "/v1/tasks/archive", "/v1/tasks/restore"}
     dispatch_paths = {"/v1/dispatch-admission/acquire", "/v1/dispatch-admission/complete"}
     if path in task_paths:
-        from .autonomous_engineering_state_broker_contract import validate_task_request
+        from ..domain.state_broker_contract import validate_task_request
         validate_task_request(method, path, body)
         allowed = True
     elif path in dispatch_paths:
-        from .autonomous_engineering_state_broker_contract import validate_dispatch_admission_request
+        from ..domain.state_broker_contract import validate_dispatch_admission_request
         validate_dispatch_admission_request(method, path, body)
         allowed = True
     elif body is not None:

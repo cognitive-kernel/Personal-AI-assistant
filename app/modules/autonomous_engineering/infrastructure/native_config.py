@@ -51,7 +51,7 @@ def resolve_native_state_directory(
         if raw:
             authoritative = _absolute(raw)
     else:
-        from .autonomous_engineering_state_broker_config import configured_state_directory
+        from .state_broker_config import configured_state_directory
         authoritative = configured_state_directory()
 
     # A provisioned service root must never be silently bypassed. Explicit use
@@ -110,7 +110,7 @@ def discover_migration_paths(*, is_windows: bool, machine_state: Callable[[], st
         configured = machine_state()
         authoritative = _absolute(configured) if configured else None
     else:
-        from .autonomous_engineering_state_broker_config import configured_state_directory
+        from .state_broker_config import configured_state_directory
         authoritative = configured_state_directory()
     program_data = os.getenv("PROGRAMDATA", "").strip()
     site = (

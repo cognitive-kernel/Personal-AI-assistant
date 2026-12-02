@@ -213,7 +213,7 @@ def request(method: str, path: str, *, timeout_ms: int = 3500, body: dict[str, A
         raise ValueError("Unsupported state-broker method.")
     if not isinstance(path, str):
         raise ValueError("Unsupported state-broker endpoint.")
-    from .autonomous_engineering_native_config import native_state_enabled
+    from .native_config import native_state_enabled
     native = native_state_enabled()
     allowed = (
         method == "GET" and path in {"/v1/health", "/v1/pending-work", "/v1/progress"}
@@ -227,11 +227,11 @@ def request(method: str, path: str, *, timeout_ms: int = 3500, body: dict[str, A
     task_paths = {"/v1/tasks/pending", "/v1/tasks/archived", "/v1/tasks/archive", "/v1/tasks/restore"}
     dispatch_paths = {"/v1/dispatch-admission/acquire", "/v1/dispatch-admission/complete"}
     if path in task_paths:
-        from .autonomous_engineering_state_broker_contract import validate_task_request
+        from ..domain.state_broker_contract import validate_task_request
         validate_task_request(method, path, body)
         allowed = True
     elif path in dispatch_paths:
-        from .autonomous_engineering_state_broker_contract import validate_dispatch_admission_request
+        from ..domain.state_broker_contract import validate_dispatch_admission_request
         validate_dispatch_admission_request(method, path, body)
         allowed = True
     elif body is not None:
@@ -239,10 +239,10 @@ def request(method: str, path: str, *, timeout_ms: int = 3500, body: dict[str, A
     if not allowed:
         raise ValueError("Unsupported state-broker endpoint.")
     if native:
-        from .autonomous_engineering_native_transport import request_native
+        from ..adapters.native_transport import request_native
         return request_native(method, path, body, error_type=StateBrokerError, conflict_type=StateBrokerConflict)
     if os.name != "nt":
-        from .autonomous_engineering_state_broker_unix import request_unix
+        from ..adapters.state_broker_unix import request_unix
         return request_unix(
             method,
             path,
@@ -316,12 +316,12 @@ def health(*, timeout_ms: int = 3500, verify: bool = False) -> bool:
         # The application bootstrap requests a fresh Windows ACL scan once per
         # process start. Runtime UI polling uses the broker's short-lived cache.
         # POSIX uses its native health endpoint for both modes.
-        from .autonomous_engineering_native_config import native_state_enabled
+        from .native_config import native_state_enabled
         path = "/v1/health/verify" if verify and (_WINDOWS or native_state_enabled()) else "/v1/health"
         value = request("GET", path, timeout_ms=timeout_ms)
         if not isinstance(value, dict) or value.get("ready") is not True:
             return False
-        from .autonomous_engineering_native_config import native_state_enabled
+        from .native_config import native_state_enabled
         if native_state_enabled():
             return value.get("storage_ready") is True and value.get("service") == "native"
         if _WINDOWS:
