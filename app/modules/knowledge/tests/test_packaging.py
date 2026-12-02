@@ -9,7 +9,7 @@ def test_module_installs_and_imports_outside_host(tmp_path):
     target = tmp_path / "target"
     target.mkdir()
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(module_root)],
+        [sys.executable, "-m", "pip", "install", "--target", str(target), str(module_root)],
         check=True, capture_output=True, text=True,
     )
     database = tmp_path / "knowledge.sqlite3"
