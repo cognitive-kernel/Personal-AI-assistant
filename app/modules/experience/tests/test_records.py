@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing, contextmanager
 
@@ -137,9 +138,44 @@ def test_legacy_records_and_snapshots_import_idempotently(tmp_path, monkeypatch)
                 )"""
             )
 
+    with closing(sqlite3.connect(legacy)) as source:
+        source.row_factory = sqlite3.Row
+        exported_records = [
+            dict(row) for row in source.execute(
+                """SELECT id,topic,problem,hypothesis,status,source_evidence_json,
+                          test_plan_json,test_results_json,takeaway,version,created_at,
+                          updated_at,related_knowledge_id,related_consensus_id,
+                          originating_knowledge_id FROM learning_experiences ORDER BY id"""
+            )
+        ]
+        exported_versions = [
+            dict(row) for row in source.execute(
+                """SELECT id,experience_id,version,topic,problem,hypothesis,status,
+                          source_evidence_json,test_plan_json,test_results_json,takeaway,created_at
+                   FROM learning_experience_versions ORDER BY id"""
+            )
+        ]
+        record_seq = source.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='learning_experiences'"
+        ).fetchone()
+        version_seq = source.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='learning_experience_versions'"
+        ).fetchone()
+    export_path = tmp_path / "experience-records-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "experience-records-export",
+        "version": 1,
+        "records": exported_records,
+        "versions": exported_versions,
+        "sequences": {
+            "experience_records": int(record_seq[0]) if record_seq else 0,
+            "experience_versions": int(version_seq[0]) if version_seq else 0,
+        },
+    }), encoding="utf-8")
+
     expected = {"experiences": 1, "versions": 1}
-    assert records.import_legacy_learning_records(str(legacy)) == expected
-    assert records.import_legacy_learning_records(str(legacy)) == expected
+    assert records.import_records_export(str(export_path)) == expected
+    assert records.import_records_export(str(export_path)) == expected
     item = records.get_experience(9)
     assert item["related_knowledge_id"] == 17
     assert item["related_consensus_id"] == 18
