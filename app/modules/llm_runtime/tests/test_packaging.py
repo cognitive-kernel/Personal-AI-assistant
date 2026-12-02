@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 
-def test_llm_runtime_primitives_and_usage_store_install_without_host(tmp_path):
+def test_llm_runtime_provider_service_installs_without_host(tmp_path):
     root = Path(__file__).resolve().parents[1]
     target = tmp_path / "target"
     target.mkdir()
