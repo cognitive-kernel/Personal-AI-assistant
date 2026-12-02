@@ -2412,12 +2412,13 @@ let experienceConsentRefreshSequence=0;
 async function refreshExperienceAutoCaptureConsent() {
  const requestSequence=++experienceConsentRefreshSequence;
  const output=el("experience-auto-capture-status");
+ if(!output) return;
  try {
   const result=await api("/api/experiences/auto-capture/consent");
   if(requestSequence!==experienceConsentRefreshSequence)return;
   const consent=result.consent||{};
-  if(document.activeElement!==el("experience-auto-capture-confirm"))
-   el("experience-auto-capture-confirm").checked=consent.enabled===true;
+  const confirm=el("experience-auto-capture-confirm");
+  if(confirm && document.activeElement!==confirm) confirm.checked=consent.enabled===true;
   output.textContent=(consent.enabled
    ? "ذخیرهٔ خودکار فعال است؛ فقط پرسش‌های فنیِ دارای منبع ذخیره می‌شوند."
    : "ذخیرهٔ خودکار غیرفعال است؛ هیچ پرسش یا پاسخی خودکار ذخیره نمی‌شود.")+
