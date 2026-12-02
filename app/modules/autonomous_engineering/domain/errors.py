@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from ..domain.contracts import (
+from .contracts import (
     CORRELATION_ID_PATTERN as _CORRELATION_ID_PATTERN,
     HTTP_ERROR_CODES as _HTTP_ERROR_CODES,
     RETRYABLE_HTTP_STATUSES as _RETRYABLE_HTTP_STATUSES,

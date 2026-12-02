@@ -19,8 +19,8 @@ def stage_native_state_migration(
     require_all_remote_runs_idle,
 ):
     """Stage a verified non-destructive snapshot only after remote idle admission."""
-    from .autonomous_engineering_native_config import discover_migration_paths
-    from .autonomous_engineering_native_migration import stage_native_migration
+    from .native_config import discover_migration_paths
+    from .native_migration import stage_native_migration
 
     if not native_state_enabled():
         raise HTTPException(

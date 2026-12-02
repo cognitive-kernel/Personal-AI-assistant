@@ -181,7 +181,7 @@ def cleanup_shared_state(
 ) -> dict[str, Any]:
     """Run the authoritative state cleanup through its current state owner."""
     if native_state_enabled():
-        from .autonomous_engineering_native_recovery import cleanup_native_progress
+        from ..infrastructure.native_recovery import cleanup_native_progress
 
         return cleanup_native_progress(
             state_directory(),
