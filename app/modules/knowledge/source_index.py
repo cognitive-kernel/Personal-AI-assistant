@@ -285,7 +285,11 @@ def import_source_index_export(export_path: str) -> dict[str, int]:
         if not isinstance(row, dict) or set(row) != set(chunk_columns):
             raise ValueError("Knowledge source-index export contains an invalid chunk record.")
         if any(isinstance(row[key], bool) or not isinstance(row[key], int) or row[key] < 1
-               for key in ("id", "source_id", "chunk_index")):
+               for key in ("id", "source_id")) or (
+            isinstance(row["chunk_index"], bool)
+            or not isinstance(row["chunk_index"], int)
+            or row["chunk_index"] < 0
+        ):
             raise ValueError("Knowledge source-index export contains invalid chunk identifiers.")
         if not isinstance(row["content"], str) or len(row["content"]) > 200000:
             raise ValueError("Knowledge source-index export contains invalid chunk content.")
