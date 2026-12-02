@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 
 [tool.setuptools]
-packages = ["storage", "storage.api"]
-package-dir = { storage = ".", "storage.api" = "api" }
+packages = ["storage", "storage.api", "storage.application", "storage.infrastructure"]
+package-dir = { storage = ".", "storage.api" = "api", "storage.application" = "application", "storage.infrastructure" = "infrastructure" }
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
