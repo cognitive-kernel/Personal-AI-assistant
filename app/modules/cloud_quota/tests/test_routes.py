@@ -90,5 +90,5 @@ def test_oci_routes_never_authorize_execution():
 def test_request_models_reject_non_boolean_consent_values():
     with pytest.raises(ValidationError):
         ProviderQuotaConsentRequest(enabled="yes", user_consent=True)
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         OciLimitConsentRequest(enabled=True, user_consent=1)
