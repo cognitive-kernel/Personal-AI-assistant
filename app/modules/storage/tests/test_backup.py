@@ -1,6 +1,6 @@
 import sqlite3
 
-from schema_migrations.backup import backup_databases, restore_databases
+from storage.backup import backup_databases, restore_databases
 
 
 def _database(path, table):
