@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["self_improvement", "self_improvement.api"]
-package-dir = { self_improvement = ".", "self_improvement.api" = "api" }
+packages = ["self_improvement", "self_improvement.api", "self_improvement.domain", "self_improvement.application", "self_improvement.infrastructure"]
+package-dir = { self_improvement = ".", "self_improvement.api" = "api", "self_improvement.domain" = "domain", "self_improvement.application" = "application", "self_improvement.infrastructure" = "infrastructure" }
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]

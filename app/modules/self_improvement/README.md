@@ -17,3 +17,12 @@ Run `python -m pytest tests`.
 ## Scope
 
 The package now owns proposal orchestration, Git worktree validation, GitHub review/rollback PR workflows, persistence, lifecycle transitions, governance, and its optional HTTP route factory. Sandbox consent and execution are injected through `configure_runtime`; no Host or Sandbox code is imported. The manifest is `standalone = true`: the package installs and validates proposals without Host or Sandbox imports, owns its private database, and fails closed when optional Sandbox execution ports are not configured. The generic application UI shell remains Host-owned.
+
+
+## Internal layout
+
+- `domain/`: deterministic patch governance and validation.
+- `application/`: proposal lifecycle and Git/GitHub orchestration with injected Sandbox ports.
+- `infrastructure/`: private SQLite proposal ledger and repository.
+- `api/`: optional HTTP route factory with injected service/authentication ports.
+- Root-level modules remain compatibility facades.
