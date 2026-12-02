@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from . import database
-from ..domain import schema
+from . import schema
 from ..domain.errors import CloudResourceConflictError, CloudResourceError, CloudResourceNotFoundError
 
 
