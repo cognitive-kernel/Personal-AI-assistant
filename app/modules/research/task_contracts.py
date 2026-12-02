@@ -76,7 +76,7 @@ def run_research_task(
     reply = answer(message, history, checkpoint=save_phase)
     checkpoint({"phase": "research_task_completed", "message_sha256": message_hash})
     if not isinstance(reply, str) or not reply.strip():
-        raise RuntimeError("Research executor returned an empty response.")
+        raise ResearchTaskValidationError("Research executor returned an empty response.")
     if conversation_id is not None and persist_reply is not None:
         persist_reply(conversation_id, reply, payload)
     return {"reply": reply, "message_sha256": message_hash}
