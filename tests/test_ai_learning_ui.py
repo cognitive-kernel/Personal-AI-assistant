@@ -162,11 +162,13 @@ def test_topic_checkbox_is_outside_summary_and_script_cache_is_busted():
     assert 'head.append(check,el("h4","اجرای #"+run.id' in script
 
 
-def test_ai_learning_page_contains_shared_main_navigation():
+def test_ai_learning_page_returns_to_host_without_cross_module_navigation():
     from pathlib import Path
 
     page = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html"
     html = page.read_text(encoding="utf-8")
-    assert '<nav class="main-nav" aria-label="منوی اصلی">' in html
-    assert 'href="/autonomous-engineering"' in html
-    assert 'aria-current="page">یادگیری از هوش مصنوعی</a>' in html
+    navigation = html.split('<nav class="main-nav" aria-label="ناوبری ماژول">', 1)[1].split("</nav>", 1)[0]
+    assert '<a href="/">بازگشت به فرم اصلی</a>' in navigation
+    assert "/autonomous-engineering" not in navigation
+    assert "/page/" not in navigation
+    assert 'href="/ai-learning"' not in navigation
