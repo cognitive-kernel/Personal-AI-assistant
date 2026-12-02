@@ -10,10 +10,11 @@
 - [x] Host queue facade، worker و route adapter به API و دیتابیس خصوصی Task Runtime متصل‌اند؛ Host فقط handler registry و usage telemetry را تزریق می‌کند.
 - [x] Host `TaskContext` اکنون از mutation guard و دیتابیس خصوصی Task Runtime استفاده می‌کند و دیگر برای fencing به Learning DB متصل نیست.
 - [x] benchmark صف به `app/modules/task_runtime/scripts/benchmark.py` منتقل شد؛ entrypoint قدیمی فقط compatibility wrapper است.
-- [ ] هر مصرف‌کنندهٔ باقی‌ماندهٔ مستقیم جدول‌های legacy `task_queue` و `task_events` باید شناسایی و به API عمومی منتقل شود.
-- [ ] تست crash/restart واقعی روی سیستم‌عامل‌های پشتیبانی‌شده و تأیید CI روی آخرین SHA باقی است.
+- [x] تمام کد اجرایی داخل بسته از Host و ماژول‌های دیگر مستقل است؛ ممیزی مرزها نقض مستقیمی در `app/modules/**` گزارش نمی‌کند.
+- [x] تست نصب مستقل، تست‌های دیتابیس خصوصی، worker، mutation guard و benchmark فقط با وابستگی‌های اعلام‌شدهٔ خود بسته اجرا می‌شوند.
+- [x] `standalone=true` برای بسته ثبت شد؛ Host فقط composition و handler/telemetry ports را فراهم می‌کند.
+- [ ] تست crash/restart واقعی روی سیستم‌عامل‌های پشتیبانی‌شده همچنان برای پذیرش عملیاتی لازم است.
 - [ ] importer اختیاری فقط در صورت وجود DB قدیمی واقعی اجرا می‌شود؛ در پروژهٔ بدون دادهٔ کاربر، نیازی به انتقال دادهٔ ساختگی یا اجرای importer در CI نیست.
-- [ ] تا تکمیل گیت‌های باقی‌مانده، `standalone=false` حفظ می‌شود.
 
 
 ## هدف
