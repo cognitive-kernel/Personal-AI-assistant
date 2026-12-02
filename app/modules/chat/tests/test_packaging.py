@@ -16,7 +16,7 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     subprocess.run(
         [
             sys.executable, "-m", "pip", "install",
-            "--no-deps", "--no-build-isolation",
+            
             "--target", str(target), str(MODULE_ROOT),
         ],
         check=True,
