@@ -22,6 +22,7 @@ from .provider_store import (
     list_oci_limit_consent_events,
     save_oci_limit_snapshot,
     list_oci_limit_snapshots,
+    import_legacy_cloud_resources,
 )
 
 __all__ = [
@@ -33,5 +34,5 @@ __all__ = [
     "OCI_PROVIDER_ID", "OCI_LIMIT_CONSENT_VERSION", "get_provider_consent",
     "record_provider_consent", "list_provider_consent_events", "save_provider_quota_snapshot",
     "list_provider_quota_snapshots", "get_oci_limit_consent", "record_oci_limit_consent",
-    "list_oci_limit_consent_events", "save_oci_limit_snapshot", "list_oci_limit_snapshots",
+    "list_oci_limit_consent_events", "save_oci_limit_snapshot", "list_oci_limit_snapshots", "import_legacy_cloud_resources",
 ]
