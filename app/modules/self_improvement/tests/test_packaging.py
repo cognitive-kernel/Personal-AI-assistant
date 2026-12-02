@@ -43,7 +43,7 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
     )
     probe = (
         "import sys; sys.path.insert(0, %r); "
-        "import self_improvement; "
+        "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); import self_improvement; "
         "from self_improvement import service; "
         "proposal=service.create_proposal('probe','portable service',%r); "
         "validated=service.validate_proposal(proposal['id']); "
