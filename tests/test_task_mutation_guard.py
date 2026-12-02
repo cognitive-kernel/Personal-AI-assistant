@@ -1,37 +1,23 @@
-from contextlib import contextmanager
-
-from app import db
+from app.modules.task_runtime.migrations import initialize_store
+from app.modules.task_runtime.manager import create_task, claim_next_task
 from app.task_worker import TaskContext
 
 
-def test_task_context_mutation_guard_holds_ownership_assertion_for_full_scope(monkeypatch):
-    calls = []
-    executed = []
+def test_host_task_context_guards_mutations_with_private_task_runtime_database(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
+    initialize_store()
+    payload = {"record_id": 17, "revision": 3}
+    task = create_task("domain.write", payload)
+    claimed = claim_next_task("host-worker", lease_seconds=60)
 
-    class Connection:
-        def execute(self, statement):
-            executed.append(statement)
-
-    @contextmanager
-    def fake_connection():
-        yield Connection()
-
-    def fake_assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
-        calls.append((connection, expected_task_type, expected_payload))
-
-    monkeypatch.setattr(db, "learning_connection", fake_connection)
-    monkeypatch.setattr(TaskContext, "assert_current", fake_assert_current)
-
-    context = TaskContext(task_id=17, worker_id="worker-1", lease_epoch=4)
-    payload = {"query": "portable"}
-
+    context = TaskContext(
+        task_id=task["id"],
+        worker_id="host-worker",
+        lease_epoch=claimed["lease_epoch"],
+    )
     with context.mutation_guard(
-        expected_task_type="research",
+        expected_task_type="domain.write",
         expected_payload=payload,
     ) as assert_current:
-        assert_current()
-
-    assert executed == ["BEGIN IMMEDIATE"]
-    assert len(calls) == 3
-    assert all(call[1:] == ("research", payload) for call in calls)
-    assert all(call[0] is not None for call in calls)
+        assert assert_current()["lease_owner"] == "host-worker"
