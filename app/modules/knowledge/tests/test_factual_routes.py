@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 from fastapi import FastAPI
 
-from app.modules.knowledge.api.factual_routes import create_factual_router
+from knowledge.api.factual_routes import create_factual_router
 
 
 def test_factual_verification_router_uses_injected_host_ports():
