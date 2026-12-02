@@ -11,8 +11,8 @@ def test_package_installs_runs_and_persists_without_host(tmp_path):
     database = tmp_path / "quality.sqlite3"
     subprocess.run(
         [
-            sys.executable, "-m", "pip", "install", "--no-deps",
-            "--no-build-isolation", "--target", str(target), str(root),
+            sys.executable, "-m", "pip", "install", 
+             "--target", str(target), str(root),
         ],
         check=True, capture_output=True, text=True,
     )
