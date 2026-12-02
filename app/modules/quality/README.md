@@ -28,3 +28,12 @@ The module owns a checksummed `quality_runs` history table. `repository.save_rep
 ## Portable benchmark runner
 
 `runner.py` executes the benchmark without importing the application Host, Chat, database, or model client. It receives answer generation, privacy-preserving audit lookup, and model inventory as callables; dataset metadata and runtime provenance are explicit values. The application script is a thin adapter that injects those ports.
+
+
+## Internal layout
+
+- `domain/`: benchmark dataset validation and deterministic answer/learning diagnostics.
+- `application/`: benchmark execution with injected inference and audit ports.
+- `infrastructure/`: private database, schema and redacted run-history repository.
+- `benchmarks/`: versioned packaged JSONL fixtures.
+- Root-level modules remain compatibility facades.

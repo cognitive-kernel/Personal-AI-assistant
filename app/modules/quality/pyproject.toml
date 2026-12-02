@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["answer_quality"]
-package-dir = { answer_quality = "." }
+packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure"]
+package-dir = { answer_quality = ".", "answer_quality.domain" = "domain", "answer_quality.application" = "application", "answer_quality.infrastructure" = "infrastructure" }
 
 [tool.setuptools.package-data]
 answer_quality = ["benchmarks/v1/cases.jsonl", "benchmarks/README.md"]
