@@ -4,7 +4,7 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "experience"
-standalone = false
+standalone = true
 package = "portable-experience"
 
 [dependencies]
@@ -21,3 +21,4 @@ default = "~/.experience/experience.sqlite3"
 owned = true
 migration_table = "experience_schema_migrations"
 schema_version = 7
+tables = ["experience_auto_capture_consent", "experience_auto_capture_consent_events", "experience_feedback", "experience_source_checks", "experience_embedding_cache", "experience_records", "experience_versions"]
