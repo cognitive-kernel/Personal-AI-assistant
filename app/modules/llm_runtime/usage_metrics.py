@@ -121,35 +121,68 @@ def record_ollama_response(
         return False
 
 
-def import_legacy_learning_metrics(source_path: str) -> int:
-    """Idempotently transfer old Learning telemetry without cross-database ATTACH."""
+def import_usage_export(export_path: str) -> int:
+    """Import a versioned telemetry export without opening the Learning database."""
+    import json
+
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("LLM usage export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 20 * 1024 * 1024:
+        raise ValueError("LLM usage export must be a regular file no larger than 20 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("LLM usage export is not valid UTF-8 JSON.") from exc
+    columns = (
+        "id","task_id","purpose","model_name","prompt_tokens","completion_tokens",
+        "total_duration_ns","load_duration_ns","prompt_eval_duration_ns",
+        "eval_duration_ns","estimated_cost_microusd","created_at",
+    )
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records", "sequence"}
+        or payload.get("format") != "llm-usage-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > 100000
+        or isinstance(payload.get("sequence"), bool)
+        or not isinstance(payload.get("sequence"), int)
+        or payload["sequence"] < 0
+    ):
+        raise ValueError("LLM usage export contract is unsupported or invalid.")
+
+    normalized = []
+    for row in payload["records"]:
+        if not isinstance(row, dict) or set(row) != set(columns):
+            raise ValueError("LLM usage export contains an invalid record shape.")
+        if isinstance(row["id"], bool) or not isinstance(row["id"], int) or row["id"] < 1:
+            raise ValueError("LLM usage export contains an invalid event ID.")
+        if row["task_id"] is not None and (
+            isinstance(row["task_id"], bool) or not isinstance(row["task_id"], int) or row["task_id"] < 1
+        ):
+            raise ValueError("LLM usage export contains an invalid external task ID.")
+        if row["purpose"] not in _PURPOSES:
+            raise ValueError("LLM usage export contains an unsupported purpose.")
+        if not isinstance(row["model_name"], str) or not row["model_name"].strip() or len(row["model_name"]) > 200:
+            raise ValueError("LLM usage export contains an invalid model name.")
+        for key in columns[4:11]:
+            value = row[key]
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value < 0
+            ):
+                raise ValueError(f"LLM usage export contains invalid {key}.")
+        if not isinstance(row["created_at"], str) or not row["created_at"].strip() or len(row["created_at"]) > 64:
+            raise ValueError("LLM usage export contains an invalid timestamp.")
+        normalized.append(tuple(row[key] for key in columns))
+    if len({row[0] for row in normalized}) != len(normalized):
+        raise ValueError("LLM usage export contains duplicate event IDs.")
+
     initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='model_usage_events'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            """SELECT id,task_id,purpose,model_name,prompt_tokens,completion_tokens,
-                      total_duration_ns,load_duration_ns,prompt_eval_duration_ns,
-                      eval_duration_ns,estimated_cost_microusd,created_at
-               FROM model_usage_events ORDER BY id"""
-        ).fetchall()
-        sequence_row = legacy.execute(
-            "SELECT seq FROM sqlite_sequence WHERE name='model_usage_events'"
-        ).fetchone()
-        old_sequence = int(sequence_row[0]) if sequence_row else 0
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = tuple(row[key] for key in (
-                "id","task_id","purpose","model_name","prompt_tokens","completion_tokens",
-                "total_duration_ns","load_duration_ns","prompt_eval_duration_ns",
-                "eval_duration_ns","estimated_cost_microusd","created_at",
-            ))
+        for values in normalized:
             destination.execute(
                 """INSERT INTO model_usage_events(
                     id,task_id,purpose,model_name,prompt_tokens,completion_tokens,
@@ -162,28 +195,28 @@ def import_legacy_learning_metrics(source_path: str) -> int:
                 """SELECT task_id,purpose,model_name,prompt_tokens,completion_tokens,
                           total_duration_ns,load_duration_ns,prompt_eval_duration_ns,
                           eval_duration_ns,estimated_cost_microusd,created_at
-                   FROM model_usage_events WHERE id=?""", (row["id"],)
+                   FROM model_usage_events WHERE id=?""", (values[0],)
             ).fetchone()
             if stored is None or tuple(stored) != values[1:]:
-                raise RuntimeError("Legacy model usage row conflicts with LLM Runtime data.")
-        if old_sequence:
+                raise RuntimeError("Imported LLM usage event conflicts with module-owned telemetry.")
+        if payload["sequence"]:
             current = destination.execute(
                 "SELECT seq FROM sqlite_sequence WHERE name='model_usage_events'"
             ).fetchone()
             if current is None:
                 destination.execute(
                     "INSERT INTO sqlite_sequence(name,seq) VALUES ('model_usage_events',?)",
-                    (old_sequence,),
+                    (payload["sequence"],),
                 )
-            elif int(current[0]) < old_sequence:
+            elif int(current[0]) < payload["sequence"]:
                 destination.execute(
                     "UPDATE sqlite_sequence SET seq=? WHERE name='model_usage_events'",
-                    (old_sequence,),
+                    (payload["sequence"],),
                 )
         integrity = destination.execute("PRAGMA integrity_check").fetchone()
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("LLM Runtime database integrity check failed after telemetry import.")
-    return len(rows)
+    return len(normalized)
 
 
 
