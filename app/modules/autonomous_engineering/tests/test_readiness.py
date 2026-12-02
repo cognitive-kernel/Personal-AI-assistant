@@ -7,7 +7,10 @@ def test_readiness_projection_is_standalone_and_injected():
         github_settings={"interval_hours": 4, "paused": False},
         codex={"installed": True},
         runner={"running": True},
-        ollama={"online": True, "model_installed": True, "model_selectable": True},
+        ollama={
+            "online": True, "model_installed": True, "model_selectable": True,
+            "model_metadata_available": True, "model_context_supported": True,
+        },
         pending_work={"available": True},
         progress_storage=True,
         model="local-model",
