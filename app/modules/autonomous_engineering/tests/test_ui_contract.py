@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_broker_setup_is_explicit_and_does_not_require_a_runner_or_fixed_shell_version():
-    static = ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
+    static = ROOT / "assets" / "ui"
     status = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     controls = (static / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
     page = (static / "index.html").read_text(encoding="utf-8")
