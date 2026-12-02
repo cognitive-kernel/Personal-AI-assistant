@@ -10,7 +10,7 @@ def test_llm_runtime_primitives_and_usage_store_install_without_host(tmp_path):
     target.mkdir()
     database = tmp_path / "llm-runtime.sqlite3"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(root)],
+        [sys.executable, "-m", "pip", "install",   "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
     env = os.environ.copy()
