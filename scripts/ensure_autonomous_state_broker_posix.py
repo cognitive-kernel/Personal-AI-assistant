@@ -39,6 +39,7 @@ _BROKER_PACKAGE_FILES = (
     "modules/__init__.py",
     "modules/autonomous_engineering/__init__.py",
     "modules/autonomous_engineering/locking.py",
+    "modules/autonomous_engineering/task_lifecycle.py",
 )
 
 
