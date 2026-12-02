@@ -27,3 +27,13 @@ Set \`CLOUD_RESOURCES_DB_PATH\`; default is \`~/.cloud-resources/cloud_resources
 ## Tests
 
 Run \`python -m pytest tests\`. Database and repository tests verify the complete schema, migration idempotency, foreign keys, integrity, checksum tampering, fail-closed handling of untracked tables, evidence-screened candidate listing, optimistic content-hash review, stale-evidence rejection, approved-source claim acceptance, manual insertion and deletion safeguards.
+
+
+## Internal layout
+
+- `domain/`: candidate extraction, policy, planning and domain errors.
+- `application/`: discovery orchestration and the portable application service.
+- `adapters/`: provider-specific evidence extraction adapters.
+- `infrastructure/`: private database, schema and repository.
+- `api/`: optional HTTP route factory.
+- Root-level modules remain compatibility facades.
