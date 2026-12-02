@@ -20,9 +20,9 @@ Copy this directory into another project and run \`python -m pip install .\`. Fo
 
 Set \`CLOUD_RESOURCES_DB_PATH\`; default is \`~/.cloud-resources/cloud_resources.sqlite3\`. The package uses \`module_schema_migrations\`, verifies every migration name and checksum, rejects untracked schemas without modifying them, and applies migrations transactionally.
 
-## Host integration still pending
+## Embedding application integration
 
-The full discovery service remains in \`app/cloud_resources.py\`; it injects Host web-source discovery, task manager/worker ownership, application configuration and Cloud Quota compatibility APIs. UI and scheduler ownership also remain in the Host. Therefore the manifest correctly remains \`standalone = false\`.
+\`app/cloud_resources.py\` is a compatibility alias to \`app/modules/cloud_resources/discovery.py\`; domain orchestration and persistence are module-owned. The manifest is \`standalone = true\`: the package installs without Host imports, owns its private database and exposes explicit ports for scheduling, public-source acquisition and Cloud Quota. An embedding application supplies those providers; the module owns discovery, candidate lifecycle, planning and HTTP contracts. The generic UI shell remains outside the domain package.
 
 ## Tests
 
