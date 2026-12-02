@@ -1,7 +1,7 @@
 import sqlite3
 import pytest
 
-from app.modules.self_improvement.database import ProposalStoreError, connection, initialize_store
+from self_improvement.database import ProposalStoreError, connection, initialize_store
 
 
 def test_self_improvement_database_is_private_and_versioned(tmp_path, monkeypatch):
