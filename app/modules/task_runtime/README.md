@@ -8,6 +8,7 @@ Standard-library-only durable task queue, event history, lease/fencing, checkpoi
 - `application/`: task controls, manager facade, runtime scheduler, mutation guard, and worker orchestration.
 - `infrastructure/`: private SQLite database, migrations, repositories, OS locking, and legacy import.
 - `api/`: optional HTTP route factory with injected queue, policy, and authentication ports.
+- `scripts/`: module-owned diagnostic and maintenance commands.
 - `tests/`: tests owned exclusively by this module.
 
 The former root imports remain compatibility aliases. Implementations live in their responsibility-specific packages.
@@ -24,9 +25,11 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 ## Integration boundary
 
-The portable allow-listed worker and worker-thread scheduler are included. The Host may inject the application-specific handler registry and usage-metrics context through `usage_capture`; no handler or metrics implementation is imported by this package.
+The portable allow-listed worker and worker-thread scheduler are included. The Host may inject the application-specific handler registry, queue facade, and usage-metrics context through explicit ports; no handler or metrics implementation is imported by this package. The Host worker adapter uses this module's `TaskContext` and private database for ownership/fencing; it does not open the Learning database.
 
-The module remains `standalone = false` until every Python/PowerShell/C#/POSIX writer and reader uses this API, the legacy importer has been executed and reconciled, and CI plus crash/restart acceptance tests pass. No database cutover is performed by package installation or CI.
+The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
+
+The module remains `standalone = false` only while any actual reader/writer of the legacy `task_queue` or `task_events` tables remains outside this API, and until crash/restart acceptance is complete. Autonomous Engineering PowerShell/C# state-broker files are not Task Runtime queue writers; they belong to the Autonomous Engineering module and are audited there. The optional legacy importer is non-destructive and must only be run when an actual legacy queue store exists.
 
 ## Optional HTTP API
 
