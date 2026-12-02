@@ -8,6 +8,7 @@ Portable request contracts, progress/readiness projections, GitHub preflight, ru
 - `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
 - `infrastructure/`: private SQLite lifecycle, durable state directory, broker/store, checkpoint/dispatch/execution locks, native migration and recovery.
 - `adapters/`: native runner/transport and platform-specific broker adapters.
+- `scripts/windows/`: Windows PowerShell state-owner module and its workflow entrypoint, packaged with the module.
 - `api/`: optional route factories that receive Host facade, authentication, and runtime ports explicitly.
 - `tests/`: tests owned exclusively by this package.
 
@@ -30,3 +31,8 @@ Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.
 ## Tests
 
 Run `python -m pytest tests`.
+
+
+## Windows workflow script
+
+The PowerShell state-owner module and manual-task persistence entrypoint live in `scripts/windows/`. The repository workflow invokes the module-owned path directly; the scripts keep their relative module import local to this directory.
