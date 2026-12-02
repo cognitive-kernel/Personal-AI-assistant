@@ -11,16 +11,16 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from . import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
-from .modules.task_runtime.database import connection as task_runtime_connection
+from .db import learning_connection
 from .modules.knowledge import repository as knowledge_repository
-from .modules.task_runtime import TaskContext
+from .task_worker import TaskContext
 
 FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
 
 @contextmanager
 def _task_mutation_guard(context: TaskContext, payload: dict[str, Any]):
     """Hold the Task Runtime lease transaction across the Knowledge DB mutation."""
-    with task_runtime_connection() as task_connection:
+    with learning_connection() as task_connection:
         task_connection.execute("BEGIN IMMEDIATE")
         context.assert_current(
             task_connection,
