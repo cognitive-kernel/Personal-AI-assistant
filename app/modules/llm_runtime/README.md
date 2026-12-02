@@ -1,6 +1,6 @@
 # LLM Runtime primitives module
 
-This package contains independent, standard-library-only LLM runtime primitives: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport with injected resource guards/inference locks, conservative model-memory estimation, and a JSON CLI bridge.
+This package contains portable LLM Runtime primitives and the Ollama/OpenAI-compatible inference service: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport, conservative model-memory estimation, and a JSON CLI bridge. `ollama.py` owns health checks, model inventory/metadata, chat, embeddings, provider selection, runtime diagnostics and inference dispatch.
 
 ## Install
 
@@ -8,7 +8,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 
 ## Scope
 
-This is not the complete LLM Runtime module. The Host-facing Ollama orchestration, model lifecycle, provider configuration, hardware discovery, process control, routes, and UI remain for subsequent migration phases. The bounded HTTP transport and URL security primitives are portable and do not import Host code. The context selector itself has no Host or sibling-module imports.
+The Ollama/OpenAI-compatible provider orchestration now lives in this package and imports no Host or sibling-module implementation. Configure it with `llm_runtime.ollama.configure_runtime(settings_provider=..., hardware_provider=..., usage_recorder=...)`; settings, live hardware/resource guards and optional cost-aware telemetry are explicit ports. Without these ports, inference fails closed. The Host adapter wires the application's settings, Platform Adapters hardware provider and usage telemetry. Model lifecycle operations, process control, application routes and UI remain Host-owned and are the remaining LLM Runtime migration scope.
 
 ## Tests
 
