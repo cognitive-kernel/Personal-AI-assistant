@@ -1,14 +1,13 @@
 name: Independent Module Tests
 
 on:
-  pull_request:
+  push:
     branches:
-      - main
+      - refactor/independent-module-layout
     paths:
       - "app/modules/**"
       - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
 
