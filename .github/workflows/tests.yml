@@ -7,7 +7,15 @@ env:
 on:
   push:
     branches: [main, feat/autonomous-engineering-complete-20261112]
+    paths-ignore:
+      - "app/modules/**"
+      - ".github/workflows/independent-module-tests.yml"
+      - ".github/workflows/module-isolation-audit.yml"
   pull_request:
+    paths-ignore:
+      - "app/modules/**"
+      - ".github/workflows/independent-module-tests.yml"
+      - ".github/workflows/module-isolation-audit.yml"
   workflow_dispatch:
 
 concurrency:
