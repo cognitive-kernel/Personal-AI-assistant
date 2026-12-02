@@ -586,7 +586,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Download the pinned Python archive from this Workflow
         if: runner.os == 'Windows'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@v8.0.2
         with:
           name: engineering-runner-python-windows-x64
           path: ${{ runner.temp }}/engineering-runner-python
@@ -612,7 +612,7 @@ jobs:
           }
       - name: Download the pinned GitHub CLI bundle from this Workflow
         if: runner.os == 'Windows'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@v8.0.2
         with:
           name: engineering-runner-gh-windows-x64
           path: ${{ runner.temp }}/engineering-runner-gh
