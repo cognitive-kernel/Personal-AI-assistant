@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import json
 import math
-import sqlite3
-from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -153,30 +151,73 @@ def cache_metrics() -> dict[str, int]:
     return {"rows": int(row["rows"]), "bytes": int(row["bytes"]), "row_limit": _MAX_CACHE_ROWS}
 
 
-def import_legacy_learning_embeddings(source_path: str) -> int:
-    """Idempotently transfer the former Learning-owned vector cache."""
-    schema.initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_experience_embeddings'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            """SELECT experience_id,experience_version,model,dimensions,embedding_json,created_at
-               FROM learning_experience_embeddings
-               ORDER BY experience_id,experience_version,model"""
-        ).fetchall()
+def import_legacy_embedding_export(export_path: str) -> int:
+    """Import a versioned JSON exchange file; never open another module's database."""
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Experience embedding export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Experience embedding export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Experience embedding export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records"}
+        or payload.get("format") != "experience-embedding-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > _MAX_CACHE_ROWS
+    ):
+        raise ValueError("Experience embedding export contract is unsupported or invalid.")
 
+    normalized: list[tuple[int, int, str, int, str, str]] = []
+    required = {
+        "experience_id", "experience_version", "model",
+        "dimensions", "embedding_json", "created_at",
+    }
+    for record in payload["records"]:
+        if not isinstance(record, dict) or set(record) != required:
+            raise ValueError("Experience embedding export contains an invalid record shape.")
+        experience_id = _positive_int(record["experience_id"], "experience_id")
+        version = _positive_int(record["experience_version"], "experience_version")
+        model = _model_name(record["model"])
+        dimensions = _positive_int(record["dimensions"], "dimensions")
+        if dimensions > _MAX_VECTOR_DIMENSIONS:
+            raise ValueError("Experience embedding export dimensions exceed the supported limit.")
+        embedding_json = record["embedding_json"]
+        created_at = record["created_at"]
+        if not isinstance(embedding_json, str) or len(embedding_json) > 1024 * 1024:
+            raise ValueError("Experience embedding export vector payload is invalid.")
+        if not isinstance(created_at, str) or not created_at.strip() or len(created_at) > 64:
+            raise ValueError("Experience embedding export timestamp is invalid.")
+        try:
+            vector = json.loads(embedding_json)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Experience embedding export contains invalid vector JSON.") from exc
+        if (
+            not isinstance(vector, list)
+            or len(vector) != dimensions
+            or any(
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(float(value))
+                for value in vector
+            )
+        ):
+            raise ValueError("Experience embedding export vector dimensions or values are invalid.")
+        normalized.append((
+            experience_id, version, model, dimensions,
+            json.dumps(vector, separators=(",", ":"), allow_nan=False),
+            created_at,
+        ))
+
+    schema.initialize_store()
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = tuple(row[key] for key in (
-                "experience_id", "experience_version", "model",
-                "dimensions", "embedding_json", "created_at",
-            ))
+        for values in normalized:
             destination.execute(
                 """INSERT INTO experience_embedding_cache(
                        experience_id,experience_version,model,dimensions,embedding_json,created_at
@@ -190,8 +231,8 @@ def import_legacy_learning_embeddings(source_path: str) -> int:
                 values[:3],
             ).fetchone()
             if stored is None or tuple(stored) != values[3:]:
-                raise RuntimeError("Legacy Experience embedding conflicts with module-owned cache.")
-        if len(rows) > _MAX_CACHE_ROWS:
+                raise RuntimeError("Experience embedding export conflicts with the module-owned cache.")
+        if len(normalized) > _MAX_CACHE_ROWS:
             destination.execute(
                 """DELETE FROM experience_embedding_cache
                    WHERE (experience_id,experience_version,model) IN (
@@ -205,4 +246,4 @@ def import_legacy_learning_embeddings(source_path: str) -> int:
         integrity = destination.execute("PRAGMA integrity_check").fetchone()
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("Experience embedding cache failed integrity validation.")
-    return len(rows)
+    return len(normalized)
