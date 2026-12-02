@@ -20,9 +20,4 @@ if not any(
 ):
     _implementation.router.dependencies.append(Depends(require_loopback_client))
 
-sys.modules[__name__] = _implementation
-
-
-# Preserve the legacy import path while composition resides under app.host.adapters.
-import sys as _sys
-_sys.modules["app.experience_routes"] = _implementation
+sys.modules["app.experience_routes"] = _implementation
