@@ -19,3 +19,11 @@ def test_broker_setup_is_explicit_and_does_not_require_a_runner_or_fixed_shell_v
     assert "در صورت ردشدن UAC یا نبود Runner" not in status
     assert "powershell.exe" not in status
     assert "برنامه هنگام شروع برای نصب یا ترمیم" not in status
+
+
+def test_autonomous_engineering_ui_navigates_only_back_to_the_host():
+    navigation = (ROOT / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    nav = navigation.split('<nav class="main-nav" aria-label="ناوبری ماژول">', 1)[1].split("</nav>", 1)[0]
+    assert '<a href="/">بازگشت به فرم اصلی</a>' in nav
+    assert "/ai-learning" not in nav
+    assert "/page/" not in nav
