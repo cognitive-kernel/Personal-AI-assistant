@@ -305,13 +305,28 @@ async def add_local_security_headers(request, call_next):
 
 
 STATIC_DIR = Path(__file__).parent / "static"
+AUTONOMOUS_ENGINEERING_UI_DIR = Path(__file__).parent / "modules" / "autonomous_engineering" / "assets" / "ui"
+LEARNING_UI_DIR = Path(__file__).parent / "modules" / "learning" / "assets" / "ui"
+
+# Module-owned UI bundles are mounted before the generic Host static directory.
+# A module's browser assets are never loaded from another module's directory.
+app.mount(
+    "/static/autonomous-engineering",
+    StaticFiles(directory=AUTONOMOUS_ENGINEERING_UI_DIR),
+    name="autonomous-engineering-ui",
+)
+app.mount(
+    "/static/learning",
+    StaticFiles(directory=LEARNING_UI_DIR),
+    name="learning-ui",
+)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/autonomous-engineering", include_in_schema=False, dependencies=[Depends(require_loopback_client)])
 def autonomous_engineering_page() -> FileResponse:
-    """Serve the local autonomous engineering operations console."""
-    return FileResponse(STATIC_DIR / "autonomous-engineering.html", media_type="text/html")
+    """Serve the local Autonomous Engineering module-owned UI."""
+    return FileResponse(AUTONOMOUS_ENGINEERING_UI_DIR / "index.html", media_type="text/html")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
