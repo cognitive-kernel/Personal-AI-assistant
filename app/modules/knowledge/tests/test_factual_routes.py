@@ -18,7 +18,7 @@ def test_factual_verification_router_uses_injected_host_ports():
     router = create_factual_router(**services)
     app = FastAPI()
     app.include_router(router)
-    paths = {route.path for route in app.routes}
+    paths = set(app.openapi()["paths"])
     assert "/api/factual-knowledge/test-history" in paths
     assert "/api/factual-knowledge/review-queue" in paths
     assert "/api/factual-knowledge/{knowledge_id}/approve-source" in paths
