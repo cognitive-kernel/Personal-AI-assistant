@@ -841,7 +841,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-8]).apply(connection) == 49
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-9]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
