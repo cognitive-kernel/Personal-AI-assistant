@@ -7,9 +7,9 @@ from ... import (
     factual_verification_tasks,
     sandbox_consent,
     sandbox_tasks,
-    task_manager,
 )
 from ...task_routes import require_loopback_client
+from ...modules import task_runtime as task_manager
 from ...modules.task_runtime import database as task_runtime_database
 from ...modules.knowledge.api.factual_routes import (
     FactualClaimTestRequest,
