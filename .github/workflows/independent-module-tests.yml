@@ -1,9 +1,7 @@
 name: Independent Module Tests
 
 on:
-  push:
-    branches:
-      - refactor/independent-module-layout
+  pull_request:
     paths:
       - "app/modules/**"
       - ".github/workflows/independent-module-tests.yml"
@@ -59,3 +57,6 @@ jobs:
           python -m pip install .
       - name: Run this module's tests without the Host or sibling modules
         run: python -m pytest -vv --durations=20 tests
+      - name: Run AI Learning database package tests
+        if: matrix.module == 'ai_learning'
+        run: python -m pytest -vv --durations=20 infrastructure/database/tests
