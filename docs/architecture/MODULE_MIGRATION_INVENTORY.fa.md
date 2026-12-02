@@ -32,10 +32,10 @@
 | `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
 | `modules/quality` | `answer_quality_dataset.py`، `answer_quality_evaluation.py` و benchmark داده‌ای نسخه‌دار (فقط dataset/lexical primitives؛ ارزیابی زنده، DB، Ollama، routes و UI باقی‌اند) |
 | `modules/research` | `web_sources.py` به‌همراه پیاده‌سازی مستقل `pinned_http.py` و تست‌های امنیتی/شبکه‌ای (فقط public source acquisition؛ planner، task orchestration، Chat integration، persistence، routes و UI باقی‌اند) |
-| `modules/llm_runtime` | `ollama_context.py` و تست‌های context selection/CLI (فقط metadata/context selector مستقل؛ Ollama client، model lifecycle، hardware adapters، pinned transport، routes و UI باقی‌اند) |
+| `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `urls.py`، `transport.py`، `memory.py` و `usage_metrics.py` (Ollama/OpenAI provider orchestration، context policy، secure transport و telemetry مستقل؛ model lifecycle، process control، routes و UI باقی‌اند) |
 | `modules/task_runtime` | `task_*.py` |
 | `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
-| `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `pinned_http.py` |
+| `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `urls.py`، `transport.py`، `memory.py` |
 | `modules/self_improvement` | `self_improvement*.py` |
 | `modules/quality` | `answer_quality*.py`، `assessment_review.py` |
 | `modules/platform_adapters` | `hardware.py` و `windows_powershell.py`؛ بستهٔ مستقل سخت‌افزار/PowerShell با API تنظیمات تزریقی است. `config.py` در مالکیت Host composition و `usage_metrics.py` در مالکیت LLM Runtime باقی می‌مانند و وابستگی این بسته نیستند. |
@@ -179,27 +179,27 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [x] ماژول Chat شامل persistence/feedback/audit، routeهای CRUD و feedback، و candidate-staging protocol نسخه‌دار است؛ adapterهای قدیمی فقط برای سازگاری Host باقی مانده‌اند.
 - [x] persistence، feedback، audit و APIهای conversation در بستهٔ Chat قرار دارند؛ orchestration پژوهش و shell عمومی در سطح Host composition هستند و جزء دامنهٔ Chat نیستند.
 - [x] بستهٔ مستقل Cloud Quota شامل parserها و clientهای read-only برای OCI و Kaggle ایجاد شد؛ مسیرهای قدیمی فعلاً adapter سازگاری هستند.
-- [ ] اجرای تست‌های بسته‌بندی و رفتار Cloud Quota در CI هنوز باید تأیید شود.
+- [x] تست‌های بسته‌بندی و رفتار Cloud Quota در job مستقل بدون Host با موفقیت اجرا شدند.
 - [x] برش مستقل Knowledge شامل claim-to-test coverage، retrieval metrics و benchmark نسخه‌دار ایجاد شد؛ فقط از کتابخانهٔ استاندارد Python استفاده می‌کند.
 - [ ] انتقال کامل هستهٔ Knowledge شامل factual verification، retrieval orchestration، routes و UI انجام نشده است؛ source-index persistence اکنون در دیتابیس مستقل Knowledge قرار دارد.
 - [x] برش مستقل Learning برای اعتبارسنجی و امتیازدهی deterministic rubric، همراه fixture کالیبراسیون، منتقل شد.
 - [ ] انتقال curriculum، candidate workflows، persistence، task handlers، model/retrieval integrations، routes و UI در Learning باقی است.
-- [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
+- [x] نصب و تست مستقل بستهٔ Learning در job اختصاصی PR موفق شد.
 - [x] برش مستقل Programming شامل contracts، orchestration و API route factory با queue/validation/auth ports تزریقی به بستهٔ قابل نصب منتقل شد؛ Host فقط composition و worker adapter را نگه می‌دارد.
 - [x] schema و migrationهای checksummed مربوط به candidate/discovery/claim/review/selection در DB اختصاصی Cloud Resources منتقل شده‌اند؛ provider consent و quota snapshots متعلق به Cloud Quota هستند.
 - [x] repository، discovery orchestration و API route factory در بستهٔ Cloud Resources قرار گرفتند؛ Host فقط providerهای Task Runtime، Research و Cloud Quota را از طریق adapter تزریق می‌کند.
-- [ ] endpointهای HTTP مربوط به Cloud Quota هنوز در adapter میزبان Cloud Resources قرار دارند و باید به بستهٔ Cloud Quota منتقل شوند؛ UI عمومی در Host می‌ماند.
+- [x] endpointهای HTTP Kaggle/OCI در `app/modules/cloud_quota/api/routes.py` مالکیت دارند؛ Host فقط Router را mount و auth/store/CLI ports را تزریق می‌کند.
 - [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
 - [x] consent persistence و API route factory با queue/config/auth ports تزریقی در بسته هستند؛ [ ] انتقال sandbox task handler، task ownership و Learning practical adapter باقی است؛ UI اختصاصی وجود ندارد و API از shell عمومی مصرف می‌شود.
-- [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
-- [ ] اجرای تست‌های مستقل و نصب بستهٔ Cloud Resources در CI هنوز باید تأیید شود.
-- [ ] اجرای تست‌های مستقل و نصب بستهٔ Knowledge در CI هنوز باید تأیید شود.
+- [x] نصب و تست مستقل بستهٔ Sandbox در job اختصاصی PR موفق شد.
+- [x] Cloud Resources بدون import از Host نصب شد، providerهای Task Runtime/Web Sources/Cloud Quota را از طریق port تزریق کرد و دیتابیس خصوصی را initialize کرد.
+- [x] نصب و تست مستقل بستهٔ Knowledge در job اختصاصی PR موفق شد.
 - [x] برش مستقل Quality شامل اعتبارسنجی dataset دوزبانه و lexical diagnostics به بستهٔ قابل نصب منتقل شد.
 - [ ] انتقال runner ارزیابی زنده، Ollama/DB integration، assessment review، routes و UI در ماژول Quality باقی است.
-- [ ] اجرای تست‌های مستقل و نصب بستهٔ Quality در CI هنوز باید تأیید شود.
+- [x] نصب و تست مستقل بستهٔ Quality در job اختصاصی PR موفق شد.
 - [x] برش Research برای دریافت منبع عمومی با HTTPS، اعتبارسنجی IP، redirect امن و DNS-pinned transport در بستهٔ مستقل قرار گرفت.
 - [x] Research API route factory به بسته منتقل شد؛ [ ] source sync/snapshot، persistence دامنه‌ای و task ownership/fencing هنوز به Host adapters متکی‌اند؛ UI اختصاصی وجود ندارد و API از shell عمومی مصرف می‌شود.
-- [ ] اجرای تست‌های امنیتی و نصب مستقل بستهٔ Research در CI هنوز باید تأیید شود.
+- [x] نصب و تست مستقل بستهٔ Research در job اختصاصی PR موفق شد.
 - [x] برش مستقل LLM Runtime برای اعتبارسنجی metadata مدل و انتخاب context سازگار با حافظه، همراه CLI JSON، منتقل شد.
 - [ ] انتقال Ollama API/client، lifecycle مدل، hardware discovery، transport و سایر اجزای LLM Runtime باقی است.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ LLM Runtime در CI هنوز باید تأیید شود.
@@ -416,7 +416,7 @@ app/
 - `app/task_manager_core.py` به alias سازگاری تبدیل شد تا importهای فعلی و هویت exceptionها/توابع حفظ شوند.
 - تست بستهٔ Task Runtime به CI اضافه شد.
 
-این فقط برش قراردادهاست، نه انتقال کامل Task Runtime. queue repository، SQLite persistence، schema اختصاصی، lease/fencing، checkpoint، worker، scheduler، task handlers، API و UI هنوز در Host/ماژول‌های مصرف‌کننده هستند. انتقال آن‌ها نیازمند adapter ذخیره‌سازی مستقل و حذف وابستگی‌های Learning/Storage/Usage Metrics است؛ تا آن زمان Task Runtime مستقل کامل محسوب نمی‌شود.
+بستهٔ Task Runtime اکنون queue/event repository، SQLite schema و migrationهای خصوصی، lease/fencing، checkpoint، task controls، worker allow-listed، scheduler، API عمومی و mutation guard را مالک است. کار باقی‌مانده cutover برنامه است: تبدیل `app/task_*.py` تکراری به Host adapters/compatibility shims، انتقال تمام writer/readerهای Python/PowerShell/C#/POSIX به API و mutation_guard ماژول، اجرای importer idempotent پس از توقف writerهای legacy، تطبیق ID/hash و سپس حذف جداول legacy از Learning. تا تکمیل این cutover و تست crash/restart، `standalone = false` باقی می‌ماند.
 
 
 ### Task Runtime — برش مستقل cursor صفحه‌بندی
@@ -530,15 +530,15 @@ app/
 - [x] برای Autonomous Engineering، AI Learning، Chat، Cloud Quota، Cloud Resources، Experience، Knowledge، Learning، LLM Runtime، Platform Adapters، Programming، Quality، Research، Sandbox، Self Improvement، Task Runtime و Storage، adapter دیتابیس SQLite اختصاصی، env path یکتا، تراکنش، migration history، checksum و fail-closed برای schema ناشناخته ایجاد شد.
 - [x] AI Learning، Chat، Cloud Quota، Experience، Knowledge، Quality، Research، Sandbox، Self Improvement و Task Runtime علاوه بر adapter، schema دامنه‌ای و migrationهای مخصوص خود را دارند؛ Learning/LLM Runtime/Storage نیز persistence اختصاصی محدود دارند.
 - [x] مسیرهای `ATTACH DATABASE` از Chat و Cloud Resources حذف شدند؛ task ownership با connection مستقل Host و بدون join دو فایل SQLite بررسی می‌شود. انتقال خود Task Runtime به دیتابیس خصوصی هنوز باقی است.
-- [ ] در ۱۰ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
-- [ ] همهٔ adapterهای پایه باید با تست نصب ایزوله و CI تأیید شوند؛ تا دریافت نتیجهٔ سبز CI این مرحله تأیید نهایی ندارد.
+- [ ] در ۵ ماژول دارای `standalone = false`، انتقال عمودی schema/repository، Host cutover یا اثبات استقلال هنوز کامل نیست؛ ایجاد adapter به‌تنهایی به معنی انتقال داده و منطق persistence نیست.
+- [x] تست نصب مستقل هر ۱۷ ماژول و تست دیتابیس AI Learning در PR matrix موفق شدند؛ تست کامل Linux و Docker Sandbox نیز موفق شدند.
 
 ### Cloud Quota — انتقال مالکیت persistence مربوط به Kaggle
 
 - [x] repository مستقل `app/modules/cloud_quota/provider_store.py` برای رضایت Kaggle، رویدادهای audit و quota snapshots اضافه شد.
 - [x] schema با migration checksummed داخل دیتابیس مستقل `CLOUD_QUOTA_DB_PATH` ایجاد می‌شود؛ اتصال یا repository از Cloud Resources/Storage مصرف نمی‌شود.
 - [x] orchestration و repositoryهای Cloud Resources به بستهٔ مستقل منتقل شدند؛ `app/cloud_resources.py` اکنون فقط compatibility alias است.
-- [ ] routeهای Kaggle/OCI هنوز در Host composition قرار دارند و باید به API متعلق به Cloud Quota منتقل شوند.
+- [x] routeهای Kaggle/OCI در `app/modules/cloud_quota/api/routes.py` قرار گرفتند و Host فقط composition انجام می‌دهد.
 - [x] migration شمارهٔ ۹ در Cloud Resources جداول قدیمی Kaggle را پس از حفظ تاریخچهٔ migrationهای قبلی حذف می‌کند؛ مالکیت schema دیگر در DB آن ماژول نیست.
 - [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
 - [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
@@ -572,8 +572,8 @@ app/
 - [x] تست‌های standalone برای metadata ناقص، تخمین KV cache با سقف محافظه‌کارانه و عدم دوباره‌شماری حافظهٔ اشتراکی GPU اضافه شدند؛ اجرای تست‌ها به مرحلهٔ آزمون نهایی موکول است.
 - [x] transport محدودشدهٔ HTTP/JSON به `app/modules/llm_runtime/transport.py` منتقل شد؛ proxy محیطی و redirect غیرفعال‌اند، پاسخ سقف اندازه دارد و خطاها retry classification مستقل دارند.
 - [x] قفل inference و resource guard از Host به‌صورت dependency injection دریافت می‌شوند؛ هیچ import از Host یا ماژول دیگر در transport وجود ندارد.
-- [x] adapter قدیمی `app/ollama.py` درخواست HTTP را به transport مستقل واگذار می‌کند و `OllamaError` و retry semantics را حفظ می‌کند.
-- [x] تست‌های قراردادی transport برای response shape، size limit، lock، guard و endpoint validation اضافه شدند؛ اجرای آن‌ها طبق درخواست کاربر به مرحلهٔ آزمون نهایی پس از تکمیل همهٔ ماژول‌ها موکول است.
+- [x] orchestration کامل Ollama/OpenAI-compatible شامل health، model inventory/metadata، chat، embeddings، provider selection و runtime diagnostics به `app/modules/llm_runtime/ollama.py` منتقل شد؛ `app/ollama.py` اکنون compatibility shim و `app/host/adapters/ollama.py` مسئول تزریق settings/hardware/telemetry است.
+- [x] تست‌های قراردادی transport و provider-port در CI مستقل و تست‌های Ollama context/model metadata در CI اصلی موفق شدند.
 - [x] سیاست‌های اعتبارسنجی URL برای Ollama و OpenAI-compatible به `app/modules/llm_runtime/urls.py` منتقل شدند؛ wrapper میزبان در `app/ollama.py` API و نوع خطای قبلی را حفظ می‌کند.
 - [x] تست‌های standalone برای loopback، HTTPS، localhost normalization، URLهای مبهم و رد endpoint ناامن اضافه شدند؛ تست نصب بسته نیز import و اجرای این APIها را بدون Host بررسی می‌کند.
 
@@ -585,7 +585,7 @@ app/
 - [x] تست‌های standalone و میزبان برای task correlation، عدم ذخیرهٔ prompt، عدم FK بین ماژولی و انتقال داده اضافه شدند.
 - [x] model cost/energy estimation و اعتبارسنجی rate profile به `cost_estimation.py` منتقل شد؛ `learning_cost_manager.py` اکنون estimator عمومی LLM Runtime را مصرف می‌کند و telemetry adapter به Learning cost manager وابسته نیست.
 - [ ] نتیجهٔ CI برای آخرین commit هنوز تأیید نشده است.
-- [ ] Ollama API/client، lifecycle مدل، registry، hardware discovery، transport، process control، routes و UI هنوز باقی‌اند.
+- [ ] model lifecycle، registry، process control، routes و UI هنوز باقی‌اند؛ provider orchestration، hardware/resource guards و transport اکنون در LLM Runtime package هستند.
 ### Sandbox — انتقال رضایت اجرای کد
 
 - [x] `app/modules/sandbox/consent.py` مالک state رضایت و رویدادهای append-only اعطا/لغو شد.
