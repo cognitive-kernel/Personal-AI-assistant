@@ -2428,7 +2428,8 @@ async function refreshExperienceAutoCaptureConsent() {
   output.textContent="وضعیت رضایت قابل دریافت نیست: "+error.message;
  }
 }
-el("experience-auto-capture-enable").addEventListener("click",async()=>{
+const experience_auto_capture_enable=el("experience-auto-capture-enable");
+if(experience_auto_capture_enable) experience_auto_capture_enable.addEventListener("click",async()=>{
  experienceConsentRefreshSequence+=1;
  if(!el("experience-auto-capture-confirm").checked) {
   el("experience-auto-capture-status").textContent="برای فعال‌سازی، ابتدا رضایت صریح را علامت بزنید.";
@@ -2443,7 +2444,8 @@ el("experience-auto-capture-enable").addEventListener("click",async()=>{
   el("experience-auto-capture-status").textContent="رضایت ثبت نشد: "+error.message;
  }
 });
-el("experience-auto-capture-revoke").addEventListener("click",async()=>{
+const experience_auto_capture_revoke=el("experience-auto-capture-revoke");
+if(experience_auto_capture_revoke) experience_auto_capture_revoke.addEventListener("click",async()=>{
  experienceConsentRefreshSequence+=1;
  el("experience-auto-capture-status").textContent="در حال لغو رضایت…";
  try {
@@ -2455,11 +2457,14 @@ el("experience-auto-capture-revoke").addEventListener("click",async()=>{
   el("experience-auto-capture-status").textContent="لغو رضایت انجام نشد: "+error.message;
  }
 });
-el("experience-auto-capture-refresh").addEventListener("click",refreshExperienceAutoCaptureConsent);
+const experience_auto_capture_refresh=el("experience-auto-capture-refresh");
+if(experience_auto_capture_refresh) experience_auto_capture_refresh.addEventListener("click",refreshExperienceAutoCaptureConsent);
 refreshExperienceAutoCaptureConsent();
 
-el("experience-refresh").addEventListener("click",refreshExperiences);
-el("experience-create-form").addEventListener("submit",async event=>{
+const experience_refresh=el("experience-refresh");
+if(experience_refresh) experience_refresh.addEventListener("click",refreshExperiences);
+const experience_create_form=el("experience-create-form");
+if(experience_create_form) experience_create_form.addEventListener("submit",async event=>{
  event.preventDefault();
  const button=event.submitter;
  if(button) button.disabled=true;
@@ -2476,7 +2481,8 @@ el("experience-create-form").addEventListener("submit",async event=>{
  } catch(error) { el("experience-output").textContent="ثبت تجربه ناموفق بود: "+error.message; }
  finally { if(button) button.disabled=false; }
 });
-el("experience-search-form").addEventListener("submit",async event=>{
+const experience_search_form=el("experience-search-form");
+if(experience_search_form) experience_search_form.addEventListener("submit",async event=>{
  event.preventDefault();
  const query=el("experience-query").value.trim();
  const output=el("experience-output");
