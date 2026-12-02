@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from schema_migrations.database import (
+from storage.database import (
     Migration,
     StorageDatabaseError,
     UntrackedStorageSchemaError,
