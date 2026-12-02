@@ -641,6 +641,12 @@ def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
     archive = tmp_path / "broker.pyz"
     payload = _build_broker_archive(SERVICE)
     assert payload == _build_broker_archive(SERVICE)
+    import io
+    import zipfile
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        assert "app/modules/__init__.py" in archive.namelist()
+        assert "app/modules/autonomous_engineering/__init__.py" in archive.namelist()
+        assert "app/modules/autonomous_engineering/locking.py" in archive.namelist()
     archive.write_bytes(payload)
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
