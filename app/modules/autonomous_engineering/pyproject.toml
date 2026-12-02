@@ -10,8 +10,11 @@ requires-python = ">=3.10"
 dependencies = ["pydantic>=2", "psutil>=5.9"]
 
 [tool.setuptools]
-packages = ["engineering_module", "engineering_module.api", "engineering_module.application", "engineering_module.domain", "engineering_module.infrastructure", "engineering_module.adapters"]
-package-dir = { engineering_module = ".", "engineering_module.api" = "api", "engineering_module.application" = "application", "engineering_module.domain" = "domain", "engineering_module.infrastructure" = "infrastructure", "engineering_module.adapters" = "adapters" }
+packages = ["engineering_module", "engineering_module.api", "engineering_module.application", "engineering_module.domain", "engineering_module.infrastructure", "engineering_module.adapters", "engineering_module.scripts", "engineering_module.scripts.windows"]
+package-dir = { engineering_module = ".", "engineering_module.api" = "api", "engineering_module.application" = "application", "engineering_module.domain" = "domain", "engineering_module.infrastructure" = "infrastructure", "engineering_module.adapters" = "adapters", "engineering_module.scripts" = "scripts", "engineering_module.scripts.windows" = "scripts/windows" }
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
+
+[tool.setuptools.package-data]
+"engineering_module.scripts.windows" = ["*.ps1", "*.psm1", "*.cs"]
