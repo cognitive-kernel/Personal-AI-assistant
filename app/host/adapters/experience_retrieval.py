@@ -10,9 +10,4 @@ _implementation.configure_runtime(
     ollama_provider=_host_ollama,
 )
 
-sys.modules[__name__] = _implementation
-
-
-# Preserve the legacy import path while composition resides under app.host.adapters.
-import sys as _sys
-_sys.modules["app.experience_retrieval"] = _implementation
+sys.modules["app.experience_retrieval"] = _implementation
