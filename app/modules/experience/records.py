@@ -10,8 +10,7 @@ import hashlib
 import json
 import math
 import re
-import sqlite3
-from contextlib import closing, nullcontext
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Callable
 
@@ -588,89 +587,100 @@ def search_relevant_failures(
     return [item for _, item in ranked[:max(1, min(10, int(limit)))]]
 
 
-def import_legacy_learning_records(source_path: str) -> dict[str, int]:
-    """Idempotently move versioned Experience records from the former Learning DB."""
-    _initialize()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=15)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        tables = {
-            str(row["name"]) for row in legacy.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
-        if "learning_experiences" not in tables:
-            return {"experiences": 0, "versions": 0}
-        experience_columns = {
-            str(row["name"]) for row in legacy.execute("PRAGMA table_info(learning_experiences)")
-        }
-        base_columns = (
-            "id", "topic", "problem", "hypothesis", "status",
-            "source_evidence_json", "test_plan_json", "test_results_json",
-            "takeaway", "version", "created_at", "updated_at",
-        )
-        optional_columns = (
-            "related_knowledge_id", "related_consensus_id", "originating_knowledge_id",
-        )
-        selected_columns = tuple(
-            column for column in base_columns + optional_columns
-            if column in experience_columns
-        )
-        old_records = legacy.execute(
-            "SELECT " + ",".join(selected_columns) + " FROM learning_experiences ORDER BY id"
-        ).fetchall()
-        old_versions = []
-        if "learning_experience_versions" in tables:
-            old_versions = legacy.execute(
-                """SELECT id,experience_id,version,topic,problem,hypothesis,status,
-                          source_evidence_json,test_plan_json,test_results_json,takeaway,created_at
-                   FROM learning_experience_versions ORDER BY id"""
-            ).fetchall()
-        record_seq_row = legacy.execute(
-            "SELECT seq FROM sqlite_sequence WHERE name='learning_experiences'"
-        ).fetchone()
-        version_seq_row = legacy.execute(
-            "SELECT seq FROM sqlite_sequence WHERE name='learning_experience_versions'"
-        ).fetchone()
-        record_sequence = int(record_seq_row[0]) if record_seq_row else 0
-        version_sequence = int(version_seq_row[0]) if version_seq_row else 0
+def import_records_export(export_path: str) -> dict[str, int]:
+    """Import a versioned Experience records export without opening Learning's database."""
+    import json
 
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Experience records export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 20 * 1024 * 1024:
+        raise ValueError("Experience records export must be a regular file no larger than 20 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Experience records export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records", "versions", "sequences"}
+        or payload.get("format") != "experience-records-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or not isinstance(payload.get("versions"), list)
+        or len(payload["records"]) > 50000
+        or len(payload["versions"]) > 100000
+        or not isinstance(payload.get("sequences"), dict)
+        or set(payload["sequences"]) != {"experience_records", "experience_versions"}
+    ):
+        raise ValueError("Experience records export contract is unsupported or invalid.")
+
+    normalized_records: list[tuple[Any, ...]] = []
+    for record in payload["records"]:
+        if not isinstance(record, dict) or set(record) != set(_RECORD_COLUMNS):
+            raise ValueError("Experience records export contains an invalid record shape.")
+        _positive_id(record["id"], "experience_id")
+        _positive_id(record["version"], "version")
+        if record["status"] not in STATUSES:
+            raise ValueError("Experience records export contains an invalid status.")
+        for field in ("topic", "problem", "hypothesis", "takeaway", "created_at", "updated_at"):
+            if not isinstance(record[field], str) or len(record[field]) > 20000:
+                raise ValueError("Experience records export contains invalid text metadata.")
+        for field in ("related_knowledge_id", "related_consensus_id", "originating_knowledge_id"):
+            if record[field] is not None:
+                _positive_id(record[field], field)
+        for field in ("source_evidence_json", "test_plan_json", "test_results_json"):
+            try:
+                value = json.loads(record[field])
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Experience records export contains invalid JSON fields.") from exc
+            if not isinstance(value, list):
+                raise ValueError("Experience records export JSON fields must contain lists.")
+        normalized_records.append(tuple(record[column] for column in _RECORD_COLUMNS))
+
+    normalized_versions: list[tuple[Any, ...]] = []
+    for version in payload["versions"]:
+        if not isinstance(version, dict) or set(version) != set(_VERSION_COLUMNS):
+            raise ValueError("Experience records export contains an invalid version shape.")
+        _positive_id(version["id"], "version_id")
+        _positive_id(version["experience_id"], "experience_id")
+        _positive_id(version["version"], "version")
+        if version["status"] not in STATUSES:
+            raise ValueError("Experience records export contains an invalid version status.")
+        for field in ("topic", "problem", "hypothesis", "takeaway", "created_at"):
+            if not isinstance(version[field], str) or len(version[field]) > 20000:
+                raise ValueError("Experience records export contains invalid version metadata.")
+        for field in ("source_evidence_json", "test_plan_json", "test_results_json"):
+            try:
+                value = json.loads(version[field])
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Experience records export contains invalid version JSON.") from exc
+            if not isinstance(value, list):
+                raise ValueError("Experience records export version JSON fields must contain lists.")
+        normalized_versions.append(tuple(version[column] for column in _VERSION_COLUMNS))
+
+    sequences = payload["sequences"]
+    for key in ("experience_records", "experience_versions"):
+        if isinstance(sequences[key], bool) or not isinstance(sequences[key], int) or sequences[key] < 0:
+            raise ValueError("Experience records export contains invalid sequence metadata.")
+
+    _initialize()
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in old_records:
-            source = dict(row)
-            values = {
-                "id": source["id"],
-                "topic": source["topic"],
-                "problem": source["problem"],
-                "hypothesis": source["hypothesis"],
-                "status": source["status"],
-                "source_evidence_json": source["source_evidence_json"],
-                "test_plan_json": source["test_plan_json"],
-                "test_results_json": source["test_results_json"],
-                "takeaway": source["takeaway"],
-                "version": source["version"],
-                "created_at": source["created_at"],
-                "updated_at": source["updated_at"],
-                "related_knowledge_id": source.get("related_knowledge_id"),
-                "related_consensus_id": source.get("related_consensus_id"),
-                "originating_knowledge_id": source.get("originating_knowledge_id"),
-            }
-            columns = tuple(values)
+        for values in normalized_records:
             destination.execute(
-                "INSERT INTO experience_records(" + ",".join(columns) + ") VALUES ("
-                + ",".join("?" for _ in columns) + ") ON CONFLICT(id) DO NOTHING",
-                tuple(values[key] for key in columns),
+                "INSERT INTO experience_records(" + ",".join(_RECORD_COLUMNS) + ") VALUES ("
+                + ",".join("?" for _ in _RECORD_COLUMNS) + ") ON CONFLICT(id) DO NOTHING",
+                values,
             )
             stored = destination.execute(
-                "SELECT " + ",".join(columns) + " FROM experience_records WHERE id=?",
-                (source["id"],),
+                "SELECT " + ",".join(_RECORD_COLUMNS) + " FROM experience_records WHERE id=?",
+                (values[0],),
             ).fetchone()
-            if stored is None or tuple(stored) != tuple(values[key] for key in columns):
-                raise RuntimeError("Legacy Experience record conflicts with module-owned data.")
+            if stored is None or tuple(stored) != values:
+                raise RuntimeError("Imported Experience record conflicts with module-owned data.")
 
-        for row in old_versions:
-            values = tuple(row[key] for key in _VERSION_COLUMNS)
+        for values in normalized_versions:
             destination.execute(
                 """INSERT INTO experience_versions(
                        id,experience_id,version,topic,problem,hypothesis,status,
@@ -682,30 +692,25 @@ def import_legacy_learning_records(source_path: str) -> dict[str, int]:
                 """SELECT id,experience_id,version,topic,problem,hypothesis,status,
                           source_evidence_json,test_plan_json,test_results_json,takeaway,created_at
                    FROM experience_versions WHERE id=?""",
-                (row["id"],),
+                (values[0],),
             ).fetchone()
             if stored is None or tuple(stored) != values:
-                raise RuntimeError("Legacy Experience version conflicts with module-owned data.")
+                raise RuntimeError("Imported Experience version conflicts with module-owned data.")
 
-        for table, sequence in (
-            ("experience_records", record_sequence),
-            ("experience_versions", version_sequence),
-        ):
+        for table, sequence in sequences.items():
             if sequence:
                 current = destination.execute(
                     "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
                 ).fetchone()
                 if current is None:
                     destination.execute(
-                        "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
-                        (table, sequence),
+                        "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table, sequence)
                     )
                 elif int(current[0]) < sequence:
                     destination.execute(
-                        "UPDATE sqlite_sequence SET seq=? WHERE name=?",
-                        (sequence, table),
+                        "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence, table)
                     )
         integrity = destination.execute("PRAGMA integrity_check").fetchone()
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("Experience records failed integrity validation.")
-    return {"experiences": len(old_records), "versions": len(old_versions)}
+    return {"experiences": len(normalized_records), "versions": len(normalized_versions)}
