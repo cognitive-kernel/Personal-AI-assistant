@@ -98,3 +98,33 @@ def test_source_checks_reject_invalid_experience_version(tmp_path, monkeypatch):
         source_checks.refresh_experience_sources(
             7, **_deps(item, lambda *args, **kwargs: pytest.fail("must not fetch"))
         )
+
+
+def test_source_checks_imports_versioned_external_export_idempotently(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    export_path = tmp_path / "source-check-export-v1.json"
+    export_path.write_text(json.dumps({
+        "format": "experience-source-check-export",
+        "version": 1,
+        "records": [{
+            "id": 13,
+            "experience_id": 7,
+            "experience_version": 2,
+            "source_url": "https://docs.example.org/guide",
+            "outcome": "unchanged",
+            "content_sha256": "a" * 64,
+            "previous_content_sha256": "a" * 64,
+            "title": "Official guide",
+            "error_kind": "",
+            "checked_at": "2026-01-03T10:00:00Z",
+            "created_at": "2026-01-03T10:00:00Z",
+        }],
+    }), encoding="utf-8")
+
+    assert source_checks.import_source_checks_export(str(export_path)) == 1
+    assert source_checks.import_source_checks_export(str(export_path)) == 1
+    rows = source_checks.list_source_checks(7)
+    assert rows[0]["id"] == 13
+    assert rows[0]["outcome"] == "unchanged"
