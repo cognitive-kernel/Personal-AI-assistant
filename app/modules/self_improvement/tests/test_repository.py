@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.modules.self_improvement import database, repository
+from self_improvement import database, repository
 
 
 def _patch() -> str:
