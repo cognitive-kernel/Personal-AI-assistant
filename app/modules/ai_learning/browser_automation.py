@@ -1738,8 +1738,11 @@ def stop_browser_automation() -> dict[str, Any]:
 
 
 def recover_pending_runs() -> dict[str, Any]:
-    """Initialize storage and delegate all stale-run recovery to the leased dispatcher."""
+    """Recover persisted work only when an existing module-owned store is present."""
     global _SHUTTING_DOWN
+    if not Path(config.database_path()).expanduser().is_file():
+        _SHUTTING_DOWN = False
+        return {"status": "idle", "run_id": None, "recovered_run_ids": []}
     from .infrastructure.database import initialize_store
 
     _ensure_process_identity()
@@ -1752,7 +1755,11 @@ def recover_pending_runs() -> dict[str, Any]:
 
 def watchdog_has_work() -> bool:
     """Cheaply decide whether runtime maintenance should enter the recovery path."""
-    if not config.is_enabled() or _SHUTTING_DOWN:
+    if (
+        not config.is_enabled()
+        or _SHUTTING_DOWN
+        or not Path(config.database_path()).expanduser().is_file()
+    ):
         return False
     return service.has_watchdog_work()
 
@@ -1764,6 +1771,8 @@ def recover_orphaned_runs() -> dict[str, Any]:
     # or emitting watchdog events while the optional module is disabled.
     if not config.is_enabled():
         return {"status": "disabled", "active": False}
+    if not Path(config.database_path()).expanduser().is_file():
+        return {"status": "idle", "active": False}
 
     from .infrastructure.database import initialize_store
 
