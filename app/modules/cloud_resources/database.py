@@ -178,6 +178,25 @@ def _backup_database(connection: sqlite3.Connection) -> Path:
     return backup
 
 
+def _backup_and_begin_write(connection: sqlite3.Connection) -> Path:
+    """Back up a committed snapshot, then acquire the writer lock safely.
+
+    SQLite's backup API can block indefinitely when invoked on a connection
+    that already owns an active write transaction. Snapshot first, then lock;
+    reject the upgrade if another connection committed between those steps.
+    """
+    data_version = int(connection.execute("PRAGMA data_version").fetchone()[0])
+    backup = _backup_database(connection)
+    connection.execute("BEGIN IMMEDIATE")
+    if int(connection.execute("PRAGMA data_version").fetchone()[0]) != data_version:
+        connection.rollback()
+        backup.unlink(missing_ok=True)
+        raise ModuleDatabaseError(
+            "Cloud Resources database changed during its pre-migration backup; retry initialization."
+        )
+    return backup
+
+
 def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     """Apply only the caller module's ordered, checksummed migrations."""
     ordered = tuple(migrations)
@@ -205,8 +224,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             legacy_rows = conn.execute(
                 "SELECT version,migration_id,checksum FROM schema_migrations ORDER BY version"
             ).fetchall()
-            _backup_database(conn)
-            conn.execute("BEGIN IMMEDIATE")
+            _backup_and_begin_write(conn)
             conn.execute(
                 f"""CREATE TABLE {_MIGRATION_TABLE} (
                     version INTEGER PRIMARY KEY,
@@ -236,11 +254,12 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             if migration.version not in applied_before
         ]
 
-        conn.execute("BEGIN IMMEDIATE")
         if pending_before and user_tables:
-            # Snapshot the original committed database before creating the
-            # module ledger or applying any schema changes.
-            _backup_database(conn)
+            # Snapshot before taking the write lock: SQLite's backup API must
+            # not run on this connection while its write transaction is open.
+            _backup_and_begin_write(conn)
+        else:
+            conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
                 version INTEGER PRIMARY KEY,
