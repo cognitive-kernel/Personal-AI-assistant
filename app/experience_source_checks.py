@@ -1,27 +1,7 @@
-"""Host adapter for Experience source-check history.
+"""Legacy compatibility shim; Experience composition lives in app.host.adapters."""
+import sys
 
-Domain persistence belongs to the portable Experience package. The host injects
-its existing parent-record and safe-fetch capabilities at this boundary.
-"""
-from __future__ import annotations
+from .host.adapters import experience_source_checks as _host_adapter
+from .modules.experience import experience_source_checks as _implementation
 
-from . import experience, web_sources
-from .modules.experience import source_checks as _source_checks
-from .modules.experience.source_urls import normalize_source_url as _normalized_source_url
-
-MAX_SOURCES_PER_REFRESH = _source_checks.MAX_SOURCES_PER_REFRESH
-
-
-def refresh_experience_sources(experience_id: int):
-    return _source_checks.refresh_experience_sources(
-        experience_id,
-        get_experience=experience.get_experience,
-        normalize_url=_normalized_source_url,
-        validate_url=web_sources._validate_public_url,
-        fetch_document=web_sources._fetch_document,
-    )
-
-
-def list_source_checks(experience_id: int, limit: int = 30):
-    experience.get_experience(experience_id)  # Validate the parent in its owning repository.
-    return _source_checks.list_source_checks(experience_id, limit)
+sys.modules[__name__] = _implementation
