@@ -34,7 +34,7 @@ assert engineering_module.exclusive_file_lock
 from engineering_module.infrastructure import (
     state, state_broker, state_broker_config, state_store, native_config,
     native_migration, native_recovery, checkpoint_lock, dispatch_lock,
-    execution_lock, migration_service,
+    execution_lock ,
 )
 from engineering_module.adapters import native_runner, native_transport, state_broker_unix
 from engineering_module.application import run_recovery
