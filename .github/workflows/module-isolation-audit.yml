@@ -30,14 +30,14 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Generate read-only dependency inventory
         run: python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json
       - name: Upload dependency inventory
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: module-isolation-audit
           path: artifacts/module-isolation-audit.json
