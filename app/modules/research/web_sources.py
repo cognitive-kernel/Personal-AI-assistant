@@ -221,7 +221,7 @@ class _SearchResultParser(HTMLParser):
             title = " ".join("".join(self._active_text).split())
             href = urllib.parse.urljoin(self.base_url, self._active_href)
             parsed = urllib.parse.urlparse(href)
-            if parsed.hostname and parsed.hostname.lower().endswith("duckduckgo.com"):
+            if parsed.hostname and (parsed.hostname.lower() == "duckduckgo.com" or parsed.hostname.lower().endswith(".duckduckgo.com")):
                 redirected = urllib.parse.parse_qs(parsed.query).get("uddg", [])
                 if redirected:
                     # parse_qs already decodes the outer redirect parameter. A second
