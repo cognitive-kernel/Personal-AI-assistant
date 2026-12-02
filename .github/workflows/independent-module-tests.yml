@@ -76,6 +76,7 @@ jobs:
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
           PY
 
+# Each selected module is installed and tested in a separate runner/job.
   module-tests:
     name: ${{ matrix.module }} (isolated)
     needs: discover
