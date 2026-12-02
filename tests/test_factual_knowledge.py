@@ -22,6 +22,7 @@ from app.factual_knowledge import (
     transition_lifecycle,
 )
 from app.modules.knowledge import schema as knowledge_schema
+from app.schema_registry import LEARNING_MIGRATIONS, MigrationRunner
 
 
 @pytest.fixture
@@ -91,7 +92,7 @@ def test_fresh_schema_has_separate_knowledge_evidence_tests_and_relations(connec
     )}
     assert {"factual_knowledge", "factual_evidence", "factual_tests", "knowledge_relations"} <= tables
     assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    assert connection.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+    assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
 def test_cannot_jump_from_l0_to_l2_or_l3(connection):
