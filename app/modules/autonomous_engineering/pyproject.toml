@@ -18,3 +18,4 @@ http = ["fastapi>=0.110,<1"]
 
 [tool.setuptools.package-data]
 "engineering_module.scripts.windows" = ["*.ps1", "*.psm1", "*.cs"]
+engineering_module = ["assets/ui/*"]
