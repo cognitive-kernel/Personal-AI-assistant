@@ -170,38 +170,68 @@ def list_source_checks(experience_id: int, limit: int = 30) -> list[dict[str, An
     return [dict(row) for row in rows]
 
 
-def import_legacy_learning_source_checks(source_path: str) -> int:
-    """Idempotently transfer the former Learning-owned source-check history."""
-    from contextlib import closing
-    import sqlite3
+def import_source_checks_export(export_path: str) -> int:
+    """Import a versioned source-check exchange file without opening Learning's database."""
+    import json
     from pathlib import Path
 
-    schema.initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Experience source-check export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Experience source-check export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Experience source-check export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records"}
+        or payload.get("format") != "experience-source-check-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > 50000
+    ):
+        raise ValueError("Experience source-check export contract is unsupported or invalid.")
+
     columns = (
         "id", "experience_id", "experience_version", "source_url", "outcome",
         "content_sha256", "previous_content_sha256", "title", "error_kind",
         "checked_at", "created_at",
     )
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='learning_experience_source_checks'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            "SELECT " + ",".join(columns) + " FROM learning_experience_source_checks ORDER BY id"
-        ).fetchall()
-        sequence_row = legacy.execute(
-            "SELECT seq FROM sqlite_sequence WHERE name='learning_experience_source_checks'"
-        ).fetchone()
-        old_sequence = int(sequence_row[0]) if sequence_row else 0
+    normalized: list[tuple[Any, ...]] = []
+    allowed_outcomes = {"baseline", "unchanged", "changed", "unavailable", "blocked"}
+    for record in payload["records"]:
+        if not isinstance(record, dict) or set(record) != set(columns):
+            raise ValueError("Experience source-check export contains an invalid record shape.")
+        if any(
+            isinstance(record[key], bool) or not isinstance(record[key], int) or record[key] < 1
+            for key in ("id", "experience_id", "experience_version")
+        ):
+            raise ValueError("Experience source-check export contains invalid identifiers.")
+        if not isinstance(record["source_url"], str) or not record["source_url"].strip() or len(record["source_url"]) > 2048:
+            raise ValueError("Experience source-check export contains an invalid source URL.")
+        if record["outcome"] not in allowed_outcomes:
+            raise ValueError("Experience source-check export contains an invalid outcome.")
+        for key in ("content_sha256", "previous_content_sha256"):
+            value = record[key]
+            if value is not None and (
+                not isinstance(value, str) or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                raise ValueError("Experience source-check export contains an invalid content hash.")
+        for key in ("title", "error_kind", "checked_at", "created_at"):
+            if not isinstance(record[key], str) or len(record[key]) > 2048:
+                raise ValueError("Experience source-check export contains invalid metadata.")
+        normalized.append(tuple(record[key] for key in columns))
+    if len({row[0] for row in normalized}) != len(normalized):
+        raise ValueError("Experience source-check export contains duplicate IDs.")
 
+    schema.initialize_store()
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = tuple(row[key] for key in columns)
+        for values in normalized:
             destination.execute(
                 """INSERT INTO experience_source_checks(
                        id,experience_id,experience_version,source_url,outcome,
@@ -213,22 +243,23 @@ def import_legacy_learning_source_checks(source_path: str) -> int:
                 """SELECT id,experience_id,experience_version,source_url,outcome,
                           content_sha256,previous_content_sha256,title,error_kind,checked_at,created_at
                    FROM experience_source_checks WHERE id=?""",
-                (row["id"],),
+                (values[0],),
             ).fetchone()
             if stored is None or tuple(stored) != values:
-                raise RuntimeError("Legacy Experience source check conflicts with module-owned data.")
-        if old_sequence:
+                raise RuntimeError("Imported Experience source check conflicts with module-owned history.")
+        if normalized:
+            max_id = max(row[0] for row in normalized)
             current = destination.execute(
                 "SELECT seq FROM sqlite_sequence WHERE name='experience_source_checks'"
             ).fetchone()
             if current is None:
                 destination.execute(
                     "INSERT INTO sqlite_sequence(name,seq) VALUES ('experience_source_checks',?)",
-                    (old_sequence,),
+                    (max_id,),
                 )
-            elif int(current[0]) < old_sequence:
+            elif int(current[0]) < max_id:
                 destination.execute(
                     "UPDATE sqlite_sequence SET seq=? WHERE name='experience_source_checks'",
-                    (old_sequence,),
+                    (max_id,),
                 )
-    return len(rows)
+    return len(normalized)
