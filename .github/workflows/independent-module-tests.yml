@@ -20,6 +20,7 @@ jobs:
   module-tests:
     name: ${{ matrix.module }} (isolated)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -58,4 +59,4 @@ jobs:
           python -m pip install pytest
           python -m pip install .
       - name: Run this module's tests without the Host or sibling modules
-        run: python -m pytest -q tests
+        run: python -m pytest -vv --durations=20 tests
