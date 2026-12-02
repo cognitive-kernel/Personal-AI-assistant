@@ -15,12 +15,12 @@ Run `python -m pytest tests`.
 
 This module owns its SQLite database path through `EXPERIENCE_DB_PATH` (default: `~/.experience/experience.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The module-owned database stores auto-capture consent and audit events, explicit feedback, bounded source-check history, and a rebuildable embedding cache. These repositories share one monotonic checksummed migration stream in `experience_schema_migrations`; the module database adapter rejects untracked schemas and adopts recognized earlier feature-local migration histories without rewriting them.
+The module-owned database stores auto-capture consent and audit events, explicit feedback, bounded source-check history, versioned Experience records, and a rebuildable embedding cache. These repositories share one monotonic checksummed migration stream in `experience_schema_migrations`; the module database adapter rejects untracked schemas and adopts recognized earlier feature-local migration histories without rewriting them.
 
 
 ## Independent auto-capture consent
 
-`consent.py` owns opt-in research-chat capture consent and append-only grant/revoke audit events in the `EXPERIENCE_DB_PATH` database. It fails closed when the private store is unavailable. Settings migration 7 transfers any active consent and audit history through independent SQLite connections before removing the legacy Settings tables.
+`consent.py` owns opt-in research-chat capture consent and append-only grant/revoke audit events in the `EXPERIENCE_DB_PATH` database. It fails closed when the private store is unavailable. Consent state is module-owned. The current legacy migration helper still reads the former Settings database directly; it must be replaced with a versioned external export before the package is declared fully standalone.
 
 
 ## Independent source revalidation history
@@ -52,7 +52,7 @@ The Experience UI markup and JavaScript live under assets/ui and are served by t
 
 ## Service API
 
-`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider and task-mutation guard through `configure_runtime`. Retained legacy knowledge lookup is supplied by the Learning-owned `retained_knowledge` reader; Host injects only its legacy connection factory, and Experience performs no SQL against the Learning database.
+`service.py` owns hypothesis proposal validation, retained-knowledge-to-experience orchestration, record lifecycle, version history, rollback, and retrieval entry points. The Host injects the LLM provider and task-mutation guard through `configure_runtime`. Retained legacy knowledge lookup is supplied by the Learning-owned `retained_knowledge` reader; Host injects the retained-knowledge lookup. Experience does not use Learning SQL for normal service operations; migration-only import helpers for feedback, source checks, and records still read the legacy Learning database and must be converted to versioned export/import.
 
 ## Hybrid retrieval
 
