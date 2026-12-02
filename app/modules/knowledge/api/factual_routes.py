@@ -107,17 +107,6 @@ def create_factual_router(
     ) -> dict[str, Any]:
         """Return bounded factual-test outcomes with hashes and current claim state."""
         try:
-            with task_runtime_connection() as task_connection:
-                active_claim_ids = {
-                    int(row[0])
-                    for row in task_connection.execute(
-                        """SELECT json_extract(payload_json, '$.knowledge_id')
-                           FROM task_queue
-                           WHERE task_type='factual.verify_claim'
-                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
-                    ).fetchall()
-                    if row[0] is not None
-                }
             with knowledge_repository.connection() as connection:
                 rows = connection.execute(
                     """SELECT t.id AS test_id, t.knowledge_id, k.claim, k.domain_name,
@@ -185,17 +174,6 @@ def create_factual_router(
             raise HTTPException(status_code=422, detail="Oracle reference must be an absolute HTTPS URL without embedded credentials.")
         source_hash = hashlib.sha256(request.source_code.encode("utf-8")).hexdigest()
         try:
-            with task_runtime_connection() as task_connection:
-                active_claim_ids = {
-                    int(row[0])
-                    for row in task_connection.execute(
-                        """SELECT json_extract(payload_json, '$.knowledge_id')
-                           FROM task_queue
-                           WHERE task_type='factual.verify_claim'
-                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
-                    ).fetchall()
-                    if row[0] is not None
-                }
             with knowledge_repository.connection() as connection:
                 candidate = factual_verification_tasks.get_verification_candidate(knowledge_id)
                 oracle_review_id = factual_knowledge.record_oracle_review(
@@ -258,18 +236,6 @@ def create_factual_router(
                        LIMIT ?""",
                     (limit,),
                 ).fetchall()
-            with task_runtime_connection() as task_connection:
-                active_claim_ids = {
-                    int(row[0])
-                    for row in task_connection.execute(
-                        """SELECT json_extract(payload_json, '$.knowledge_id')
-                           FROM task_queue
-                           WHERE task_type='factual.verify_claim'
-                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
-                    ).fetchall()
-                    if row[0] is not None
-                }
-            rows = [row for row in rows if int(row["id"]) not in active_claim_ids]
             with knowledge_repository.connection() as connection:
                 items = []
                 for row in rows:
@@ -339,6 +305,17 @@ def create_factual_router(
     ) -> dict[str, Any]:
         """List sourced L1 claims for runtimes whose digest-pinned sandbox image is configured."""
         try:
+            with task_runtime_connection() as task_connection:
+                active_claim_ids = {
+                    int(row[0])
+                    for row in task_connection.execute(
+                        """SELECT json_extract(payload_json, '$.knowledge_id')
+                           FROM task_queue
+                           WHERE task_type='factual.verify_claim'
+                             AND status IN ('queued','running','pause_requested','cancel_requested')"""
+                    ).fetchall()
+                    if row[0] is not None
+                }
             with knowledge_repository.connection() as connection:
                 rows = connection.execute(
                     """SELECT k.id, k.claim, k.domain_name, k.environment_name,
