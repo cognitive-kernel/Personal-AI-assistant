@@ -54,6 +54,8 @@ def create_factual_router(
     task_manager: Any,
     get_settings: Any,
     require_client: Any,
+    configured_provider: Any = None,
+    reviewer_configured_provider: Any = None,
 ) -> APIRouter:
     """Create factual-verification endpoints without importing Host implementations."""
     ports = (
@@ -89,9 +91,13 @@ def create_factual_router(
         generation_models = {
             str(settings.get(key, "")).strip()
             for key in ("ollama_model", "chat_ollama_model", "learning_ollama_model", "programming_ollama_model")
-            if str(settings.get(key, "")).strip()
+            if str(settings.get(key, "").strip())
         }
         return bool(reviewer and reviewer not in generation_models)
+
+
+    is_configured = configured_provider or _configured
+    is_reviewer_configured = reviewer_configured_provider or _reviewer_configured
 
 
     @router.get("/test-history")
@@ -149,12 +155,12 @@ def create_factual_router(
             raise HTTPException(status_code=503, detail="Sandbox consent storage is unavailable.") from exc
         if not consent["enabled"]:
             raise HTTPException(status_code=409, detail="Factual claim testing requires explicit current sandbox consent.")
-        if not _configured(candidate["runner_language"]):
+        if not is_configured(candidate["runner_language"]):
             raise HTTPException(
                 status_code=409,
                 detail="Factual claim testing requires a configured digest-pinned Docker image for this runtime.",
             )
-        if not _reviewer_configured():
+        if not is_reviewer_configured():
             raise HTTPException(status_code=409, detail="Configure a distinct factual-review Ollama model before queueing factual verification.")
 
         parsed_oracle_url = urlparse(request.oracle_source_url)
@@ -519,7 +525,12 @@ def create_factual_router(
             raise HTTPException(status_code=503, detail="Source rejection could not be saved.") from exc
 
     # Expose selected service handlers for legacy Host adapters and deterministic tests.
+    router.list_factual_test_history = list_factual_test_history
+    router.queue_factual_claim_test = queue_factual_claim_test
+    router.list_factual_test_queue = list_factual_test_queue
     router.list_factual_source_review_queue = list_factual_source_review_queue
     router.approve_factual_source = approve_factual_source
     router.reject_factual_source = reject_factual_source
+    router._configured = is_configured
+    router._reviewer_configured = is_reviewer_configured
     return router
