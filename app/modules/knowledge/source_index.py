@@ -235,105 +235,142 @@ def list_sources() -> list[dict[str, Any]]:
 
 
 
-def import_legacy_learning_index(source_path: str) -> dict[str, int]:
-    """Idempotently move legacy Learning source-index rows without ATTACH or shared connections."""
+def import_source_index_export(export_path: str) -> dict[str, int]:
+    """Import a versioned source-index export without opening Learning's database."""
+    import json
+
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Knowledge source-index export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 50 * 1024 * 1024:
+        raise ValueError("Knowledge source-index export must be a regular file no larger than 50 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Knowledge source-index export is not valid UTF-8 JSON.") from exc
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "sources", "chunks", "sequences"}
+        or payload.get("format") != "knowledge-source-index-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("sources"), list)
+        or not isinstance(payload.get("chunks"), list)
+        or len(payload["sources"]) > 10000
+        or len(payload["chunks"]) > 200000
+        or not isinstance(payload.get("sequences"), dict)
+        or set(payload["sequences"]) != {"knowledge_sources", "knowledge_chunks"}
+    ):
+        raise ValueError("Knowledge source-index export contract is unsupported or invalid.")
+
+    source_columns = ("id", "url", "title", "content_hash", "license_note", "status", "fetched_at", "created_at")
+    chunk_columns = ("id", "source_id", "chunk_index", "content", "embedding_json", "embedding_model")
+    sources = []
+    for row in payload["sources"]:
+        if not isinstance(row, dict) or set(row) != set(source_columns):
+            raise ValueError("Knowledge source-index export contains an invalid source record.")
+        if isinstance(row["id"], bool) or not isinstance(row["id"], int) or row["id"] < 1:
+            raise ValueError("Knowledge source-index export contains an invalid source ID.")
+        if not isinstance(row["url"], str) or not row["url"].strip() or len(row["url"]) > 2048:
+            raise ValueError("Knowledge source-index export contains an invalid source URL.")
+        for key in ("title", "content_hash", "license_note", "status", "fetched_at", "created_at"):
+            if not isinstance(row[key], str) or len(row[key]) > 20000:
+                raise ValueError("Knowledge source-index export contains invalid source metadata.")
+        sources.append(row)
+    if len({row["id"] for row in sources}) != len(sources) or len({row["url"] for row in sources}) != len(sources):
+        raise ValueError("Knowledge source-index export contains duplicate source identifiers.")
+
+    chunks = []
+    for row in payload["chunks"]:
+        if not isinstance(row, dict) or set(row) != set(chunk_columns):
+            raise ValueError("Knowledge source-index export contains an invalid chunk record.")
+        if any(isinstance(row[key], bool) or not isinstance(row[key], int) or row[key] < 1
+               for key in ("id", "source_id", "chunk_index")):
+            raise ValueError("Knowledge source-index export contains invalid chunk identifiers.")
+        if not isinstance(row["content"], str) or len(row["content"]) > 200000:
+            raise ValueError("Knowledge source-index export contains invalid chunk content.")
+        if row["embedding_json"] is not None and not isinstance(row["embedding_json"], str):
+            raise ValueError("Knowledge source-index export contains invalid embedding JSON.")
+        if row["embedding_model"] is not None and not isinstance(row["embedding_model"], str):
+            raise ValueError("Knowledge source-index export contains invalid embedding model.")
+        chunks.append(row)
+    for key in ("knowledge_sources", "knowledge_chunks"):
+        value = payload["sequences"][key]
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("Knowledge source-index export contains invalid sequence metadata.")
+    source_ids_present = {row["id"] for row in sources}
+    if any(row["source_id"] not in source_ids_present for row in chunks):
+        raise ValueError("Knowledge source-index export contains chunks with missing source references.")
+
     initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as legacy:
-        legacy.row_factory = sqlite3.Row
-        tables = {
-            row[0] for row in legacy.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
-        if not {"knowledge_sources", "knowledge_chunks"} <= tables:
-            return {"sources": 0, "chunks": 0}
-        source_rows = legacy.execute(
-            """SELECT id,url,title,content_hash,license_note,status,fetched_at,created_at
-               FROM knowledge_sources ORDER BY id"""
-        ).fetchall()
-        chunk_rows = legacy.execute(
-            """SELECT id,source_id,chunk_index,content,embedding_json,embedding_model
-               FROM knowledge_chunks ORDER BY id"""
-        ).fetchall()
-        sequences = {}
-        if "sqlite_sequence" in tables:
-            sequences = {
-                row["name"]: int(row["seq"])
-                for row in legacy.execute(
-                    "SELECT name,seq FROM sqlite_sequence WHERE name IN ('knowledge_sources','knowledge_chunks')"
-                )
-            }
     source_ids: dict[int, int] = {}
     with database.connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in source_rows:
+        for row in sources:
             destination.execute(
                 """INSERT INTO knowledge_sources(url,title,content_hash,license_note,status,fetched_at,created_at)
                    VALUES (?,?,?,?,?,?,?) ON CONFLICT(url) DO NOTHING""",
-                tuple(row[key] for key in (
-                    "url","title","content_hash","license_note","status","fetched_at","created_at"
-                )),
+                tuple(row[key] for key in source_columns[1:]),
             )
             mapped = destination.execute(
                 "SELECT id,content_hash FROM knowledge_sources WHERE url=?", (row["url"],)
             ).fetchone()
             if mapped is None or mapped["content_hash"] != row["content_hash"]:
-                raise RuntimeError("Legacy Knowledge source conflicts with an existing module-owned source.")
+                raise RuntimeError("Imported Knowledge source conflicts with module-owned source data.")
             source_ids[int(row["id"])] = int(mapped["id"])
-        for row in chunk_rows:
-            mapped_source = source_ids.get(int(row["source_id"]))
-            if mapped_source is None:
-                raise RuntimeError("Legacy knowledge chunk references a missing source.")
+        for row in chunks:
+            mapped_source = source_ids[int(row["source_id"])]
             destination.execute(
                 """INSERT INTO knowledge_chunks(source_id,chunk_index,content,embedding_json,embedding_model)
                    VALUES (?,?,?,?,?) ON CONFLICT(source_id,chunk_index) DO NOTHING""",
                 (mapped_source,row["chunk_index"],row["content"],row["embedding_json"],row["embedding_model"]),
             )
             stored = destination.execute(
-                "SELECT content,embedding_json,embedding_model FROM knowledge_chunks WHERE source_id=? AND chunk_index=?",
+                """SELECT content,embedding_json,embedding_model FROM knowledge_chunks
+                   WHERE source_id=? AND chunk_index=?""",
                 (mapped_source,row["chunk_index"]),
             ).fetchone()
             if stored is None or tuple(stored) != (
                 row["content"],row["embedding_json"],row["embedding_model"]
             ):
-                raise RuntimeError("Legacy Knowledge chunk conflicts with existing module-owned content.")
+                raise RuntimeError("Imported Knowledge chunk conflicts with module-owned content.")
         destination.execute("DELETE FROM knowledge_chunks_fts")
         destination.execute(
             "INSERT INTO knowledge_chunks_fts(rowid,content) SELECT id,content FROM knowledge_chunks ORDER BY id"
         )
-        for table, sequence in sequences.items():
-            current = destination.execute(
-                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
-            ).fetchone()
-            if current is None:
-                destination.execute(
-                    "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table,sequence)
-                )
-            elif int(current["seq"]) < sequence:
-                destination.execute(
-                    "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence,table)
-                )
+        for table, sequence in payload["sequences"].items():
+            if sequence:
+                current = destination.execute(
+                    "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+                ).fetchone()
+                if current is None:
+                    destination.execute(
+                        "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table,sequence)
+                    )
+                elif int(current["seq"]) < sequence:
+                    destination.execute(
+                        "UPDATE sqlite_sequence SET seq=? WHERE name=?", (sequence,table)
+                    )
         stored_source_count = int(destination.execute(
             "SELECT COUNT(*) FROM knowledge_sources WHERE url IN (" +
-            ",".join("?" for _ in source_rows) + ")",
-            tuple(row["url"] for row in source_rows),
-        ).fetchone()[0]) if source_rows else 0
-        stored_chunk_count = 0
-        for old_source_id, new_source_id in source_ids.items():
-            stored_chunk_count += int(destination.execute(
-                "SELECT COUNT(*) FROM knowledge_chunks WHERE source_id=?",
-                (new_source_id,),
+            ",".join("?" for _ in sources) + ")",
+            tuple(row["url"] for row in sources),
+        ).fetchone()[0]) if sources else 0
+        stored_chunk_count = sum(
+            int(destination.execute(
+                "SELECT COUNT(*) FROM knowledge_chunks WHERE source_id=?", (new_id,)
             ).fetchone()[0])
-        fts_count = int(destination.execute(
-            "SELECT COUNT(*) FROM knowledge_chunks_fts"
-        ).fetchone()[0])
-        if stored_source_count != len(source_rows) or stored_chunk_count < len(chunk_rows) or fts_count != int(
-            destination.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0]
+            for new_id in source_ids.values()
+        )
+        fts_count = int(destination.execute("SELECT COUNT(*) FROM knowledge_chunks_fts").fetchone()[0])
+        if (
+            stored_source_count != len(sources)
+            or stored_chunk_count < len(chunks)
+            or fts_count != int(destination.execute("SELECT COUNT(*) FROM knowledge_chunks").fetchone()[0])
         ):
-            raise RuntimeError("Legacy Knowledge source-index migration failed row-count validation.")
+            raise RuntimeError("Knowledge source-index export failed row-count validation.")
         integrity = destination.execute("PRAGMA integrity_check").fetchone()
         violations = destination.execute("PRAGMA foreign_key_check").fetchall()
         if integrity is None or integrity[0] != "ok" or violations:
-            raise RuntimeError("Knowledge module database failed integrity validation after legacy import.")
-    return {"sources": len(source_rows), "chunks": len(chunk_rows)}
+            raise RuntimeError("Knowledge database failed integrity validation after source-index import.")
+    return {"sources": len(sources), "chunks": len(chunks)}
