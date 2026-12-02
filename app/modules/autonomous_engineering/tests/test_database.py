@@ -36,7 +36,7 @@ def test_autonomous_engineering_database_rejects_untracked_schema_without_mutati
         "SELECT name FROM sqlite_master WHERE type='table'"
     )}
     conn.close()
-    assert tables == {{"foreign_schema"}}
+    assert tables == {"foreign_schema"}
 
 
 def test_autonomous_engineering_database_rejects_changed_migration_checksum(tmp_path, monkeypatch):
