@@ -43,7 +43,5 @@ _implementation.configure_runtime(
     retained_knowledge_provider=_load_retained_knowledge,
 )
 
-sys.modules["app.experience"] = _implementation
-
 # Preserve the legacy app.experience import while keeping composition outside the package.
 sys.modules["app.experience"] = _implementation
