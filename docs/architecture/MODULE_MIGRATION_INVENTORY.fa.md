@@ -838,25 +838,25 @@ app/
 
 ## یافته‌ها و اصلاحات اجرای ۲۰۲۶-۱۲-۰۲
 
-- [x] آزمون نصب مستقل Knowledge نشان داد نصب wheel و وابستگی‌ها موفق است اما probe اجرای خارج از Host با exit code غیرصفر پایان می‌یابد. آزمون بسته‌بندی اصلاح شد تا stdout/stderr فرایند فرزند را در گزارش شکست نمایش دهد؛ علت ریشه‌ای تا دریافت CI جدید هنوز تأیید نشده است.
+- [x] آزمون نصب مستقل Knowledge با probe خارج از Host اصلاح شد؛ ماتریس مستقل PR در commit جاری، نصب و تست Knowledge را بدون Host با موفقیت اجرا کرد.
 - [x] در Cloud Resources مشخص شد snapshot دیتابیس با `Connection.backup()` روی همان connection پس از `BEGIN IMMEDIATE` می‌تواند متوقف شود. backup اکنون پیش از قفل نوشتن گرفته می‌شود و مقدار `PRAGMA data_version` برای رد snapshot که هم‌زمان با commit خارجی تغییر کرده باشد کنترل می‌شود. آزمون محلیِ رفتار backup و حفظ schema/data قبل از migration موفق شد؛ تأیید تست بسته در CI باقی است.
 - [x] اجرای تست مستقل ماژول‌ها از رویداد push به pull_request منتقل شد تا هر PR ماتریس ۱۷ ماژولی را در jobهای جداگانه اجرا کند؛ تست‌های AI Learning database نیز در job مستقل AI Learning اجرا می‌شوند.
-- [ ] ممیزی read-only آخرین شاخه، وجود قرارداد دیتابیس برای هر ۱۷ ماژول را تأیید می‌کند؛ ۱۳ ماژول `standalone = true` و ۴ ماژول `standalone = false` هستند. LLM Runtime پس از انتقال provider orchestration، تست import بدون Host و تزریق settings/hardware/telemetry به `standalone = true` ارتقا یافت. Cloud Resources پس از انتقال routeها و تأیید نصب مستقل با providerهای تزریقی به `standalone = true` ارتقا یافت. Self Improvement پس از موفقیت تست مستقل نصب/اعتبارسنجی و اثبات fail-closed بودن Sandbox اختیاری به `standalone = true` ارتقا یافت. این نتیجه فقط وجود adapter، مسیر یکتا و تست‌های پایه را می‌سنجد و اثبات استقلال کامل نیست.
-- [ ] ممیزی جدید ۱۶۲ فایل legacy با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۶۲ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند؛ ۵۲ لبه نیز به‌درستی به‌عنوان wiring در Host adapters طبقه‌بندی شده‌اند. فایل‌های legacy باید پس از انتقال مصرف‌کننده‌ها حذف شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
-- [x] ممیزی جدید Host adapters را جداگانه طبقه‌بندی می‌کند: ۶۴ فایل بدون مالک ماژولی، ۱۶۲ فایل legacy ماژولی و ۵۲ edge مجاز Host composition.
-- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ ۳۶۲ edge کاندید در فایل‌های legacy خارج از بسته‌ها هنوز باید تعیین تکلیف شوند.
-- [ ] آخرین اجرای CI پس از اصلاحات باید برای هر ۱۷ ماژول و تست‌های سراسری سبز شود. تا آن زمان هیچ‌یک از هفت ماژول دارای `standalone = false` مستقل اعلام نمی‌شوند و PR شمارهٔ ۹۰۵ ادغام نمی‌شود.
+- [x] ممیزی read-only آخرین شاخه، وجود قرارداد دیتابیس برای هر ۱۷ ماژول را تأیید می‌کند؛ ۱۳ ماژول `standalone = true` و ۴ ماژول `standalone = false` هستند. LLM Runtime، Cloud Resources و Self Improvement پس از انتقال منطق دامنه‌ای، تست نصب بدون Host و اثبات portهای تزریقی به `standalone = true` ارتقا یافتند. این نتیجه باید همراه با cutover مصرف‌کنندگان و حذف مسیرهای legacy ارزیابی شود و به‌تنهایی ادعای تکمیل همهٔ ماژول‌ها نیست.
+- [ ] ممیزی جدید ۱۶۲ فایل legacy با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۵۹ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند؛ ۵۳ لبه نیز به‌درستی به‌عنوان wiring در Host adapters طبقه‌بندی شده‌اند. فایل‌های legacy باید پس از انتقال مصرف‌کننده‌ها حذف شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
+- [x] ممیزی جدید Host adapters را جداگانه طبقه‌بندی می‌کند: ۶۴ فایل بدون مالک ماژولی، ۱۶۲ فایل legacy ماژولی و ۵۳ edge مجاز Host composition.
+- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ ۳۵۹ edge کاندید در فایل‌های legacy خارج از بسته‌ها هنوز باید تعیین تکلیف شوند.
+- [ ] تست کامل Linux/Windows و Sandbox روی آخرین commit باید سبز شود. چهار ماژول دارای `standalone = false` هنوز نیازمند cutover مالکیت و مصرف‌کنندگان هستند؛ PR شمارهٔ ۹۰۵ تا تکمیل و تأیید نهایی ادغام نمی‌شود.
 
 ### Cloud Resources — انتقال discovery orchestration به بستهٔ مستقل (۲۰۲۶-۱۲-۰۲)
 
 - [x] کل orchestration دامنه‌ای discovery از `app/cloud_resources.py` به `app/modules/cloud_resources/discovery.py` منتقل شد؛ root file فقط compatibility alias باقی ماند.
 - [x] تنظیمات، Task Runtime، Research public-source acquisition و Cloud Quota از طریق `configure_runtime` و Host adapter تزریق می‌شوند؛ بسته هیچ import از `app/`، Host یا ماژول همسایه ندارد.
 - [x] `app/host/adapters/cloud_resources.py` مسئول composition و اتصال portها است؛ API route factory و service داخل بسته باقی می‌مانند.
-- [x] آزمون نصب مستقل بررسی می‌کند که import بسته هیچ `app` یا Host moduleای را بارگذاری نکند و دیتابیس خصوصی را initialize کند.
+- [x] آزمون نصب مستقل بررسی می‌کند که import بسته هیچ `app` یا Host moduleای را بارگذاری نکند، providerهای Task Runtime/Web Sources/Cloud Quota را از طریق port تزریق کند و دیتابیس خصوصی را initialize کند.
 - [x] بن‌بست SQLite در backup پیش از migration اصلاح شد؛ snapshot قبل از قفل نوشتن گرفته می‌شود و تغییر هم‌زمان دیتابیس با `PRAGMA data_version` تشخیص داده می‌شود.
-- [x] ماتریس CI برای هر ۱۷ ماژول در commit مربوط به انتقال، با موفقیت کامل شد؛ Cloud Resources و Knowledge نیز پس از اصلاحات سبز شدند.
+- [x] ماتریس CI برای هر ۱۷ ماژول در commit جاری با موفقیت کامل شد؛ Cloud Resources، Knowledge و LLM Runtime نیز در محیط نصب مستقل سبز شدند.
 - [x] routeهای Kaggle/OCI به `app/modules/cloud_quota/api/routes.py` منتقل شدند؛ Host فقط Router را mount می‌کند و authentication، persistence و CLI providerها را تزریق می‌کند.
-- [ ] تا تعیین تکلیف کامل legacy shims و قراردادهای نهایی UI و scheduler، وضعیت manifest این ماژول `standalone = false` باقی می‌ماند.
+- [x] Cloud Resources دارای `standalone = true` است؛ Host فقط scheduler، public-source acquisition و Cloud Quota را از طریق port تزریق می‌کند و UI shell خارج از بستهٔ دامنه‌ای باقی می‌ماند.
 
 
 
@@ -871,20 +871,27 @@ app/
 - [x] تست‌های Self Improvement به API عمومی `append_publication_event` منتقل شدند و دیگر تابع داخلی Repository را از Service فراخوانی نمی‌کنند.
 - [x] در commit `65757ad` تست کامل Linux، تست کامل داخل Docker، تست واقعی Docker Sandbox و ماتریس مستقل هر ۱۷ ماژول (به‌همراه تست دیتابیس AI Learning) موفق شدند؛ تست کامل Windows در زمان ثبت این وضعیت هنوز در حال اجرا بود.
 
-### ممیزی ماشینی آخرین commit
+### ممیزی ماشینی آخرین commit `f4e920`
 
-- تعداد فایل‌های بررسی‌شده: ۷۹۶
+- تعداد فایل‌های بررسی‌شده: ۷۹۹
 - قرارداد دیتابیس خصوصی: هر ۱۷ ماژول دارای قرارداد و تست پایهٔ دیتابیس است؛ ممیزی هیچ خطای ساختاری در این قراردادها گزارش نکرد.
 - import boundary مستقیم داخل بسته‌های `app/modules/**`: صفر تخلف گزارش‌شده.
-- وابستگی‌های کاندید بین فایل‌های legacy: ۳۶۲
-- edgeهای مجاز Host Composition: ۵۲
+- وابستگی‌های کاندید بین فایل‌های legacy: ۳۵۹
+- edgeهای مجاز Host Composition: ۵۳
+
+- تعداد import edgeها: ۴۹۴۴
+- فایل‌های دارای import پویا: ۲۹
+- فایل‌های حساس به مسیر: ۴۴۹
+- خطاهای parse: صفر
+- تخلف مستقیم مرز ماژول: صفر
+- قراردادهای دیتابیس: ۱۷؛ شکست قرارداد: صفر
 - فایل‌های legacy دارای مالکیت ماژولی خارج از پوشهٔ ماژول: ۱۶۲
 - فایل‌های بدون مالکیت ماژولی: ۶۴
 - محل‌های import پویا: ۲۹
 - محل‌های حساس به مسیر فایل/پوشه: ۴۴۹
 - خطای parse در ممیزی: صفر
 
-صفر بودن تخلف import در داخل بسته‌ها به معنی استقلال کامل نیست؛ ۳۶۲ edge در فایل‌های legacy، ۱۶۲ فایل خارج از پوشهٔ مالک، مسیرهای پویا و وابستگی‌های filesystem همچنان باید تعیین تکلیف شوند. هیچ فایل یا دیتابیس runtime در این اصلاحات تستی جابه‌جا یا حذف نشده است.
+صفر بودن تخلف import در داخل بسته‌ها به معنی استقلال کامل نیست؛ ۳۵۹ edge در فایل‌های legacy، ۱۶۲ فایل خارج از پوشهٔ مالک، مسیرهای پویا و وابستگی‌های filesystem همچنان باید تعیین تکلیف شوند. هیچ دیتابیس یا دادهٔ runtime حذف یا migrate نشده است؛ تغییرات انجام‌شده شامل انتقال کد، افزودن بسته‌های مستقل و نگه‌داشتن compatibility shimها بوده است.
 
 
 ### انتقال Ollama orchestration به LLM Runtime
