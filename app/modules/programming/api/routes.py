@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..contracts import PROGRAMMING_TASK_TYPE, validate_payload
+from ..domain.contracts import PROGRAMMING_TASK_TYPE, validate_payload
 
 
 class ProgrammingTaskRequest(BaseModel):

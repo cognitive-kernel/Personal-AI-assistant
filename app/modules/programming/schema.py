@@ -1,22 +1,6 @@
-"""Checksummed Programming assistance audit schema."""
-from __future__ import annotations
+"""Compatibility module alias for Programming schema."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from .database import Migration
-
-MIGRATIONS = (
-    Migration(1, "programming-assistance-run-audit", (
-        """CREATE TABLE programming_assistance_runs (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            instruction_sha256 TEXT NOT NULL CHECK(length(instruction_sha256)=64),
-            context_sha256 TEXT NOT NULL CHECK(length(context_sha256)=64),
-            run_status TEXT NOT NULL CHECK(run_status IN ('completed')),
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )""",
-        "CREATE INDEX idx_programming_runs_created ON programming_assistance_runs(created_at DESC, id DESC)",
-    )),
-)
-
-
-def initialize_store() -> None:
-    from .database import initialize_store as initialize
-    initialize(MIGRATIONS)
+_target = _import_module(f"{__package__}.infrastructure.schema")
+_sys.modules[__name__] = _target

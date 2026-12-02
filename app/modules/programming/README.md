@@ -27,3 +27,12 @@ The module-owned SQLite database is controlled by `PROGRAMMING_DB_PATH` (default
 ## Tests
 
 Run `python -m pytest tests`. The tests cover contracts, orchestration, route behavior, error redaction, private database isolation and installation outside the Host.
+
+
+## Internal layout
+
+- `domain/`: bounded task payload contracts.
+- `application/`: model/checkpoint orchestration with injected ports.
+- `infrastructure/`: private SQLite database, schema and run-history repository.
+- `api/`: optional HTTP transport.
+- Root-level modules remain compatibility facades.
