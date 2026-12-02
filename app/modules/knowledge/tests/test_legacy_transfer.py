@@ -1,4 +1,4 @@
-from app.modules.knowledge import factual_knowledge, repository, schema
+from knowledge import factual_knowledge, repository, schema
 
 
 def test_legacy_learning_store_transfer_is_verified_and_idempotent(tmp_path, monkeypatch):
