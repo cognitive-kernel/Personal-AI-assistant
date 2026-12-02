@@ -187,7 +187,8 @@ URLهای عمومی فعلی مانند `/static/...` نباید ناخواست
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Learning در CI هنوز باید تأیید شود.
 - [x] برش مستقل Programming شامل contracts، orchestration و API route factory با queue/validation/auth ports تزریقی به بستهٔ قابل نصب منتقل شد؛ Host فقط composition و worker adapter را نگه می‌دارد.
 - [x] schema و migrationهای checksummed مربوط به candidate/discovery/claim/review/selection در DB اختصاصی Cloud Resources منتقل شده‌اند؛ provider consent و quota snapshots متعلق به Cloud Quota هستند.
-- [ ] انتقال repositoryها و discovery orchestration، task ownership adapter، routes و UI در Cloud Resources باقی است.
+- [x] repository، discovery orchestration و API route factory در بستهٔ Cloud Resources قرار گرفتند؛ Host فقط providerهای Task Runtime، Research و Cloud Quota را از طریق adapter تزریق می‌کند.
+- [ ] endpointهای HTTP مربوط به Cloud Quota هنوز در adapter میزبان Cloud Resources قرار دارند و باید به بستهٔ Cloud Quota منتقل شوند؛ UI عمومی در Host می‌ماند.
 - [x] موتور اجرای Sandbox با runner مستقل، تست‌های Docker mock و بسته‌بندی ایزوله منتقل شد؛ نبود Docker باعث fallback به host نمی‌شود.
 - [x] consent persistence و API route factory با queue/config/auth ports تزریقی در بسته هستند؛ [ ] انتقال sandbox task handler، task ownership و Learning practical adapter باقی است؛ UI اختصاصی وجود ندارد و API از shell عمومی مصرف می‌شود.
 - [ ] اجرای تست‌های مستقل و نصب بستهٔ Sandbox در CI هنوز باید تأیید شود.
@@ -536,7 +537,8 @@ app/
 
 - [x] repository مستقل `app/modules/cloud_quota/provider_store.py` برای رضایت Kaggle، رویدادهای audit و quota snapshots اضافه شد.
 - [x] schema با migration checksummed داخل دیتابیس مستقل `CLOUD_QUOTA_DB_PATH` ایجاد می‌شود؛ اتصال یا repository از Cloud Resources/Storage مصرف نمی‌شود.
-- [ ] `app/cloud_resources.py` هنوز orchestration و repositoryهای Cloud Resources را در Host نگه می‌دارد؛ انتقال کامل آن به بستهٔ Cloud Resources باقی است.
+- [x] orchestration و repositoryهای Cloud Resources به بستهٔ مستقل منتقل شدند؛ `app/cloud_resources.py` اکنون فقط compatibility alias است.
+- [ ] routeهای Kaggle/OCI هنوز در Host composition قرار دارند و باید به API متعلق به Cloud Quota منتقل شوند.
 - [x] migration شمارهٔ ۹ در Cloud Resources جداول قدیمی Kaggle را پس از حفظ تاریخچهٔ migrationهای قبلی حذف می‌کند؛ مالکیت schema دیگر در DB آن ماژول نیست.
 - [x] تست‌های مستقل برای مسیر DB، اعطای رضایت، تغییر هویت CLI، لغو رضایت، پاک‌سازی snapshot و جلوگیری از نوشتن بدون رضایت اضافه شدند.
 - [x] تست‌های route میزبان به مسیر DB موقت Cloud Quota متصل شدند.
@@ -840,7 +842,19 @@ app/
 - [x] در Cloud Resources مشخص شد snapshot دیتابیس با `Connection.backup()` روی همان connection پس از `BEGIN IMMEDIATE` می‌تواند متوقف شود. backup اکنون پیش از قفل نوشتن گرفته می‌شود و مقدار `PRAGMA data_version` برای رد snapshot که هم‌زمان با commit خارجی تغییر کرده باشد کنترل می‌شود. آزمون محلیِ رفتار backup و حفظ schema/data قبل از migration موفق شد؛ تأیید تست بسته در CI باقی است.
 - [x] اجرای ماتریس تست مستقل به یک رویداد push روی شاخهٔ بازآرایی محدود شد تا برای هر push، اجرای هم‌زمان push و pull_request ایجاد نشود. زمان هر job به ۱۵ دقیقه محدود و خروجی pytest verbose شد تا تست متوقف‌شده قابل شناسایی باشد.
 - [ ] ممیزی read-only آخرین شاخه، وجود قرارداد دیتابیس برای هر ۱۷ ماژول را تأیید می‌کند؛ ۱۰ ماژول `standalone = true` و ۷ ماژول `standalone = false` هستند. این نتیجه فقط وجود adapter، مسیر یکتا و تست‌های پایه را می‌سنجد و اثبات استقلال کامل نیست.
-- [ ] همان ممیزی هنوز ۱۸۱ فایل با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۸۵ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند. این موارد باید با بررسی مصرف‌کننده‌ها به بستهٔ مالک یا `app/host/adapters/` منتقل شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
-- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ به‌هیچ‌وجه به معنی صفر بودن وابستگی در فایل‌های legacy خارج از بسته‌ها نیست.
+- [ ] ممیزی جدید ۱۶۲ فایل legacy با مالکیت ماژولی خارج از `app/modules/<module>/` و ۳۶۰ لبهٔ import کاندید بین مالکیت‌های متفاوت را گزارش می‌کند؛ ۵۲ لبه نیز به‌درستی به‌عنوان wiring در Host adapters طبقه‌بندی شده‌اند. فایل‌های legacy باید پس از انتقال مصرف‌کننده‌ها حذف شوند و وابستگی‌های داخلی با port/protocol بیرونی جایگزین شوند.
+- [x] ممیزی جدید Host adapters را جداگانه طبقه‌بندی می‌کند: ۶۴ فایل عمومی/Host بدون مالک ماژولی، ۱۶۲ فایل legacy ماژولی و ۵۲ edge مجاز Host composition.
+- [ ] عدد صفر برای `module_boundary_violations` فقط importهای مستقیم از داخل `app/modules/**` را پوشش می‌دهد؛ ۳۶۰ edge کاندید در فایل‌های legacy خارج از بسته‌ها هنوز باید تعیین تکلیف شوند.
 - [ ] آخرین اجرای CI پس از اصلاحات باید برای هر ۱۷ ماژول و تست‌های سراسری سبز شود. تا آن زمان هیچ‌یک از هفت ماژول دارای `standalone = false` مستقل اعلام نمی‌شوند و PR شمارهٔ ۹۰۵ ادغام نمی‌شود.
+
+### Cloud Resources — انتقال discovery orchestration به بستهٔ مستقل (۲۰۲۶-۱۲-۰۲)
+
+- [x] کل orchestration دامنه‌ای discovery از `app/cloud_resources.py` به `app/modules/cloud_resources/discovery.py` منتقل شد؛ root file فقط compatibility alias باقی ماند.
+- [x] تنظیمات، Task Runtime، Research public-source acquisition و Cloud Quota از طریق `configure_runtime` و Host adapter تزریق می‌شوند؛ بسته هیچ import از `app/`، Host یا ماژول همسایه ندارد.
+- [x] `app/host/adapters/cloud_resources.py` مسئول composition و اتصال portها است؛ API route factory و service داخل بسته باقی می‌مانند.
+- [x] آزمون نصب مستقل بررسی می‌کند که import بسته هیچ `app` یا Host moduleای را بارگذاری نکند و دیتابیس خصوصی را initialize کند.
+- [x] بن‌بست SQLite در backup پیش از migration اصلاح شد؛ snapshot قبل از قفل نوشتن گرفته می‌شود و تغییر هم‌زمان دیتابیس با `PRAGMA data_version` تشخیص داده می‌شود.
+- [x] ماتریس CI برای هر ۱۷ ماژول در commit مربوط به انتقال، با موفقیت کامل شد؛ Cloud Resources و Knowledge نیز پس از اصلاحات سبز شدند.
+- [ ] routeهای Kaggle/OCI هنوز در `app/host/adapters/cloud_resource_routes.py` هستند و باید به Cloud Quota منتقل شوند؛ تست کامل Host و CI سراسری روی آخرین commit باید سبز بمانند.
+- [ ] تا تعیین تکلیف کامل legacy shims و انتقال routeهای Cloud Quota، وضعیت manifest این ماژول `standalone = false` باقی می‌ماند.
 
