@@ -10,4 +10,4 @@ Rules:
 - A Host adapter is not part of the portable module package and must not be copied with that package.
 - Keep adapter behavior thin and preserve public compatibility imports until all callers and tests have migrated.
 
-Current adapters compose Chat, Programming, Research, Knowledge, Sandbox, Storage and Cloud Resources. Their implementation is intentionally outside app/modules/.
+Current adapters compose Chat, Experience, Self Improvement, Programming, Research, Knowledge, Sandbox, Storage and Cloud Resources. Experience and Self Improvement composition has been moved under this directory; older root-level adapters are being relocated incrementally. Their implementation is intentionally outside app/modules/.
