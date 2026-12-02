@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from contextlib import closing
 
@@ -51,7 +52,7 @@ def test_embedding_cache_replaces_old_versions_and_prunes_to_configured_bound(tm
     assert embedding_cache.cache_metrics()["rows"] <= 2
 
 
-def test_embedding_cache_imports_legacy_learning_rows_idempotently(tmp_path, monkeypatch):
+def test_embedding_cache_imports_versioned_legacy_export_idempotently(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
     legacy = tmp_path / "learning.sqlite3"
     with closing(sqlite3.connect(legacy)) as conn:
@@ -72,12 +73,38 @@ def test_embedding_cache_imports_legacy_learning_rows_idempotently(tmp_path, mon
                ) VALUES (7,2,'legacy-model',2,'[1.0,0.0]')"""
         )
         conn.commit()
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            """SELECT experience_id,experience_version,model,dimensions,embedding_json,created_at
+               FROM learning_experience_embeddings ORDER BY experience_id,experience_version,model"""
+        ).fetchall()
 
-    assert embedding_cache.import_legacy_learning_embeddings(str(legacy)) == 1
-    assert embedding_cache.import_legacy_learning_embeddings(str(legacy)) == 1
+    export_path = tmp_path / "experience-embedding-export-v1.json"
+    export_path.write_text(
+        json.dumps({
+            "format": "experience-embedding-export",
+            "version": 1,
+            "records": [dict(row) for row in rows],
+        }),
+        encoding="utf-8",
+    )
+
+    assert embedding_cache.import_legacy_embedding_export(str(export_path)) == 1
+    assert embedding_cache.import_legacy_embedding_export(str(export_path)) == 1
     assert embedding_cache.get_cached_embeddings([(7, 2)], "legacy-model") == {
         (7, 2): [1.0, 0.0]
     }
+
+
+def test_embedding_cache_rejects_unsupported_export_contract(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
+    export_path = tmp_path / "unsupported.json"
+    export_path.write_text(
+        json.dumps({"format": "experience-embedding-export", "version": 99, "records": []}),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="unsupported or invalid"):
+        embedding_cache.import_legacy_embedding_export(str(export_path))
 
 
 @pytest.mark.parametrize(
