@@ -188,7 +188,7 @@ def _github_api(method: str, path: str, payload: dict[str, Any] | None = None) -
 
 def validate_patch_format(patch: str) -> dict[str, Any]:
     """Compatibility adapter for the portable patch governance contract."""
-    from .governance import GovernanceError, validate_patch_format as validate
+    from ..domain.governance import GovernanceError, validate_patch_format as validate
 
     try:
         return validate(patch)
