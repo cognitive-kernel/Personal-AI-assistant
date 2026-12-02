@@ -650,6 +650,12 @@ jobs:
           if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
             throw "actions/setup-node did not provide the required Node.js runtime."
           }
+          $expectedNodeMajor = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE ".node-version") -Raw).Trim()
+          $actualNodeVersion = (& node --version 2>&1 | Out-String).Trim()
+          if ($actualNodeVersion -notmatch "^v$([regex]::Escape($expectedNodeMajor))(?:\.|$)") {
+            throw "Expected Node.js major $expectedNodeMajor from .node-version; found $actualNodeVersion."
+          }
+          Write-Host "Verified repository-pinned Node.js: $actualNodeVersion"
           $npm = Get-Command npm -ErrorAction SilentlyContinue
           if (-not $npm) {
             throw "npm was not available after actions/setup-node provisioned the repository-pinned Node.js runtime for this job."
