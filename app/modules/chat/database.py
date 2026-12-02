@@ -234,9 +234,14 @@ def import_research_audit_export(export_path: str) -> int:
         for key in ("query_sha256", "answer_sha256"):
             if not isinstance(row[key], str) or len(row[key]) != 64:
                 raise ValueError("Chat audit export contains an invalid hash.")
-        for key in ("route", "sources_json", "review_status", "review_summary_json", "memory_refs_json", "created_at"):
+        for key in ("route", "sources_json", "review_status", "memory_refs_json", "created_at"):
             if not isinstance(row[key], str) or len(row[key]) > 20000:
                 raise ValueError("Chat audit export contains invalid metadata.")
+        if row["review_summary_json"] is not None and (
+            not isinstance(row["review_summary_json"], str)
+            or len(row["review_summary_json"]) > 20000
+        ):
+            raise ValueError("Chat audit export contains an invalid review summary.")
         normalized.append(tuple(row[key] for key in columns))
     if len({row[0] for row in normalized}) != len(normalized):
         raise ValueError("Chat audit export contains duplicate IDs.")
