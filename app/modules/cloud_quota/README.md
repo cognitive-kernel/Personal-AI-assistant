@@ -20,6 +20,10 @@ Copy this directory into a project, then run `python -m pip install .` from this
 - `parse_quota_csv`, `fetch_quota_snapshot`
 - Public persistence API: `get_provider_consent`, `record_provider_consent`, `list_provider_consent_events`, `save_provider_quota_snapshot`, `list_provider_quota_snapshots`, and OCI equivalents.
 
+## HTTP API
+
+`cloud_quota.api.routes.create_router` builds the Kaggle and OCI quota endpoints using injected authentication, CLI and persistence ports. The module owns request models, consent enforcement, error mapping and route behavior; the Host only injects loopback authentication and mounts the router. Both providers remain read-only and the OCI response always reports `execution_authorized: false`.
+
 ## Test
 
 Run `python -m pytest tests` from this directory. Packaging/import isolation is tested without importing the host application.
