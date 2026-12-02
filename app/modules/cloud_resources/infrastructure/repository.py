@@ -357,7 +357,7 @@ def list_candidates(
         is_recognized_provider_domain, candidate_source_classification,
         candidate_source_rank,
     )
-    from .cloud_resource_policy import assess_candidate
+    from ..cloud_resource_policy import assess_candidate
 
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 500:
         raise ValueError("limit must be between 1 and 500.")
@@ -449,7 +449,7 @@ def list_candidates(
 
 def add_manual_candidate(candidate: dict[str, Any]) -> dict[str, Any]:
     from ..domain.candidate_extraction import candidate_source_classification, is_recognized_provider_domain
-    from .cloud_resource_policy import assess_candidate
+    from ..cloud_resource_policy import assess_candidate
 
     from ..domain.candidate_extraction import normalize_source_url, CandidateExtractionError
 

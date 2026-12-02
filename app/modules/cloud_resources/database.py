@@ -1,2 +1,6 @@
-"""Compatibility exports for the cloud-resource database adapter."""
-from .infrastructure.database import *  # noqa: F401,F403
+"""Compatibility module alias for the Cloud Resources database adapter."""
+from importlib import import_module as _import_module
+import sys as _sys
+
+_target = _import_module(f"{__package__}.infrastructure.database")
+_sys.modules[__name__] = _target
