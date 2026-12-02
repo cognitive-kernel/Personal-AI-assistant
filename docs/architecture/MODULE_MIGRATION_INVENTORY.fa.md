@@ -1011,6 +1011,7 @@ app/
 
 ### استقلال UI و مالکیت فایل‌ها
 - [x] صفحه و bundle کامل Autonomous Engineering از `app/static/` به `app/modules/autonomous_engineering/assets/ui/` منتقل شد.
+- [x] UI مربوط به AI Learning از مسیر legacy در `app/static/` حذف شد؛ entrypoint و assetهای آن فقط از `app/modules/ai_learning/assets/dashboard/` و router اختصاصی ماژول ارائه می‌شوند.
 - [x] اسکریپت‌های Learning از `app/static/` به `app/modules/learning/assets/ui/` منتقل شدند.
 - [x] نسخه‌های تکراری این assetها از پوشهٔ Host حذف شدند؛ Host فقط با mount اختصاصی و انتخاب صفحه از منوی فرم اصلی آن‌ها را ارائه می‌کند.
 - [x] assetهای UI در `pyproject.toml` بسته‌های مربوط ثبت و تست نصب مستقل برای وجود آن‌ها اضافه شد.
