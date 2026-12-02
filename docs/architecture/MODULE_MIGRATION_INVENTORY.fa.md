@@ -832,7 +832,7 @@ app/
 
 ### Host composition root
 
-- [x] بستهٔ `app/host/adapters/` برای wiring بین ماژول‌ها ایجاد شد؛ adapterهای Chat، Programming، Research، Knowledge، Sandbox، Storage و Cloud Resources از فایل‌های ریشه به این محل منتقل شدند.
+- [x] بستهٔ `app/host/adapters/` برای wiring بین ماژول‌ها ایجاد شد؛ adapterهای Chat، Programming، Research، Knowledge، Sandbox، Storage، Cloud Resources و Task Runtime از فایل‌های ریشه به این محل منتقل شدند؛ composition مربوط به Task Runtime routes نیز اکنون در `app/host/adapters/task_routes.py` است.
 - [x] فایل‌های قدیمی ریشه فقط compatibility shim هستند؛ منطق Host در بستهٔ قابل‌انتقال ماژول‌ها قرار نمی‌گیرد.
 - [ ] مهاجرت سایر adapterهای ریشه و حذف shimها پس از انتقال تمام callerها و سبز شدن CI باقی است.
 
