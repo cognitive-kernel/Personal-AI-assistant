@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from app.modules.cloud_resources import database, repository, schema
-from app.modules.cloud_resources.errors import CloudResourceConflictError
+from cloud_resources import database, repository, schema
+from cloud_resources.errors import CloudResourceConflictError
 
 
 @pytest.fixture
@@ -146,7 +146,7 @@ def test_candidate_referenced_by_plan_cannot_be_deleted(store):
 
 def test_candidate_listing_runs_from_module_repository(store):
     from types import SimpleNamespace
-    from app.modules.cloud_resources.candidate_extraction import candidate_record
+    from cloud_resources.candidate_extraction import candidate_record
 
     candidate = candidate_record(
         SimpleNamespace(
