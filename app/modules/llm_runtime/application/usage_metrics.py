@@ -8,7 +8,7 @@ import sqlite3
 from typing import Any, Iterator
 from pathlib import Path
 
-from . import database
+from ..infrastructure import database
 
 logger = logging.getLogger("llm_runtime.usage_metrics")
 _CURRENT_TASK_ID: ContextVar[int | None] = ContextVar("llm_runtime_usage_task_id", default=None)

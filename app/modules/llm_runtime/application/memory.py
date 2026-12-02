@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .ollama_context import OllamaModelMetadataError, resolve_model_architecture
+from ..domain.ollama_context import OllamaModelMetadataError, resolve_model_architecture
 
 
 def _dedicated_gpu_budget_gb(hardware: dict[str, Any]) -> float | None:

@@ -12,8 +12,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable
-from .ollama_context import OllamaModelMetadataError, maximum_context_tokens, resolve_model_architecture
-from .urls import (
+from ..domain.ollama_context import OllamaModelMetadataError, maximum_context_tokens, resolve_model_architecture
+from ..domain.urls import (
     ProviderURLValidationError,
     normalize_loopback_base_url as _normalize_loopback_base_url,
     normalize_openai_base_url as _normalize_openai_base_url,
@@ -22,7 +22,7 @@ from .transport import (
     ProviderTransportError,
     request_json,
 )
-from .memory import (
+from ..application.memory import (
     _dedicated_gpu_budget_gb,
     _model_memory_estimate,
     recommended_context_tokens as _recommended_context_tokens_portable,
