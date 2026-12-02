@@ -165,6 +165,11 @@ def database_contract_report() -> list[dict[str, object]]:
             errors.append("missing module-owned README.md")
         if not (module_dir / "requirements.txt").is_file():
             errors.append("missing module-owned requirements.txt")
+        if not (module_dir / "pyproject.toml").is_file():
+            errors.append("missing module-owned installable pyproject.toml")
+        packaging_test = module_dir / "tests" / "test_packaging.py"
+        if not packaging_test.is_file():
+            errors.append("missing isolated package-install acceptance test")
 
         database = manifest.get("database", {})
         if not isinstance(database, dict):
@@ -209,6 +214,7 @@ def database_contract_report() -> list[dict[str, object]]:
             "database_defaults": default_paths,
             "adapters": adapters,
             "test_files": [path.relative_to(ROOT).as_posix() for path in sorted(set(test_candidates))],
+            "packaging_test": packaging_test.relative_to(ROOT).as_posix() if packaging_test.is_file() else None,
             "errors": errors,
             "passed": not errors,
         })
