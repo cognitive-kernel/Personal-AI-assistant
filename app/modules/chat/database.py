@@ -189,34 +189,62 @@ def initialize_store() -> None:
         conn.close()
 
 
-def import_legacy_learning_runs(source_path: str) -> int:
-    """Idempotently transfer old audit metadata without ATTACH or shared connections."""
-    initialize_store()
-    source_uri = Path(source_path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(source_uri, uri=True, timeout=10) as legacy:
-        legacy.row_factory = sqlite3.Row
-        exists = legacy.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_research_runs'"
-        ).fetchone()
-        if exists is None:
-            return 0
-        rows = legacy.execute(
-            """SELECT id,query_sha256,answer_sha256,route,source_count,sources_json,
-                      review_status,review_summary_json,memory_refs_json,duration_ms,created_at
-               FROM chat_research_runs ORDER BY id"""
-        ).fetchall()
-        sequence_row = legacy.execute(
-            "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
-        ).fetchone()
-        old_sequence = int(sequence_row[0]) if sequence_row else 0
+def import_research_audit_export(export_path: str) -> int:
+    """Import a versioned audit export without opening the Learning database."""
+    import json
+
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Chat audit export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Chat audit export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Chat audit export is not valid UTF-8 JSON.") from exc
     columns = (
         "id","query_sha256","answer_sha256","route","source_count","sources_json",
         "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
     )
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "records", "sequence"}
+        or payload.get("format") != "chat-research-audit-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("records"), list)
+        or len(payload["records"]) > 50000
+        or isinstance(payload.get("sequence"), bool)
+        or not isinstance(payload.get("sequence"), int)
+        or payload["sequence"] < 0
+    ):
+        raise ValueError("Chat audit export contract is unsupported or invalid.")
+    normalized = []
+    for row in payload["records"]:
+        if not isinstance(row, dict) or set(row) != set(columns):
+            raise ValueError("Chat audit export contains an invalid record shape.")
+        if isinstance(row["id"], bool) or not isinstance(row["id"], int) or row["id"] < 1:
+            raise ValueError("Chat audit export contains an invalid record ID.")
+        if isinstance(row["source_count"], bool) or not isinstance(row["source_count"], int) or row["source_count"] < 0:
+            raise ValueError("Chat audit export contains an invalid source count.")
+        if row["duration_ms"] is not None and (
+            isinstance(row["duration_ms"], bool) or not isinstance(row["duration_ms"], int) or row["duration_ms"] < 0
+        ):
+            raise ValueError("Chat audit export contains an invalid duration.")
+        for key in ("query_sha256", "answer_sha256"):
+            if not isinstance(row[key], str) or len(row[key]) != 64:
+                raise ValueError("Chat audit export contains an invalid hash.")
+        for key in ("route", "sources_json", "review_status", "review_summary_json", "memory_refs_json", "created_at"):
+            if not isinstance(row[key], str) or len(row[key]) > 20000:
+                raise ValueError("Chat audit export contains invalid metadata.")
+        normalized.append(tuple(row[key] for key in columns))
+    if len({row[0] for row in normalized}) != len(normalized):
+        raise ValueError("Chat audit export contains duplicate IDs.")
+
+    initialize_store()
     with connection() as destination:
         destination.execute("BEGIN IMMEDIATE")
-        for row in rows:
-            values = tuple(row[key] for key in columns)
+        for values in normalized:
             destination.execute(
                 """INSERT INTO chat_research_runs(
                     id,query_sha256,answer_sha256,route,source_count,sources_json,
@@ -227,25 +255,25 @@ def import_legacy_learning_runs(source_path: str) -> int:
             stored = destination.execute(
                 """SELECT query_sha256,answer_sha256,route,source_count,sources_json,
                           review_status,review_summary_json,memory_refs_json,duration_ms,created_at
-                   FROM chat_research_runs WHERE id=?""", (row["id"],)
+                   FROM chat_research_runs WHERE id=?""", (values[0],)
             ).fetchone()
             if stored is None or tuple(stored) != values[1:]:
-                raise RuntimeError("Legacy Chat audit row conflicts with module-owned audit data.")
-        if old_sequence:
+                raise RuntimeError("Imported Chat audit row conflicts with module-owned audit data.")
+        if payload["sequence"]:
             current = destination.execute(
                 "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
             ).fetchone()
             if current is None:
                 destination.execute(
                     "INSERT INTO sqlite_sequence(name,seq) VALUES ('chat_research_runs',?)",
-                    (old_sequence,),
+                    (payload["sequence"],),
                 )
-            elif int(current[0]) < old_sequence:
+            elif int(current[0]) < payload["sequence"]:
                 destination.execute(
                     "UPDATE sqlite_sequence SET seq=? WHERE name='chat_research_runs'",
-                    (old_sequence,),
+                    (payload["sequence"],),
                 )
         integrity = destination.execute("PRAGMA integrity_check").fetchone()
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("Chat audit database integrity validation failed.")
-    return len(rows)
+    return len(normalized)
