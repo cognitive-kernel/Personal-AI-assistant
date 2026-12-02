@@ -1875,6 +1875,70 @@ def fingerprint_for_version(migrations: Iterable[Migration], version: int) -> st
 
 
 
+def _read_legacy_table_export(
+    source_path: Path,
+    table: str,
+    columns: tuple[str, ...],
+    *,
+    optional_columns: tuple[str, ...] = (),
+) -> tuple[list[dict], int]:
+    """Read one legacy table for a versioned file export in the Host migration layer."""
+    uri = source_path.resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=10)) as source:
+        source.row_factory = sqlite3.Row
+        exists = source.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone()
+        if exists is None:
+            return [], 0
+        available = {
+            str(row["name"]) for row in source.execute(
+                f"PRAGMA table_info({_quote_identifier(table)})"
+            )
+        }
+        missing = set(columns) - available - set(optional_columns)
+        if missing:
+            raise RuntimeError(
+                f"Legacy export table {table} is missing required columns: {', '.join(sorted(missing))}."
+            )
+        selected = tuple(column for column in columns if column in available)
+        rows = []
+        for raw in source.execute(
+            "SELECT " + ",".join(_quote_identifier(column) for column in selected)
+            + f" FROM {_quote_identifier(table)} ORDER BY rowid"
+        ):
+            item = dict(zip(selected, tuple(raw)))
+            for optional in optional_columns:
+                item.setdefault(optional, None)
+            rows.append(item)
+        sequence = 0
+        if source.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+        ).fetchone():
+            sequence_row = source.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).fetchone()
+            sequence = int(sequence_row[0]) if sequence_row else 0
+    return rows, sequence
+
+
+def _import_legacy_module_export(directory: Path, payload: dict, importer) -> object:
+    """Bridge a legacy database to a module only through a versioned JSON file."""
+    descriptor, name = tempfile.mkstemp(
+        prefix=".module-export-", suffix=".json", dir=directory
+    )
+    os.close(descriptor)
+    path = Path(name)
+    try:
+        path.write_text(
+            json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
+            encoding="utf-8",
+        )
+        return importer(str(path))
+    finally:
+        path.unlink(missing_ok=True)
+
+
 def initialize_connection(connection: sqlite3.Connection, migrations: Iterable[Migration]) -> int:
     """Initialize a fresh DB or adopt an exact known migration schema before upgrading it."""
     migration_list = tuple(migrations)
@@ -2097,48 +2161,153 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 if pending_learning_upgrade and "factual_source_revalidation_history" in table_names else 0
             )
         if source_count or chunk_count:
+            sources, source_sequence = _read_legacy_table_export(
+                target, "knowledge_sources",
+                ("id","url","title","content_hash","license_note","status","fetched_at","created_at"),
+            )
+            chunks, chunk_sequence = _read_legacy_table_export(
+                target, "knowledge_chunks",
+                ("id","source_id","chunk_index","content","embedding_json","embedding_model"),
+            )
             from app.modules.knowledge import source_index as knowledge_source_index
-            imported_index = knowledge_source_index.import_legacy_learning_index(str(target))
+            imported_index = _import_legacy_module_export(target.parent, {
+                "format": "knowledge-source-index-export",
+                "version": 1,
+                "sources": sources,
+                "chunks": chunks,
+                "sequences": {
+                    "knowledge_sources": source_sequence,
+                    "knowledge_chunks": chunk_sequence,
+                },
+            }, knowledge_source_index.import_source_index_export)
             if imported_index != {"sources": source_count, "chunks": chunk_count}:
                 raise RuntimeError("Learning-to-Knowledge source-index transfer failed validation.")
+
         if usage_count:
+            usage_columns = (
+                "id","task_id","purpose","model_name","prompt_tokens","completion_tokens",
+                "total_duration_ns","load_duration_ns","prompt_eval_duration_ns",
+                "eval_duration_ns","estimated_cost_microusd","created_at",
+            )
+            usage_rows, usage_sequence = _read_legacy_table_export(
+                target, "model_usage_events", usage_columns
+            )
             from app.modules.llm_runtime import usage_metrics as llm_usage_metrics
-            imported_usage = llm_usage_metrics.import_legacy_learning_metrics(str(target))
+            imported_usage = _import_legacy_module_export(target.parent, {
+                "format": "llm-usage-export", "version": 1,
+                "records": usage_rows, "sequence": usage_sequence,
+            }, llm_usage_metrics.import_usage_export)
             if imported_usage != usage_count:
                 raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
+
         if chat_audit_count:
+            chat_columns = (
+                "id","query_sha256","answer_sha256","route","source_count","sources_json",
+                "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
+            )
+            chat_rows, chat_sequence = _read_legacy_table_export(
+                target, "chat_research_runs", chat_columns
+            )
             from app.modules.chat import audit as chat_audit_store
-            imported_chat_audit = chat_audit_store.import_legacy_learning_runs(str(target))
+            imported_chat_audit = _import_legacy_module_export(target.parent, {
+                "format": "chat-research-audit-export", "version": 1,
+                "records": chat_rows, "sequence": chat_sequence,
+            }, chat_audit_store.import_research_audit_export)
             if imported_chat_audit != chat_audit_count:
                 raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
+
         if embedding_cache_count:
+            embedding_columns = (
+                "experience_id","experience_version","model","dimensions","embedding_json","created_at",
+            )
+            embedding_rows, _ = _read_legacy_table_export(
+                target, "learning_experience_embeddings", embedding_columns
+            )
             from app.modules.experience import embedding_cache as experience_embedding_cache
-            imported_embeddings = experience_embedding_cache.import_legacy_learning_embeddings(str(target))
+            imported_embeddings = _import_legacy_module_export(target.parent, {
+                "format": "experience-embedding-export", "version": 1,
+                "records": embedding_rows,
+            }, experience_embedding_cache.import_legacy_embedding_export)
             if imported_embeddings != embedding_cache_count:
                 raise RuntimeError("Learning-to-Experience embedding cache transfer failed validation.")
+
         if experience_source_check_count:
+            experience_check_columns = (
+                "id","experience_id","experience_version","source_url","outcome",
+                "content_sha256","previous_content_sha256","title","error_kind","checked_at","created_at",
+            )
+            experience_check_rows, _ = _read_legacy_table_export(
+                target, "learning_experience_source_checks", experience_check_columns
+            )
             from app.modules.experience import source_checks as experience_source_checks
-            imported_checks = experience_source_checks.import_legacy_learning_source_checks(str(target))
+            imported_checks = _import_legacy_module_export(target.parent, {
+                "format": "experience-source-check-export", "version": 1,
+                "records": experience_check_rows,
+            }, experience_source_checks.import_source_checks_export)
             if imported_checks != experience_source_check_count:
-                raise RuntimeError("Learning-to-Experience source-check transfer failed row-count validation.")
+                raise RuntimeError("Learning-to-Experience source-check transfer failed validation.")
+
         if experience_feedback_count:
+            feedback_rows, _ = _read_legacy_table_export(
+                target, "learning_experience_feedback",
+                ("experience_id","rating","updated_at"),
+            )
             from app.modules.experience import feedback as experience_feedback_store
-            imported_feedback = experience_feedback_store.import_legacy_learning_feedback(str(target))
+            imported_feedback = _import_legacy_module_export(target.parent, {
+                "format": "experience-feedback-export", "version": 1,
+                "records": feedback_rows,
+            }, experience_feedback_store.import_feedback_export)
             if imported_feedback != experience_feedback_count:
-                raise RuntimeError("Learning-to-Experience feedback transfer failed row-count validation.")
+                raise RuntimeError("Learning-to-Experience feedback transfer failed validation.")
+
         if experience_record_count or experience_version_count:
+            record_columns = (
+                "id","topic","problem","hypothesis","status","source_evidence_json",
+                "test_plan_json","test_results_json","takeaway","version","created_at",
+                "updated_at","related_knowledge_id","related_consensus_id","originating_knowledge_id",
+            )
+            version_columns = (
+                "id","experience_id","version","topic","problem","hypothesis","status",
+                "source_evidence_json","test_plan_json","test_results_json","takeaway","created_at",
+            )
+            record_rows, record_sequence = _read_legacy_table_export(
+                target, "learning_experiences", record_columns,
+                optional_columns=("related_knowledge_id","related_consensus_id","originating_knowledge_id"),
+            )
+            version_rows, version_sequence = _read_legacy_table_export(
+                target, "learning_experience_versions", version_columns
+            )
             from app.modules.experience import records as experience_records
-            imported_records = experience_records.import_legacy_learning_records(str(target))
+            imported_records = _import_legacy_module_export(target.parent, {
+                "format": "experience-records-export", "version": 1,
+                "records": record_rows, "versions": version_rows,
+                "sequences": {
+                    "experience_records": record_sequence,
+                    "experience_versions": version_sequence,
+                },
+            }, experience_records.import_records_export)
             if imported_records != {
                 "experiences": experience_record_count,
                 "versions": experience_version_count,
             }:
-                raise RuntimeError("Learning-to-Experience record transfer failed row-count validation.")
+                raise RuntimeError("Learning-to-Experience record transfer failed validation.")
+
         if factual_source_revalidation_count:
+            factual_check_columns = (
+                "id","knowledge_id","source_ref","outcome","previous_content_sha256",
+                "current_content_sha256","evidence_excerpt_sha256","error_kind","checked_at",
+            )
+            factual_check_rows, _ = _read_legacy_table_export(
+                target, "factual_source_revalidation_history", factual_check_columns
+            )
             from app.modules.knowledge import source_checks as knowledge_source_checks
-            imported_history = knowledge_source_checks.import_legacy_learning_history(str(target))
+            imported_history = _import_legacy_module_export(target.parent, {
+                "format": "knowledge-source-check-export", "version": 1,
+                "records": factual_check_rows,
+            }, knowledge_source_checks.import_source_checks_export)
             if imported_history != factual_source_revalidation_count:
-                raise RuntimeError("Learning-to-Knowledge source-revalidation history transfer failed row-count validation.")
+                raise RuntimeError("Learning-to-Knowledge source-revalidation history transfer failed validation.")
+
 
     if target.is_file() and migration_list == CLOUD_RESOURCE_MIGRATIONS:
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
