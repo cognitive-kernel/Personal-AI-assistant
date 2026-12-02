@@ -11,7 +11,7 @@ def test_package_installs_and_imports_without_host_repository(tmp_path: Path) ->
     target = tmp_path / "target"
     target.mkdir()
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--no-build-isolation", "--target", str(target), str(module_root)],
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)],
         check=True,
         capture_output=True,
         text=True,
