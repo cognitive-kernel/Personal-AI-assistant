@@ -4,11 +4,9 @@ import re
 
 import pytest
 
-from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent
-from app.modules import task_runtime as task_manager
-from app.modules.task_runtime import TaskContext
-from app.modules.task_runtime import database as task_runtime_database
+from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent, task_manager
 from app.modules.knowledge import repository as knowledge_repository
+from app.task_worker import TaskContext
 
 
 class FakeContext:
@@ -34,7 +32,6 @@ def learning_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
-    task_manager.initialize_task_store()
     monkeypatch.setattr(
         factual_semantic_review,
         "review_claim_against_source",
@@ -141,7 +138,7 @@ def test_stale_factual_verification_worker_cannot_record_or_promote_result(learn
     )
 
     def reclaim_during_sandbox(sandbox_payload, _checkpoint, worker_context):
-        with task_runtime_database.connection() as connection:
+        with db.learning_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),
