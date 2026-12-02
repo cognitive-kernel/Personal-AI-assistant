@@ -4,11 +4,12 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "cloud_resources"
-standalone = false
+standalone = true
 package = "portable-cloud-resource-primitives"
 
 [dependencies]
 external = []
+services = ["Task Runtime-compatible scheduler port (injected)", "Public web-source acquisition port (injected)", "Cloud Quota provider port (injected)"]
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
