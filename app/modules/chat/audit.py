@@ -270,6 +270,6 @@ def get_research_run_metadata(question: str) -> dict[str, Any] | None:
 
 
 
-def import_legacy_learning_runs(source_path: str) -> int:
-    """Import the former Learning-owned audit table into Chat's private audit database."""
-    return database.import_legacy_learning_runs(source_path)
+def import_research_audit_export(export_path: str) -> int:
+    """Import a versioned audit export into Chat's private audit database."""
+    return database.import_research_audit_export(export_path)
