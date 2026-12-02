@@ -7,7 +7,7 @@ name = "portable-research-sources"
 version = "0.1.0"
 description = "Portable SSRF-resistant Research acquisition, planning, persistence and API routes"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
