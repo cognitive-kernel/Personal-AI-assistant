@@ -23,8 +23,8 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
             connection.execute(f"CREATE TABLE {table}(id INTEGER PRIMARY KEY)")
     subprocess.run(
         [
-            sys.executable, "-m", "pip", "install", "--no-deps",
-            "--no-build-isolation", "--target", str(target), str(root),
+            sys.executable, "-m", "pip", "install", 
+             "--target", str(target), str(root),
         ],
         check=True, capture_output=True, text=True,
     )
