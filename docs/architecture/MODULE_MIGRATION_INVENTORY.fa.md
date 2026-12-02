@@ -27,13 +27,13 @@
 | `modules/chat` | `chat_audit.py`، `chat_feedback.py`، `chat_history.py` |
 | `modules/programming` | `programming_routes.py`، `programming_tasks.py` |
 | `modules/sandbox` | `sandbox.py` به‌همراه `runner.py` مستقل (فقط container execution engine؛ consent، task handlers، routes و UI باقی‌اند) |
-| `modules/cloud_resources` | `cloud_resources.py` و `cloud_resource*.py`، `cloud_provider_adapters.py` (برش مستقل استخراج ادعا، policy و planner منتقل شده؛ persistence و orchestration باقی است) |
-| `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (بستهٔ مستقل parser/client؛ اتصال orchestration و persistence متعلق به Cloud Resources هنوز جداگانه بررسی می‌شود) |
+| `modules/cloud_resources` | `cloud_resources.py` و `cloud_resource*.py`، `cloud_provider_adapters.py` (discovery، candidate lifecycle، planning، API و persistence مستقل؛ Host فقط Task Runtime/Research/Cloud Quota ports را تزریق می‌کند) |
+| `modules/cloud_quota` | `oci_quota.py`، `oci_quota_client.py`، `kaggle_quota.py`، `kaggle_quota_client.py` (parser/clientهای read-only، consent/snapshot persistence و routeهای Kaggle/OCI؛ Host فقط router و portها را تزریق می‌کند) |
 | `modules/knowledge` | `claim_test_coverage.py`، `retrieval_evaluation.py` و benchmark ساختاری مرتبط (فقط primitives مستقل؛ هستهٔ DB، verification، routes و UI هنوز منتقل نشده‌اند) |
 | `modules/quality` | `answer_quality_dataset.py`، `answer_quality_evaluation.py` و benchmark داده‌ای نسخه‌دار (فقط dataset/lexical primitives؛ ارزیابی زنده، DB، Ollama، routes و UI باقی‌اند) |
-| `modules/research` | `web_sources.py` به‌همراه پیاده‌سازی مستقل `pinned_http.py` و تست‌های امنیتی/شبکه‌ای (فقط public source acquisition؛ planner، task orchestration، Chat integration، persistence، routes و UI باقی‌اند) |
+| `modules/research` | `web_sources.py`، `pinned_http.py`، planner، task contracts و API route factory (public source acquisition و planning مستقل؛ source sync/persistence، Chat integration و UI باقی‌اند) |
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `urls.py`، `transport.py`، `memory.py` و `usage_metrics.py` (Ollama/OpenAI provider orchestration، context policy، secure transport و telemetry مستقل؛ model lifecycle، process control، routes و UI باقی‌اند) |
-| `modules/task_runtime` | `task_*.py` |
+| `modules/task_runtime` | `task_*.py` (queue/event repository، private DB/migrations، lease/fencing، checkpoint، controls، worker/scheduler و API در package؛ Host/external writer cutover باقی است) |
 | `modules/storage` | `db.py`، `db_backup.py`، `backup_scheduler.py`، `schema_*.py`، `storage_*.py` |
 | `modules/llm_runtime` | `ollama.py`، `ollama_context.py`، `urls.py`، `transport.py`، `memory.py` |
 | `modules/self_improvement` | `self_improvement*.py` |
