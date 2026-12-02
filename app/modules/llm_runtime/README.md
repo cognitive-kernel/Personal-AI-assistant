@@ -8,7 +8,7 @@ Copy this directory to another project and run `python -m pip install .`. Import
 
 ## Scope
 
-The Ollama/OpenAI-compatible provider orchestration now lives in this package and imports no Host or sibling-module implementation. Configure it with `llm_runtime.ollama.configure_runtime(settings_provider=..., hardware_provider=..., usage_recorder=...)`; settings, live hardware/resource guards and optional cost-aware telemetry are explicit ports. Without these ports, inference fails closed. The Host adapter wires the application's settings, Platform Adapters hardware provider and usage telemetry. Model lifecycle operations, process control, application routes and UI remain Host-owned and are the remaining LLM Runtime migration scope.
+The package is `standalone = true`: Ollama/OpenAI-compatible health, model inventory/metadata, chat, embeddings, provider selection, runtime diagnostics, context policy, secure transport and usage telemetry are module-owned and import no Host code. Configure it with `llm_runtime.ollama.configure_runtime(settings_provider=..., hardware_provider=..., usage_recorder=...)`; settings and hardware/resource guards are explicit ports, while telemetry is optional. Without required ports, inference fails closed. The Host adapter wires the application's settings, Platform Adapters hardware provider and usage telemetry. Model lifecycle orchestration belongs to Autonomous Engineering; process supervision, application routes and UI are embedding-application concerns rather than LLM Runtime domain dependencies.
 
 ## Tests
 
