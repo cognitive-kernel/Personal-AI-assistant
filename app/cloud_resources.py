@@ -25,9 +25,23 @@ from .modules.cloud_resources import schema as cloud_resources_schema
 from .modules.cloud_resources.errors import CloudResourceError, CloudResourceNotFoundError, CloudResourceConflictError
 from .modules.cloud_resources import repository as cloud_resources_repository
 from .modules.cloud_resources import CloudResourcesService
+from .modules.cloud_resources.candidate_extraction import (
+    normalize_source_url as _module_normalize_source_url,
+    is_recognized_provider_domain as _is_recognized_provider_domain,
+    candidate_source_classification as _candidate_source_classification,
+    candidate_source_rank as _candidate_source_rank,
+)
 from . import task_manager, web_sources
 from .task_worker import TaskInterrupted
 from .modules import cloud_quota as _cloud_quota
+
+
+def _normalize_source_url(url: str) -> tuple[str, str]:
+    try:
+        return _module_normalize_source_url(url)
+    except ValueError as exc:
+        raise CloudResourceError("Cloud resource source URL is invalid.") from exc
+
 
 _cloud_resources_service = CloudResourcesService(
     enqueue_discovery_task=lambda **kwargs: enqueue_discovery_task(**kwargs),
