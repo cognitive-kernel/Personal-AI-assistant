@@ -1,21 +1,8 @@
-"""Public durable task queue API backed only by this module's private database."""
-from .repository import (
-    initialize_task_store, create_task, get_task, get_task_by_dedupe_key,
-    list_tasks, list_tasks_page, list_task_events, list_terminal_task_ids,
-)
-from .leases import (
-    claim_next_task, _owned_running_task, assert_task_owner, get_owned_task, renew_lease,
-    save_checkpoint, complete_task, fail_task,
-)
-from .controls import (
-    delete_task, request_cancel, request_pause, resume_task, get_worker_control,
-    update_task_priority, reschedule_task,
-)
+"""Compatibility alias for Task Runtime manager."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-__all__ = [
-    "initialize_task_store", "create_task", "get_task", "get_task_by_dedupe_key",
-    "list_tasks", "list_tasks_page", "list_task_events", "list_terminal_task_ids",
-    "claim_next_task", "assert_task_owner", "get_owned_task", "renew_lease", "save_checkpoint",
-    "complete_task", "fail_task", "delete_task", "request_cancel", "request_pause",
-    "resume_task", "get_worker_control", "update_task_priority", "reschedule_task",
-]
+_target = "application.manager"
+_full_name = f"{__package__}.{_target}" if __package__ else _target
+_implementation = _import_module(_full_name)
+_sys.modules[__name__] = _implementation

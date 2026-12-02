@@ -10,8 +10,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["task_runtime", "task_runtime.api"]
-package-dir = { task_runtime = ".", "task_runtime.api" = "api" }
+packages = ["task_runtime", "task_runtime.api", "task_runtime.application", "task_runtime.domain", "task_runtime.infrastructure"]
+package-dir = { task_runtime = ".", "task_runtime.api" = "api", "task_runtime.application" = "application", "task_runtime.domain" = "domain", "task_runtime.infrastructure" = "infrastructure" }
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
