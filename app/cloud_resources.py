@@ -314,7 +314,7 @@ def _update_run(
 ) -> None:
     with _task_mutation_guard(
         task_context, expected_task_type, expected_payload
-    ) as task_connection:
+    ) as assert_current:
         with closing(_connect()) as connection:
             connection.execute("BEGIN IMMEDIATE")
             cloud_resources_repository.update_discovery_run(
