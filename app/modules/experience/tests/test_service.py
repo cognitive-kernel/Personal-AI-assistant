@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from app.modules.experience import service
+from experience import service
 
 
 class FakeProvider:
