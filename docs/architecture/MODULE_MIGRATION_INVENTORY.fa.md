@@ -988,3 +988,14 @@ app/
 - [x] تست‌های benchmark از `tests/` سراسری به `app/modules/task_runtime/tests/` منتقل شدند؛ ابزار benchmark نیز به `app/modules/task_runtime/scripts/` منتقل شد.
 - [x] کدهای compatibility قدیمی worker و ownership به Host adapter تبدیل شدند؛ کد اجرایی queue داخل بسته باقی ماند.
 - [ ] تست crash/restart واقعی روی Windows و POSIX هنوز پذیرش عملیاتی می‌خواهد و مانع قابل‌نصب/قابل‌انتقال بودن خود بسته نیست.
+
+
+### Autonomous Engineering — انتقال اولین دستهٔ اسکریپت‌های Windows (۲۰۲۶-۱۲-۰۲)
+
+- [x] `AutonomousEngineeringTaskState.psm1` و `persist_autonomous_manual_task.ps1` از `scripts/` ریشه به `app/modules/autonomous_engineering/scripts/windows/` منتقل شدند.
+- [x] فایل‌های PowerShell به‌عنوان package data در نصب بسته قرار گرفتند و تست نصب مستقل وجود دارد.
+- [x] workflow اجرای Codex اکنون entrypoint ماژول را مستقیماً فراخوانی می‌کند.
+- [x] controller و تست‌های مسیر/مالکیت به مسیر جدید به‌روزرسانی شدند؛ فایل‌های اجرایی تکراری در ریشه حذف شدند.
+- [x] تست مستقل بستهٔ Autonomous Engineering پس از افزودن این assetها موفق شد.
+- [ ] سایر PowerShell/C# ابزارهای State Broker، Ollama و Windows provisioning، به‌همراه Python runnerها و orchestration، هنوز باید به دسته‌های scripts/adapters/application منتقل شوند.
+- [ ] تا انتقال orchestration و اتصال‌های GitHub/Codex/Ollama به portهای Host، `standalone=false` باقی می‌ماند.
