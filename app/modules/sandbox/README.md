@@ -34,3 +34,12 @@ Execution consent state and audit events now use this module's own checksummed m
 ## JavaScript runtime
 
 The JavaScript sandbox accepts only official Node.js 22 images pinned by SHA-256 digest. Other Node.js major versions are rejected so local and CI execution use the same runtime major.
+
+
+## Internal layout
+
+- `application/`: execution-consent and task-handler services.
+- `adapters/`: bounded Docker execution and cleanup primitives.
+- `infrastructure/`: the private SQLite consent/audit database.
+- `api/`: optional FastAPI route factory with injected queue and authentication ports.
+- Root-level modules remain compatibility facades.

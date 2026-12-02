@@ -13,5 +13,5 @@ dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 http = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
-packages = ["sandbox_runner", "sandbox_runner.api"]
-package-dir = { sandbox_runner = ".", "sandbox_runner.api" = "api" }
+packages = ["sandbox_runner", "sandbox_runner.api", "sandbox_runner.application", "sandbox_runner.adapters", "sandbox_runner.infrastructure"]
+package-dir = { sandbox_runner = ".", "sandbox_runner.api" = "api", "sandbox_runner.application" = "application", "sandbox_runner.adapters" = "adapters", "sandbox_runner.infrastructure" = "infrastructure" }
