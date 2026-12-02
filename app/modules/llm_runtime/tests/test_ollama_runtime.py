@@ -16,7 +16,7 @@ class FakeHardware:
     def runtime_limits(self, settings, hardware, *, maximum_context_tokens=None):
         return {"num_ctx": min(2048, maximum_context_tokens or 2048), "cpu_threads": 2}
 
-    def dynamic_ram_budget_gb(self):
+    def dynamic_ram_budget_gb(self, *args, **kwargs):
         return 4.0
 
 
