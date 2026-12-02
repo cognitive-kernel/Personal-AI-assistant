@@ -6,6 +6,7 @@ on:
       - "app/modules/**"
       - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -14,37 +15,72 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  discover:
+    name: Detect changed modules
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.changed.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - id: changed
+        name: Select only changed module packages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          modules = sorted(
+              path.name
+              for path in Path("app/modules").iterdir()
+              if path.is_dir() and path.name != "__pycache__"
+          )
+          if os.environ.get("EVENT_NAME") == "pull_request":
+              base_sha = os.environ["BASE_SHA"]
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-only", f"{base_sha}...HEAD"],
+                  text=True,
+              ).splitlines()
+              selected = sorted({
+                  parts[2]
+                  for path in changed
+                  if len(parts := path.split("/")) >= 3
+                  and parts[0:2] == ["app", "modules"]
+                  and parts[2] in modules
+              })
+          else:
+              selected = modules
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"modules={json.dumps(selected)}\\n")
+          print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
+          PY
+
   module-tests:
     name: ${{ matrix.module }} (isolated)
+    needs: discover
+    if: needs.discover.outputs.modules != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        module:
-          - ai_learning
-          - autonomous_engineering
-          - chat
-          - cloud_quota
-          - cloud_resources
-          - experience
-          - knowledge
-          - learning
-          - llm_runtime
-          - platform_adapters
-          - programming
-          - quality
-          - research
-          - sandbox
-          - self_improvement
-          - storage
-          - task_runtime
+        module: ${{ fromJSON(needs.discover.outputs.modules) }}
     defaults:
       run:
         working-directory: app/modules/${{ matrix.module }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -55,8 +91,8 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install pytest
           python -m pip install .
-      - name: Run this module's tests without the Host or sibling modules
+      - name: Run only this module's tests
         run: python -m pytest -vv --durations=20 tests
-      - name: Run AI Learning database package tests
+      - name: Run this module's database package tests
         if: matrix.module == 'ai_learning'
         run: python -m pytest -vv --durations=20 infrastructure/database/tests
