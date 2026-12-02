@@ -1174,7 +1174,7 @@ def test_review_candidate_requires_current_hash_and_https_terms(tmp_path, monkey
             expected_content_sha256=candidate["content_sha256"],
             review_status="approved",
             availability_status="available",
-            terms_url="https://compute.example.org/terms",
+            terms_url="http://compute.example.org/terms",
         )
 
 
