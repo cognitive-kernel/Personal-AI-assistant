@@ -187,3 +187,14 @@ app/
 ## Host composition boundary
 
 Cross-module wiring belongs under `app/host/adapters/`. Root-level compatibility modules may re-export those adapters for legacy imports, but they must not contain new cross-module orchestration. Portable packages under `app/modules/<module>/` must not import `app.host`, Host adapters, or another module's implementation. Host adapters may inject versioned protocols, task-queue operations, settings, authentication and optional feature callbacks; they are not copied when moving a module into another project.
+
+
+## اجرای تست مستقل هر ماژول در CI
+
+Workflow با نام `.github/workflows/independent-module-tests.yml` برای هر یک از ۱۷ ماژول یک job مستقل ایجاد می‌کند. هر job روی runner تازه، فقط `requirements.txt` و `pyproject.toml` همان ماژول را نصب می‌کند و سپس فقط `app/modules/<module>/tests` را اجرا می‌کند؛ نصب ریشهٔ پروژه، Host یا بسته‌های همسایه در این job انجام نمی‌شود.
+
+این workflow مکمل تست کامل پروژه است و جای آن را نمی‌گیرد:
+- تغییر یک ماژول باید ابتدا تست مستقل همان ماژول را اجرا کند.
+- تست‌های integration و قراردادهای Host فقط برای مرزهای اتصال و در workflowهای مربوط اجرا می‌شوند.
+- تست کامل پروژه همچنان برای اطمینان از سازگاری ترکیب نهایی اجرا می‌شود.
+- وجود workflow به‌تنهایی اثبات استقلال نیست؛ هر ماژول تا موفقیت job مستقل، تست بسته‌بندی، ممیزی import/path و تکمیل مالکیت فایل‌ها باید `standalone = false` بماند.
