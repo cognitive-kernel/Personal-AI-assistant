@@ -159,20 +159,21 @@ def import_usage_export(export_path: str) -> int:
             raise ValueError("LLM usage export contains an invalid record shape.")
         if isinstance(row["id"], bool) or not isinstance(row["id"], int) or row["id"] < 1:
             raise ValueError("LLM usage export contains an invalid event ID.")
-        if row["task_id"] is not None and (
-            isinstance(row["task_id"], bool) or not isinstance(row["task_id"], int) or row["task_id"] < 1
-        ):
+        if isinstance(row["task_id"], bool) or not isinstance(row["task_id"], int) or row["task_id"] < 1:
             raise ValueError("LLM usage export contains an invalid external task ID.")
         if row["purpose"] not in _PURPOSES:
             raise ValueError("LLM usage export contains an unsupported purpose.")
         if not isinstance(row["model_name"], str) or not row["model_name"].strip() or len(row["model_name"]) > 200:
             raise ValueError("LLM usage export contains an invalid model name.")
-        for key in columns[4:11]:
+        for key in columns[4:10]:
             value = row[key]
-            if value is not None and (
-                isinstance(value, bool) or not isinstance(value, int) or value < 0
-            ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"LLM usage export contains invalid {key}.")
+        cost = row["estimated_cost_microusd"]
+        if cost is not None and (
+            isinstance(cost, bool) or not isinstance(cost, int) or cost < 0
+        ):
+            raise ValueError("LLM usage export contains invalid estimated_cost_microusd.")
         if not isinstance(row["created_at"], str) or not row["created_at"].strip() or len(row["created_at"]) > 64:
             raise ValueError("LLM usage export contains an invalid timestamp.")
         normalized.append(tuple(row[key] for key in columns))
