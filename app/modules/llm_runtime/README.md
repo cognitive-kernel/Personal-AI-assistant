@@ -40,4 +40,5 @@ Model usage telemetry has a module-owned repository and checksummed schema migra
 - `application/`: model-memory planning and usage metrics.
 - `adapters/`: Ollama provider integration and HTTP transport.
 - `infrastructure/`: the module-owned SQLite persistence adapter.
+- `scripts/`: module-owned Ollama maintenance tools for legacy cleanup and temporary context.
 - Root-level Python modules remain compatibility facades for existing imports.
