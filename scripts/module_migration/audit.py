@@ -158,6 +158,12 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
     "app/windows_powershell.py",
 })
 
+# These files are Host composition adapters despite their domain-oriented names.
+# They inject Host-owned runtime providers into portable module implementations.
+HOST_ADAPTER_PATHS = frozenset({
+    "app/assessment_review.py",
+})
+
 
 def owner_for_path(path: Path) -> str:
     normalized = path.as_posix()
@@ -168,6 +174,8 @@ def owner_for_path(path: Path) -> str:
         # app/modules/__init__.py is the namespace package initializer, not
         # a module package named "__init__.py".
         return "host" if parts[2] == "__init__.py" else parts[2]
+    if normalized in HOST_ADAPTER_PATHS:
+        return "host"
     explicit = EXPLICIT_OWNERS.get(normalized)
     inferred = _prefix_owner_for_path(path)
     if (
