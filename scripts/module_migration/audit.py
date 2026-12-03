@@ -11,6 +11,7 @@ import ast
 import json
 import posixpath
 import re
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -473,8 +474,26 @@ def main():
             "path": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
             "error": "ownership manifest is missing",
         })
+    # Include every tracked file, not just Python source. Unknown ownership
+    # remains explicit rather than silently assigning module assets to Host.
+    tracked = subprocess.check_output(
+        ["git", "ls-files", "-z"], cwd=ROOT
+    ).decode("utf-8").split("\\0")
+    tracked_inventory = [
+        {"path": name, "owner": owner_for_path(Path(name))}
+        for name in sorted(set(tracked)) if name
+    ]
     report = {
-        "schema_version": 3,
+        "schema_version": 4,
+        "tracked_inventory": tracked_inventory,
+        "tracked_unassigned": [
+            item for item in tracked_inventory if item["owner"] == "unassigned"
+        ],
+        "tracked_module_files_outside_owner": [
+            item for item in tracked_inventory
+            if item["owner"] not in {"host", "unassigned"}
+            and not item["path"].startswith(f"app/modules/{item['owner']}/")
+        ],
         "ownership_manifest": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
         "explicit_ownership_entries": len(EXPLICIT_OWNERS),
         "ownership_manifest_errors": ownership_manifest_errors,
@@ -511,6 +530,9 @@ def main():
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "output": output.relative_to(ROOT).as_posix(),
+        "tracked_file_count": len(tracked_inventory),
+        "tracked_unassigned_count": len(report["tracked_unassigned"]),
+        "tracked_module_files_outside_owner_count": len(report["tracked_module_files_outside_owner"]),
         "file_count": report["file_count"],
         "import_edges": len(edges),
         "dynamic_import_files": len(dynamic),
