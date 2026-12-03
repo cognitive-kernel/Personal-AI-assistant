@@ -33,5 +33,8 @@ jobs:
           [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           actual="$(node --version | sed 's/^v//')"
           test "$actual" = "$expected"
-          npm --version
-          printf 'Verified Node.js %s\n' "$actual"
+          expected_npm="$(tr -d '\r\n' < .npm-version)"
+          [[ "$expected_npm" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          actual_npm="$(npm --version)"
+          test "$actual_npm" = "$expected_npm"
+          printf 'Verified Node.js %s and npm %s\n' "$actual" "$actual_npm"
