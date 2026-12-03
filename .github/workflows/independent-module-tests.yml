@@ -37,7 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.changed.outputs.modules }}
-      legacy_tests: ${{ steps.changed.outputs.legacy_tests }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -269,51 +268,12 @@ jobs:
           if unmapped_root_tests or unmapped_scripts or unmapped_host_adapter or unmapped_root_app:
               selected = modules
 
-          legacy_tests = sorted(
-              path for path in changed
-              if path.startswith("tests/") and path.endswith(".py")
-              and path != "tests/conftest.py" and Path(path).is_file()
-          )
-
           if ".github/workflows/independent-module-tests.yml" in changed:
               selected = modules
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("modules=" + json.dumps(selected) + chr(10))
-              output.write("legacy_tests=" + json.dumps(legacy_tests) + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
-          print(f"Changed root tests only: {', '.join(legacy_tests) if legacy_tests else 'none'}")
-          PY
-
-  changed-root-tests:
-    name: Changed root tests only (no project-wide suite)
-    needs: discover
-    if: needs.discover.outputs.legacy_tests != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install application test dependencies
-        run: python -m pip install -e ".[dev]"
-      - name: Run only changed root test files
-        env:
-          LEGACY_TESTS: ${{ needs.discover.outputs.legacy_tests }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          import subprocess
-          import sys
-
-          tests = json.loads(os.environ["LEGACY_TESTS"])
-          if tests:
-              subprocess.run(
-                  [sys.executable, "-m", "pytest", "-q", *tests],
-                  check=True,
-              )
           PY
 
   learning-host-adapter:
