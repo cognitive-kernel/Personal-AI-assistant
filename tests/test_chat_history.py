@@ -3,6 +3,7 @@ import pytest
 from app import chat_history, db, task_manager
 from app.modules.chat import storage as chat_storage
 from app.task_worker import TaskContext
+from app.modules.task_runtime.database import connection as task_runtime_connection
 
 
 def _configure_databases(tmp_path, monkeypatch):
@@ -11,6 +12,8 @@ def _configure_databases(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     db.init_databases()
 
 
@@ -60,7 +63,7 @@ def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypat
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),

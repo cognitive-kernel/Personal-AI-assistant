@@ -11,6 +11,8 @@ from app.task_routes import cancel_task as cancel_task_route
 
 @pytest.fixture(autouse=True)
 def isolate_cloud_discovery_for_task_route_tests(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
