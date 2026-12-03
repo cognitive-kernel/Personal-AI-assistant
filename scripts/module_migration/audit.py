@@ -162,6 +162,7 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
 # They inject Host-owned runtime providers into portable module implementations.
 HOST_ADAPTER_PATHS = frozenset({
     "app/assessment_review.py",
+    "app/task_manager.py",
 })
 
 
