@@ -1,3 +1,4 @@
+import scripts.module_migration.audit as audit_module
 from pathlib import Path
 
 from scripts.module_migration.audit import (
@@ -164,3 +165,20 @@ def test_standalone_false_is_allowed_while_owned_files_remain_outside_package(tm
     inventory = [{"path": "app/demo_legacy.py", "owner": "demo"}]
 
     assert standalone_claim_violations_fn(inventory, tmp_path) == []
+
+
+
+def test_owner_for_import_prefers_explicit_legacy_facade_ownership(monkeypatch):
+    monkeypatch.setattr(
+        audit_module,
+        "EXPLICIT_OWNERS",
+        {
+            "app/db.py": "host",
+            "app/task_worker.py": "host",
+            "app/learning_candidates.py": "learning",
+        },
+    )
+
+    assert audit_module.owner_for_import("app.db") == "host"
+    assert audit_module.owner_for_import("app.task_worker") == "host"
+    assert audit_module.owner_for_import("app.learning_candidates") == "learning"
