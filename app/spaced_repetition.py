@@ -5,6 +5,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from .db import init_databases, learning_connection
+from .modules.learning.domain.spaced_repetition import (
+    rating_for_assessment_score as _rating_for_assessment_score,
+    schedule_after_review as _schedule_after_review,
+)
 
 
 def _now() -> datetime:
@@ -45,23 +49,9 @@ def record_review(path_id: int, topic_id: int, rating: int) -> dict[str, Any]:
         previous_interval = int(previous["interval_days"]) if previous else 0
         previous_ease = float(previous["ease_factor"]) if previous else 2.5
 
-        if rating < 3:
-            repetitions = 0
-            interval_days = 1
-            ease_factor = max(1.3, previous_ease - 0.2)
-        else:
-            repetitions = previous_repetitions + 1
-            if previous_repetitions == 0:
-                interval_days = 1
-            elif previous_repetitions == 1:
-                interval_days = 6
-            else:
-                interval_days = max(1, round(previous_interval * previous_ease))
-            difficulty = 5 - rating
-            ease_factor = max(
-                1.3,
-                previous_ease + (0.1 - difficulty * (0.08 + difficulty * 0.02)),
-            )
+        repetitions, interval_days, ease_factor = _schedule_after_review(
+            previous_repetitions, previous_interval, previous_ease, rating
+        )
         due_at = _iso(now + timedelta(days=interval_days))
         connection.execute(
             """INSERT INTO learning_review_schedule(
@@ -113,16 +103,7 @@ def record_assessment_result(path_id: int, topic_id: int, score: float) -> dict[
     if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= float(score) <= 100:
         raise ValueError("score must be a number from 0 to 100.")
     numeric_score = float(score)
-    if numeric_score < 40:
-        rating = 0
-    elif numeric_score < 60:
-        rating = 2
-    elif numeric_score < 80:
-        rating = 3
-    elif numeric_score < 90:
-        rating = 4
-    else:
-        rating = 5
+    rating = _rating_for_assessment_score(numeric_score)
     result = record_review(path_id, topic_id, rating)
     result.update({
         "trigger": "assessment_score",
