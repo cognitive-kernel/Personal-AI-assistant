@@ -895,7 +895,7 @@ app/
 
 
 ### انتقال Ollama orchestration به LLM Runtime
-- [x] پس از تست نصب ایزوله و اثبات نبود import از Host، LLM Runtime به `standalone = true` ارتقا یافت؛ model lifecycle در مالکیت Autonomous Engineering و process/UI در لایهٔ embedding application باقی می‌ماند.
+- [ ] با وجود موفقیت تست بستهٔ مستقل، مقدار `standalone = false` باقی می‌ماند؛ نصب/اجرا بدون Host، قراردادهای اختیاری و تمام گیت‌های پذیرش هنوز به‌صورت کامل تأیید نشده‌اند. model lifecycle در مالکیت Autonomous Engineering و process/UI در لایهٔ embedding application باقی می‌ماند.
 
 - [x] منطق provider orchestration شامل health، model inventory/metadata، chat، embeddings، provider selection و runtime diagnostics از `app/ollama.py` به `app/modules/llm_runtime/ollama.py` منتقل شد.
 - [x] تنظیمات، hardware/resource guards و telemetry از طریق `configure_runtime` و portهای تزریقی دریافت می‌شوند؛ ماژول هیچ import از `app.db`، `app.hardware` یا Host ندارد.
