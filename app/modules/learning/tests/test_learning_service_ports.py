@@ -46,3 +46,4 @@ def test_learning_application_has_no_host_or_cross_module_imports():
         elif isinstance(node, ast.ImportFrom):
             imported.append(node.module or "")
     assert not any(name == "app" or name.startswith("app.") for name in imported)
+    assert not any(name.startswith("modules.learning") for name in imported)

@@ -65,10 +65,6 @@ def runtime_limits(*args, **kwargs):
 LESSON_GENERATION_PROMPT_VERSION = prompt_version("lesson_generation")
 LESSON_REPAIR_PROMPT_VERSION = prompt_version("lesson_repair")
 
-from .modules.learning.domain.difficulty import (
-    adaptive_difficulty_guidance as _adaptive_difficulty_guidance,
-    semantic_gap_difficulty_guidance as _semantic_gap_difficulty_guidance,
-)
 def maintain_factual_knowledge() -> int:
     """Scheduled maintenance: quarantine claims whose re-verification deadline elapsed."""
     with knowledge_repository.connection() as connection:
