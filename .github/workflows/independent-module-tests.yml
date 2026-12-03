@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "app/modules/**"
+      - "app/host/adapters/learning/**"
+      - "app/learning.py"
       - ".github/workflows/independent-module-tests.yml"
   push:
     branches:
@@ -91,6 +93,11 @@ jobs:
               and parts[0:2] == ["app", "modules"]
               and parts[2] in modules
           })
+          if any(
+              path.startswith("app/host/adapters/learning/") or path == "app/learning.py"
+              for path in changed
+          ):
+              selected = sorted(set(selected) | {"learning"})
           if ".github/workflows/independent-module-tests.yml" in changed:
               selected = modules
 
@@ -98,6 +105,20 @@ jobs:
               output.write("modules=" + json.dumps(selected) + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
           PY
+
+  learning-host-adapter:
+    name: Learning Host composition (isolated)
+    needs: discover
+    if: contains(fromJSON(needs.discover.outputs.modules), 'learning')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - name: Test only the Learning Host composition boundary
+        run: python -m pytest -q app/host/adapters/learning/tests/test_service.py
 
 # Each selected module is installed and tested in a separate runner/job.
   module-tests:
