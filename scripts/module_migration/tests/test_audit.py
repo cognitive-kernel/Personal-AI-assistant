@@ -46,6 +46,20 @@ def test_host_adapters_are_classified_as_host_composition_not_module_code():
     assert owner_for_import("app.host.adapters.cloud_resources") == "host"
 
 
+def test_legacy_module_implementations_are_not_hidden_by_host_manifest_entries():
+    # These files still contain Learning domain behavior and must remain visible
+    # as module-owned until they are moved into app/modules/learning.
+    assert owner_for_path(Path("app/learning_tasks.py")) == "learning"
+    assert owner_for_import("app.learning_tasks") == "learning"
+
+
+def test_thin_root_compatibility_facades_remain_host_owned():
+    assert owner_for_path(Path("app/learning.py")) == "host"
+    assert owner_for_import("app.learning") == "host"
+    assert owner_for_path(Path("app/task_manager.py")) == "host"
+    assert owner_for_import("app.task_manager") == "host"
+
+
 
 def test_module_ui_boundary_report_rejects_sibling_module_assets_and_api(tmp_path):
     modules = tmp_path / "app" / "modules"
