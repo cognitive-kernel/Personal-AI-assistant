@@ -10,8 +10,9 @@ requires-python = ">=3.10"
 dependencies = []
 
 [tool.setuptools]
-packages = ["learning_module", "learning_module.application", "learning_module.domain", "learning_module.infrastructure"]
-package-dir = { learning_module = ".", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure" }
+packages = ["learning_module", "learning_module.application", "learning_module.domain", "learning_module.infrastructure", "learning_module.fixtures"]
+package-dir = { learning_module = ".", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure", "learning_module.fixtures" = "fixtures" }
 
 [tool.setuptools.package-data]
-learning_module = ["fixtures/learning_rubric_calibration.json", "assets/ui/*"]
+learning_module = ["assets/ui/*"]
+"learning_module.fixtures" = ["learning_rubric_calibration.json"]
