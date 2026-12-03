@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from ..infrastructure import database
+from ..infrastructure.migrations import initialize_learning_store
 
 _ALLOWED_JUDGMENTS = {"matches", "partial", "incorrect", "uncertain"}
 _MAX_REVIEW_INPUT = 9000
@@ -69,25 +70,8 @@ def get_settings() -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-_REVIEW_MIGRATION = database.Migration(
-    1,
-    "assessment-semantic-reviews-v1",
-    (
-        """CREATE TABLE assessment_semantic_reviews (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            attempt_id INTEGER NOT NULL UNIQUE,
-            job_id INTEGER NOT NULL,
-            model TEXT NOT NULL,
-            review_json TEXT NOT NULL,
-            created_at TEXT NOT NULL
-        )""",
-        "CREATE INDEX idx_assessment_semantic_reviews_job ON assessment_semantic_reviews(job_id, created_at DESC)",
-    ),
-)
-
-
 def initialize_store() -> None:
-    database.initialize_store([_REVIEW_MIGRATION])
+    initialize_learning_store()
 
 
 
