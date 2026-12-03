@@ -247,6 +247,13 @@
     "app/oci_quota_client.py": "host",
     "tests/test_kaggle_quota.py": "host",
     "tests/test_kaggle_quota_client.py": "host",
-    "tests/test_oci_quota.py": "host"
+    "tests/test_oci_quota.py": "host",
+    "app/chat_audit.py": "host",
+    "app/chat_feedback.py": "host",
+    "app/chat_history.py": "host",
+    "tests/test_chat_audit.py": "host",
+    "tests/test_chat_feedback.py": "host",
+    "tests/test_chat_feedback_ui.py": "host",
+    "tests/test_chat_history.py": "host"
   }
 }
