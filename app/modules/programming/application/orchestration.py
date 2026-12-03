@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ..domain.contracts import validate_payload
-from ..adapters.learning import retrieve_candidate_context
+from ..adapters import learning
 
 
 def execute_assistance(
@@ -31,7 +31,7 @@ def execute_assistance(
     combined = instruction
     if source_context.strip():
         combined += "\n\nProvided code/context (untrusted input):\n" + source_context
-    learning_context = retrieve_candidate_context(
+    learning_context = learning.retrieve_candidate_context(
         instruction,
         max_candidates=3,
         max_chars=min(4000, max(1000, max_context_chars // 4)),
