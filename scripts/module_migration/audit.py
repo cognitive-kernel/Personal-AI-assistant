@@ -145,6 +145,17 @@ def _prefix_owner_for_path(path: Path) -> str | None:
     return None
 
 
+# These root-level modules are Host infrastructure, even though their names
+# overlap legacy module prefixes such as "db" and "config". Keep this explicit
+# allowlist stable across PR merge bases so ownership tests cannot regress.
+HOST_INFRASTRUCTURE_PATHS = frozenset({
+    "app/db.py",
+    "app/config.py",
+    "app/hardware.py",
+    "app/windows_powershell.py",
+})
+
+
 def owner_for_path(path: Path) -> str:
     normalized = path.as_posix()
     parts = path.parts
@@ -154,17 +165,11 @@ def owner_for_path(path: Path) -> str:
         return parts[2]
     explicit = EXPLICIT_OWNERS.get(normalized)
     inferred = _prefix_owner_for_path(path)
-    host_infrastructure = {
-        "app/db.py",
-        "app/config.py",
-        "app/hardware.py",
-        "app/windows_powershell.py",
-    }
     if (
         explicit == "host"
         and inferred
         and parts[0] == "app"
-        and normalized not in host_infrastructure
+        and normalized not in HOST_INFRASTRUCTURE_PATHS
         and not _is_host_compatibility_facade(path)
     ):
         return inferred
