@@ -118,7 +118,15 @@ def test_python_and_powershell_share_the_same_durable_state_file_lock(tmp_path: 
 def test_durable_state_lock_uses_a_session_independent_file_contract():
     root = Path(__file__).resolve().parents[1]
     python_lock = (root / "scripts" / "autonomous_engineering_state_lock.py").read_text(encoding="utf-8")
-    powershell_persistence = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
+    powershell_persistence = (
+        root
+        / "app"
+        / "modules"
+        / "autonomous_engineering"
+        / "scripts"
+        / "windows"
+        / "persist_autonomous_manual_task.ps1"
+    ).read_text(encoding="utf-8")
     assert "Local\\" not in python_lock
     assert "CreateMutexW" not in python_lock
     assert "autonomous-durable-state.lock" in python_lock
@@ -144,7 +152,6 @@ def test_windows_state_root_never_falls_back_to_a_user_profile(monkeypatch):
     _install_fake_machine_environment(monkeypatch, None)
     with pytest.raises(RuntimeError, match="PROGRAMDATA"):
         paths.execution_state_directory()
-
 
 
 def _install_fake_machine_environment(monkeypatch, value: str | None):
@@ -224,7 +231,15 @@ def test_windows_state_root_rejects_process_only_configuration(
 
 def test_powershell_manual_task_persistence_uses_machine_scope_over_user_override():
     root = Path(__file__).resolve().parents[1]
-    script = (root / "scripts" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
+    script = (
+        root
+        / "app"
+        / "modules"
+        / "autonomous_engineering"
+        / "scripts"
+        / "windows"
+        / "persist_autonomous_manual_task.ps1"
+    ).read_text(encoding="utf-8")
 
     assert '[Environment]::GetEnvironmentVariable("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", "Machine")' in script
     assert "process/user-scoped" in script
@@ -237,10 +252,19 @@ def test_durable_and_checkpoint_locks_share_one_platform_primitive():
     root = Path(__file__).resolve().parents[1]
     scripts = root / "scripts"
     state_lock = (scripts / "autonomous_engineering_state_lock.py").read_text(encoding="utf-8")
-    checkpoint_lock = (root / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "checkpoint_lock.py").read_text(encoding="utf-8")
+    checkpoint_lock = (
+        root / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "checkpoint_lock.py"
+    ).read_text(encoding="utf-8")
     script_checkpoint_lock = (scripts / "autonomous_engineering_checkpoint_lock.py").read_text(encoding="utf-8")
     primitive_facade = (scripts / "autonomous_engineering_file_lock.py").read_text(encoding="utf-8")
-    primitive = (root / "app" / "modules" / "autonomous_engineering" / "locking.py").read_text(encoding="utf-8")
+    primitive = (
+        root
+        / "app"
+        / "modules"
+        / "autonomous_engineering"
+        / "infrastructure"
+        / "locking.py"
+    ).read_text(encoding="utf-8")
 
     assert "exclusive_file_lock" in state_lock
     assert "exclusive_file_lock" in checkpoint_lock
