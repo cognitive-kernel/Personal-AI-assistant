@@ -313,12 +313,12 @@ jobs:
       - name: Copy only the owning package outside the checkout
         shell: bash
         run: |
-          destination="$RUNNER_TEMP/portable-module"
+          destination="$RUNNER_TEMP/portable-module/${{ matrix.module }}"
           mkdir -p "$destination"
           cp -a . "$destination/"
       - name: Install only this module and its declared dependencies
         run: |
-          cd "$RUNNER_TEMP/portable-module"
+          cd "$RUNNER_TEMP/portable-module/${{ matrix.module }}"
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pytest
@@ -327,7 +327,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/portable-module"
+          cd "$RUNNER_TEMP/portable-module/${{ matrix.module }}"
           unset PYTHONPATH
           python - <<'PY'
           from pathlib import Path
