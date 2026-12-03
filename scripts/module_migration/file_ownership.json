@@ -30,8 +30,6 @@
     "app/static/favicon.ico": "host",
     "app/static/index.html": "host",
     "app/static/page-navigation.js": "host",
-    "benchmarks/answer_quality/README.md": "quality",
-    "benchmarks/answer_quality/v1/cases.jsonl": "quality",
     "benchmarks/knowledge_acceptance/v1/cases.jsonl": "knowledge",
     "bootstrap.cmd": "host",
     "bootstrap.ps1": "host",
