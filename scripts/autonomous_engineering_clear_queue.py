@@ -11,13 +11,13 @@ import tempfile
 import time
 from pathlib import Path
 
-from app.autonomous_engineering_checkpoint_lock import checkpoint_store_lock
-from app.autonomous_engineering_execution_lock import repository_execution_lock
-from app.autonomous_engineering_state import durable_state_lock, execution_state_directory
+from app.modules.autonomous_engineering.infrastructure.checkpoint_lock import checkpoint_store_lock
+from app.modules.autonomous_engineering.infrastructure.execution_lock import repository_execution_lock
+from app.modules.autonomous_engineering.infrastructure.state import durable_state_lock, execution_state_directory
 from scripts.autonomous_engineering_checkpoint import CHECKPOINT_INDEX_NAME
 from scripts.autonomous_engineering_github import api
 from scripts.autonomous_engineering_pull_requests import find_open_autonomous_pr
-from app.autonomous_engineering_task_owner import (
+from app.modules.autonomous_engineering.task_owner import (
     MAX_FENCING_EPOCH, OWNER_FILENAME, validate_owner_record,
 )
 
