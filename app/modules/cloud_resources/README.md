@@ -1,5 +1,7 @@
 # Cloud Resources module
 
+> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+
 Portable evidence, policy, planning, private persistence and discovery/review HTTP route factory for Cloud Resources. Remote execution and provisioning are deliberately not authorized by this package.
 
 ## Install
