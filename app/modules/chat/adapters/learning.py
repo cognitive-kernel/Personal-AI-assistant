@@ -12,8 +12,8 @@ from typing import Any
 from ..domain.hooks import CandidateStagingEvent
 
 _SENSITIVE_VALUE = re.compile(
-    r"(?i)\\b(?:password|passphrase|passcode|api[_ -]?key|secret|access[_ -]?token|"
-    r"refresh[_ -]?token|private[_ -]?key)\\b\\s*[:=]\\s*[^\\s,;]{6,}"
+    r"(?i)\b(?:password|passphrase|passcode|api[_ -]?key|secret|access[_ -]?token|"
+    r"refresh[_ -]?token|private[_ -]?key)\b\s*[:=]\s*[^\s,;]{6,}"
 )
 
 _API_PATH = "/api/learning/v1/chat-candidates"
