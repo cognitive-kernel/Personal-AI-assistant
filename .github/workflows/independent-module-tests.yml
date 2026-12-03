@@ -9,6 +9,7 @@ on:
       - ".github/workflows/independent-module-tests.yml"
   push:
     branches:
+      - main
       - refactor/independent-module-layout
     paths:
       - "app/modules/**"

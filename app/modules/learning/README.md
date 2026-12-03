@@ -30,3 +30,8 @@ The assessment-review API accepts injected settings, model transport, and saved-
 ## Tests
 
 Run `python -m pytest tests`.
+
+
+## Validation
+
+The module's package tests run in an isolated environment with only Learning dependencies. A separate Host-composition smoke test verifies the lazy port wiring without running the project-wide test suite.
