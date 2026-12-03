@@ -1,0 +1,38 @@
+"""Host composition adapter for the portable Learning application service."""
+from __future__ import annotations
+
+from importlib import import_module
+import sys
+
+
+class _LazyModule:
+    def __init__(self, module_name: str) -> None:
+        self._module_name = module_name
+
+    def __getattr__(self, name: str):
+        return getattr(import_module(self._module_name), name)
+
+
+from app.modules.learning.application.ports import configure_ports
+
+configure_ports(
+    db=_LazyModule("app.db"),
+    ollama=_LazyModule("app.ollama"),
+    web_sources=_LazyModule("app.web_sources"),
+    learning_prerequisites=_LazyModule("app.learning_prerequisites"),
+    factual_knowledge=_LazyModule("app.factual_knowledge"),
+    knowledge_repository=_LazyModule("app.modules.knowledge.repository"),
+    hardware=_LazyModule("app.hardware"),
+    knowledge_base=_LazyModule("app.knowledge_base"),
+    experience=_LazyModule("app.experience"),
+    learning_candidates=_LazyModule("app.learning_candidates"),
+    claim_review=_LazyModule("app.claim_review"),
+    learning_pipeline_budget=_LazyModule("app.learning_pipeline_budget"),
+    learning_durable_budget=_LazyModule("app.learning_durable_budget"),
+    learning_tasks=_LazyModule("app.learning_tasks"),
+)
+
+_implementation = import_module(
+    "app.modules.learning.application.learning_service"
+)
+sys.modules[__name__] = _implementation
