@@ -28,7 +28,7 @@ MAX_WORKERS = 8
 _source = Path(__file__).resolve()
 if _source.is_file():
     sys.path.insert(0, str(_source.parents[1]))
-from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 
 class UnixSocketBroker:
     def __init__(self, broker: RestrictedStateBroker, socket_path: Path, *, client_uid: int | None = None):
