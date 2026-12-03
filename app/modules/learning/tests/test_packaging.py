@@ -40,6 +40,8 @@ from learning_module.domain import (
     curricula_expansion,
     evidence_gate,
     prompt_registry,
+    oracles,
+    oracle_evaluation,
 )
 
 assert learning_module.score_with_rubric
@@ -51,6 +53,8 @@ assert callable(curricula_expansion.extend_curricula)
 assert callable(costs.estimate_usage_cost)
 assert callable(evidence_gate.evaluate_lesson_evidence)
 assert callable(prompt_registry.fingerprint_prompt)
+assert callable(oracles.evaluate_candidate_claim)
+assert callable(oracle_evaluation.evaluate_oracle_cases)
 
 ui_assets = Path(learning_module.__file__).parent / "assets" / "ui"
 assert (ui_assets / "learning.js").is_file()
