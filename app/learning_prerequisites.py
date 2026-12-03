@@ -4,6 +4,10 @@ from __future__ import annotations
 from typing import Any
 
 from .db import init_databases, learning_connection
+from .modules.learning.domain.prerequisite_graph import (
+    prerequisite_ancestors,
+    validate_prerequisite_update,
+)
 
 
 def set_path_mode(path_id: int, mode: str) -> dict[str, Any]:
@@ -53,21 +57,20 @@ def set_topic_prerequisites(path_id: int, topic_id: int, prerequisite_topic_ids:
             ).fetchall()
             if len(rows) != len(prerequisite_topic_ids) or any(int(row["path_id"]) != path_id for row in rows):
                 raise ValueError("Every prerequisite must belong to the same learning path.")
-        # Proposed edge topic -> prerequisite is invalid if the prerequisite already
-        # reaches topic through existing dependency edges.
-        for prerequisite_id in prerequisite_topic_ids:
-            reachable = connection.execute(
-                """WITH RECURSIVE ancestors(id) AS (
-                       SELECT prerequisite_topic_id FROM learning_topic_prerequisites WHERE topic_id=?
-                       UNION
-                       SELECT p.prerequisite_topic_id
-                       FROM learning_topic_prerequisites p JOIN ancestors a ON p.topic_id=a.id
-                   )
-                   SELECT 1 FROM ancestors WHERE id=? LIMIT 1""",
-                (prerequisite_id, topic_id),
-            ).fetchone()
-            if reachable is not None:
-                raise ValueError("Prerequisite update would create a cycle.")
+        # The Learning domain owns DAG validation; persistence remains behind
+        # this Host adapter until the Learning database cutover is complete.
+        edge_rows = connection.execute(
+            """SELECT p.topic_id, p.prerequisite_topic_id
+               FROM learning_topic_prerequisites AS p
+               JOIN learning_path_topics AS t ON t.id=p.topic_id
+               WHERE t.path_id=?""",
+            (path_id,),
+        ).fetchall()
+        validate_prerequisite_update(
+            topic_id,
+            prerequisite_topic_ids,
+            [(int(row["topic_id"]), int(row["prerequisite_topic_id"])) for row in edge_rows],
+        )
         connection.execute("DELETE FROM learning_topic_prerequisites WHERE topic_id=?", (topic_id,))
         for prerequisite_id in prerequisite_topic_ids:
             connection.execute(
@@ -133,16 +136,25 @@ def blocked_prerequisites(connection, topic_id: int) -> list[dict[str, Any]]:
             (topic["path_id"], topic["position"]),
         ).fetchall()
     else:
-        rows = connection.execute(
-            """WITH RECURSIVE ancestors(id) AS (
-                   SELECT prerequisite_topic_id FROM learning_topic_prerequisites WHERE topic_id=?
-                   UNION
-                   SELECT p.prerequisite_topic_id
-                   FROM learning_topic_prerequisites p JOIN ancestors a ON p.topic_id=a.id
-               )
-               SELECT t.id, t.topic, t.status
-               FROM ancestors a JOIN learning_path_topics t ON t.id=a.id
-               WHERE t.status!='completed' ORDER BY t.position, t.id""",
-            (topic_id,),
+        edge_rows = connection.execute(
+            """SELECT p.topic_id, p.prerequisite_topic_id
+               FROM learning_topic_prerequisites AS p
+               JOIN learning_path_topics AS t ON t.id=p.topic_id
+               WHERE t.path_id=?""",
+            (topic["path_id"],),
         ).fetchall()
+        ancestor_ids = prerequisite_ancestors(
+            topic_id,
+            [(int(row["topic_id"]), int(row["prerequisite_topic_id"])) for row in edge_rows],
+        )
+        if ancestor_ids:
+            placeholders = ",".join("?" for _ in ancestor_ids)
+            rows = connection.execute(
+                f"""SELECT id, topic, status FROM learning_path_topics
+                    WHERE id IN ({placeholders}) AND status!='completed'
+                    ORDER BY position, id""",
+                sorted(ancestor_ids),
+            ).fetchall()
+        else:
+            rows = []
     return [dict(row) for row in rows]
