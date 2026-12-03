@@ -313,12 +313,14 @@ jobs:
       - name: Copy only the owning package outside the checkout
         shell: bash
         run: |
-          destination="$RUNNER_TEMP/portable-module/${{ matrix.module }}"
-          mkdir -p "$destination"
-          cp -a . "$destination/"
+          destination="$RUNNER_TEMP/portable-module"
+          package_dir="$destination/app/modules/${{ matrix.module }}"
+          mkdir -p "$package_dir"
+          cp -a . "$package_dir/"
+          touch "$destination/app/__init__.py" "$destination/app/modules/__init__.py"
       - name: Install only this module and its declared dependencies
         run: |
-          cd "$RUNNER_TEMP/portable-module/${{ matrix.module }}"
+          cd "$RUNNER_TEMP/portable-module/app/modules/${{ matrix.module }}"
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pytest
@@ -327,17 +329,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/portable-module/${{ matrix.module }}"
+          cd "$RUNNER_TEMP/portable-module"
           unset PYTHONPATH
           python - <<'PY'
           from pathlib import Path
           import subprocess
           import sys
 
+          module_root = Path("app/modules/${{ matrix.module }}")
           excluded = {".venv", "venv", "build", "dist", "__pycache__"}
           test_dirs = sorted({
               path.parent
-              for path in Path(".").rglob("test_*.py")
+              for path in module_root.rglob("test_*.py")
               if not any(part in excluded for part in path.parts)
           })
           if not test_dirs:
