@@ -11,8 +11,20 @@ package = "portable-programming-assistance"
 external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
+[dependencies.learning]
+optional = true
+protocol = "http"
+endpoint = "/api/learning/v1/chat-candidate-context"
+base_url_env = "PROGRAMMING_LEARNING_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+timeout_env = "PROGRAMMING_LEARNING_API_TIMEOUT_SECONDS"
+timeout_seconds = 2
+contract_version = 1
+authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
+fallback = "empty_unverified_context_without_crash_when_disabled_or_unavailable"
+
 [capabilities]
-items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "FastAPI route factory with injected task queue, validation and authentication ports"]
+items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "Versioned optional Learning context via HTTP only; unverified observations are integrity-checked and labeled untrusted", "FastAPI route factory with injected task queue, validation and authentication ports"]
 
 [database]
 engine = "sqlite"

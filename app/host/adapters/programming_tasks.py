@@ -1,14 +1,23 @@
 """Host-owned worker adapter for portable Programming assistance."""
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from ... import ollama
+from ...config import defaults
 from ...db import get_settings
 from ...task_worker import PermanentTaskError, RetryableTaskError, TaskContext
 from ...modules.programming import PROGRAMMING_TASK_TYPE, validate_payload as _validate_payload
+from ...modules.programming.adapters.learning import configure_learning_client
 from ...modules.programming.orchestration import execute_assistance
 from ...modules.programming.repository import record_run
+
+configure_learning_client(
+    base_url=os.getenv("PROGRAMMING_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"),
+    timeout_seconds=float(os.getenv("PROGRAMMING_LEARNING_API_TIMEOUT_SECONDS", "2")),
+    token=os.getenv("LEARNING_API_TOKEN"),
+)
 
 __all__ = ["PROGRAMMING_TASK_TYPE", "validate_payload", "handle_programming_task"]
 

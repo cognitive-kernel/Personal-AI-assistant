@@ -1,4 +1,4 @@
-"""Versioned HTTP boundary for Learning-owned chat candidate staging."""
+"""Versioned HTTP boundary for Learning-owned chat candidate staging and retrieval."""
 from __future__ import annotations
 
 import hmac
@@ -21,7 +21,14 @@ class ChatCandidateRequest(BaseModel):
     user_query: StrictStr = Field(min_length=1, max_length=12000)
     answer: StrictStr = Field(min_length=1, max_length=200000)
     created_at: StrictStr = Field(min_length=1, max_length=40)
+    model_config = ConfigDict(extra="forbid")
 
+
+class ChatCandidateContextRequest(BaseModel):
+    version: StrictInt = Field(ge=1, le=1)
+    topic: StrictStr = Field(min_length=1, max_length=300)
+    max_candidates: StrictInt = Field(default=3, ge=1, le=3)
+    max_chars: StrictInt = Field(default=4000, ge=1000, le=4000)
     model_config = ConfigDict(extra="forbid")
 
 
@@ -43,20 +50,22 @@ def create_router(
         dependencies=[Depends(require_client)],
     )
 
+    def authorize(version: int, header_version: str, authorization: str | None) -> None:
+        if header_version != "1" or version != 1:
+            raise HTTPException(status_code=426, detail="Unsupported Learning contract version.")
+        expected_token = get_token()
+        if expected_token and not hmac.compare_digest(
+            authorization or "", "Bearer " + expected_token
+        ):
+            raise HTTPException(status_code=401, detail="Learning API authentication failed.")
+
     @router.post("/chat-candidates", status_code=201)
     def stage_chat_candidate(
         request: ChatCandidateRequest,
         x_contract_version: str = Header(default=""),
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        if x_contract_version != "1" or request.version != 1:
-            raise HTTPException(status_code=426, detail="Unsupported Learning contract version.")
-        expected_token = get_token()
-        if expected_token:
-            supplied = authorization or ""
-            expected = "Bearer " + expected_token
-            if not hmac.compare_digest(supplied, expected):
-                raise HTTPException(status_code=401, detail="Learning API authentication failed.")
+        authorize(request.version, x_contract_version, authorization)
         try:
             candidate = candidates.capture_chat_answer(
                 conversation_id=request.conversation_id,
@@ -74,6 +83,29 @@ def create_router(
             "stored": candidate is not None,
             "candidate_id": int(candidate["id"]) if candidate is not None else None,
             "trust": "unverified" if candidate is not None else "not_stored",
+        }
+
+    @router.post("/chat-candidate-context")
+    def get_chat_candidate_context(
+        request: ChatCandidateContextRequest,
+        x_contract_version: str = Header(default=""),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        authorize(request.version, x_contract_version, authorization)
+        try:
+            result = candidates.relevant_chat_candidates(
+                request.topic,
+                max_candidates=request.max_candidates,
+                max_chars=request.max_chars,
+            )
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "contract_version": 1,
+            "trust": "unverified",
+            "items": result["items"],
+            "matched_count": result["matched_count"],
+            "has_more": result["has_more"],
         }
 
     return router
