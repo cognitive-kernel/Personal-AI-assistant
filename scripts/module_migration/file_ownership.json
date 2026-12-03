@@ -240,6 +240,13 @@
     "tests/test_ui_semantics.py": "host",
     "app/programming_routes.py": "host",
     "app/programming_tasks.py": "host",
-    "tests/test_programming_tasks.py": "host"
+    "tests/test_programming_tasks.py": "host",
+    "app/kaggle_quota.py": "host",
+    "app/kaggle_quota_client.py": "host",
+    "app/oci_quota.py": "host",
+    "app/oci_quota_client.py": "host",
+    "tests/test_kaggle_quota.py": "host",
+    "tests/test_kaggle_quota_client.py": "host",
+    "tests/test_oci_quota.py": "host"
   }
 }
