@@ -83,3 +83,46 @@ def test_module_ui_boundary_report_allows_own_assets_and_api(tmp_path):
 
     assert len(files) == 2
     assert violations == []
+
+def test_explicit_ownership_manifest_resolves_reviewed_files(monkeypatch):
+    from scripts.module_migration import audit
+
+    monkeypatch.setattr(
+        audit, "EXPLICIT_OWNERS",
+        {"app/main.py": "host", "tests/test_lesson_review_regeneration.py": "learning"},
+    )
+    assert audit.owner_for_path(Path("app/main.py")) == "host"
+    assert audit.owner_for_path(Path("tests/test_lesson_review_regeneration.py")) == "learning"
+
+
+def test_explicit_ownership_validation_rejects_unknown_owner_and_missing_file(tmp_path):
+    from scripts.module_migration.audit import validate_explicit_owners
+
+    modules = tmp_path / "app" / "modules"
+    (modules / "learning").mkdir(parents=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "known.py").write_text("pass\\n", encoding="utf-8")
+
+    errors = validate_explicit_owners(
+        tmp_path,
+        {
+            "tests/known.py": "learning",
+            "tests/missing.py": "learning",
+            "tests/unknown.py": "not-a-module",
+            "../outside.py": "host",
+        },
+    )
+
+    assert {item["error"] for item in errors} == {
+        "owned path does not exist",
+        "unknown owner: not-a-module",
+        "ownership path must be normalized and remain inside repository",
+    }
+
+
+def test_explicit_ownership_validation_accepts_host_owned_files(tmp_path):
+    from scripts.module_migration.audit import validate_explicit_owners
+
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "main.py").write_text("pass\\n", encoding="utf-8")
+    assert validate_explicit_owners(tmp_path, {"app/main.py": "host"}) == []

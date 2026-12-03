@@ -16,6 +16,51 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCAN_ROOTS = ("app", "tests", "scripts")
+OWNERSHIP_MANIFEST = ROOT / "scripts" / "module_migration" / "file_ownership.json"
+
+
+def _explicit_owners() -> dict[str, str]:
+    if not OWNERSHIP_MANIFEST.is_file():
+        return {}
+    try:
+        payload = json.loads(OWNERSHIP_MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    owners = payload.get("owners", {})
+    return owners if isinstance(owners, dict) else {}
+
+
+EXPLICIT_OWNERS = _explicit_owners()
+
+
+def validate_explicit_owners(
+    root: Path = ROOT,
+    owners: dict[str, str] | None = None,
+) -> list[dict[str, str]]:
+    """Validate every reviewed ownership entry against the current repository tree."""
+    selected = EXPLICIT_OWNERS if owners is None else owners
+    modules_root = root / "app" / "modules"
+    known_owners = (
+        {path.name for path in modules_root.iterdir() if path.is_dir()}
+        if modules_root.is_dir() else set()
+    ) | {"host"}
+    errors: list[dict[str, str]] = []
+    for owned_path, owner in sorted(selected.items()):
+        if not isinstance(owned_path, str) or not owned_path or Path(owned_path).is_absolute():
+            errors.append({"path": str(owned_path), "error": "ownership path must be a non-empty relative path"})
+            continue
+        normalized = Path(owned_path).as_posix()
+        if normalized != owned_path or ".." in Path(owned_path).parts:
+            errors.append({"path": owned_path, "error": "ownership path must be normalized and remain inside repository"})
+            continue
+        if not isinstance(owner, str) or owner not in known_owners:
+            errors.append({"path": owned_path, "error": f"unknown owner: {owner}"})
+            continue
+        if not (root / owned_path).is_file():
+            errors.append({"path": owned_path, "error": "owned path does not exist"})
+    return errors
 PREFIX_OWNERS = {
     "ai_learning": "ai_learning",
     "autonomous_engineering": "autonomous_engineering",
@@ -60,6 +105,10 @@ PREFIX_OWNERS = {
 }
 
 def owner_for_path(path: Path) -> str:
+    normalized = path.as_posix()
+    explicit = EXPLICIT_OWNERS.get(normalized)
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit
     parts = path.parts
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
         return "host"
@@ -418,8 +467,17 @@ def main():
         if shared_paths:
             item["errors"].append("database default path is shared by multiple modules: " + ", ".join(shared_paths))
             item["passed"] = False
+    ownership_manifest_errors = validate_explicit_owners()
+    if not OWNERSHIP_MANIFEST.is_file():
+        ownership_manifest_errors.append({
+            "path": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
+            "error": "ownership manifest is missing",
+        })
     report = {
-        "schema_version": 2,
+        "schema_version": 3,
+        "ownership_manifest": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
+        "explicit_ownership_entries": len(EXPLICIT_OWNERS),
+        "ownership_manifest_errors": ownership_manifest_errors,
         "purpose": "read-only dependency inventory plus mandatory per-module database ownership checks",
         "database_contracts": database_contracts,
         "database_contract_failures": [item for item in database_contracts if not item["passed"]],
@@ -470,7 +528,7 @@ def main():
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"]:
+    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":

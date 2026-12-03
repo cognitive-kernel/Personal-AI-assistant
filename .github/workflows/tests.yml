@@ -300,7 +300,7 @@ jobs:
           Write-Host "PowerShell Core broker module imports and active-host child launch passed: $childVersion"
 
       - name: Set up pinned .NET SDK for broker packaging
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.100
 
@@ -367,7 +367,7 @@ jobs:
           retention-days: 7
 
       - name: Attest the Windows state broker package
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: scripts/bin/PersonalAIAssistant.StateBroker.exe
 
@@ -605,7 +605,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-state-broker-package
           path: ${{ runner.temp }}/state-broker-package
@@ -661,7 +661,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Download the pinned Python archive from this Workflow
         if: runner.os == 'Windows'
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engineering-runner-python-windows-x64
           path: ${{ runner.temp }}/engineering-runner-python
@@ -687,7 +687,7 @@ jobs:
           }
       - name: Download the pinned GitHub CLI bundle from this Workflow
         if: runner.os == 'Windows'
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engineering-runner-gh-windows-x64
           path: ${{ runner.temp }}/engineering-runner-gh
