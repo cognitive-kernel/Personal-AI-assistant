@@ -165,7 +165,9 @@ def owner_for_path(path: Path) -> str:
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
         return "host"
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
-        return parts[2]
+        # app/modules/__init__.py is the namespace package initializer, not
+        # a module package named "__init__.py".
+        return "host" if parts[2] == "__init__.py" else parts[2]
     explicit = EXPLICIT_OWNERS.get(normalized)
     inferred = _prefix_owner_for_path(path)
     if (

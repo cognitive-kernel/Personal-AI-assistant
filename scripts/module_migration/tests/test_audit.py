@@ -23,6 +23,11 @@ def test_module_import_owners_are_resolved_without_shared_platform_fallback():
     assert owner_for_import("app.config") == "host"
 
 
+def test_modules_namespace_initializer_is_host_owned():
+    assert owner_for_path(Path("app/modules/__init__.py")) == "host"
+    assert owner_for_import("app.modules") == "host"
+
+
 
 def test_module_packages_cannot_import_host_platform_or_sibling_modules():
     assert not is_module_boundary_violation(
