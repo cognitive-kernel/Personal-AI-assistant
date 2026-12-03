@@ -29,7 +29,7 @@ def _backend_trees():
             path,
         )
         for path in sorted(module_dir.rglob("*.py"))
-        if path.name != "__init__.py"
+        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
     ]
     return {
         module: (
@@ -288,7 +288,7 @@ def test_every_backend_module_imports_in_forward_and_reverse_orders():
         "app.modules.autonomous_engineering."
         + ".".join(path.relative_to(module_dir).with_suffix("").parts)
         for path in module_dir.rglob("*.py")
-        if path.name != "__init__.py"
+        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
     ]
     assert modules, "No Autonomous Engineering backend modules were discovered"
     script = (

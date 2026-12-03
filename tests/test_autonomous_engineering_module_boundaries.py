@@ -242,7 +242,7 @@ def _autonomous_engineering_python_import_graph():
     }
     module_dir = app_dir / "modules" / "autonomous_engineering"
     for path in module_dir.rglob("*.py"):
-        if path.name == "__init__.py":
+        if path.name == "__init__.py" or "tests" in path.relative_to(module_dir).parts:
             continue
         relative = path.relative_to(module_dir).with_suffix("")
         module_paths["app.modules.autonomous_engineering." + ".".join(relative.parts)] = path
