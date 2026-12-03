@@ -12,6 +12,12 @@ class _LazyModule:
     def __getattr__(self, name: str):
         return getattr(import_module(self._module_name), name)
 
+    def __setattr__(self, name: str, value) -> None:
+        if name == "_module_name":
+            object.__setattr__(self, name, value)
+            return
+        setattr(import_module(self._module_name), name, value)
+
 
 from app.modules.learning.application.ports import configure_ports
 
