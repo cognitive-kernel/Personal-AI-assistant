@@ -31,6 +31,34 @@ def _explicit_owners() -> dict[str, str]:
 
 
 EXPLICIT_OWNERS = _explicit_owners()
+
+
+def validate_explicit_owners(
+    root: Path = ROOT,
+    owners: dict[str, str] | None = None,
+) -> list[dict[str, str]]:
+    """Validate every reviewed ownership entry against the current repository tree."""
+    selected = EXPLICIT_OWNERS if owners is None else owners
+    modules_root = root / "app" / "modules"
+    known_owners = (
+        {path.name for path in modules_root.iterdir() if path.is_dir()}
+        if modules_root.is_dir() else set()
+    ) | {"host"}
+    errors: list[dict[str, str]] = []
+    for owned_path, owner in sorted(selected.items()):
+        if not isinstance(owned_path, str) or not owned_path or Path(owned_path).is_absolute():
+            errors.append({"path": str(owned_path), "error": "ownership path must be a non-empty relative path"})
+            continue
+        normalized = Path(owned_path).as_posix()
+        if normalized != owned_path or ".." in Path(owned_path).parts:
+            errors.append({"path": owned_path, "error": "ownership path must be normalized and remain inside repository"})
+            continue
+        if not isinstance(owner, str) or owner not in known_owners:
+            errors.append({"path": owned_path, "error": f"unknown owner: {owner}"})
+            continue
+        if not (root / owned_path).is_file():
+            errors.append({"path": owned_path, "error": "owned path does not exist"})
+    return errors
 PREFIX_OWNERS = {
     "ai_learning": "ai_learning",
     "autonomous_engineering": "autonomous_engineering",
@@ -437,13 +465,7 @@ def main():
         if shared_paths:
             item["errors"].append("database default path is shared by multiple modules: " + ", ".join(shared_paths))
             item["passed"] = False
-    ownership_manifest_errors = []
-    known_owners = {path.name for path in (ROOT / "app" / "modules").iterdir() if path.is_dir()} | {"host"}
-    for owned_path, owner in sorted(EXPLICIT_OWNERS.items()):
-        if not isinstance(owner, str) or owner not in known_owners:
-            ownership_manifest_errors.append({"path": owned_path, "error": f"unknown owner: {owner}"})
-        elif not (ROOT / owned_path).is_file():
-            ownership_manifest_errors.append({"path": owned_path, "error": "owned path does not exist"})
+    ownership_manifest_errors = validate_explicit_owners()
     report = {
         "schema_version": 3,
         "ownership_manifest": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
