@@ -106,7 +106,7 @@ def stage_candidate(event: CandidateStagingEvent) -> bool:
             and result.get("contract_version") == 1
             and isinstance(result.get("stored"), bool)
         )
-    except (OSError, ValueError, TypeError, urllib.error.URLError, TimeoutError):
+    except Exception:
         return False
 
 

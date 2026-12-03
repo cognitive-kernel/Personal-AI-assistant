@@ -55,3 +55,12 @@ def test_learning_client_unavailable_returns_empty(monkeypatch):
     monkeypatch.setattr(learning.urllib.request, "urlopen", fail)
     learning.configure_learning_client(base_url="http://127.0.0.1:8000")
     assert learning.retrieve_candidate_context("SQL Server") == []
+
+
+
+def test_learning_client_does_not_send_secret_bearing_topic(monkeypatch):
+    def should_not_send(*_args, **_kwargs):
+        raise AssertionError("secret-bearing topics must not cross the HTTP boundary")
+    monkeypatch.setattr(learning.urllib.request, "urlopen", should_not_send)
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000")
+    assert learning.retrieve_candidate_context("API_KEY=sk_test_1234567890") == []

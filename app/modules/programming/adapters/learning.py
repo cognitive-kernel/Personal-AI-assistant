@@ -4,10 +4,16 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from typing import Any
+
+_SENSITIVE_VALUE = re.compile(
+    r"(?i)\b(?:password|passphrase|passcode|api[_ -]?key|secret|access[_ -]?token|"
+    r"refresh[_ -]?token|private[_ -]?key)\b\s*[:=]\s*[^\s,;]{6,}"
+)
 
 _API_PATH = "/api/learning/v1/chat-candidate-context"
 _BASE_URL: str | None = None
@@ -44,7 +50,7 @@ def configure_learning_client(
 
 def retrieve_candidate_context(topic: str, *, max_candidates: int = 3, max_chars: int = 4000) -> list[dict[str, Any]]:
     """Return verified-integrity but explicitly unverified observations, or an empty list."""
-    if not isinstance(topic, str) or not topic.strip():
+    if not isinstance(topic, str) or not topic.strip() or _SENSITIVE_VALUE.search(topic):
         return []
     base_url = _BASE_URL or os.getenv("PROGRAMMING_LEARNING_API_BASE_URL", "").strip()
     if not base_url:
@@ -110,7 +116,7 @@ def retrieve_candidate_context(topic: str, *, max_candidates: int = 3, max_chars
             })
             used_chars += len(content)
         return accepted
-    except (OSError, ValueError, TypeError, urllib.error.URLError, TimeoutError):
+    except Exception:
         return []
 
 
