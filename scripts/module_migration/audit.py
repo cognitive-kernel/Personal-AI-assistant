@@ -483,10 +483,10 @@ def main():
     # remains explicit rather than silently assigning module assets to Host.
     tracked = subprocess.check_output(
         ["git", "ls-files", "-z"], cwd=ROOT
-    ).decode("utf-8").split("\\0")
+    )
     tracked_inventory = [
         {"path": name, "owner": owner_for_path(Path(name))}
-        for name in sorted(set(tracked)) if name
+        for name in sorted(set(parse_tracked_paths(tracked)))
     ]
     report = {
         "schema_version": 4,
