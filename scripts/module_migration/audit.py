@@ -383,6 +383,42 @@ def parse_tracked_paths(git_ls_files_output: bytes) -> list[str]:
     return [path.decode("utf-8") for path in git_ls_files_output.split(b"\0") if path]
 
 
+def standalone_claim_violations_fn(
+    tracked_inventory: list[dict[str, str]],
+    root: Path = ROOT,
+) -> list[dict[str, object]]:
+    """Reject standalone=true while module-owned tracked files remain outside the package."""
+    modules_root = root / "app" / "modules"
+    violations: list[dict[str, object]] = []
+    if not modules_root.is_dir():
+        return violations
+    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+        manifest_path = module_dir / "module.toml"
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        module = manifest.get("module", {})
+        if not isinstance(module, dict) or module.get("standalone") is not True:
+            continue
+        name = module_dir.name
+        outside = [
+            item["path"] for item in tracked_inventory
+            if item.get("owner") == name
+            and not item.get("path", "").startswith(f"app/modules/{name}/")
+        ]
+        if outside:
+            violations.append({
+                "module": name,
+                "outside_file_count": len(outside),
+                "examples": outside[:10],
+                "error": "standalone=true is not allowed while module-owned tracked files remain outside its package",
+            })
+    return violations
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="module-isolation-audit.json")
@@ -488,6 +524,9 @@ def main():
         {"path": name, "owner": owner_for_path(Path(name))}
         for name in sorted(set(parse_tracked_paths(tracked)))
     ]
+    standalone_claim_violations = standalone_claim_violations_fn(
+        tracked_inventory
+    )
     report = {
         "schema_version": 4,
         "tracked_inventory": tracked_inventory,
@@ -499,6 +538,7 @@ def main():
             if item["owner"] not in {"host", "unassigned"}
             and not item["path"].startswith(f"app/modules/{item['owner']}/")
         ],
+        "standalone_claim_violations": standalone_claim_violations,
         "ownership_manifest": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
         "explicit_ownership_entries": len(EXPLICIT_OWNERS),
         "ownership_manifest_errors": ownership_manifest_errors,
@@ -555,7 +595,7 @@ def main():
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
+    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
