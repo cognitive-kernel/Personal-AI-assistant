@@ -52,7 +52,7 @@ def test_learning_data_reset_requires_exact_server_side_confirmation(monkeypatch
 def test_learning_data_reset_ui_sends_the_server_confirmation():
     from pathlib import Path
 
-    source = Path("app/static/ai-learning.js").read_text(encoding="utf-8")
+    source = Path("app/modules/ai_learning/assets/dashboard/app.js").read_text(encoding="utf-8")
     assert 'confirmation !== "RESET AI LEARNING DATA"' in source
     assert (
         'jsonOptions("POST", {confirmation:"RESET AI LEARNING DATA"})'

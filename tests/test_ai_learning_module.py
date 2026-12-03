@@ -1490,14 +1490,14 @@ def test_provider_network_error_is_actionable():
 
 def test_selected_lesson_request_key_does_not_embed_all_topic_ids():
     from pathlib import Path
-    script = (Path(__file__).resolve().parents[1] / "app" / "static" / "ai-learning.js").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
     assert 'const requestKey = "ui-selected-lessons-" + selectedCourse + "-" + Date.now();' in script
     assert 'ids.join("-") + "-" + Date.now()' not in script
 
 def test_review_and_publish_return_scroll_to_the_same_parent_topic():
     from pathlib import Path
 
-    script = (Path(__file__).resolve().parents[1] / "app" / "static" / "ai-learning.js").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
     assert 'card.id = "topic-card-" + topic.id;' in script
     assert 'function returnToTopic(topicId)' in script
     assert 'card.scrollIntoView({behavior:"smooth", block:"center"});' in script

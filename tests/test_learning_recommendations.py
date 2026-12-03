@@ -114,7 +114,7 @@ def test_recommendations_endpoint_is_loopback_only_and_returns_deterministic_pla
 def test_learning_ui_exposes_recommendation_panel():
     from pathlib import Path
 
-    root = Path(__file__).parents[1] / "app" / "static"
+    root = Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui"
     index = (root / "index.html").read_text(encoding="utf-8")
     script = (root / "learning.js").read_text(encoding="utf-8")
     assert 'id="refresh-learning-recommendations"' in index

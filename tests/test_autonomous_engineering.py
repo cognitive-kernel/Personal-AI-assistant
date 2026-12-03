@@ -302,11 +302,11 @@ def test_dispatch_uses_only_the_configured_workflow_and_main(monkeypatch):
 
 def test_autonomous_engineering_page_and_navigation_are_present():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
     main = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
     learning = (root / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html").read_text(encoding="utf-8")
-    agent_page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    static = root / "app" / "static"
+    agent_page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    static = root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
     agent_script = (static / "autonomous-engineering.js").read_text(encoding="utf-8")
     status_script = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     controls_script = (static / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
@@ -1184,7 +1184,7 @@ def test_autonomous_workflow_requires_saved_model_without_a_hardcoded_fallback()
     assert "variable get AUTONOMOUS_ENGINEERING_MODEL" in (
         root / "scripts" / "provision_autonomous_runner.ps1"
     ).read_text(encoding="utf-8")
-    dashboard = (root / "app" / "static" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
+    dashboard = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     assert "ابتدا مدل نصب‌شده را انتخاب کنید" in dashboard
     assert "installed.includes(selectedModel)" in dashboard
     assert "هنوز مدلی ذخیره نشده است" in dashboard
@@ -1360,10 +1360,10 @@ def test_progress_reader_rejects_invalid_custom_date_range():
 
 def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    script = (root / "app" / "static" / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
-    controls = (root / "app" / "static" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
-    orchestrator = (root / "app" / "static" / "autonomous-engineering.js").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
+    controls = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
+    orchestrator = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering.js").read_text(encoding="utf-8")
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
     operations = (root / "docs" / "operations" / "CODEX_AUTONOMOUS_ENGINEERING.md").read_text(encoding="utf-8")
     master_prompt = (root / "docs" / "MASTER_ENGINEERING_PROMPT.md").read_text(encoding="utf-8")
@@ -2747,8 +2747,8 @@ def test_cleanup_refuses_active_run_or_pending_task(monkeypatch, tmp_path):
 
 def test_run_management_controls_are_present_and_wired():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    script = (root / "app" / "static" / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
     assert 'id="refresh-runs"' in page
     assert 'id="cleanup-agent-temp"' in page
     assert 'id="cleanup-agent-status"' in page
@@ -2863,7 +2863,7 @@ def test_run_logs_include_persisted_codex_reason_and_failure_stage(monkeypatch):
 
 def test_dashboard_renders_failure_summary_and_codex_diagnostic_details():
     script = (
-        Path(__file__).resolve().parents[1] / "app" / "static" / "autonomous-engineering-runs.js"
+        Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-runs.js"
     ).read_text(encoding="utf-8")
 
     assert "علت خطا: " in script
