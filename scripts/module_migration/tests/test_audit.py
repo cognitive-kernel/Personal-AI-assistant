@@ -130,5 +130,5 @@ def test_explicit_ownership_validation_accepts_host_owned_files(tmp_path):
 
 def test_tracked_file_inventory_splits_git_nul_delimited_paths():
     assert parse_tracked_paths(
-        b"app/main.py\\0app/modules/chat/module.toml\\0"
+        b"app/main.py\0app/modules/chat/module.toml\0"
     ) == ["app/main.py", "app/modules/chat/module.toml"]

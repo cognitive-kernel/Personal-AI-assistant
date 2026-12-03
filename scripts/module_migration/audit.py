@@ -380,7 +380,7 @@ def database_contract_report() -> list[dict[str, object]]:
 
 def parse_tracked_paths(git_ls_files_output: bytes) -> list[str]:
     """Decode the NUL-delimited output of ``git ls-files -z`` safely."""
-    return [path.decode("utf-8") for path in git_ls_files_output.split(b"\\0") if path]
+    return [path.decode("utf-8") for path in git_ls_files_output.split(b"\0") if path]
 
 
 def main():
