@@ -26,6 +26,8 @@ def _explicit_owners() -> dict[str, str]:
         payload = json.loads(OWNERSHIP_MANIFEST.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return {}
+    if not isinstance(payload, dict):
+        return {}
     owners = payload.get("owners", {})
     return owners if isinstance(owners, dict) else {}
 
@@ -466,6 +468,11 @@ def main():
             item["errors"].append("database default path is shared by multiple modules: " + ", ".join(shared_paths))
             item["passed"] = False
     ownership_manifest_errors = validate_explicit_owners()
+    if not OWNERSHIP_MANIFEST.is_file():
+        ownership_manifest_errors.append({
+            "path": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
+            "error": "ownership manifest is missing",
+        })
     report = {
         "schema_version": 3,
         "ownership_manifest": OWNERSHIP_MANIFEST.relative_to(ROOT).as_posix(),
