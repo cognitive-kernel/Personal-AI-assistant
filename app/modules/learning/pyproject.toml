@@ -7,11 +7,11 @@ name = "portable-learning"
 version = "0.1.0"
 description = "Portable Learning domain module"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["fastapi>=0.110,<1", "pydantic>=2"]
 
 [tool.setuptools]
-packages = ["learning_module", "learning_module.application", "learning_module.domain", "learning_module.infrastructure", "learning_module.fixtures"]
-package-dir = { learning_module = ".", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure", "learning_module.fixtures" = "fixtures" }
+packages = ["learning_module", "learning_module.api", "learning_module.application", "learning_module.domain", "learning_module.infrastructure", "learning_module.fixtures"]
+package-dir = { learning_module = ".", "learning_module.api" = "api", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure", "learning_module.fixtures" = "fixtures" }
 
 [tool.setuptools.package-data]
 learning_module = ["assets/ui/*"]

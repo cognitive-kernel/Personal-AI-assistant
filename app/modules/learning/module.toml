@@ -8,7 +8,7 @@ standalone = false
 package = "portable-learning"
 
 [dependencies]
-external = []
+external = ["fastapi>=0.110,<1", "pydantic>=2"]
 
 [capabilities]
 items = ["Built-in curriculum catalog and deterministic idempotent expansion with defensive copies of topic, prerequisite, level and reference metadata", "Deterministic weighted concept-rubric validation and scoring", "Learning-owned retained legacy knowledge read contract with injected connection provider", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Learning-owned model cost and energy estimation", "Deterministic instructional-quality diagnostics", "Bounded adaptive difficulty guidance", "Deterministic spaced-repetition scheduling policy", "Cycle-safe prerequisite DAG validation and transitive dependency projection", "Portable application service with explicit Host-injected ports", "Deterministic per-job generation request and token budget"]
@@ -20,6 +20,12 @@ default = "~/.learning/learning.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
 schema_version = 2
+
+[api]
+base_path = "/api/learning/v1"
+contract_version = 1
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "LEARNING_API_TOKEN"
 
 [ui]
 entrypoint = "assets/ui/learning.js"

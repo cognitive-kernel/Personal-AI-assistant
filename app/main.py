@@ -32,6 +32,7 @@ from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
 from .modules.chat.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
+from .host.adapters.learning.chat_candidates import migrate_legacy_candidates, router as learning_chat_candidate_router
 from .learning_review_routes import router as learning_review_router
 from .learning_source_sync_routes import router as learning_source_sync_router
 from .knowledge_base_routes import router as knowledge_base_router
@@ -73,6 +74,7 @@ app.include_router(programming_router)
 app.include_router(self_improvement_router)
 app.include_router(factual_verification_router)
 app.include_router(learning_candidate_router)
+app.include_router(learning_chat_candidate_router)
 app.include_router(learning_review_router)
 app.include_router(learning_source_sync_router)
 app.include_router(curriculum_evolution_router)
@@ -385,6 +387,8 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # Learning owns its private candidate store; copy legacy records once and verify them before use.
+        migrate_legacy_candidates()
         # Task Runtime owns a separate SQLite database; initialize its schema
         # through the module API before any Host worker can claim queued tasks.
         task_manager.initialize_task_store()
