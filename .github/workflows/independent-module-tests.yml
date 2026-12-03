@@ -4,8 +4,8 @@ on:
   pull_request:
     paths:
       - "app/modules/**"
-      - "app/host/adapters/learning/**"
-      - "app/learning.py"
+      - "app/host/adapters/**"
+      - "app/*.py"
       - ".github/workflows/independent-module-tests.yml"
   push:
     branches:
@@ -13,8 +13,8 @@ on:
       - refactor/independent-module-layout
     paths:
       - "app/modules/**"
-      - "app/host/adapters/learning/**"
-      - "app/learning.py"
+      - "app/host/adapters/**"
+      - "app/*.py"
       - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
 
@@ -96,11 +96,63 @@ jobs:
               and parts[0:2] == ["app", "modules"]
               and parts[2] in modules
           })
-          if any(
-              path.startswith("app/host/adapters/learning/") or path == "app/learning.py"
-              for path in changed
-          ):
-              selected = sorted(set(selected) | {"learning"})
+          host_prefix_owners = {
+              "app/host/adapters/autonomous_engineering/": {"autonomous_engineering"},
+              "app/host/adapters/learning/": {"learning"},
+              "app/host/adapters/experience": {"experience"},
+              "app/host/adapters/cloud_resource": {"cloud_resources"},
+              "app/host/adapters/factual_verification": {"knowledge"},
+              "app/host/adapters/knowledge": {"knowledge"},
+              "app/host/adapters/learning_task": {"learning", "task_runtime"},
+              "app/host/adapters/ollama": {"llm_runtime"},
+              "app/host/adapters/programming": {"programming"},
+              "app/host/adapters/research": {"research"},
+              "app/host/adapters/sandbox": {"sandbox"},
+              "app/host/adapters/self_improvement": {"self_improvement"},
+              "app/host/adapters/storage": {"storage"},
+              "app/host/adapters/task": {"task_runtime"},
+              "app/host/adapters/backup_scheduler.py": {"storage"},
+              "app/host/adapters/db_backup.py": {"storage"},
+              "app/host/adapters/chat_history.py": {"chat"},
+          }
+          legacy_prefix_owners = {
+              "app/autonomous_engineering": {"autonomous_engineering"},
+              "app/learning_tasks": {"learning", "task_runtime"},
+              "app/learning": {"learning"},
+              "app/spaced_repetition.py": {"learning"},
+              "app/assessment_review.py": {"learning"},
+              "app/curricula.py": {"learning"},
+              "app/experience": {"experience"},
+              "app/cloud_resource": {"cloud_resources"},
+              "app/ollama": {"llm_runtime"},
+              "app/knowledge": {"knowledge"},
+              "app/factual_knowledge": {"knowledge"},
+              "app/claim_review": {"knowledge"},
+              "app/research": {"research"},
+              "app/web_sources": {"research"},
+              "app/sandbox": {"sandbox"},
+              "app/self_improvement": {"self_improvement"},
+              "app/storage": {"storage"},
+              "app/db_backup": {"storage"},
+              "app/backup_scheduler": {"storage"},
+              "app/task": {"task_runtime"},
+              "app/programming": {"programming"},
+              "app/chat": {"chat"},
+              "app/quality": {"quality"},
+              "app/ai_learning": {"ai_learning"},
+              "app/hardware": {"platform_adapters"},
+              "app/platform": {"platform_adapters"},
+              "app/cloud_quota": {"cloud_quota"},
+          }
+          for path in changed:
+              for prefix, owners in host_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+              for prefix, owners in legacy_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+          if any(path in {"app/main.py", "app/host/adapters/README.md", "app/host/adapters/__init__.py"} for path in changed):
+              selected = modules
           if ".github/workflows/independent-module-tests.yml" in changed:
               selected = modules
 
