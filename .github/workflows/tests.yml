@@ -47,45 +47,6 @@ on:
       - "pyproject.toml"
       - ".github/workflows/**"
   pull_request:
-    paths-ignore:
-      - "app/modules/**"
-      - "app/host/adapters/**"
-      - "app/autonomous_engineering*.py"
-      - "app/learning*.py"
-      - "app/spaced_repetition.py"
-      - "app/assessment_review.py"
-      - "app/curricula.py"
-      - "app/experience*.py"
-      - "app/cloud_resource*.py"
-      - "app/ollama*.py"
-      - "app/knowledge*.py"
-      - "app/factual_knowledge.py"
-      - "app/claim_review.py"
-      - "app/research*.py"
-      - "app/web_sources.py"
-      - "app/sandbox*.py"
-      - "app/self_improvement*.py"
-      - "app/storage*.py"
-      - "app/db_backup.py"
-      - "app/backup_scheduler.py"
-      - "app/task*.py"
-      - "app/programming*.py"
-      - "app/chat*.py"
-      - "app/quality*.py"
-      - "app/ai_learning*.py"
-      - "app/hardware.py"
-      - "app/platform*.py"
-      - "app/cloud_quota*.py"
-      - "app/db.py"
-      - "app/schema_registry.py"
-      - "app/config.py"
-      - "app/main.py"
-      - "tests/**"
-      - "scripts/**"
-      - "docs/**"
-      - "README.md"
-      - "pyproject.toml"
-      - ".github/workflows/**"
   workflow_dispatch:
 
 concurrency:
@@ -94,8 +55,8 @@ concurrency:
 
 jobs:
   test:
-    # Full repository tests are reserved for main/manual validation; PR module changes use the isolated module matrix.
-    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -125,8 +86,8 @@ jobs:
 
   windows-full-suite:
     name: Full test suite (Windows)
-    # Keep full-repository validation off module-refactor PRs; module jobs test only their owning package.
-    if: github.event_name != 'pull_request'
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
