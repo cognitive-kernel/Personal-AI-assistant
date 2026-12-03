@@ -127,6 +127,7 @@ def owner_for_path(path: Path) -> str:
     return "unassigned"
 
 def owner_for_import(name: str) -> str:
+    """Resolve exact manifest ownership before legacy prefix heuristics."""
     parts = name.split(".")
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
         return "host"
