@@ -455,6 +455,25 @@ def parse_tracked_paths(git_ls_files_output: bytes) -> list[str]:
     return [path.decode("utf-8") for path in git_ls_files_output.split(b"\0") if path]
 
 
+def legacy_module_to_host_edges_fn(
+    edges: list[dict[str, object]],
+    root: Path = ROOT,
+) -> list[dict[str, object]]:
+    """Expose legacy module-owned files that still import Host implementation."""
+    modules_root = root / "app" / "modules"
+    if not modules_root.is_dir():
+        return []
+    module_names = {
+        path.name for path in modules_root.iterdir() if path.is_dir()
+    }
+    return [
+        edge for edge in edges
+        if edge.get("source_owner") in module_names
+        and edge.get("target_owner") == "host"
+        and not str(edge.get("source", "")).startswith("app/modules/")
+    ]
+
+
 def standalone_claim_violations_fn(
     tracked_inventory: list[dict[str, str]],
     root: Path = ROOT,
@@ -599,6 +618,18 @@ def main():
     standalone_claim_violations = standalone_claim_violations_fn(
         tracked_inventory
     )
+    candidate_cross_module_edges = [
+        edge for edge in edges
+        if edge["source_owner"] not in {"unassigned", "host"}
+        and edge["target_owner"] not in {"external_or_unclassified", "unassigned", "host", edge["source_owner"]}
+    ]
+    legacy_module_to_host_edges = legacy_module_to_host_edges_fn(edges)
+    legacy_module_to_host_edges_by_module: dict[str, int] = {}
+    for edge in legacy_module_to_host_edges:
+        owner = str(edge["source_owner"])
+        legacy_module_to_host_edges_by_module[owner] = (
+            legacy_module_to_host_edges_by_module.get(owner, 0) + 1
+        )
     report = {
         "schema_version": 4,
         "tracked_inventory": tracked_inventory,
@@ -624,11 +655,13 @@ def main():
         "path_sensitive_sites": path_sensitive,
         "parse_errors": parse_errors,
         "unassigned_files": [item for item in files if item["owner"] == "unassigned"],
-        "candidate_cross_module_edges": [
-            edge for edge in edges
-            if edge["source_owner"] not in {"unassigned", "host"}
-            and edge["target_owner"] not in {"external_or_unclassified", "unassigned", "host", edge["source_owner"]}
-        ],
+        "candidate_cross_module_edges": candidate_cross_module_edges,
+        "legacy_module_to_host_edges": legacy_module_to_host_edges,
+        "legacy_module_to_host_edge_count": len(legacy_module_to_host_edges),
+        "legacy_module_to_host_edges_by_module": legacy_module_to_host_edges_by_module,
+        "legacy_module_dependency_edge_count": (
+            len(candidate_cross_module_edges) + len(legacy_module_to_host_edges)
+        ),
         "host_composition_edges": [
             edge for edge in edges
             if edge["source_owner"] == "host"
@@ -657,6 +690,9 @@ def main():
         "parse_errors": len(parse_errors),
         "unassigned_files": len(report["unassigned_files"]),
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
+        "legacy_module_to_host_edges": report["legacy_module_to_host_edge_count"],
+        "legacy_module_to_host_edges_by_module": report["legacy_module_to_host_edges_by_module"],
+        "legacy_module_dependency_edges": report["legacy_module_dependency_edge_count"],
         "host_composition_edges": len(report["host_composition_edges"]),
         "module_boundary_violations": report["module_boundary_violation_count"],
         "module_ui_files": len(module_ui_files),

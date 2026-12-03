@@ -115,6 +115,39 @@ def test_module_ui_boundary_report_allows_own_assets_and_api(tmp_path):
     assert len(files) == 2
     assert violations == []
 
+def test_legacy_module_to_host_edges_are_reported_separately(tmp_path):
+    modules = tmp_path / "app" / "modules"
+    (modules / "learning").mkdir(parents=True)
+    (modules / "research").mkdir()
+
+    edges = [
+        {
+            "source": "app/learning_service.py",
+            "source_owner": "learning",
+            "target_owner": "host",
+        },
+        {
+            "source": "app/modules/learning/service.py",
+            "source_owner": "learning",
+            "target_owner": "host",
+        },
+        {
+            "source": "app/research_service.py",
+            "source_owner": "research",
+            "target_owner": "knowledge",
+        },
+        {
+            "source": "app/main.py",
+            "source_owner": "host",
+            "target_owner": "learning",
+        },
+    ]
+
+    result = audit_module.legacy_module_to_host_edges_fn(edges, tmp_path)
+
+    assert [edge["source"] for edge in result] == ["app/learning_service.py"]
+
+
 def test_explicit_ownership_manifest_resolves_reviewed_files(monkeypatch):
     from scripts.module_migration import audit
 
