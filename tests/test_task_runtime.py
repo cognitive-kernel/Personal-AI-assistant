@@ -233,7 +233,7 @@ def test_expired_sandbox_lease_is_reconciled_before_cleanup_callback(runtime_sto
         {"phase": "sandbox_started", "source_sha256": "a" * 64},
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE id=?",
             (
