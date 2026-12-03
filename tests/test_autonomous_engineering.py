@@ -2104,7 +2104,7 @@ def test_master_engineering_prompt_requires_known_defect_closure_before_code_cha
 def test_ollama_context_powershell_bridge_uses_explicit_file_not_native_stdin():
     root = Path(__file__).resolve().parents[1]
     script = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
-    helper = (root / "app" / "modules" / "llm_runtime" / "ollama_context.py").read_text(encoding="utf-8")
+    helper = (root / "app" / "modules" / "llm_runtime" / "domain" / "ollama_context.py").read_text(encoding="utf-8")
     assert "--input-file" in script
     assert "$selectionInput | & python" not in script
     assert 'parser.add_argument("--input-file"' in helper
