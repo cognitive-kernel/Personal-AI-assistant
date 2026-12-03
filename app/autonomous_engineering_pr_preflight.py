@@ -1,16 +1,6 @@
-"""Host compatibility adapter for portable GitHub PR preflight."""
-from fastapi import HTTPException
+"""Compatibility alias for the Host-composed Autonomous Engineering preflight adapter."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from .modules.autonomous_engineering.pr_preflight import (
-    PreflightError,
-    has_open_autonomous_pr as _has_open_autonomous_pr,
-)
-
-
-def has_open_autonomous_pr(gh: str, *, repository: str, run_command):
-    try:
-        return _has_open_autonomous_pr(
-            gh, repository=repository, run_command=run_command
-        )
-    except PreflightError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+_implementation = _import_module("app.host.adapters.autonomous_engineering.pr_preflight")
+_sys.modules[__name__] = _implementation
