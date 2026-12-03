@@ -133,6 +133,13 @@ def owner_for_import(name: str) -> str:
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
         return parts[2]
     if len(parts) >= 2 and parts[0] == "app":
+        # Explicit ownership overrides historical filename-prefix inference.
+        # This is required for root compatibility facades now owned by Host.
+        module_path = Path(*parts)
+        for candidate in (module_path.with_suffix(".py"), module_path / "__init__.py"):
+            explicit = EXPLICIT_OWNERS.get(candidate.as_posix())
+            if isinstance(explicit, str) and explicit.strip():
+                return explicit
         if parts[1] == "ai_learning":
             return "ai_learning"
         for prefix, owner in PREFIX_OWNERS.items():
