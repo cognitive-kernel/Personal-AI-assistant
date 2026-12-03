@@ -56,6 +56,12 @@ def test_legacy_module_implementations_are_not_hidden_by_host_manifest_entries()
 def test_thin_root_compatibility_facades_remain_host_owned():
     assert owner_for_path(Path("app/learning.py")) == "host"
     assert owner_for_import("app.learning") == "host"
+    assert owner_for_path(Path("app/experience.py")) == "host"
+    assert owner_for_import("app.experience") == "host"
+    assert owner_for_path(Path("app/ollama.py")) == "host"
+    assert owner_for_import("app.ollama") == "host"
+    assert owner_for_path(Path("app/programming_routes.py")) == "host"
+    assert owner_for_import("app.programming_routes") == "host"
     assert owner_for_path(Path("app/task_manager.py")) == "host"
     assert owner_for_import("app.task_manager") == "host"
 
