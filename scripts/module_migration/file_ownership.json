@@ -589,6 +589,7 @@
     "app/learning_prerequisites.py": "host",
     "app/learning_durable_budget.py": "host",
     "app/learning_observability.py": "host",
-    "app/learning_review_channels.py": "host"
+    "app/learning_review_channels.py": "host",
+    "docs/architecture/MODULE_ISOLATION_BASELINE_2026-12-03.fa.md": "host"
   }
 }
