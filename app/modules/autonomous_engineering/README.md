@@ -5,7 +5,7 @@ Portable request contracts, progress/readiness projections, GitHub preflight, ru
 ## Package layout
 
 - `domain/`: request contracts and task-owner/fencing contracts.
-- `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
+- `application/`: application services, Ollama status diagnostics, and asynchronous model-pull orchestration.\n- `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
 - `infrastructure/`: private SQLite lifecycle, durable state directory, broker/store, checkpoint/dispatch/execution locks, native migration and recovery.
 - `adapters/`: native runner/transport and platform-specific broker adapters.
 - `scripts/windows/`: Windows PowerShell state-owner module and its workflow entrypoint, packaged with the module.
@@ -36,3 +36,8 @@ Run `python -m pytest tests`.
 ## Windows workflow script
 
 The PowerShell state-owner module and manual-task persistence entrypoint live in `scripts/windows/`. The repository workflow invokes the module-owned path directly; the scripts keep their relative module import local to this directory.
+
+
+## Ollama integration
+
+Ollama status diagnostics and asynchronous model downloads are owned by this package under `application/`. The module's local metadata adapter lives under `adapters/`; it does not import LLM Runtime. The Host adapter injects the configured, loopback-validated Ollama endpoint provider. Standalone consumers can use the module's own loopback-only `OLLAMA_BASE_URL` default or provide an endpoint provider through the Host boundary.
