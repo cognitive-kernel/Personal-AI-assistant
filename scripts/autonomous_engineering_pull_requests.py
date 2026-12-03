@@ -6,7 +6,7 @@ import re
 from typing import Any, Callable
 from urllib.parse import quote
 
-from app.autonomous_engineering_execution_lock import require_parent_repository_execution_lock
+from app.modules.autonomous_engineering.infrastructure.execution_lock import require_parent_repository_execution_lock
 
 
 def find_open_autonomous_pr(token: str, repo: str, *, api: Callable[..., Any]) -> dict[str, Any] | None:
