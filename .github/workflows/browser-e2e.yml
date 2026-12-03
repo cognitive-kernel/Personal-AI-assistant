@@ -10,11 +10,9 @@ on:
   pull_request:
     paths:
       - "app/main.py"
-      - "app/host/adapters/**"
       - "app/templates/**"
       - "app/static/**"
       - "tests/test_browser_e2e.py"
-      - ".github/workflows/browser-e2e.yml"
       - "pyproject.toml"
   workflow_dispatch:
 

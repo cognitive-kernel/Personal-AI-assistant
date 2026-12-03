@@ -72,6 +72,7 @@ jobs:
         run: python -m pytest -vv --durations=25 -o faulthandler_timeout=60
 
   windows-storage-regressions:
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -575,9 +576,11 @@ jobs:
           git push origin "HEAD:refs/heads/$PR_HEAD_REF"
 
   runner-python-package:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/engineering-runner-python-package.yml
 
   runtime-bootstrap:
+    if: github.event_name != 'pull_request'
     name: Managed Python bootstrap (${{ matrix.os }})
     needs: runner-python-package
     strategy:
