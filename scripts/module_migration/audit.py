@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import posixpath
+import re
 import tomllib
 from pathlib import Path
 
@@ -139,6 +141,96 @@ class ImportVisitor(ast.NodeVisitor):
         if name in {"__import__", "import_module", "spec_from_file_location"}:
             self.dynamic.append({"call": name, "line": node.lineno})
         self.generic_visit(node)
+
+UI_REFERENCE_RE = re.compile(
+    r"""(?:\\bfrom\\s+|\\bimport\\s*\\(?\\s*|\\b(?:src|href)\\s*=\\s*|\\burl\\(\\s*)['"]([^'"]+)['"]""",
+    re.IGNORECASE,
+)
+UI_API_PREFIXES = {
+    "ai_learning": ("/api/ai-learning",),
+    "autonomous_engineering": ("/api/autonomous-engineering",),
+    "chat": ("/api/chat",),
+    "cloud_quota": ("/api/cloud-quota", "/api/kaggle", "/api/oci"),
+    "cloud_resources": ("/api/cloud-resources",),
+    "experience": ("/api/experiences",),
+    "knowledge": ("/api/knowledge", "/api/factual"),
+    "learning": ("/api/learning",),
+    "llm_runtime": ("/api/ollama", "/api/llm-runtime"),
+    "platform_adapters": ("/api/platform",),
+    "programming": ("/api/programming",),
+    "quality": ("/api/quality",),
+    "research": ("/api/research",),
+    "sandbox": ("/api/sandbox",),
+    "self_improvement": ("/api/self-improvement",),
+    "storage": ("/api/storage",),
+    "task_runtime": ("/api/tasks",),
+}
+
+
+def module_ui_boundary_report(root: Path = ROOT) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """Inventory module-owned UI and reject references into another package."""
+    modules_root = root / "app" / "modules"
+    modules = sorted(path.name for path in modules_root.iterdir() if path.is_dir())
+    files: list[dict[str, str]] = []
+    violations: list[dict[str, str]] = []
+    suffixes = {".html", ".js", ".mjs", ".css", ".svg"}
+    for module in modules:
+        module_root = f"app/modules/{module}"
+        for path in sorted((modules_root / module).rglob("*")):
+            if not path.is_file() or path.suffix.lower() not in suffixes:
+                continue
+            relative = path.relative_to(root).as_posix()
+            if not any(part in {"assets", "templates", "ui"} for part in path.relative_to(modules_root / module).parts[:-1]):
+                continue
+            files.append({"path": relative, "owner": module})
+            source = path.read_text(encoding="utf-8", errors="replace")
+            for reference in UI_REFERENCE_RE.findall(source):
+                value = reference.strip()
+                if not value or value.startswith(("http://", "https://", "//", "data:", "blob:", "#")):
+                    continue
+                target_module = None
+                for other in modules:
+                    if other == module:
+                        continue
+                    slug = other.replace("_", "-")
+                    forbidden_prefixes = (
+                        f"/static/{other}",
+                        f"/static/{slug}",
+                        f"/modules/{other}/",
+                        f"/modules/{slug}/",
+                        f"app/modules/{other}/",
+                    )
+                    if any(value == prefix or value.startswith(prefix + "/") for prefix in forbidden_prefixes):
+                        target_module = other
+                        break
+                    if any(
+                        value == prefix or value.startswith(prefix + "/")
+                        for prefix in UI_API_PREFIXES.get(other, ())
+                    ):
+                        target_module = other
+                        break
+                if target_module is not None:
+                    violations.append({
+                        "source": relative,
+                        "source_module": module,
+                        "target_module": target_module,
+                        "reference": value,
+                    })
+                    continue
+                if value.startswith(("./", "../")):
+                    clean_reference = value.split("?", 1)[0].split("#", 1)[0]
+                    resolved = posixpath.normpath(
+                        posixpath.join(posixpath.dirname(relative), clean_reference)
+                    )
+                    if not resolved.startswith(module_root + "/"):
+                        violations.append({
+                            "source": relative,
+                            "source_module": module,
+                            "target_module": "outside-module",
+                            "reference": value,
+                        })
+    return files, violations
+
 
 def database_contract_report() -> list[dict[str, object]]:
     """Check that every module owns a DB adapter, unique path setting and DB tests."""
@@ -293,6 +385,7 @@ def main():
         and item["owner"] not in {"unassigned", "host"}
     ]
     database_contracts = database_contract_report()
+    module_ui_files, module_ui_boundary_violations = module_ui_boundary_report()
     environment_owners: dict[str, list[str]] = {}
     default_path_owners: dict[str, list[str]] = {}
     for item in database_contracts:
@@ -339,6 +432,9 @@ def main():
         ],
         "module_boundary_violations": module_boundary_violations,
         "module_boundary_violation_count": len(module_boundary_violations),
+        "module_ui_files": module_ui_files,
+        "module_ui_boundary_violations": module_ui_boundary_violations,
+        "module_ui_boundary_violation_count": len(module_ui_boundary_violations),
         "legacy_host_files_by_module": legacy_host_files,
         "legacy_host_file_count": len(legacy_host_files),
     }
@@ -356,13 +452,15 @@ def main():
         "candidate_cross_module_edges": len(report["candidate_cross_module_edges"]),
         "host_composition_edges": len(report["host_composition_edges"]),
         "module_boundary_violations": report["module_boundary_violation_count"],
+        "module_ui_files": len(module_ui_files),
+        "module_ui_boundary_violations": report["module_ui_boundary_violation_count"],
         "module_boundary_violation_details": module_boundary_violations[:20],
         "parse_error_details": parse_errors[:20],
         "legacy_host_files": report["legacy_host_file_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["database_contract_failures"] or report["module_boundary_violations"] or report["parse_errors"]:
+    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
