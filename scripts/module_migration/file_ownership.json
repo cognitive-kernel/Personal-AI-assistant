@@ -237,6 +237,9 @@
     "tests/test_startup_model_preflight.py": "llm_runtime",
     "tests/test_target_host_baseline.py": "platform_adapters",
     "tests/test_ui_contrast.py": "host",
-    "tests/test_ui_semantics.py": "host"
+    "tests/test_ui_semantics.py": "host",
+    "app/programming_routes.py": "host",
+    "app/programming_tasks.py": "host",
+    "tests/test_programming_tasks.py": "host"
   }
 }
