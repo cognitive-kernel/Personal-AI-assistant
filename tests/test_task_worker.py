@@ -214,7 +214,7 @@ def test_heartbeat_retries_transient_sqlite_operational_error(worker_store, monk
             self.waits += 1
             return self.waits >= 4
 
-    monkeypatch.setattr(portable_worker, "time", FakeClock)
+    monkeypatch.setattr(task_worker, "time", FakeClock)
     worker = TaskWorker(
         "worker-heartbeat-retry",
         {"test.heartbeat-retry": lambda *_args: {"ok": True}},
