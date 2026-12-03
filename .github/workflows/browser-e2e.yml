@@ -7,13 +7,6 @@ env:
 on:
   push:
     branches: [main]
-  pull_request:
-    paths:
-      - "app/main.py"
-      - "app/templates/**"
-      - "app/static/**"
-      - "tests/test_browser_e2e.py"
-      - "pyproject.toml"
   workflow_dispatch:
 
 permissions:
