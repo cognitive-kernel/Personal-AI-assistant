@@ -53,3 +53,68 @@ def test_provider_service_rejects_incomplete_hardware_adapter():
             settings_provider=lambda: {},
             hardware_provider=object(),
         )
+
+def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
+    recorded = []
+    calls = []
+    settings = {
+        "chat_ollama_model": "llama:8b",
+        "chat_ollama_num_ctx": 65536,
+        "chat_ollama_num_thread": 0,
+        "cpu_resource_limit_percent": 90,
+        "ram_budget_max_gb": 25,
+        "ram_safety_reserve_gb": 4,
+        "gpu_enabled": False,
+    }
+    ollama.configure_runtime(
+        settings_provider=lambda: settings,
+        hardware_provider=FakeHardware(),
+    )
+    monkeypatch.setattr(ollama, "detect_hardware", lambda: {
+        "logical_cpu_count": 8,
+        "total_ram_gb": 32,
+        "available_ram_gb": 24,
+        "gpu_devices": [],
+        "gpu_available": False,
+    })
+    monkeypatch.setattr(
+        ollama,
+        "runtime_limits",
+        lambda *_args, **_kwargs: {"num_ctx": 8192, "cpu_threads": 2},
+    )
+    monkeypatch.setattr(ollama, "model_keep_alive", lambda *_args: "5m")
+    monkeypatch.setattr(
+        ollama,
+        "list_models",
+        lambda: [{"name": "llama:8b", "size": 5_000_000_000}],
+    )
+    monkeypatch.setattr(
+        ollama,
+        "_USAGE_RECORDER",
+        lambda **kwargs: recorded.append(kwargs),
+    )
+
+    def fake_request(path, payload=None, timeout=None):
+        calls.append((path, payload))
+        if path == "/api/show":
+            return {
+                "details": {"family": "llama"},
+                "model_info": {
+                    "llama.context_length": 8192,
+                    "llama.block_count": 32,
+                    "llama.attention.head_count_kv": 8,
+                    "llama.attention.key_length": 128,
+                    "llama.attention.value_length": 128,
+                },
+            }
+        if path == "/api/chat":
+            return {"message": {"content": "ok"}, "prompt_eval_count": 12, "eval_count": 3}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(ollama, "_request", fake_request)
+
+    assert ollama.chat("hello") == "ok"
+    assert recorded and recorded[0]["purpose"] == "chat"
+    assert recorded[0]["model"] == "llama:8b"
+    assert any(path == "/api/chat" for path, _payload in calls)
+
