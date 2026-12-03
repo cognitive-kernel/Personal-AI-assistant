@@ -118,16 +118,19 @@ def _is_host_compatibility_facade(path: Path) -> bool:
     )
     if has_implementation:
         return False
-    if "sys.modules[__name__]" in source and "import_module" in source:
+    if "sys.modules[__name__]" in source:
         return True
     imports_module = any(
         isinstance(node, ast.ImportFrom)
         and node.module
-        and (node.module.startswith("app.modules.") or node.module.startswith("app.host.adapters"))
+        and ("modules." in node.module or "host.adapters" in node.module)
         for node in tree.body
     ) or any(
         isinstance(node, ast.Import)
-        and any(alias.name.startswith(("app.modules.", "app.host.adapters.")) for alias in node.names)
+        and any(
+            "app.modules." in alias.name or "app.host.adapters." in alias.name
+            for alias in node.names
+        )
         for node in tree.body
     )
     return imports_module
