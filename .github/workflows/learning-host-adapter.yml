@@ -6,7 +6,7 @@ on:
       - "app/modules/learning/**"
       - "app/host/adapters/learning/**"
       - "app/learning.py"
-      - "tests/test_learning_host_adapter.py"
+      - "app/host/adapters/learning/tests/test_service.py"
       - ".github/workflows/learning-host-adapter.yml"
   push:
     branches: [main]
@@ -14,7 +14,7 @@ on:
       - "app/modules/learning/**"
       - "app/host/adapters/learning/**"
       - "app/learning.py"
-      - "tests/test_learning_host_adapter.py"
+      - "app/host/adapters/learning/tests/test_service.py"
       - ".github/workflows/learning-host-adapter.yml"
 
 permissions:
@@ -30,4 +30,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install pytest
-      - run: python -m pytest -q tests/test_learning_host_adapter.py
+      - run: python -m pytest -q app/host/adapters/learning/tests/test_service.py
