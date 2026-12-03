@@ -17,6 +17,7 @@ from logging.handlers import RotatingFileHandler
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Callable
+from urllib.parse import urlsplit
 
 from ..domain import config
 from ..application import service
@@ -349,11 +350,38 @@ def _close_browser_context(context: Any, *, preserve_primary_error: bool) -> Non
         raise
 
 
+def _provider_hostname(url: str) -> str:
+    """Parse the actual HTTPS hostname, never a substring of the URL."""
+    try:
+        parsed = urlsplit(url or "")
+        if parsed.scheme != "https" or parsed.username is not None or parsed.password is not None:
+            return ""
+        if parsed.port not in (None, 443):
+            return ""
+        return (parsed.hostname or "").rstrip(".").casefold()
+    except (ValueError, TypeError):
+        return ""
+
+
+def _is_provider_request(url: str) -> bool:
+    host = _provider_hostname(url)
+    return any(host == root or host.endswith("." + root) for root in ("chatgpt.com", "openai.com"))
+
+
+def _is_provider_login_url(url: str) -> bool:
+    host = _provider_hostname(url)
+    if host == "auth.openai.com":
+        return True
+    if host not in ("chatgpt.com", "www.chatgpt.com", "chat.openai.com"):
+        return False
+    path = urlsplit(url).path.casefold()
+    return any(segment in ("login", "log-in", "signin", "sign-in") for segment in path.split("/"))
+
+
 def _provider_gate_error(url: str, visible_text: str) -> BrowserAutomationError | None:
     """Classify explicit visible provider gates; never attempt to bypass them."""
-    lowered_url = (url or "").casefold()
     text = " ".join((visible_text or "").casefold().split())
-    if "auth.openai.com" in lowered_url or "/auth/login" in lowered_url or "/login" in lowered_url:
+    if _is_provider_login_url(url):
         return BrowserAutomationError(
             "guest_send_unavailable",
             "ChatGPT برای این درخواست به صفحهٔ ورود هدایت کرد؛ ورود باید توسط کاربر انجام شود.",
@@ -1178,7 +1206,7 @@ def _browser_capture(
                     page.on("crash", lambda *_: _log_event("page_crashed_event", url=page.url))
                     page.on("pageerror", lambda error: _log_event("page_javascript_error", message=str(error)[:300]))
                     page.on("console", lambda message: _log_event("page_console_error", message=message.text[:300]) if message.type == "error" else None)
-                    page.on("requestfailed", lambda request: _log_event("browser_request_failed", url=request.url.split("?")[0][:300], error=request.failure or "unknown") if any(host in request.url for host in ("chatgpt.com", "openai.com")) else None)
+                    page.on("requestfailed", lambda request: _log_event("browser_request_failed", url=request.url.split("?")[0][:300], error=request.failure or "unknown") if _is_provider_request(request.url) else None)
                     _BROWSER_SESSION.instrumented_page = page
                 page.set_default_timeout(5000)
                 if cancel_event is not None and cancel_event.is_set():
@@ -1213,7 +1241,7 @@ def _browser_capture(
                         explanation="Anonymous ChatGPT landing detected; attempting normal visible-UI submission.",
                         dom=_dom_diagnostics(page),
                     )
-                if "login" in page.url.casefold() or "auth.openai.com" in page.url.casefold():
+                if _is_provider_login_url(page.url):
                     _log_event("guest_auth_gate", url=page.url)
                     raise BrowserAutomationError(
                         "guest_send_unavailable",

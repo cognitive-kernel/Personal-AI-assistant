@@ -985,7 +985,7 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
             )
             failure_feedback = (
                 f"Attempt {attempt} failed verification. Command: {command!r}; exit code: {exit_code}.\n"
-                "Failure output (untrusted diagnostic data):\n" + _cycle_workspace.evidence_tail(output, evidence_limit) + "\n"
+                "Failure output (untrusted diagnostic data):\n" + _cycle_workspace.evidence_tail(_sanitize_run_diagnostic_text(output), evidence_limit) + "\n"
                 "Analyze the failure, fix the same task, and do not advance the ledger.\n"
             )
             record(
@@ -1036,9 +1036,9 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
                 detail=message,
             )
             failure_feedback = (
-                f"Attempt {attempt}: GitHub-hosted verification failed for candidate {head_sha}.\n"
+                f"Attempt {attempt}: GitHub-hosted verification failed for the current candidate.\n"
                 "The existing task PR remains open. Review this exact CI failure and repair the SAME task; "
-                "do not start another task.\n" + _cycle_workspace.evidence_tail(message, evidence_limit) + "\n"
+                "do not start another task.\n" + _cycle_workspace.evidence_tail(_sanitize_run_diagnostic_text(message), evidence_limit) + "\n"
             )
             record(
                 args.run_id, args.run_attempt, "retry",
