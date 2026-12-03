@@ -23,8 +23,12 @@ def _backend_trees():
         (f"app.{path.stem}", path)
         for path in sorted(app_dir.glob("autonomous_engineering*.py"))
     ] + [
-        (f"app.modules.autonomous_engineering.{path.stem}", path)
-        for path in sorted(module_dir.glob("*.py"))
+        (
+            "app.modules.autonomous_engineering."
+            + ".".join(path.relative_to(module_dir).with_suffix("").parts),
+            path,
+        )
+        for path in sorted(module_dir.rglob("*.py"))
         if path.name != "__init__.py"
     ]
     return {
@@ -80,13 +84,13 @@ def _initializer_matches(value: ast.AST | None, kind: str) -> bool:
 def test_mutable_singletons_have_exactly_one_declared_owner():
     trees = _backend_trees()
     expected_owners = {
-        "CONTROL_LOCK": ("app.autonomous_engineering_control", "lock"),
+        "CONTROL_LOCK": ("app.modules.autonomous_engineering.application.control", "lock"),
         "_SETUP_LOCK": ("app.autonomous_engineering_broker_setup", "lock"),
         "_STATUS_PROBE_CONTEXT": ("app.autonomous_engineering_status_service", "local"),
         "_STATUS_EXECUTOR": ("app.autonomous_engineering_status_service", "executor"),
         "_STATUS_EXECUTOR_SLOTS": ("app.autonomous_engineering_status_service", "semaphore"),
-        "_DIAGNOSTICS_CACHE": ("app.modules.autonomous_engineering.run_history", "dict"),
-        "_DIAGNOSTICS_CACHE_LOCK": ("app.modules.autonomous_engineering.run_history", "lock"),
+        "_DIAGNOSTICS_CACHE": ("app.modules.autonomous_engineering.application.run_history", "dict"),
+        "_DIAGNOSTICS_CACHE_LOCK": ("app.modules.autonomous_engineering.application.run_history", "lock"),
         "_TOOL_PROBE_CACHE": ("app.autonomous_engineering_services", "dict"),
         "_RUN_PROGRESS_CACHE": ("app.autonomous_engineering_progress_service", "dict"),
         "_RUN_PROGRESS_CACHE_LOCK": ("app.autonomous_engineering_progress_service", "lock"),
@@ -191,31 +195,31 @@ def test_state_lock_implementations_have_one_authoritative_module():
 def test_dispatch_and_run_application_services_own_their_orchestration():
     trees = _backend_trees()
     expected = {
-        "dispatch_with_admission": "app.autonomous_engineering_control",
-        "dispatch_locked": "app.autonomous_engineering_control",
-        "clear_queue": "app.autonomous_engineering_control",
-        "cancel_locked": "app.autonomous_engineering_control",
-        "set_pause": "app.autonomous_engineering_control",
-        "workflow_runs": "app.modules.autonomous_engineering.run_history",
-        "verified_workflow_run": "app.modules.autonomous_engineering.run_history",
-        "cached_run_diagnostics": "app.modules.autonomous_engineering.run_history",
-        "run_logs": "app.autonomous_engineering_run_operations",
-        "delete_run": "app.autonomous_engineering_run_operations",
-        "cleanup_shared_state": "app.autonomous_engineering_cleanup",
-        "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
-        "stage_native_state_migration": "app.autonomous_engineering_migration_service",
-        "collect_ollama_status": "app.autonomous_engineering_ollama_adapter",
+        "dispatch_with_admission": "app.modules.autonomous_engineering.application.control",
+        "dispatch_locked": "app.modules.autonomous_engineering.application.control",
+        "clear_queue": "app.modules.autonomous_engineering.application.control",
+        "cancel_locked": "app.modules.autonomous_engineering.application.control",
+        "set_pause": "app.modules.autonomous_engineering.application.control",
+        "workflow_runs": "app.modules.autonomous_engineering.application.run_history",
+        "verified_workflow_run": "app.modules.autonomous_engineering.application.run_history",
+        "cached_run_diagnostics": "app.modules.autonomous_engineering.application.run_history",
+        "run_logs": "app.modules.autonomous_engineering.application.run_operations",
+        "delete_run": "app.modules.autonomous_engineering.application.run_operations",
+        "cleanup_shared_state": "app.modules.autonomous_engineering.application.cleanup",
+        "ensure_no_active_workflow": "app.modules.autonomous_engineering.application.cleanup",
+        "stage_native_state_migration": "app.modules.autonomous_engineering.api.migration_service",
+        "collect_ollama_status": "app.modules.autonomous_engineering.application.ollama_status",
         "collect_storage_pending_status": "app.autonomous_engineering_status_adapters",
         "collect_codex_status": "app.autonomous_engineering_status_adapters",
         "collect_runner_status": "app.autonomous_engineering_status_adapters",
         "collect_github_snapshot": "app.autonomous_engineering_status_adapters",
-        "resolve_repository": "app.autonomous_engineering_runtime",
-        "execute_command": "app.autonomous_engineering_runtime",
-        "is_windows": "app.autonomous_engineering_runtime",
-        "is_codex_context_variant": "app.autonomous_engineering_runtime",
-        "agent_runtime_directory": "app.autonomous_engineering_runtime",
-        "authenticated_github": "app.autonomous_engineering_runtime",
-        "build_autonomous_engineering_router": "app.autonomous_engineering_routes",
+        "resolve_repository": "app.modules.autonomous_engineering.application.runtime",
+        "execute_command": "app.modules.autonomous_engineering.application.runtime",
+        "is_windows": "app.modules.autonomous_engineering.application.runtime",
+        "is_codex_context_variant": "app.modules.autonomous_engineering.application.runtime",
+        "agent_runtime_directory": "app.modules.autonomous_engineering.application.runtime",
+        "authenticated_github": "app.modules.autonomous_engineering.application.runtime",
+        "build_autonomous_engineering_router": "app.modules.autonomous_engineering.api.routes",
         "broker_owns_cleanup": "app.autonomous_engineering_cleanup",
     }
     definitions = {}
@@ -276,13 +280,22 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
 
 
 def test_every_backend_module_imports_in_forward_and_reverse_orders():
-    modules = sorted(path.stem for path in (ROOT / "app").glob("autonomous_engineering*.py"))
+    module_dir = ROOT / "app" / "modules" / "autonomous_engineering"
+    modules = [
+        "app." + path.stem
+        for path in (ROOT / "app").glob("autonomous_engineering*.py")
+    ] + [
+        "app.modules.autonomous_engineering."
+        + ".".join(path.relative_to(module_dir).with_suffix("").parts)
+        for path in module_dir.rglob("*.py")
+        if path.name != "__init__.py"
+    ]
     assert modules, "No Autonomous Engineering backend modules were discovered"
     script = (
         "import importlib, sys\n"
         "names = sys.argv[1].split(',')\n"
         "for name in names:\n"
-        "    importlib.import_module('app.' + name)\n"
+        "    importlib.import_module(name)\n"
     )
     for ordered_modules in (modules, list(reversed(modules))):
         completed = subprocess.run(

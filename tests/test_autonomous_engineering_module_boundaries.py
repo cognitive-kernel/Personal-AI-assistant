@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIC = ROOT / "app" / "static"
+STATIC = ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
 
 
 def _read(name: str) -> str:
@@ -10,7 +10,7 @@ def _read(name: str) -> str:
 
 
 def test_autonomous_engineering_scripts_load_in_dependency_order():
-    page = _read("autonomous-engineering.html")
+    page = _read("index.html")
     ordered = [
         "autonomous-engineering-core.js",
         "autonomous-engineering-runs.js",
@@ -19,10 +19,10 @@ def test_autonomous_engineering_scripts_load_in_dependency_order():
         "autonomous-engineering-progress.js",
         "autonomous-engineering.js",
     ]
-    positions = [page.index(f'src="/static/{name}"') for name in ordered]
+    positions = [page.index(f'src="/static/autonomous-engineering/{name}"') for name in ordered]
     assert positions == sorted(positions)
     for name in ordered:
-        assert f'<script src="/static/{name}" defer></script>' in page
+        assert f'<script src="/static/autonomous-engineering/{name}" defer></script>' in page
 
 
 def test_autonomous_engineering_features_have_versioned_single_owner_contracts():
@@ -114,7 +114,7 @@ def test_autonomous_engineering_ui_has_no_cross_module_inner_html_rendering():
 
 
 def test_autonomous_engineering_selector_contract_matches_the_page():
-    page = _read("autonomous-engineering.html")
+    page = _read("index.html")
     ids = set(re.findall(r'id="([^"]+)"', page))
     used = set()
     for name in (
@@ -130,7 +130,7 @@ def test_autonomous_engineering_selector_contract_matches_the_page():
 
  
 def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_log_safety.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_log_safety.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def sanitize_workflow_log(" in backend
@@ -142,7 +142,7 @@ def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_run_history_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_history.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_history.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     for function in (
@@ -178,7 +178,7 @@ def test_autonomous_engineering_settings_have_a_single_backend_owner():
 
 
 def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "readiness.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "readiness.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def build_status_payload(" in backend
@@ -192,7 +192,7 @@ def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "run_logs.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_logs.py").read_text(encoding="utf-8")
     routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
 
     assert "def build_run_logs_payload(" in backend
@@ -207,7 +207,7 @@ def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "pr_preflight.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "pr_preflight.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def has_open_autonomous_pr(" in backend
@@ -218,7 +218,7 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "progress_projection.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress_projection.py").read_text(encoding="utf-8")
     service = (ROOT / "app" / "autonomous_engineering_progress_service.py").read_text(encoding="utf-8")
     facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
@@ -240,6 +240,12 @@ def _autonomous_engineering_python_import_graph():
         f"app.{path.stem}": path
         for path in app_dir.glob("autonomous_engineering*.py")
     }
+    module_dir = app_dir / "modules" / "autonomous_engineering"
+    for path in module_dir.rglob("*.py"):
+        if path.name == "__init__.py":
+            continue
+        relative = path.relative_to(module_dir).with_suffix("")
+        module_paths["app.modules.autonomous_engineering." + ".".join(relative.parts)] = path
     graph = {module: set() for module in module_paths}
 
     for module, path in module_paths.items():
@@ -255,7 +261,7 @@ def _autonomous_engineering_python_import_graph():
 
             if node.level:
                 relative_name = "." * node.level + (node.module or "")
-                base = importlib.util.resolve_name(relative_name, "app")
+                base = importlib.util.resolve_name(relative_name, module.rpartition(".")[0])
                 candidates = (
                     [f"{base}.{alias.name}" for alias in node.names]
                     if node.module is None
@@ -345,6 +351,12 @@ def test_autonomous_engineering_private_cross_module_imports_are_explicitly_scop
         f"app.{path.stem}": path
         for path in app_dir.glob("autonomous_engineering*.py")
     }
+    module_dir = app_dir / "modules" / "autonomous_engineering"
+    for path in module_dir.rglob("*.py"):
+        if path.name == "__init__.py":
+            continue
+        relative = path.relative_to(module_dir).with_suffix("")
+        module_paths["app.modules.autonomous_engineering." + ".".join(relative.parts)] = path
     allowed_compatibility_imports = {
         (
             "app.autonomous_engineering",
@@ -389,7 +401,7 @@ def test_workflow_control_owns_dispatch_queue_clear_and_cancel_implementation():
         (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
     )
     control = ast.parse(
-        (ROOT / "app" / "autonomous_engineering_control.py").read_text(encoding="utf-8")
+        (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "control.py").read_text(encoding="utf-8")
     )
     routes = ast.parse(
         (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
