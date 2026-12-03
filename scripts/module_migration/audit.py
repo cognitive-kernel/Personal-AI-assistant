@@ -105,42 +105,76 @@ PREFIX_OWNERS = {
     "usage_metrics": "llm_runtime",
 }
 
+def _is_host_compatibility_facade(path: Path) -> bool:
+    """Keep thin root-level re-export shims Host-owned, not their moved implementation."""
+    try:
+        source = (ROOT / path).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+    except (OSError, SyntaxError, UnicodeDecodeError):
+        return False
+    has_implementation = any(
+        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        for node in tree.body
+    )
+    if has_implementation:
+        return False
+    if "sys.modules[__name__]" in source and "import_module" in source:
+        return True
+    imports_module = any(
+        isinstance(node, ast.ImportFrom)
+        and node.module
+        and (node.module.startswith("app.modules.") or node.module.startswith("app.host.adapters"))
+        for node in tree.body
+    ) or any(
+        isinstance(node, ast.Import)
+        and any(alias.name.startswith(("app.modules.", "app.host.adapters.")) for alias in node.names)
+        for node in tree.body
+    )
+    return imports_module
+
+
+def _prefix_owner_for_path(path: Path) -> str | None:
+    parts = path.parts
+    stem = path.stem
+    if parts and parts[0] == "tests" and stem.startswith("test_"):
+        stem = stem[5:]
+    if (len(parts) >= 2 and parts[0] == "app") or (parts and parts[0] in {"tests", "scripts"}):
+        for prefix, owner in PREFIX_OWNERS.items():
+            if stem.startswith(prefix):
+                return owner
+    return None
+
+
 def owner_for_path(path: Path) -> str:
     normalized = path.as_posix()
-    explicit = EXPLICIT_OWNERS.get(normalized)
-    if isinstance(explicit, str) and explicit.strip():
-        return explicit
     parts = path.parts
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
         return "host"
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
         return parts[2]
+    explicit = EXPLICIT_OWNERS.get(normalized)
+    inferred = _prefix_owner_for_path(path)
+    if explicit == "host" and inferred and parts[0] == "app" and not _is_host_compatibility_facade(path):
+        return inferred
+    if isinstance(explicit, str) and explicit.strip():
+        return explicit
     if len(parts) >= 2 and parts[0] == "app" and parts[1] == "ai_learning":
         return "ai_learning"
-    stem = path.stem
-    if parts and parts[0] == "tests" and stem.startswith("test_"):
-        stem = stem[5:]
-    if len(parts) >= 2 and parts[0] == "app" or (parts and parts[0] in {"tests", "scripts"}):
-        for prefix, owner in PREFIX_OWNERS.items():
-            if stem.startswith(prefix):
-                return owner
-    return "unassigned"
+    return inferred or "unassigned"
+
 
 def owner_for_import(name: str) -> str:
-    """Resolve exact manifest ownership before legacy prefix heuristics."""
+    """Resolve imports to the semantic owner of root compatibility or legacy modules."""
     parts = name.split(".")
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "host":
         return "host"
     if len(parts) >= 3 and parts[0] == "app" and parts[1] == "modules":
         return parts[2]
     if len(parts) >= 2 and parts[0] == "app":
-        # Explicit ownership overrides historical filename-prefix inference.
-        # This is required for root compatibility facades now owned by Host.
         module_path = Path(*parts)
         for candidate in (module_path.with_suffix(".py"), module_path / "__init__.py"):
-            explicit = EXPLICIT_OWNERS.get(candidate.as_posix())
-            if isinstance(explicit, str) and explicit.strip():
-                return explicit
+            if (ROOT / candidate).is_file():
+                return owner_for_path(candidate)
         if parts[1] == "ai_learning":
             return "ai_learning"
         for prefix, owner in PREFIX_OWNERS.items():
