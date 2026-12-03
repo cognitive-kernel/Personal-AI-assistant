@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlencode, urlparse
 
 from .ports import get_port, port_proxy
+from . import candidates as learning_candidates
 from ..domain import curricula
 from ..domain import evidence_gate as learning_evidence_gate
 from ..domain.difficulty import (
@@ -35,7 +36,6 @@ knowledge_repository = port_proxy("knowledge_repository")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 experience = port_proxy("experience")
-learning_candidates = port_proxy("learning_candidates")
 claim_review = port_proxy("claim_review")
 learning_durable_budget = port_proxy("learning_durable_budget")
 learning_tasks = port_proxy("learning_tasks")

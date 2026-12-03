@@ -25,7 +25,6 @@ configure_ports(
     hardware=_LazyModule("app.hardware"),
     knowledge_base=_LazyModule("app.knowledge_base"),
     experience=_LazyModule("app.experience"),
-    learning_candidates=_LazyModule("app.learning_candidates"),
     claim_review=_LazyModule("app.claim_review"),
     learning_durable_budget=_LazyModule("app.learning_durable_budget"),
     learning_tasks=_LazyModule("app.learning_tasks"),
