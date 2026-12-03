@@ -49,6 +49,13 @@ permissions:
   contents: read
 
 jobs:
+  feature-branch-noop:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Skip autonomous execution outside main
+        run: echo "Autonomous Engineering execution is intentionally disabled outside main."
+
   schedule-gate:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
