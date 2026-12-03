@@ -41,6 +41,7 @@ jobs:
       - name: Generate read-only dependency inventory
         run: python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json
       - name: Upload dependency inventory
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: module-isolation-audit
