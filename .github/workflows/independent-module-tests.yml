@@ -12,6 +12,8 @@ on:
       - refactor/independent-module-layout
     paths:
       - "app/modules/**"
+      - "app/host/adapters/learning/**"
+      - "app/learning.py"
       - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
 
