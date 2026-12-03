@@ -35,7 +35,8 @@ def test_autonomous_workflow_bootstraps_python_and_node_before_using_them():
     assert gh_setup < codex_install
     assert '& $bootstrap -RuntimeOnly' in workflow
     assert 'PAA_VENV_DIR=$selectedVenv' in workflow
-    assert 'node-version: "22"' in workflow
+    assert "node-version-file: .node-version" in workflow
+    assert 'node-version: "22"' not in workflow
     assert "actions/setup-python@" not in workflow
     assert "Use preinstalled system Python" not in workflow
     assert "Node.js must be installed system-wide" not in workflow
