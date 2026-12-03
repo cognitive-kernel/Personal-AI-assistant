@@ -14,7 +14,7 @@ from . import learning_prerequisites
 from . import curricula, factual_knowledge, learning_evidence_gate
 from .modules.knowledge import repository as knowledge_repository
 from .hardware import detect_hardware, runtime_limits
-from .learning_quality import evaluate_learning_value
+from .modules.learning.domain.quality_diagnostics import evaluate_learning_value
 from .learning_prompt_registry import PROMPT_REGISTRY_VERSION, fingerprint_prompt, prompt_version
 
 LESSON_GENERATION_PROMPT_VERSION = prompt_version("lesson_generation")
