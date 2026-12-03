@@ -83,6 +83,7 @@ def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
         lambda *_args, **_kwargs: {"num_ctx": 8192, "cpu_threads": 2},
     )
     monkeypatch.setattr(ollama, "model_keep_alive", lambda *_args: "5m")
+    monkeypatch.setattr(ollama, "_recommended_context_tokens", lambda *_args: 8192)
     monkeypatch.setattr(
         ollama,
         "list_models",
