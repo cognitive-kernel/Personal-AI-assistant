@@ -36,13 +36,13 @@
     "bootstrap.sh": "host",
     "docker/self-improvement-test-runner.Dockerfile": "host",
     "docs/ACCEPTANCE_SCORECARD.md": "host",
-    "docs/AI_LEARNING_CAPTURE.md": "ai_learning",
-    "docs/AI_LEARNING_ENGINEERING.md": "ai_learning",
-    "docs/AI_LEARNING_KNOWLEDGE_VALIDATION.md": "ai_learning",
-    "docs/AI_LEARNING_LONG_LESSON_CONTINUATION.md": "ai_learning",
-    "docs/AI_LEARNING_STATUS.md": "ai_learning",
-    "docs/AI_LEARNING_TESTING.md": "ai_learning",
-    "docs/AI_LEARNING_WINDOWS_TEST_REPORT.md": "ai_learning",
+    "docs/AI_LEARNING_CAPTURE.md": "host",
+    "docs/AI_LEARNING_ENGINEERING.md": "host",
+    "docs/AI_LEARNING_KNOWLEDGE_VALIDATION.md": "host",
+    "docs/AI_LEARNING_LONG_LESSON_CONTINUATION.md": "host",
+    "docs/AI_LEARNING_STATUS.md": "host",
+    "docs/AI_LEARNING_TESTING.md": "host",
+    "docs/AI_LEARNING_WINDOWS_TEST_REPORT.md": "host",
     "docs/ARCHITECTURE.md": "host",
     "docs/architecture/ADR-001-durable-task-manager.md": "host",
     "docs/architecture/ADR-002-allowlisted-task-dispatch.md": "host",
@@ -104,7 +104,7 @@
     "docs/DOMAIN_TASK_WRITE_FENCING_AUDIT_2026-11-22.fa.md": "host",
     "docs/ENGINEERING_DELIVERY_ESTIMATE.md": "host",
     "docs/ENGINEERING_LOG.md": "host",
-    "docs/engineering/AI_LEARNING_LANGUAGE_CONTRACT.md": "ai_learning",
+    "docs/engineering/AI_LEARNING_LANGUAGE_CONTRACT.md": "host",
     "docs/engineering/CLOUD_RESOURCE_URL_VALIDATION.md": "cloud_resources",
     "docs/engineering/KNOWLEDGE_GRAPH_SOURCE_URL_POLICY.md": "host",
     "docs/engineering/LEARNING_CANDIDATE_UI_2026-11-20.md": "learning",
@@ -582,6 +582,7 @@
     "app/learning_curriculum_tasks.py": "host",
     "app/learning_knowledge_graph_tasks.py": "host",
     "app/learning_review_tasks.py": "host",
-    "app/learning_tasks.py": "host"
+    "app/learning_tasks.py": "host",
+    "app/ai_learning/README.md": "host"
   }
 }
