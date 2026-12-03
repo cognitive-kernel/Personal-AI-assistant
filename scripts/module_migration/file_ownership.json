@@ -585,6 +585,10 @@
     "app/ai_learning/README.md": "host",
     "tests/test_ollama_policy.py": "host",
     "app/learning_oracles.py": "host",
-    "app/learning_oracle_evaluation.py": "host"
+    "app/learning_oracle_evaluation.py": "host",
+    "app/learning_prerequisites.py": "host",
+    "app/learning_durable_budget.py": "host",
+    "app/learning_observability.py": "host",
+    "app/learning_review_channels.py": "host"
   }
 }
