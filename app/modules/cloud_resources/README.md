@@ -24,7 +24,7 @@ Set \`CLOUD_RESOURCES_DB_PATH\`; default is \`~/.cloud-resources/cloud_resources
 
 ## Embedding application integration
 
-\`app/cloud_resources.py\` is a compatibility alias to \`app/modules/cloud_resources/discovery.py\`; domain orchestration and persistence are module-owned. The manifest is \`standalone = true\`: the package installs without Host imports, owns its private database and exposes explicit ports for scheduling, public-source acquisition and Cloud Quota. An embedding application supplies those providers; the module owns discovery, candidate lifecycle, planning and HTTP contracts. The generic UI shell remains outside the domain package.
+\`app/cloud_resources.py\` is a compatibility alias to \`app/modules/cloud_resources/discovery.py\`; domain orchestration and persistence are module-owned. The manifest remains \`standalone = false\` until all module-independence acceptance gates pass: the package installs without Host imports, owns its private database and exposes explicit ports for scheduling, public-source acquisition and Cloud Quota. An embedding application supplies those providers; the module owns discovery, candidate lifecycle, planning and HTTP contracts. The generic UI shell remains outside the domain package.
 
 ## Tests
 
