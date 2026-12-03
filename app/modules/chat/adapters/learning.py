@@ -3,12 +3,18 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from typing import Any
 
 from ..domain.hooks import CandidateStagingEvent
+
+_SENSITIVE_VALUE = re.compile(
+    r"(?i)\\b(?:password|passphrase|passcode|api[_ -]?key|secret|access[_ -]?token|"
+    r"refresh[_ -]?token|private[_ -]?key)\\b\\s*[:=]\\s*[^\\s,;]{6,}"
+)
 
 _API_PATH = "/api/learning/v1/chat-candidates"
 _BASE_URL: str | None = None
@@ -55,6 +61,8 @@ def _configured_base_url() -> str | None:
 def stage_candidate(event: CandidateStagingEvent) -> bool:
     """Send one candidate event; unavailable/disabled Learning is a safe no-op."""
     if not isinstance(event, CandidateStagingEvent) or event.version != 1:
+        return False
+    if _SENSITIVE_VALUE.search(event.user_query) or _SENSITIVE_VALUE.search(event.answer):
         return False
     base_url = _configured_base_url()
     if not base_url:

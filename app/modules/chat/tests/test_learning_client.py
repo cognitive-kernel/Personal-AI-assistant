@@ -55,3 +55,17 @@ def test_learning_client_unavailable_falls_back_without_exception(monkeypatch):
     monkeypatch.setattr(learning.urllib.request, "urlopen", fail)
     learning.configure_learning_client(base_url="http://127.0.0.1:8000")
     assert learning.stage_candidate(_event()) is False
+
+
+
+def test_learning_client_does_not_transmit_credential_bearing_exchange(monkeypatch):
+    def should_not_send(*_args, **_kwargs):
+        raise AssertionError("credential-bearing content must be filtered before HTTP")
+    monkeypatch.setattr(learning.urllib.request, "urlopen", should_not_send)
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000")
+    event = CandidateStagingEvent(
+        version=1, conversation_id=1, message_id=3, user_message_id=2,
+        task_id=None, user_query="Store API key: abcdefghijklmnop",
+        answer="This is a credential-bearing exchange.", created_at="2026-12-03T10:00:00Z",
+    )
+    assert learning.stage_candidate(event) is False
