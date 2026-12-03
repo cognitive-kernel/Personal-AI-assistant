@@ -12,7 +12,6 @@ on:
       - "app/templates/**"
       - "app/static/**"
       - "tests/test_browser_e2e.py"
-      - "pyproject.toml"
   workflow_dispatch:
 
 permissions:

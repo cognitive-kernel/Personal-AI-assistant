@@ -13,7 +13,6 @@ on:
       - "app/sandbox_tasks.py"
       - "tests/test_sandbox*.py"
       - ".github/workflows/sandbox-integration-ci.yml"
-      - "pyproject.toml"
   push:
     branches: [main]
     paths:
