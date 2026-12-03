@@ -5,7 +5,7 @@ from typing import Any
 
 from ...db import get_settings
 from ...modules.llm_runtime import cost_estimation
-from .modules.llm_runtime import usage_metrics as _implementation
+from ...modules.llm_runtime import usage_metrics as _implementation
 
 capture_task = _implementation.capture_task
 current_task_id = _implementation.current_task_id
