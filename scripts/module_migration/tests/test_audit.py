@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from scripts.module_migration.audit import (
-    ImportVisitor, is_module_boundary_violation, module_ui_boundary_report,
+    ImportVisitor, is_module_boundary_violation, module_ui_boundary_report, standalone_claim_violations_fn,
     owner_for_import, owner_for_path, parse_tracked_paths,
 )
 
@@ -132,3 +132,35 @@ def test_tracked_file_inventory_splits_git_nul_delimited_paths():
     assert parse_tracked_paths(
         b"app/main.py\0app/modules/chat/module.toml\0"
     ) == ["app/main.py", "app/modules/chat/module.toml"]
+
+
+
+def test_standalone_true_is_rejected_when_owned_files_remain_outside_package(tmp_path):
+    module = tmp_path / "app" / "modules" / "demo"
+    module.mkdir(parents=True)
+    (module / "module.toml").write_text(
+        '[module]\\nname = "demo"\\nstandalone = true\\n',
+        encoding="utf-8",
+    )
+    inventory = [
+        {"path": "app/modules/demo/module.toml", "owner": "demo"},
+        {"path": "app/demo_legacy.py", "owner": "demo"},
+    ]
+
+    violations = standalone_claim_violations_fn(inventory, tmp_path)
+
+    assert len(violations) == 1
+    assert violations[0]["module"] == "demo"
+    assert violations[0]["outside_file_count"] == 1
+
+
+def test_standalone_false_is_allowed_while_owned_files_remain_outside_package(tmp_path):
+    module = tmp_path / "app" / "modules" / "demo"
+    module.mkdir(parents=True)
+    (module / "module.toml").write_text(
+        '[module]\\nname = "demo"\\nstandalone = false\\n',
+        encoding="utf-8",
+    )
+    inventory = [{"path": "app/demo_legacy.py", "owner": "demo"}]
+
+    assert standalone_claim_violations_fn(inventory, tmp_path) == []
