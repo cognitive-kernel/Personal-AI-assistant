@@ -118,7 +118,7 @@ def test_python_and_powershell_share_the_same_durable_state_file_lock(tmp_path: 
 def test_durable_state_lock_uses_a_session_independent_file_contract():
     root = Path(__file__).resolve().parents[1]
     python_lock = (root / "scripts" / "autonomous_engineering_state_lock.py").read_text(encoding="utf-8")
-    powershell_persistence = (root / "scripts" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
+    powershell_persistence = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
     assert "Local\\" not in python_lock
     assert "CreateMutexW" not in python_lock
     assert "autonomous-durable-state.lock" in python_lock
@@ -237,7 +237,7 @@ def test_durable_and_checkpoint_locks_share_one_platform_primitive():
     root = Path(__file__).resolve().parents[1]
     scripts = root / "scripts"
     state_lock = (scripts / "autonomous_engineering_state_lock.py").read_text(encoding="utf-8")
-    checkpoint_lock = (root / "app" / "autonomous_engineering_checkpoint_lock.py").read_text(encoding="utf-8")
+    checkpoint_lock = (root / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "checkpoint_lock.py").read_text(encoding="utf-8")
     script_checkpoint_lock = (scripts / "autonomous_engineering_checkpoint_lock.py").read_text(encoding="utf-8")
     primitive_facade = (scripts / "autonomous_engineering_file_lock.py").read_text(encoding="utf-8")
     primitive = (root / "app" / "modules" / "autonomous_engineering" / "locking.py").read_text(encoding="utf-8")
