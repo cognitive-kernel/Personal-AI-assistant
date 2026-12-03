@@ -3,8 +3,9 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from app import db, task_manager, task_manager_core, task_lease_manager
+from app import task_manager, task_manager_core, task_lease_manager
 from app.modules.task_runtime.database import connection as task_runtime_connection
+from app.modules.task_runtime.application import worker as task_worker
 from app.task_worker import PermanentTaskError, RetryableTaskError, TaskContext, TaskWorker
 
 
@@ -12,9 +13,6 @@ from app.task_worker import PermanentTaskError, RetryableTaskError, TaskContext,
 def worker_store(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
     task_manager.initialize_task_store()
 
 
@@ -200,7 +198,6 @@ def test_worker_renews_lease_during_long_running_handler(worker_store):
 
 
 def test_heartbeat_retries_transient_sqlite_operational_error(worker_store, monkeypatch):
-    from app import task_worker
 
     class FakeClock:
         current = 0.0
@@ -421,7 +418,7 @@ def test_task_store_creates_dedupe_key_column_and_index(worker_store):
         }
 
     assert "dedupe_key" in columns
-    assert "idx_task_queue_dedupe_key" in indexes
+    assert "idx_task_runtime_dedupe_key" in indexes
 
 
 def test_task_creation_rejects_blank_dedupe_key(worker_store):
