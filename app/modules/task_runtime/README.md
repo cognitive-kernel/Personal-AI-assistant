@@ -1,5 +1,7 @@
 # Task Runtime
 
+> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+
 Standard-library-only durable task queue, event history, lease/fencing, checkpoint, task controls, serialization contracts, and worker-thread scheduler.
 
 ## Package layout
@@ -29,7 +31,7 @@ The portable allow-listed worker and worker-thread scheduler are included. The H
 
 The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
 
-The module is `standalone = true`: its queue, worker, API, mutation guard, scripts, tests, and SQLite schema install and run without Host or another module. The Host compatibility layer delegates to this package and injects only application-specific handlers/telemetry. The optional legacy importer remains available for an actual pre-existing Learning queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item, not a package dependency.
+The module remains `standalone = false` until all module-independence acceptance gates pass: its queue, worker, API, mutation guard, scripts, tests, and SQLite schema install and run without Host or another module. The Host compatibility layer delegates to this package and injects only application-specific handlers/telemetry. The optional legacy importer remains available for an actual pre-existing Learning queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item, not a package dependency.
 
 ## Optional HTTP API
 
