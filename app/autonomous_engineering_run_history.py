@@ -1,23 +1,6 @@
-"""Host compatibility adapter for portable Autonomous Engineering run history."""
-from fastapi import HTTPException
+"""Compatibility alias for the Host-composed Autonomous Engineering history adapter."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from .modules.autonomous_engineering import run_history as _implementation
-from .modules.autonomous_engineering.run_history import RunHistoryError
-
-
-def __getattr__(name):
-    return getattr(_implementation, name)
-
-
-def workflow_runs(*args, **kwargs):
-    try:
-        return _implementation.workflow_runs(*args, **kwargs)
-    except RunHistoryError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
-
-
-def verified_workflow_run(*args, **kwargs):
-    try:
-        return _implementation.verified_workflow_run(*args, **kwargs)
-    except RunHistoryError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+_implementation = _import_module("app.host.adapters.autonomous_engineering.run_history")
+_sys.modules[__name__] = _implementation
