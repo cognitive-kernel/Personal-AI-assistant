@@ -34,6 +34,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Install audit test runner
+        run: python -m pip install pytest
+      - name: Test module-boundary audit rules
+        run: python -m pytest -q tests/test_module_migration_audit.py
       - name: Generate read-only dependency inventory
         run: python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json
       - name: Upload dependency inventory
