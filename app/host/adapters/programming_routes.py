@@ -1,5 +1,6 @@
 """Host composition adapter for the portable Programming routes."""
-from ... import programming_tasks, task_manager
+from ... import task_manager
+from . import programming_tasks
 from ...task_routes import require_loopback_client
 from ...modules.programming.api.routes import ProgrammingTaskRequest, create_router
 
