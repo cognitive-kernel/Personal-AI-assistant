@@ -5,7 +5,8 @@ Portable request contracts, progress/readiness projections, GitHub preflight, ru
 ## Package layout
 
 - `domain/`: request contracts and task-owner/fencing contracts.
-- `application/`: application services, Ollama status diagnostics, and asynchronous model-pull orchestration.\n- `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
+- `application/`: application services, Ollama status diagnostics, and asynchronous model-pull orchestration.
+- `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
 - `infrastructure/`: private SQLite lifecycle, durable state directory, broker/store, checkpoint/dispatch/execution locks, native migration and recovery.
 - `adapters/`: native runner/transport and platform-specific broker adapters.
 - `scripts/windows/`: Windows PowerShell state-owner module and its workflow entrypoint, packaged with the module.
@@ -20,7 +21,7 @@ Run `python -m pip install .` from this directory. The package requires `pydanti
 
 ## Current migration boundary
 
-This is not yet the full Autonomous Engineering module. Core state-directory policy, broker protocol/server, checkpoint/dispatch/execution locks, state store, native migration/recovery, and native runner/transport now live inside this package. The Autonomous Engineering HTML/CSS/JavaScript bundle is owned by `assets/ui/` and is served by a thin Host mount only when the main dashboard menu opens `/autonomous-engineering`. High-level orchestration, GitHub/Codex/Ollama integrations, and remaining Host lifecycle wiring still need to move behind module-owned ports before this package can be marked standalone.
+This is not yet the full Autonomous Engineering module. Core state-directory policy, broker protocol/server, checkpoint/dispatch/execution locks, state store, native migration/recovery, and native runner/transport now live inside this package. The Autonomous Engineering HTML/CSS/JavaScript bundle is owned by `assets/ui/` and is served by a thin Host mount only when the main dashboard menu opens `/autonomous-engineering`. High-level orchestration, GitHub/Codex integrations, the remaining Ollama runtime operations, and Host lifecycle wiring still need to move behind module-owned ports before this package can be marked standalone. Ollama status diagnostics and model-pull orchestration are now module-owned; the Host injects only its configured endpoint provider.
 
 The package owns its SQLite path through `AUTONOMOUS_ENGINEERING_DB_PATH` (default: `~/.autonomous-engineering/autonomous_engineering.sqlite3`). Its local adapter owns connection lifecycle, transactions, checksummed migration history, and fail-closed schema validation. It does not import the Storage module or Host database code.
 
