@@ -1288,3 +1288,48 @@ app/
 - اولویت بعدی: بازطراحی انتقال داده و schema در Storage؛ سپس انتقال عمودی Learning؛ پس از آن انتقال runtime و ابزارهای Autonomous Engineering؛ سپس تعیین تکلیف ماژول‌های Knowledge، Research، Quality، LLM Runtime و Task Runtime.
 - در هر انتقال باید مصرف‌کنندگان، importهای پویا، مسیرهای فایل، تست‌ها و حفظ داده بررسی شوند؛ حذف shim یا مسیر قدیمی فقط پس از اثبات نبود مصرف‌کننده مجاز است.
 
+
+
+## ممیزی پس از انتقال هماهنگ‌کنندهٔ Migration و Storage Diagnostics به Host — ۲۰۲۶-۱۲-۰۳
+
+**SHA ممیزی:** `edd1646d80c333ded8b16b2e64f1699096867427`  
+**Workflow:** `Module Isolation Audit`، run `47133533792`، نتیجهٔ موفق.  
+**Artifact:** `module-isolation-audit`، شناسهٔ `15739755659`.
+
+در این مرحله:
+- adapter ارزیابی Learning به `app/host/adapters/learning/assessment_review.py` منتقل شد.
+- هماهنگ‌کنندهٔ legacy schema migration به `app/host/schema_registry.py` منتقل شد.
+- diagnostics تجمیعی دیتابیس‌ها به `app/host/storage_health.py` منتقل شد.
+- مسیرهای قدیمی فقط shim سازگاری هستند.
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۳۶۰ |
+| فایل‌های کد اسکن‌شده | ۱٬۰۸۱ |
+| فایل‌های بی‌مالک | ۰ |
+| فایل‌های ماژولی خارج از پوشهٔ مالک | ۸۷ |
+| فایل‌های Legacy دامنه‌ای در Host | ۴۰ |
+| وابستگی‌های کاندید بین‌ماژولی در Legacy | ۳ |
+| یال‌های Host composition | ۲۷۸ |
+| یال‌های import | ۵٬۴۴۹ |
+| محل‌های dynamic import | ۲۸ |
+| محل‌های حساس به مسیر/runtime | ۴۷۵ |
+| نقض مرز import داخل بسته‌ها | ۰ |
+| نقض مرز UI | ۰ |
+| خطاهای قرارداد Database | ۰ |
+| خطاهای parse | ۰ |
+| خطاهای manifest مالکیت | ۰ |
+| نقض ادعای standalone | ۰ |
+
+**سه وابستگی کاندید باقی‌مانده:**
+1. `app/chat_research.py` → `app.modules.knowledge`؛ Research به مخزن داخلی Knowledge دسترسی مستقیم دارد.
+2. `app/learning_capabilities.py` → `app.modules.llm_runtime`؛ Learning به پیاده‌سازی داخلی LLM Runtime وابسته است.
+3. `app/learning_review_channels.py` → `app.claim_review`؛ Learning از مسیر داخلی Knowledge/Claim Review استفاده می‌کند.
+
+این سه مورد باید با کلاینت HTTP مستقل و قرارداد نسخه‌دار یا انتقال کامل منطق به مالک واقعی حل شوند؛ shared package یا import مستقیم جایگزین مجاز نیست.
+
+**تفکیک ۸۷ فایل خارج از پوشهٔ مالک:** Autonomous Engineering برابر ۴۹، Learning برابر ۲۶، Knowledge برابر ۷، Research برابر ۳، Task Runtime برابر ۱ و LLM Runtime برابر ۱.
+
+**تفکیک ۴۰ فایل Legacy دامنه‌ای در Host:** Learning برابر ۲۶، Knowledge برابر ۷، Research برابر ۳، Autonomous Engineering برابر ۲، Task Runtime برابر ۱ و LLM Runtime برابر ۱.
+
+این اعداد هنوز شمارش نهایی تمام مستندات، تست‌ها، fixtureها و ابزارهای اختصاصی نیستند. مرحلهٔ مالکیت و انتقال فیزیکی تا بازبینی آن مسیرها باز می‌ماند. همهٔ ۱۷ ماژول همچنان `standalone = false` هستند.
