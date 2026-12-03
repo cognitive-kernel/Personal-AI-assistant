@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from schema_migrations import (
+from storage import (
     Migration,
     MigrationError,
     MigrationRunner,
