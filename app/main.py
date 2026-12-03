@@ -385,6 +385,9 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # Task Runtime owns a separate SQLite database; initialize its schema
+        # through the module API before any Host worker can claim queued tasks.
+        task_manager.initialize_task_store()
         browser_learning.recover_interrupted_courses()
         browser_learning.dispatch_next_course()
     except UntrackedSchemaError:
