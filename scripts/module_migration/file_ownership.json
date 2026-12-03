@@ -15,8 +15,8 @@
     ".github/workflows/module-isolation-audit.yml": "host",
     ".github/workflows/node-runtime-validation.yml": "host",
     ".github/workflows/runner-identity-diagnostic.yml": "host",
-    ".github/workflows/sandbox-integration-ci.yml": "sandbox",
-    ".github/workflows/sandbox-integration.yml": "sandbox",
+    ".github/workflows/sandbox-integration-ci.yml": "host",
+    ".github/workflows/sandbox-integration.yml": "host",
     ".github/workflows/tests.yml": "host",
     ".github/workflows/verify-autonomous-engineering-settings.yml": "autonomous_engineering",
     ".gitignore": "host",
@@ -264,6 +264,15 @@
     "app/self_improvement.py": "host",
     "app/self_improvement_routes.py": "host",
     "tests/test_self_improvement.py": "host",
-    "tests/test_self_improvement_pr.py": "host"
+    "tests/test_self_improvement_pr.py": "host",
+    "app/sandbox.py": "host",
+    "app/sandbox_consent.py": "host",
+    "app/sandbox_routes.py": "host",
+    "app/sandbox_tasks.py": "host",
+    "tests/test_sandbox.py": "host",
+    "tests/test_sandbox_integration.py": "host",
+    "tests/test_sandbox_routes.py": "host",
+    "tests/test_sandbox_tasks.py": "host",
+    "tests/test_sandbox_ui.py": "host"
   }
 }
