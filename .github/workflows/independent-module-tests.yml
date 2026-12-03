@@ -6,6 +6,9 @@ on:
       - "app/modules/**"
       - "app/host/adapters/**"
       - "app/*.py"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
       - ".github/workflows/independent-module-tests.yml"
   push:
     branches:
@@ -15,6 +18,9 @@ on:
       - "app/modules/**"
       - "app/host/adapters/**"
       - "app/*.py"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
       - ".github/workflows/independent-module-tests.yml"
   workflow_dispatch:
 
@@ -31,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.changed.outputs.modules }}
+      legacy_tests: ${{ steps.changed.outputs.legacy_tests }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -144,6 +151,81 @@ jobs:
               "app/platform": {"platform_adapters"},
               "app/cloud_quota": {"cloud_quota"},
           }
+          test_prefix_owners = {
+              "tests/test_cloud_quota": {"cloud_quota"},
+              "tests/test_oci_quota": {"cloud_quota"},
+              "tests/test_kaggle_quota": {"cloud_quota"},
+              "tests/test_ai_learning": {"ai_learning"},
+              "tests/test_autonomous_engineering": {"autonomous_engineering"},
+              "tests/test_autonomous_runner": {"autonomous_engineering"},
+              "tests/test_autonomous_state_broker": {"autonomous_engineering"},
+              "tests/test_backup_scheduler": {"storage"},
+              "tests/test_chat": {"chat"},
+              "tests/test_claim_review": {"knowledge"},
+              "tests/test_cloud": {"cloud_resources"},
+              "tests/test_codex": {"autonomous_engineering"},
+              "tests/test_curricula": {"learning"},
+              "tests/test_assessment_review": {"learning"},
+              "tests/test_experience": {"experience"},
+              "tests/test_factual": {"knowledge"},
+              "tests/test_hardware": {"platform_adapters"},
+              "tests/test_knowledge": {"knowledge"},
+              "tests/test_learning": {"learning"},
+              "tests/test_lesson": {"learning"},
+              "tests/test_llm": {"llm_runtime"},
+              "tests/test_ollama": {"llm_runtime"},
+              "tests/test_programming": {"programming"},
+              "tests/test_research": {"research"},
+              "tests/test_retrieval": {"experience"},
+              "tests/test_sandbox": {"sandbox"},
+              "tests/test_self_improvement": {"self_improvement"},
+              "tests/test_spaced_repetition": {"learning"},
+              "tests/test_storage": {"storage"},
+              "tests/test_db_backup": {"storage"},
+              "tests/test_task": {"task_runtime"},
+              "tests/test_web_sources": {"research"},
+              "tests/test_answer_quality": {"quality"},
+              "tests/test_human_adjudication": {"quality"},
+              "tests/test_network_boundary": {"platform_adapters"},
+              "tests/test_target_host": {"platform_adapters"},
+              "tests/test_runtime_bootstrap": {"platform_adapters"},
+              "tests/test_run_cli": {"autonomous_engineering"},
+              "tests/test_run_powershell": {"autonomous_engineering"},
+              "tests/test_browser_learning": {"ai_learning"},
+              "tests/test_browser_runtime": {"platform_adapters"},
+              "tests/test_download_resume": {"cloud_resources"},
+              "tests/test_repair_legacy": {"knowledge"},
+              "tests/test_api_": set(modules),
+              "tests/test_core": set(modules),
+              "tests/test_config": set(modules),
+              "tests/test_main_startup": set(modules),
+              "tests/test_schema": set(modules),
+              "tests/test_browser_e2e": set(modules),
+              "tests/test_ui": set(modules),
+              "tests/test_import_cycle": set(modules),
+              "tests/test_module_migration": set(modules),
+              "tests/test_inspect_sqlite": set(modules),
+              "tests/test_usage_metrics": set(modules),
+              "tests/test_favicon": set(modules),
+          }
+          script_prefix_owners = {
+              "scripts/autonomous_engineering": {"autonomous_engineering"},
+              "scripts/learning": {"learning"},
+              "scripts/experience": {"experience"},
+              "scripts/cloud": {"cloud_resources"},
+              "scripts/ollama": {"llm_runtime"},
+              "scripts/knowledge": {"knowledge"},
+              "scripts/research": {"research"},
+              "scripts/sandbox": {"sandbox"},
+              "scripts/self_improvement": {"self_improvement"},
+              "scripts/storage": {"storage"},
+              "scripts/task": {"task_runtime"},
+              "scripts/programming": {"programming"},
+              "scripts/chat": {"chat"},
+              "scripts/ai_learning": {"ai_learning"},
+              "scripts/platform": {"platform_adapters"},
+              "scripts/backup": {"storage"},
+          }
           for path in changed:
               for prefix, owners in host_prefix_owners.items():
                   if path.startswith(prefix):
@@ -151,14 +233,92 @@ jobs:
               for prefix, owners in legacy_prefix_owners.items():
                   if path.startswith(prefix):
                       selected = sorted(set(selected) | (owners & set(modules)))
-          if any(path in {"app/main.py", "app/host/adapters/README.md", "app/host/adapters/__init__.py"} for path in changed):
+              for prefix, owners in test_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+              for prefix, owners in script_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+
+          global_paths = {
+              "app/main.py", "app/db.py", "app/schema_registry.py",
+              "app/config.py", "app/host/adapters/README.md",
+              "app/host/adapters/__init__.py", "pyproject.toml",
+              "scripts/check_import_cycles.py", "scripts/check_markdown_links.py",
+              "scripts/inspect_sqlite_schema.py", "scripts/generate_learning_artifacts.py",
+          }
+          if any(path in global_paths for path in changed):
               selected = modules
+
+          unmapped_root_tests = any(
+              path.startswith("tests/") and path.endswith(".py")
+              and not any(path.startswith(prefix) for prefix in test_prefix_owners)
+              for path in changed
+          )
+          unmapped_scripts = any(
+              path.startswith("scripts/") and not any(path.startswith(prefix) for prefix in script_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          unmapped_host_adapter = any(
+              path.startswith("app/host/adapters/") and not any(path.startswith(prefix) for prefix in host_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          unmapped_root_app = any(
+              path.startswith("app/") and path.count("/") == 1 and path.endswith(".py")
+              and not any(path.startswith(prefix) for prefix in legacy_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          if unmapped_root_tests or unmapped_scripts or unmapped_host_adapter or unmapped_root_app:
+              selected = modules
+
+          legacy_tests = sorted(
+              path for path in changed
+              if path.startswith("tests/") and path.endswith(".py")
+              and path != "tests/conftest.py" and Path(path).is_file()
+          )
+
           if ".github/workflows/independent-module-tests.yml" in changed:
               selected = modules
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("modules=" + json.dumps(selected) + chr(10))
+              output.write("legacy_tests=" + json.dumps(legacy_tests) + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
+          print(f"Changed root tests only: {', '.join(legacy_tests) if legacy_tests else 'none'}")
+          PY
+
+  changed-root-tests:
+    name: Changed root tests only (no project-wide suite)
+    needs: discover
+    if: needs.discover.outputs.legacy_tests != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install application test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run only changed root test files
+        env:
+          LEGACY_TESTS: ${{ needs.discover.outputs.legacy_tests }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import sys
+
+          tests = json.loads(os.environ["LEGACY_TESTS"])
+          if tests:
+              subprocess.run(
+                  [sys.executable, "-m", "pytest", "-q", *tests],
+                  check=True,
+              )
           PY
 
   learning-host-adapter:
