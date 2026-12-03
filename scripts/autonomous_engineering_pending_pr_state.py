@@ -22,7 +22,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from app.autonomous_engineering_task_owner import owner_fence, task_digest, validate_owner_record
+from app.modules.autonomous_engineering.task_owner import owner_fence, task_digest, validate_owner_record
 
 
 def autonomous_state_directory() -> Path:
