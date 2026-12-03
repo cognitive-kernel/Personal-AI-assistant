@@ -27,7 +27,6 @@ configure_ports(
     experience=_LazyModule("app.experience"),
     learning_candidates=_LazyModule("app.learning_candidates"),
     claim_review=_LazyModule("app.claim_review"),
-    learning_pipeline_budget=_LazyModule("app.learning_pipeline_budget"),
     learning_durable_budget=_LazyModule("app.learning_durable_budget"),
     learning_tasks=_LazyModule("app.learning_tasks"),
 )

@@ -21,7 +21,6 @@ def test_learning_host_adapter_configures_module_service_and_all_ports():
         "experience": "app.experience",
         "learning_candidates": "app.learning_candidates",
         "claim_review": "app.claim_review",
-        "learning_pipeline_budget": "app.learning_pipeline_budget",
         "learning_durable_budget": "app.learning_durable_budget",
         "learning_tasks": "app.learning_tasks",
     }

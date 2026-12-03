@@ -37,7 +37,6 @@ knowledge_base = port_proxy("knowledge_base")
 experience = port_proxy("experience")
 learning_candidates = port_proxy("learning_candidates")
 claim_review = port_proxy("claim_review")
-learning_pipeline_budget = port_proxy("learning_pipeline_budget")
 learning_durable_budget = port_proxy("learning_durable_budget")
 learning_tasks = port_proxy("learning_tasks")
 
@@ -1009,7 +1008,7 @@ def run_job(
     repair_response_valid: bool | None = None
     # The in-memory generation budget covers generation and its single repair.
     # The durable job budget additionally reserves the optional claim-review call.
-    LearningPipelineBudget = learning_pipeline_budget.LearningPipelineBudget
+    from ..domain.pipeline_budget import LearningPipelineBudget
     reserve_job_budget = learning_durable_budget.reserve_job_budget
     generation_budget = LearningPipelineBudget(max_calls=2, max_predict_tokens=7800)
     try:
