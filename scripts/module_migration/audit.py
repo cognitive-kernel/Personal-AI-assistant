@@ -225,10 +225,18 @@ def module_ui_boundary_report(root: Path = ROOT) -> tuple[list[dict[str, str]], 
                         posixpath.join(posixpath.dirname(relative), clean_reference)
                     )
                     if not resolved.startswith(module_root + "/"):
+                        sibling = next(
+                            (
+                                other for other in modules
+                                if other != module
+                                and resolved.startswith(f"app/modules/{other}/")
+                            ),
+                            "outside-module",
+                        )
                         violations.append({
                             "source": relative,
                             "source_module": module,
-                            "target_module": "outside-module",
+                            "target_module": sibling,
                             "reference": value,
                         })
     return files, violations
