@@ -1,5 +1,7 @@
 # Knowledge module
 
+> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+
 Portable, independently installable Knowledge domain package. The package owns factual-claim policy and persistence, evidence and test records, immutable claim revisions, review/lifecycle audit history, source freshness history, source-attributed HTML indexing, semantic-review contracts, and the private SQLite schema. It does not import Host, Learning, Research, Storage, or another application module.
 
 ## Install
