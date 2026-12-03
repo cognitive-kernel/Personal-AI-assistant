@@ -143,7 +143,7 @@ class ImportVisitor(ast.NodeVisitor):
         self.generic_visit(node)
 
 UI_REFERENCE_RE = re.compile(
-    r"""(?:\\bfrom\\s+|\\bimport\\s*\\(?\\s*|\\b(?:src|href)\\s*=\\s*|\\burl\\(\\s*)['"]([^'"]+)['"]""",
+    r"""(?:\bfrom\s+|\bimport\s*\(?\s*|\b(?:src|href)\s*=\s*|\burl\(\s*)['"]([^'"]+)['"]""",
     re.IGNORECASE,
 )
 UI_API_PREFIXES = {
