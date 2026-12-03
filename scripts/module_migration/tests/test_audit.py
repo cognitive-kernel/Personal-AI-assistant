@@ -2,7 +2,7 @@ from pathlib import Path
 
 from scripts.module_migration.audit import (
     ImportVisitor, is_module_boundary_violation, module_ui_boundary_report,
-    owner_for_import, owner_for_path,
+    owner_for_import, owner_for_path, parse_tracked_paths,
 )
 
 
@@ -126,3 +126,9 @@ def test_explicit_ownership_validation_accepts_host_owned_files(tmp_path):
     (tmp_path / "app").mkdir()
     (tmp_path / "app" / "main.py").write_text("pass\\n", encoding="utf-8")
     assert validate_explicit_owners(tmp_path, {"app/main.py": "host"}) == []
+
+
+def test_tracked_file_inventory_splits_git_nul_delimited_paths():
+    assert parse_tracked_paths(
+        b"app/main.py\\0app/modules/chat/module.toml\\0"
+    ) == ["app/main.py", "app/modules/chat/module.toml"]

@@ -378,6 +378,11 @@ def database_contract_report() -> list[dict[str, object]]:
     return report
 
 
+def parse_tracked_paths(git_ls_files_output: bytes) -> list[str]:
+    """Decode the NUL-delimited output of ``git ls-files -z`` safely."""
+    return [path.decode("utf-8") for path in git_ls_files_output.split(b"\\0") if path]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="module-isolation-audit.json")
@@ -550,7 +555,7 @@ def main():
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"]:
+    if report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
