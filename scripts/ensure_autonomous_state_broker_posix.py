@@ -672,8 +672,8 @@ def main() -> int:
     if not args.elevated:
         project_root = Path(__file__).resolve().parents[1]
         sys.path.insert(0, str(project_root))
-        from app.autonomous_engineering_state import execution_state_directory
-        from app.autonomous_engineering_state_broker_config import config_directory
+        from app.modules.autonomous_engineering.infrastructure.state import execution_state_directory
+        from app.modules.autonomous_engineering.infrastructure.state_broker_config import config_directory
 
         try:
             state_dir = execution_state_directory()
@@ -684,7 +684,7 @@ def main() -> int:
                 if not state_dir.is_absolute():
                     raise RuntimeError("AUTONOMOUS_ENGINEERING_PROGRESS_DIR must be an absolute system path.")
             else:
-                from app.autonomous_engineering_state import _shared_site_state_directory, _current_home_directory
+                from app.modules.autonomous_engineering.infrastructure.state import _shared_site_state_directory, _current_home_directory
                 state_dir = _shared_site_state_directory(_current_home_directory())
         home = Path.home()
         service_python = Path(getattr(sys, "_base_executable", sys.executable)).resolve()
