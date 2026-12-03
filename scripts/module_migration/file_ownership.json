@@ -280,6 +280,18 @@
     "scripts/configure_autonomous_engineering_progress.ps1": "host",
     "tests/test_config_env.py": "host",
     "tests/test_hardware.py": "host",
-    "tests/test_hardware_llm_integration.py": "host"
+    "tests/test_hardware_llm_integration.py": "host",
+    "app/cloud_provider_adapters.py": "host",
+    "app/cloud_resource_planner.py": "host",
+    "app/cloud_resource_policy.py": "host",
+    "app/cloud_resource_routes.py": "host",
+    "app/cloud_resources.py": "host",
+    "tests/test_cloud_provider_adapters.py": "host",
+    "tests/test_cloud_resource_planner.py": "host",
+    "tests/test_cloud_resource_planner_ui.py": "host",
+    "tests/test_cloud_resource_policy.py": "host",
+    "tests/test_cloud_resource_routes.py": "host",
+    "tests/test_cloud_resource_ui.py": "host",
+    "tests/test_cloud_resources.py": "host"
   }
 }
