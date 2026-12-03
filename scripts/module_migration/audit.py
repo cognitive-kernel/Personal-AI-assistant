@@ -146,6 +146,7 @@ UI_REFERENCE_RE = re.compile(
     r"""(?:\bfrom\s+|\bimport\s*\(?\s*|\b(?:src|href)\s*=\s*|\burl\(\s*)['"]([^'"]+)['"]""",
     re.IGNORECASE,
 )
+UI_ROUTE_REFERENCE_RE = re.compile(r"""['"](/(?:api|static|modules)/[^'"]+)['"]""", re.IGNORECASE)
 UI_API_PREFIXES = {
     "ai_learning": ("/api/ai-learning",),
     "autonomous_engineering": ("/api/autonomous-engineering",),
@@ -184,7 +185,8 @@ def module_ui_boundary_report(root: Path = ROOT) -> tuple[list[dict[str, str]], 
                 continue
             files.append({"path": relative, "owner": module})
             source = path.read_text(encoding="utf-8", errors="replace")
-            for reference in UI_REFERENCE_RE.findall(source):
+            references = set(UI_REFERENCE_RE.findall(source)) | set(UI_ROUTE_REFERENCE_RE.findall(source))
+            for reference in sorted(references):
                 value = reference.strip()
                 if not value or value.startswith(("http://", "https://", "//", "data:", "blob:", "#")):
                     continue
