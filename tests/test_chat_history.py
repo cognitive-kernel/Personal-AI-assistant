@@ -258,4 +258,4 @@ def test_chat_candidate_http_payload_does_not_truncate_long_answers(tmp_path, mo
     chat_history.append_user_message(conversation["id"], query)
     chat_history.append_assistant_message(conversation["id"], answer)
     assert len(requests) == 1
-    assert requests[0]["answer"] == answer.strip()
+    assert requests[0]["answer"] == answer

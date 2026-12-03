@@ -28,6 +28,7 @@ configure_ports(
     claim_review=_LazyModule("app.claim_review"),
     learning_durable_budget=_LazyModule("app.learning_durable_budget"),
     learning_tasks=_LazyModule("app.learning_tasks"),
+    learning_candidates=_LazyModule("app.modules.learning.application.candidates"),
 )
 
 _implementation = import_module(
