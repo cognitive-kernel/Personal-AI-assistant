@@ -101,7 +101,7 @@ def test_explicit_ownership_validation_rejects_unknown_owner_and_missing_file(tm
     modules = tmp_path / "app" / "modules"
     (modules / "learning").mkdir(parents=True)
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "known.py").write_text("pass\\n", encoding="utf-8")
+    (tmp_path / "tests" / "known.py").write_text("pass\n", encoding="utf-8")
 
     errors = validate_explicit_owners(
         tmp_path,
@@ -124,7 +124,7 @@ def test_explicit_ownership_validation_accepts_host_owned_files(tmp_path):
     from scripts.module_migration.audit import validate_explicit_owners
 
     (tmp_path / "app").mkdir()
-    (tmp_path / "app" / "main.py").write_text("pass\\n", encoding="utf-8")
+    (tmp_path / "app" / "main.py").write_text("pass\n", encoding="utf-8")
     assert validate_explicit_owners(tmp_path, {"app/main.py": "host"}) == []
 
 
@@ -139,7 +139,7 @@ def test_standalone_true_is_rejected_when_owned_files_remain_outside_package(tmp
     module = tmp_path / "app" / "modules" / "demo"
     module.mkdir(parents=True)
     (module / "module.toml").write_text(
-        '[module]\\nname = "demo"\\nstandalone = true\\n',
+        '[module]\nname = "demo"\nstandalone = true\n',
         encoding="utf-8",
     )
     inventory = [
@@ -158,7 +158,7 @@ def test_standalone_false_is_allowed_while_owned_files_remain_outside_package(tm
     module = tmp_path / "app" / "modules" / "demo"
     module.mkdir(parents=True)
     (module / "module.toml").write_text(
-        '[module]\\nname = "demo"\\nstandalone = false\\n',
+        '[module]\nname = "demo"\nstandalone = false\n',
         encoding="utf-8",
     )
     inventory = [{"path": "app/demo_legacy.py", "owner": "demo"}]
