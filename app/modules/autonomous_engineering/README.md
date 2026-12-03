@@ -5,8 +5,7 @@ Portable request contracts, progress/readiness projections, GitHub preflight, ru
 ## Package layout
 
 - `domain/`: request contracts and task-owner/fencing contracts.
-- `application/`: application services, Ollama status diagnostics, and asynchronous model-pull orchestration.
-- `application/`: PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
+- `application/`: application services, Ollama status diagnostics, asynchronous model-pull orchestration, PR preflight, progress/readiness projections, run diagnostics/history/log assembly, and pending-task lifecycle.
 - `infrastructure/`: private SQLite lifecycle, durable state directory, broker/store, checkpoint/dispatch/execution locks, native migration and recovery.
 - `adapters/`: native runner/transport and platform-specific broker adapters.
 - `scripts/windows/`: Windows PowerShell state-owner module and its workflow entrypoint, packaged with the module.
