@@ -261,6 +261,7 @@
     "app/assessment_review.py": "host",
     "tests/test_answer_quality_evaluation.py": "host",
     "tests/test_answer_quality_eval_resilience.py": "host",
-    "tests/test_assessment_review.py": "host"
+    "tests/test_assessment_review.py": "host",
+    "tests/test_answer_quality_dataset.py": "host"
   }
 }
