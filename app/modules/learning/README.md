@@ -4,7 +4,7 @@ A portable Learning package containing its built-in curriculum catalog and deter
 
 ## Package layout
 
-- `domain/`: deterministic rubric/scoring rules, fail-closed evidence gate, versioned prompt registry and explicit cost-estimation policy.
+- `domain/`: deterministic rubric/scoring rules, fail-closed evidence gate, versioned prompt registry, cost estimation, quality diagnostics, adaptive difficulty guidance, and spaced-repetition policy.
 - `application/`: semantic assessment-review use case with injected model and attempt providers.
 - `infrastructure/`: private database lifecycle and retained-knowledge persistence adapter.
 - `api/`: reserved for the module's HTTP boundary as migration proceeds.

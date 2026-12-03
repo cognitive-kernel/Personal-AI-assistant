@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from learning_module.domain.difficulty import adaptive_difficulty_guidance as _adaptive_difficulty_guidance, semantic_gap_difficulty_guidance as _semantic_gap_difficulty_guidance
@@ -49,7 +51,7 @@ def test_semantic_gap_guidance_targets_missing_concepts_without_claiming_verific
         },
     }
 
-    result = _semantic_gap_difficulty_guidance(__import__("json").dumps(review))
+    result = _semantic_gap_difficulty_guidance(json.dumps(review))
 
     assert result is not None
     assert result["level"] == "semantic_reinforcement"
