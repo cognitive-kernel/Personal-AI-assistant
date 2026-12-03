@@ -260,6 +260,10 @@
     "tests/test_answer_quality_evaluation.py": "host",
     "tests/test_answer_quality_eval_resilience.py": "host",
     "tests/test_assessment_review.py": "host",
-    "tests/test_answer_quality_dataset.py": "host"
+    "tests/test_answer_quality_dataset.py": "host",
+    "app/self_improvement.py": "host",
+    "app/self_improvement_routes.py": "host",
+    "tests/test_self_improvement.py": "host",
+    "tests/test_self_improvement_pr.py": "host"
   }
 }
