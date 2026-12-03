@@ -194,7 +194,7 @@
     "scripts/module_migration/tests/test_audit.py": "host",
     "scripts/provision_autonomous_runner.ps1": "autonomous_engineering",
     "scripts/repair_legacy_rejected_candidates.py": "learning",
-    "scripts/run_answer_quality_eval.py": "quality",
+    "scripts/run_answer_quality_eval.py": "host",
     "scripts/run_knowledge_acceptance_eval.py": "knowledge",
     "scripts/run_target_host_baseline.py": "platform_adapters",
     "scripts/test_autonomous_state_broker_service.ps1": "autonomous_engineering",
@@ -254,6 +254,13 @@
     "tests/test_chat_audit.py": "host",
     "tests/test_chat_feedback.py": "host",
     "tests/test_chat_feedback_ui.py": "host",
-    "tests/test_chat_history.py": "host"
+    "tests/test_chat_history.py": "host",
+    "app/modules/__init__.py": "host",
+    "app/answer_quality_dataset.py": "host",
+    "app/answer_quality_evaluation.py": "host",
+    "app/assessment_review.py": "host",
+    "tests/test_answer_quality_evaluation.py": "host",
+    "tests/test_answer_quality_eval_resilience.py": "host",
+    "tests/test_assessment_review.py": "host"
   }
 }
