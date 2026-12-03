@@ -122,7 +122,7 @@
     "docs/LOCAL_DATABASE_RECOVERY.md": "host",
     "docs/MASTER_ENGINEERING_PROMPT.md": "host",
     "docs/MASTER_UI_ENGINEERING_PROMPT.fa.md": "host",
-    "docs/OLLAMA_RUNTIME_BENCHMARK.md": "llm_runtime",
+    "docs/OLLAMA_RUNTIME_BENCHMARK.md": "host",
     "docs/operations/CODEX_AUTONOMOUS_ENGINEERING.md": "host",
     "docs/operations/FINAL_CLEAN_START_ACCEPTANCE.md": "host",
     "docs/operations/INSTALL_UPDATE_ROLLBACK.md": "host",
@@ -197,8 +197,8 @@
     "scripts/test_autonomous_state_broker_service.ps1": "autonomous_engineering",
     "scripts/test_autonomous_state_broker.ps1": "autonomous_engineering",
     "scripts/test_autonomous_windows_crash_recovery_host.ps1": "autonomous_engineering",
-    "scripts/verify_ollama_context.ps1": "llm_runtime",
-    "scripts/verify_ollama_tools.py": "llm_runtime",
+    "scripts/verify_ollama_context.ps1": "host",
+    "scripts/verify_ollama_tools.py": "host",
     "tests/conftest.py": "host",
     "tests/test_api_numeric_validation.py": "host",
     "tests/test_api_pagination_contracts.py": "host",
@@ -582,6 +582,7 @@
     "app/learning_knowledge_graph_tasks.py": "host",
     "app/learning_review_tasks.py": "host",
     "app/learning_tasks.py": "host",
-    "app/ai_learning/README.md": "host"
+    "app/ai_learning/README.md": "host",
+    "tests/test_ollama_policy.py": "host"
   }
 }
