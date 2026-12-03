@@ -70,4 +70,4 @@ jobs:
       - name: Run only Sandbox real-Docker integration tests
         env:
           RUN_SANDBOX_INTEGRATION: "1"
-        run: python -m pytest -q tests/test_sandbox_integration.py
+        run: python -m pytest -m sandbox_integration -q tests/test_sandbox_integration.py
