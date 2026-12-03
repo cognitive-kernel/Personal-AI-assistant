@@ -154,7 +154,19 @@ def owner_for_path(path: Path) -> str:
         return parts[2]
     explicit = EXPLICIT_OWNERS.get(normalized)
     inferred = _prefix_owner_for_path(path)
-    if explicit == "host" and inferred and parts[0] == "app" and not _is_host_compatibility_facade(path):
+    host_infrastructure = {
+        "app/db.py",
+        "app/config.py",
+        "app/hardware.py",
+        "app/windows_powershell.py",
+    }
+    if (
+        explicit == "host"
+        and inferred
+        and parts[0] == "app"
+        and normalized not in host_infrastructure
+        and not _is_host_compatibility_facade(path)
+    ):
         return inferred
     if isinstance(explicit, str) and explicit.strip():
         return explicit
