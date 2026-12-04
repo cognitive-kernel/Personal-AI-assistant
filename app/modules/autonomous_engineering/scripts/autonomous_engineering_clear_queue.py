@@ -9,17 +9,29 @@ import shutil
 import stat
 import tempfile
 import time
+import sys
 from pathlib import Path
 
-from app.modules.autonomous_engineering.infrastructure.checkpoint_lock import checkpoint_store_lock
-from app.modules.autonomous_engineering.infrastructure.execution_lock import repository_execution_lock
-from app.modules.autonomous_engineering.infrastructure.state import durable_state_lock, execution_state_directory
-from .autonomous_engineering_checkpoint import CHECKPOINT_INDEX_NAME
-from .autonomous_engineering_github import api
-from .autonomous_engineering_pull_requests import find_open_autonomous_pr
-from app.modules.autonomous_engineering.domain.task_owner import (
-    MAX_FENCING_EPOCH, OWNER_FILENAME, validate_owner_record,
-)
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
+try:
+    from ..infrastructure.checkpoint_lock import checkpoint_store_lock
+    from ..infrastructure.execution_lock import repository_execution_lock
+    from ..infrastructure.state import durable_state_lock, execution_state_directory
+    from ..domain.task_owner import MAX_FENCING_EPOCH, OWNER_FILENAME, validate_owner_record
+    from .autonomous_engineering_checkpoint import CHECKPOINT_INDEX_NAME
+    from .autonomous_engineering_github import api
+    from .autonomous_engineering_pull_requests import find_open_autonomous_pr
+except ImportError:  # Direct execution from this module's scripts directory.
+    from infrastructure.checkpoint_lock import checkpoint_store_lock
+    from infrastructure.execution_lock import repository_execution_lock
+    from infrastructure.state import durable_state_lock, execution_state_directory
+    from domain.task_owner import MAX_FENCING_EPOCH, OWNER_FILENAME, validate_owner_record
+    from autonomous_engineering_checkpoint import CHECKPOINT_INDEX_NAME
+    from autonomous_engineering_github import api
+    from autonomous_engineering_pull_requests import find_open_autonomous_pr
 
 _LEGACY = {"worktree-checkpoint.json", "worktree-checkpoint.patch", "worktree-checkpoint.stop", "worktree-plan.json"}
 _MARKERS = (
