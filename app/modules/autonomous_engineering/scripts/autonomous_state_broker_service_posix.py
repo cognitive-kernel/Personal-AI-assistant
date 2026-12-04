@@ -23,12 +23,17 @@ from typing import Any
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_WORKERS = 8
-# Python adds the installed ZIP application's path under -I -S. Direct source
-# execution instead needs the checkout root for the same app imports.
-_source = Path(__file__).resolve()
-if _source.is_file():
-    sys.path.insert(0, str(Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()))
-from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+# Direct source execution needs the owning module root; the installed ZIP
+# fallback imports the same module from its self-contained app namespace.
+try:
+    from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+except ImportError:
+    _module_root = Path(__file__).resolve().parents[1]
+    if (_module_root / "infrastructure").is_dir():
+        sys.path.insert(0, str(_module_root))
+        from infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    else:
+        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 
 class UnixSocketBroker:
     def __init__(self, broker: RestrictedStateBroker, socket_path: Path, *, client_uid: int | None = None):

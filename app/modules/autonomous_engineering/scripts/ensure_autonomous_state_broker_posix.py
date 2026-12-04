@@ -24,21 +24,10 @@ from pathlib import Path
 
 SERVICE_NAME = "personal-ai-assistant-state-broker"
 LAUNCHD_LABEL = "com.personal-ai-assistant.state-broker"
-_BROKER_MODULES = (
-    "autonomous_engineering_state.py",
-    "autonomous_engineering_native_config.py",
-    "autonomous_engineering_state_broker_config.py",
-    "autonomous_engineering_state_store.py",
-    "autonomous_engineering_state_broker_contract.py",
-    "autonomous_engineering_task_lifecycle.py",
-    "autonomous_engineering_task_owner.py",
-)
 _BROKER_PACKAGE_FILES = (
     "modules/__init__.py",
     "modules/autonomous_engineering/__init__.py",
     "modules/autonomous_engineering/locking.py",
-    "modules/autonomous_engineering/task_owner.py",
-    "modules/autonomous_engineering/task_lifecycle.py",
     "modules/autonomous_engineering/application/__init__.py",
     "modules/autonomous_engineering/application/task_lifecycle.py",
     "modules/autonomous_engineering/domain/__init__.py",
@@ -46,7 +35,9 @@ _BROKER_PACKAGE_FILES = (
     "modules/autonomous_engineering/domain/task_owner.py",
     "modules/autonomous_engineering/infrastructure/__init__.py",
     "modules/autonomous_engineering/infrastructure/locking.py",
+    "modules/autonomous_engineering/infrastructure/native_config.py",
     "modules/autonomous_engineering/infrastructure/state.py",
+    "modules/autonomous_engineering/infrastructure/state_broker_config.py",
     "modules/autonomous_engineering/infrastructure/state_store.py",
     "modules/autonomous_engineering/scripts/__init__.py",
     "modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py",
@@ -241,16 +232,11 @@ def _write_atomic(path: Path, payload: bytes, mode: int, owner_uid: int = 0, own
 def _build_broker_archive(source: Path) -> bytes:
     if source.is_symlink() or not source.is_file():
         raise RuntimeError("POSIX state-broker service source is missing or unsafe.")
-    app_source = source.parents[1] / "app"
+    app_source = source.parents[3]
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
         archive.writestr(zipfile.ZipInfo("__main__.py"), source.read_bytes())
         archive.writestr(zipfile.ZipInfo("app/__init__.py"), b"")
-        for module in _BROKER_MODULES:
-            module_source = app_source / module
-            if module_source.is_symlink() or not module_source.is_file():
-                raise RuntimeError("Broker state implementation is missing or unsafe.")
-            archive.writestr(zipfile.ZipInfo(f"app/{module}"), module_source.read_bytes())
         for relative in _BROKER_PACKAGE_FILES:
             module_source = app_source / relative
             if module_source.is_symlink() or not module_source.is_file():
@@ -682,10 +668,8 @@ def main() -> int:
         raise SystemExit(f"Automatic POSIX broker setup is not supported on {sys.platform}.")
 
     if not args.elevated:
-        project_root = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
-        sys.path.insert(0, str(project_root))
-        from app.modules.autonomous_engineering.infrastructure.state import execution_state_directory
-        from app.modules.autonomous_engineering.infrastructure.state_broker_config import config_directory
+        from infrastructure.state import execution_state_directory
+        from infrastructure.state_broker_config import config_directory
 
         try:
             state_dir = execution_state_directory()
@@ -696,7 +680,7 @@ def main() -> int:
                 if not state_dir.is_absolute():
                     raise RuntimeError("AUTONOMOUS_ENGINEERING_PROGRESS_DIR must be an absolute system path.")
             else:
-                from app.modules.autonomous_engineering.infrastructure.state import _shared_site_state_directory, _current_home_directory
+                from infrastructure.state import _shared_site_state_directory, _current_home_directory
                 state_dir = _shared_site_state_directory(_current_home_directory())
         home = Path.home()
         service_python = Path(getattr(sys, "_base_executable", sys.executable)).resolve()

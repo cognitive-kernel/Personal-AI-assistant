@@ -485,7 +485,6 @@
     "tests/test_autonomous_engineering_state_lock.py": "autonomous_engineering",
     "tests/test_autonomous_engineering_subprocess_encoding.py": "autonomous_engineering",
     "tests/test_autonomous_engineering.py": "autonomous_engineering",
-    "tests/test_autonomous_state_broker_posix.py": "autonomous_engineering",
     "tests/test_backup_scheduler.py": "storage",
     "tests/test_browser_e2e.py": "host",
     "tests/test_browser_learning.py": "learning",

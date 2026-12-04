@@ -63,8 +63,8 @@ def posix_broker(monkeypatch, tmp_path):
     if os.name == "nt" or not hasattr(socket, "AF_UNIX"):
         pytest.skip("POSIX Unix-domain sockets are not available on this platform.")
 
-    from app import autonomous_engineering_state_broker_config as config
-    from app import autonomous_engineering_state_broker as broker
+    from app.modules.autonomous_engineering.infrastructure import state_broker_config as config
+    from app.modules.autonomous_engineering.infrastructure import state_broker as broker
 
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
@@ -644,12 +644,19 @@ def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
     import io
     import zipfile
     with zipfile.ZipFile(io.BytesIO(payload)) as zip_file:
-        assert "app/modules/__init__.py" in zip_file.namelist()
-        assert "app/modules/autonomous_engineering/__init__.py" in zip_file.namelist()
-        assert "app/modules/autonomous_engineering/locking.py" in zip_file.namelist()
-        assert "app/modules/autonomous_engineering/task_lifecycle.py" in zip_file.namelist()
-        assert "app/modules/autonomous_engineering/scripts/__init__.py" in zip_file.namelist()
-        assert "app/modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py" in zip_file.namelist()
+        names = set(zip_file.namelist())
+        assert "app/modules/__init__.py" in names
+        assert "app/modules/autonomous_engineering/__init__.py" in names
+        assert "app/modules/autonomous_engineering/infrastructure/native_config.py" in names
+        assert "app/modules/autonomous_engineering/infrastructure/state_broker_config.py" in names
+        assert "app/modules/autonomous_engineering/infrastructure/state_store.py" in names
+        assert "app/modules/autonomous_engineering/application/task_lifecycle.py" in names
+        assert "app/modules/autonomous_engineering/domain/state_broker_contract.py" in names
+        assert "app/modules/autonomous_engineering/scripts/__init__.py" in names
+        assert "app/modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py" in names
+        assert "app/autonomous_engineering_state.py" not in names
+        assert "app/autonomous_engineering_state_store.py" not in names
+        assert not any(name.startswith("app/host/") for name in names)
     archive_path.write_bytes(payload)
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
