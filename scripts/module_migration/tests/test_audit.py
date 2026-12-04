@@ -184,10 +184,10 @@ def test_explicit_ownership_manifest_resolves_reviewed_files(monkeypatch):
 
     monkeypatch.setattr(
         audit, "EXPLICIT_OWNERS",
-        {"app/main.py": "host", "tests/test_lesson_review_regeneration.py": "learning"},
+        {"app/main.py": "host", "app/learning_service.py": "learning"},
     )
     assert audit.owner_for_path(Path("app/main.py")) == "host"
-    assert audit.owner_for_path(Path("tests/test_lesson_review_regeneration.py")) == "learning"
+    assert audit.owner_for_path(Path("app/learning_service.py")) == "learning"
 
 
 def test_explicit_ownership_validation_rejects_unknown_owner_and_missing_file(tmp_path):
@@ -278,15 +278,15 @@ def test_owner_for_import_prefers_explicit_legacy_facade_ownership(monkeypatch):
     assert audit_module.owner_for_import("app.learning_candidates") == "learning"
 
 
-def test_module_specific_tests_and_scripts_keep_their_module_owner():
-    assert owner_for_path(Path("tests/test_learning_escalations.py")) == "learning"
-    assert owner_for_path(Path("tests/test_autonomous_runner_provisioning.py")) == "autonomous_engineering"
-    assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "learning"
-    assert owner_for_path(Path("scripts/autonomous_engineering_checkpoint.py")) == "host"
-    assert owner_for_path(Path("scripts/AutonomousOllamaRuntime.psm1")) == "host"
-    assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "llm_runtime"
-    assert owner_for_path(Path("scripts/evaluate_learning_acceptance.py")) == "learning"
+def test_root_tests_and_scripts_are_host_owned_and_module_tools_are_package_owned():
+    assert owner_for_path(Path("tests/test_learning_escalations.py")) == "host"
+    assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "host"
+    assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "host"
+    assert owner_for_path(Path("scripts/evaluate_learning_acceptance.py")) == "host"
     assert owner_for_path(Path("scripts/check_markdown_links.py")) == "host"
+    assert owner_for_path(Path("app/modules/learning/tests/test_learning_escalations.py")) == "learning"
+    assert owner_for_path(Path("app/modules/autonomous_engineering/tests/test_autonomous_runner_provisioning.py")) == "autonomous_engineering"
+    assert owner_for_path(Path("app/modules/learning/scripts/evaluate_learning_acceptance.py")) == "learning"
 
 
 def test_dynamic_import_visitor_records_literal_module_targets():
