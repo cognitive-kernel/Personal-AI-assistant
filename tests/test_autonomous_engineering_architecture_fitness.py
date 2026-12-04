@@ -295,10 +295,7 @@ def test_every_backend_module_imports_in_forward_and_reverse_orders():
         for path in module_dir.rglob("*.py")
         if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
     ] + [
-        (
-            "app.host.adapters.autonomous_engineering." + path.stem,
-            path,
-        )
+        "app.host.adapters.autonomous_engineering." + path.stem
         for path in sorted((app_dir / "host" / "adapters" / "autonomous_engineering").glob("*.py"))
         if path.name != "__init__.py"
     ]
