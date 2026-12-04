@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from scripts import autonomous_engineering_recovery as recovery
-from scripts.autonomous_engineering_recovery_policy import (
+from engineering_module.scripts import autonomous_engineering_recovery as recovery
+from engineering_module.scripts.autonomous_engineering_recovery_policy import (
     MANUAL_TASK_PERSIST_STEP,
 )
 

@@ -6,7 +6,7 @@ import urllib.error
 
 import pytest
 
-from scripts.autonomous_engineering_admission import admission_outputs, read_settings
+from engineering_module.scripts.autonomous_engineering_admission import admission_outputs, read_settings
 
 
 @pytest.mark.parametrize("paused,mode,event,task,recovery,resume,skip", [

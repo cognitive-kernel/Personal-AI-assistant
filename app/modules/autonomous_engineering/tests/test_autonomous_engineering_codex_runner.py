@@ -10,7 +10,7 @@ from pathlib import Path
 import psutil
 import pytest
 
-from scripts import autonomous_engineering_codex_runner as runner
+from engineering_module.scripts import autonomous_engineering_codex_runner as runner
 
 
 def test_codex_refuses_to_start_when_any_owner_process_identity_is_gone(tmp_path: Path):
@@ -163,7 +163,7 @@ def test_parent_managed_posix_group_is_inherited_and_drained_by_owner(tmp_path: 
         assert child_pid_file.is_file()
         child_pid = int(child_pid_file.read_text(encoding="utf-8"))
         assert psutil.pid_exists(child_pid), "The external owner group was not retained for owner cleanup."
-        from scripts.autonomous_engineering_process_group import terminate_process_group
+        from engineering_module.scripts.autonomous_engineering_process_group import terminate_process_group
         assert terminate_process_group(wrapper.pid)
         try:
             child = psutil.Process(child_pid)
@@ -195,7 +195,7 @@ def test_codex_runner_kills_inherited_group_when_output_owner_disappears(tmp_pat
         "import json, subprocess, sys, time\n"
         "from pathlib import Path\n"
         "sys.path.insert(0, " + repr(str(Path(__file__).resolve().parents[1])) + ")\n"
-        "from scripts.autonomous_engineering_codex_runner import capture_parent_chain\n"
+        "from engineering_module.scripts.autonomous_engineering_codex_runner import capture_parent_chain\n"
         "command = [sys.executable, " + repr(str(runner_path)) + ", "
         "'--timeout-seconds', '30', '--parent-chain', "
         "json.dumps(capture_parent_chain()), '--parent-group-managed', '--', "

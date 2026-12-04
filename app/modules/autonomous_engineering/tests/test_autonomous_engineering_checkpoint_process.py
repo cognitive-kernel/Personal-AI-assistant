@@ -5,7 +5,7 @@ from pathlib import Path
 import psutil
 import pytest
 
-from scripts import autonomous_engineering_checkpoint_process as process_control
+from engineering_module.scripts import autonomous_engineering_checkpoint_process as process_control
 
 
 def _metadata(script_path: Path, *, started_at: float = 1234.5) -> dict[str, object]:

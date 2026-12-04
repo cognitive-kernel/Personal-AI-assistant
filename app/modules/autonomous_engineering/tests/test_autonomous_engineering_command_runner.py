@@ -9,7 +9,7 @@ from pathlib import Path
 import psutil
 import pytest
 
-from scripts.autonomous_engineering_command_runner import run_command
+from engineering_module.scripts.autonomous_engineering_command_runner import run_command
 
 
 def _assert_process_stopped(pid: int) -> None:
@@ -108,7 +108,7 @@ def test_windows_owner_exit_terminates_command_and_descendants(tmp_path: Path):
 import sys
 import time
 from pathlib import Path
-from scripts.autonomous_engineering_command_runner import run_command
+from engineering_module.scripts.autonomous_engineering_command_runner import run_command
 
 pid_file = Path({str(pid_file)!r})
 child_code = "import time; time.sleep(60)"
@@ -234,7 +234,7 @@ def test_windows_assignment_failure_does_not_leave_suspended_process(monkeypatch
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX process-group API validation.")
 def test_posix_process_group_wait_rejects_invalid_budgets():
-    from scripts.autonomous_engineering_process_group import (
+    from engineering_module.scripts.autonomous_engineering_process_group import (
         terminate_process_group,
         wait_for_process_group_exit,
     )

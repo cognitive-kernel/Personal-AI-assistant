@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from scripts import autonomous_engineering_codex_config as config
+from engineering_module.scripts import autonomous_engineering_codex_config as config
 
 
 def test_local_codex_task_budget_allows_slow_cpu_inference():

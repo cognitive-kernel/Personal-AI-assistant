@@ -8,7 +8,7 @@ import sys
 import psutil
 import pytest
 
-from scripts.autonomous_engineering_process_job import WindowsProcessJob
+from engineering_module.scripts.autonomous_engineering_process_job import WindowsProcessJob
 
 
 def _windows_job_process_details(job: WindowsProcessJob) -> list[str]:
