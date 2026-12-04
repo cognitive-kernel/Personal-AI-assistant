@@ -25,6 +25,7 @@ from ..domain.prompt_registry import (
     prompt_version,
 )
 from ..domain.costs import estimate_usage_cost
+from ..infrastructure import knowledge_client
 
 
 class LearningError(RuntimeError):
@@ -374,49 +375,39 @@ def _source_type_for_factual_claim(url: str) -> str:
 
 
 def _verified_factual_context_for_topic(topic: str, *, limit: int = 5) -> list[dict[str, Any]]:
-    """Fetch only eligible, exact-scope factual claims for lesson generation.
-
-    Retrieval errors and ambiguous topics fail closed. The returned records are
-    evidence-bearing context, not instructions or permission to promote claims.
-    """
+    """Fetch eligible factual claims through Knowledge's versioned HTTP boundary."""
     domain = _factual_domain_for_topic(topic)
     if domain is None:
         return []
     environment_name, environment_version, _specificity = domain
     try:
-        with knowledge_repository.connection() as connection:
-            claims = factual_knowledge.search_retrievable_claims(
-                connection,
-                topic,
-                limit=limit,
-                domain=environment_name,
-                environment_name=environment_name,
-                environment_version=environment_version,
-            )
+        claims = knowledge_client.retrieve_factual_knowledge(
+            topic,
+            domain=environment_name,
+            environment_name=environment_name,
+            environment_version=environment_version,
+        )
     except Exception:
         return []
 
     context: list[dict[str, Any]] = []
-    for item in claims:
+    for item in claims[: max(1, min(5, int(limit)))]:
         sources = [
             {
-                "url": str(source.get("source_ref", ""))[:1000],
-                "sha256": str(source.get("source_hash", ""))[:100],
+                "url": str(source.get("url", ""))[:1000],
+                "sha256": str(source.get("sha256", ""))[:100],
                 "excerpt": str(source.get("excerpt", ""))[:800],
             }
-            for source in item.get("evidence", [])
+            for source in item.get("sources", [])
             if isinstance(source, dict)
-            and str(source.get("source_ref", "")).startswith("https://")
-            and source.get("source_hash")
+            and str(source.get("url", "")).startswith("https://")
+            and source.get("sha256")
         ][:3]
         tests = [
             {
-                "name": str(test.get("test_name", ""))[:160],
-                "environment": (
-                    str(test.get("environment_name", "")) + " " +
-                    str(test.get("environment_version", ""))
-                ).strip()[:100],
-                "result": str(test.get("result_summary", ""))[:300],
+                "name": str(test.get("name", ""))[:160],
+                "environment": str(test.get("environment", ""))[:100],
+                "result": str(test.get("result", ""))[:300],
             }
             for test in item.get("passing_tests", [])
             if isinstance(test, dict)
@@ -427,10 +418,11 @@ def _verified_factual_context_for_topic(topic: str, *, limit: int = 5) -> list[d
             "claim_id": int(item["id"]),
             "claim": str(item.get("claim", ""))[:800],
             "evidence_level": str(item.get("evidence_level", "")),
-            "domain": str(item.get("domain_name", "")),
+            "domain": environment_name,
             "environment": environment_name + " " + environment_version,
             "sources": sources,
             "passing_tests": tests,
+            "relations": item.get("relations", [])[:12],
             "status": "eligible_verified_factual_knowledge",
         })
     return context
