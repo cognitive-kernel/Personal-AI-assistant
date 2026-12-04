@@ -13,54 +13,42 @@ def initialized_databases(tmp_path, monkeypatch):
     settings_path = tmp_path / "live" / "settings.db"
     learning_path = tmp_path / "live" / "learning.db"
     cloud_path = tmp_path / "live" / "cloud_resources.db"
+    task_runtime_path = tmp_path / "live" / "task_runtime.db"
     monkeypatch.setattr(db.defaults, "settings_db_path", str(settings_path))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(learning_path))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(cloud_path))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(task_runtime_path))
     db.init_databases()
     cloud_resources.initialize_store()
     task_manager.initialize_task_store()
-    return settings_path, learning_path, cloud_path
+    return settings_path, learning_path, cloud_path, task_runtime_path
 
 
-def test_backup_and_restore_preserve_both_databases(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+def test_backup_and_restore_preserve_all_module_databases(initialized_databases, tmp_path):
+    settings_path, learning_path, cloud_path, task_runtime_path = initialized_databases
     with db.settings_connection() as connection:
-        connection.execute(
-            "INSERT INTO settings(key, value_json) VALUES ('backup_test', 'true')"
-        )
+        connection.execute("INSERT INTO settings(key, value_json) VALUES ('backup_test', 'true')")
     with db.learning_connection() as connection:
-        cursor = connection.execute(
-            "INSERT INTO learning_jobs(topic, status, source_kind) VALUES ('backup test', 'queued', 'test')"
-        )
+        cursor = connection.execute("INSERT INTO learning_jobs(topic, status, source_kind) VALUES ('backup test', 'queued', 'test')")
         job_id = int(cursor.lastrowid)
-    task = task_manager.create_task(
-        "test.backup", {"job_id": job_id}, dedupe_key=f"backup-test:{job_id}"
-    )
-
+    task = task_manager.create_task("test.backup", {"job_id": job_id}, dedupe_key=f"backup-test:{job_id}")
     bundle = tmp_path / "backups" / "snapshot-001"
-    manifest = backup_databases(settings_path, learning_path, bundle)
-    assert manifest["format_version"] == 1
-    assert set(manifest["databases"]) == {"settings", "learning"}
+    manifest = backup_databases(settings_path, learning_path, bundle, cloud_resources_path=cloud_path, task_runtime_path=task_runtime_path)
+    assert manifest["format_version"] == 3
+    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
     assert (bundle / "manifest.json").is_file()
-
-    restored_dir = tmp_path / "restored"
-    restored = restore_databases(bundle, restored_dir)
-    assert set(restored) == {"settings", "learning"}
+    restored = restore_databases(bundle, tmp_path / "restored")
+    assert set(restored) == {"settings", "learning", "cloud_resources", "task_runtime"}
     with sqlite3.connect(restored["settings"]) as connection:
-        assert connection.execute(
-            "SELECT value_json FROM settings WHERE key='backup_test'"
-        ).fetchone()[0] == "true"
+        assert connection.execute("SELECT value_json FROM settings WHERE key='backup_test'").fetchone()[0] == "true"
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     with sqlite3.connect(restored["learning"]) as connection:
-        assert connection.execute(
-            "SELECT id FROM learning_jobs WHERE id=?", (job_id,)
-        ).fetchone()[0] == job_id
-        saved_task = connection.execute(
-            "SELECT task_type, dedupe_key FROM task_queue WHERE id=?", (task["id"],)
-        ).fetchone()
+        assert connection.execute("SELECT id FROM learning_jobs WHERE id=?", (job_id,)).fetchone()[0] == job_id
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    with sqlite3.connect(restored["task_runtime"]) as connection:
+        saved_task = connection.execute("SELECT task_type, dedupe_key FROM task_queue WHERE id=?", (task["id"],)).fetchone()
         assert saved_task == ("test.backup", f"backup-test:{job_id}")
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-
 
 def test_restore_rejects_symlinked_manifest(initialized_databases, tmp_path):
     settings_path, learning_path, _cloud_path = initialized_databases
@@ -135,7 +123,7 @@ def test_backup_requires_distinct_database_paths(tmp_path):
 
 
 def test_full_backup_and_restore_include_cloud_resource_database(initialized_databases, tmp_path):
-    settings_path, learning_path, cloud_path = initialized_databases
+    settings_path, learning_path, cloud_path, task_runtime_path = initialized_databases
     with sqlite3.connect(cloud_path) as connection:
         connection.execute(
             """INSERT INTO cloud_resource_candidates(
@@ -152,13 +140,17 @@ def test_full_backup_and_restore_include_cloud_resource_database(initialized_dat
 
     bundle = tmp_path / "backups" / "full-snapshot"
     manifest = backup_databases(
-        settings_path, learning_path, bundle, cloud_resources_path=cloud_path
+        settings_path,
+        learning_path,
+        bundle,
+        cloud_resources_path=cloud_path,
+        task_runtime_path=task_runtime_path,
     )
-    assert manifest["format_version"] == 2
-    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources"}
+    assert manifest["format_version"] == 3
+    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
 
     restored = restore_databases(bundle, tmp_path / "restored-full")
-    assert set(restored) == {"settings", "learning", "cloud_resources"}
+    assert set(restored) == {"settings", "learning", "cloud_resources", "task_runtime"}
     with sqlite3.connect(restored["cloud_resources"]) as connection:
         row = connection.execute(
             "SELECT source_url, title FROM cloud_resource_candidates"
@@ -167,16 +159,17 @@ def test_full_backup_and_restore_include_cloud_resource_database(initialized_dat
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
-def test_configured_backup_includes_all_three_application_stores(initialized_databases, tmp_path):
+def test_configured_backup_includes_all_four_application_stores(initialized_databases, tmp_path):
     from app.db_backup import backup_configured_databases
 
     settings_path, learning_path, cloud_path = initialized_databases
     bundle = tmp_path / "backups" / "configured"
     manifest = backup_configured_databases(bundle)
-    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources"}
+    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
     assert manifest["databases"]["settings"]["filename"] == "settings.sqlite3"
     assert manifest["databases"]["learning"]["filename"] == "learning.sqlite3"
     assert manifest["databases"]["cloud_resources"]["filename"] == "cloud_resources.sqlite3"
+    assert manifest["databases"]["task_runtime"]["filename"] == "task_runtime.sqlite3"
 
 
 def test_restore_rejects_destination_inside_source_backup(initialized_databases, tmp_path):
