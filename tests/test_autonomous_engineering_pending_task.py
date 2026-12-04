@@ -131,7 +131,7 @@ def test_manual_task_persistence_is_inside_the_single_owned_runner_job():
     python_bootstrap = codex_job.index(
         "Bootstrap project-local managed Python runtime for this Runner job"
     )
-    node_setup = codex_job.index("Provision Node.js runtime for this Runner job")
+    node_setup = codex_job.index("Provision the repository-pinned Node.js runtime for this Runner job")
     persist_step = codex_job.index(
         "Persist manual task under the controller's runner and concurrency ownership"
     )

@@ -15,7 +15,7 @@ def test_autonomous_workflow_bootstraps_python_and_node_before_using_them():
         "Bootstrap project-local managed Python runtime for this Runner job"
     )
     node_setup = workflow.index(
-        "Provision Node.js runtime for this Runner job"
+        "Provision the repository-pinned Node.js runtime for this Runner job"
     )
     python_use = workflow.index(
         "Resolve managed Python runtime under the Runner service identity"
