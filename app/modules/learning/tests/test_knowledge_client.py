@@ -146,3 +146,34 @@ def test_knowledge_client_persistence_falls_back_when_disabled(monkeypatch):
         sources=[{"url": "https://sqlite.org/transactions", "content": "A sufficiently long source excerpt describing SQLite transaction behavior."}],
         claims=[{"claim": "SQLite transaction claim"}],
     ) == 0
+
+
+def test_knowledge_client_requests_bounded_maintenance_contract(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    captured = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return b'{"contract_version":1,"source_checks":2,"deadline_reviews":3,"source_revalidation_enabled":true}'
+
+    class Opener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            return Response()
+
+    monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: Opener())
+    assert knowledge_client.maintain_factual_knowledge(source_check_limit=2, extension_days=30, deadline_limit=50) == 5
+    assert captured["url"].endswith("/api/factual-knowledge/v1/maintenance")
+    assert captured["payload"]["contract_version"] == 1
+    assert captured["payload"]["deadline_limit"] == 50
+
+
+def test_knowledge_client_maintenance_falls_back_when_disabled(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
+    assert knowledge_client.maintain_factual_knowledge() == 0
