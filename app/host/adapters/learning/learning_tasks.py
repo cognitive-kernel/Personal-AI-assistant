@@ -7,15 +7,24 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from importlib import import_module
 from typing import Any
 
-from .... import learning
 from ....db import learning_connection
 from .... import task_manager
 from .... import ollama
 from ....task_worker import PermanentTaskError, RetryableTaskError, TaskContext
 
 logger = logging.getLogger(__name__)
+
+class _LearningServiceProxy:
+    """Resolve the module-owned service only when a task actually executes."""
+    def __getattr__(self, name: str):
+        service = import_module("app.modules.learning.application.learning_service")
+        return getattr(service, name)
+
+
+learning = _LearningServiceProxy()
 
 LEARNING_TASK_TYPE = "learning.run_job"
 _TERMINAL_LEARNING_STATUSES = {"completed", "rejected", "cancelled"}
