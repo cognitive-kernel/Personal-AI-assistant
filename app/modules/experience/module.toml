@@ -22,3 +22,14 @@ owned = true
 migration_table = "experience_schema_migrations"
 schema_version = 7
 tables = ["experience_auto_capture_consent", "experience_auto_capture_consent_events", "experience_feedback", "experience_source_checks", "experience_embedding_cache", "experience_records", "experience_versions"]
+
+[optional_dependencies.learning_retained_knowledge]
+enabled_by_default = true
+transport = "http"
+contract = "learning-retained-knowledge/v1"
+contract_version = 1
+endpoint = "/api/learning/v1/retained-knowledge/{knowledge_id}"
+base_url_env = "EXPERIENCE_LEARNING_API_BASE_URL"
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_retained_knowledge_context"
