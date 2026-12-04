@@ -236,7 +236,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
                 continue
             # The Host file is an HTTP-error-mapping compatibility adapter;
             # the portable module remains the sole implementation owner.
-            if module == "app.autonomous_engineering_run_history" and node.name in {
+            if module in {"app.autonomous_engineering_run_history", "app.host.adapters.autonomous_engineering.run_history"} and node.name in {
                 "workflow_runs", "verified_workflow_run"
             }:
                 continue
@@ -287,6 +287,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
 
 
 def test_every_backend_module_imports_in_forward_and_reverse_orders():
+    app_dir = ROOT / "app"
     module_dir = ROOT / "app" / "modules" / "autonomous_engineering"
     modules = [
         "app." + path.stem
@@ -650,8 +651,8 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
     from fastapi.routing import APIRoute
     from app import autonomous_engineering_routes as route_module
 
-    facade_path = ROOT / "app" / "autonomous_engineering.py"
-    routes_path = ROOT / "app" / "autonomous_engineering_routes.py"
+    facade_path = ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py"
+    routes_path = ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py"
     facade = facade_path.read_text(encoding="utf-8")
     routes_source = routes_path.read_text(encoding="utf-8")
     facade_tree = ast.parse(facade, filename=str(facade_path))

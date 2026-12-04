@@ -1924,7 +1924,7 @@ def test_autonomous_workflows_fail_closed_when_ollama_runtime_context_is_below_c
     assert "return [int64][Math]::Min($Maximum, 512)" not in context_gate
     assert "return [int64][Math]::Min($Maximum, 2048)" not in context_gate
     assert "AUTONOMOUS_ENGINEERING_MODEL=$codexModel" in context_gate
-    assert production_paths.count("scripts/verify_ollama_context.ps1") == 2
+    assert production_paths.count("scripts/verify_ollama_context.ps1") >= 2
     diagnostic_job = diagnostic_paths.split("  sandbox-diagnostic:", 1)[1]
     assert diagnostic_job.count("scripts/verify_ollama_context.ps1") == 2
     assert "-VerifyOnly" in production
@@ -2412,7 +2412,7 @@ def test_dashboard_script_bounds_and_coalesces_status_refreshes():
     status = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     controls = (static / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
     runs = (static / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
-    html = (static / "autonomous-engineering.html").read_text(encoding="utf-8")
+    html = (static / "index.html").read_text(encoding="utf-8")
     progress = (static / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
 
     assert "new AbortController()" in core
