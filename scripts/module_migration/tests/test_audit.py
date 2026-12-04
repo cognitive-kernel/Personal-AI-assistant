@@ -17,6 +17,26 @@ def test_from_app_import_expands_module_aliases_into_dependency_edges():
     assert owner_for_import("app.task_manager") == "host"
 
 
+def test_relative_from_package_import_expands_each_imported_module():
+    import ast
+
+    visitor = ImportVisitor()
+    visitor.visit(ast.parse("from . import db, experience, learning"))
+    assert [item["name"] for item in visitor.imports] == [".db", ".experience", ".learning"]
+    assert [owner_for_import("app." + item["name"][1:]) for item in visitor.imports] == [
+        "host", "host", "host",
+    ]
+
+
+def test_relative_wildcard_import_is_reported_as_dynamic():
+    import ast
+
+    visitor = ImportVisitor()
+    visitor.visit(ast.parse("from . import *"))
+    assert visitor.imports == []
+    assert visitor.dynamic == [{"call": "wildcard_from_import", "line": 1}]
+
+
 def test_module_import_owners_are_resolved_without_shared_platform_fallback():
     assert owner_for_import("app.modules.chat.history") == "chat"
     assert owner_for_import("app.modules.learning.rubric") == "learning"

@@ -251,6 +251,18 @@ class ImportVisitor(ast.NodeVisitor):
                         "line": node.lineno,
                         "kind": "from-import",
                     })
+        elif node.level > 0 and node.module is None:
+            # "from . import db, experience" is a set of concrete relative
+            # module imports, not an import of the package namespace alone.
+            for alias in node.names:
+                if alias.name == "*":
+                    self.dynamic.append({"call": "wildcard_from_import", "line": node.lineno})
+                    continue
+                self.imports.append({
+                    "name": "." * node.level + alias.name,
+                    "line": node.lineno,
+                    "kind": "relative-from-import",
+                })
         else:
             self.imports.append({"name": base, "line": node.lineno, "kind": "from"})
         self.generic_visit(node)
