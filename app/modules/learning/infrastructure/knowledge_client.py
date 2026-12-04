@@ -56,6 +56,66 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def retrieve_factual_knowledge(
+    query: str,
+    *,
+    domain: str,
+    environment_name: str,
+    environment_version: str,
+) -> list[dict[str, Any]]:
+    """Retrieve bounded, eligible Knowledge records over the versioned HTTP contract."""
+    base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
+    if base_url is None or (
+        not isinstance(query, str) or not query.strip() or len(query) > 3000
+        or not isinstance(domain, str) or not domain.strip() or len(domain) > 100
+        or not isinstance(environment_name, str) or not environment_name.strip() or len(environment_name) > 100
+        or not isinstance(environment_version, str) or not environment_version.strip() or len(environment_version) > 100
+        or domain != environment_name
+    ):
+        return []
+    token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
+    payload = {
+        "contract_version": 1, "query": query, "domain": domain,
+        "environment_name": environment_name, "environment_version": environment_version,
+    }
+    request = Request(
+        base_url + "/api/factual-knowledge/v1/retrieval",
+        data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json", "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return []
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return []
+    items = envelope.get("items") if isinstance(envelope, dict) else None
+    if (
+        not isinstance(envelope, dict) or envelope.get("contract_version") != 1
+        or not isinstance(items, list) or len(items) > 3
+    ):
+        return []
+    safe: list[dict[str, Any]] = []
+    for item in items:
+        if (
+            not isinstance(item, dict)
+            or isinstance(item.get("id"), bool) or not isinstance(item.get("id"), int) or item["id"] < 1
+            or not isinstance(item.get("claim"), str) or not item["claim"].strip() or len(item["claim"]) > 1000
+            or item.get("status") != "eligible_verified_factual_knowledge"
+            or not isinstance(item.get("sources"), list) or len(item["sources"]) > 3
+            or not isinstance(item.get("passing_tests"), list) or len(item["passing_tests"]) > 3
+        ):
+            return []
+        safe.append(item)
+    return safe
+
+
 def review_answer_claims(
     question: str,
     answer: str,
