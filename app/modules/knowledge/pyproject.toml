@@ -7,7 +7,7 @@ name = "portable-knowledge-primitives"
 version = "0.1.0"
 description = "Portable Knowledge domain, source index, evaluation primitives and injected API routes"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
+dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
 
 [project.scripts]
 knowledge-acceptance-eval = "knowledge.scripts.run_acceptance_eval:main"

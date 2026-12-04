@@ -7,7 +7,7 @@ name = "portable-programming-contracts"
 version = "0.1.0"
 description = "Portable programming assistance contracts, orchestration and injected FastAPI routes"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
+dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
