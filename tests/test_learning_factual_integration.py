@@ -5,6 +5,7 @@ import pytest
 
 from app import claim_review, db, learning
 from app.modules.knowledge import repository as knowledge_repository
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 @pytest.fixture
@@ -13,6 +14,7 @@ def learning_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
 
 
 def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
@@ -55,7 +57,7 @@ def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
         lambda *_args, **_kwargs: {"accepted": True, "score": 95, "reasons": []},
     )
     monkeypatch.setattr(
-        claim_review,
+        learning.knowledge_client,
         "review_answer_claims",
         lambda *_args, **_kwargs: {
             "passed": True,

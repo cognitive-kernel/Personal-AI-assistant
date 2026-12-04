@@ -5,6 +5,7 @@ import pytest
 
 from app import claim_review, db, learning
 from app.modules.knowledge import repository as knowledge_repository
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 LESSON = (
@@ -32,6 +33,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
 
 
 def test_claim_review_source_parser_extracts_only_bounded_https_sources():
@@ -122,7 +124,7 @@ def test_learning_job_records_claim_review_without_promoting_knowledge_to_verifi
         "error": None if passed else "review needs review",
         "reviewer": "local_ollama_model_assisted_not_independent",
     }
-    monkeypatch.setattr(claim_review, "review_answer_claims", lambda question, answer, sources, *, model_override=None: (
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", lambda question, answer, sources, *, model_override=None: (
         review if sources[0]["url"] == url and answer == LESSON else {"passed": False}
     ))
 

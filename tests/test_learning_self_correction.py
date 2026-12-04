@@ -418,7 +418,7 @@ def test_web_claim_review_uses_selected_model_and_is_included_in_task_cost_estim
             "reviewer": "local_ollama_model_assisted_not_independent",
         }
 
-    monkeypatch.setattr(claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", fake_review)
     monkeypatch.setattr(
         learning_evidence_gate, "evaluate_lesson_evidence",
         lambda *_args, **_kwargs: {

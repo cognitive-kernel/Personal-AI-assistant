@@ -116,6 +116,15 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
                VALUES (?, ?, ?, ?, 'retained_after_review', ?)""",
             ("Cache consistency", "Retained knowledge content.", "web_retrieved", 1, job["id"]),
         ).lastrowid)
+    def retained_knowledge(knowledge_id):
+        with db.learning_connection() as connection:
+            row = connection.execute(
+                "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
+                (knowledge_id,),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    monkeypatch.setattr(experience, "_RETAINED_KNOWLEDGE_PROVIDER", retained_knowledge)
     monkeypatch.setattr(ollama, "chat", lambda *_args, **kwargs: json.dumps(_proposal()))
 
     items = experience.propose_hypotheses_from_retained_knowledge(
@@ -141,6 +150,16 @@ def test_experience_hypotheses_do_not_start_from_unretained_knowledge(tmp_path, 
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
             ("Cache consistency", "Unverified content.", "web_retrieved", 1, job["id"]),
         ).lastrowid)
+
+    def retained_knowledge(knowledge_id):
+        with db.learning_connection() as connection:
+            row = connection.execute(
+                "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
+                (knowledge_id,),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    monkeypatch.setattr(experience, "_RETAINED_KNOWLEDGE_PROVIDER", retained_knowledge)
 
     with pytest.raises(ValueError, match="requires retained_after_review"):
         experience.propose_hypotheses_from_retained_knowledge(

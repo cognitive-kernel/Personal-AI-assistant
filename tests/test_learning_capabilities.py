@@ -16,7 +16,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setenv("LLM_USAGE_EXPORT_PATH", str(tmp_path / "llm-usage-export.v1.json"))
     monkeypatch.setenv("EXPERIENCE_API_BASE_URL", "http://127.0.0.1:8126")
     from app import main
-    from app.modules.learning.infrastructure import experience_client
+    from app.modules.learning.infrastructure import experience_client, task_runtime_client
     from fastapi.testclient import TestClient
 
     client = TestClient(main.app, client=("127.0.0.1", 12345))
@@ -35,6 +35,8 @@ def _setup(tmp_path, monkeypatch):
             return _Response(response.content)
 
     monkeypatch.setattr(experience_client, "build_opener", lambda *_args: _Opener())
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8126")
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: _Opener())
     db.init_databases()
     with learning_connection() as connection:
         path_id = connection.execute(

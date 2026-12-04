@@ -8,11 +8,13 @@ from fastapi.testclient import TestClient
 from app import claim_review, db, learning, learning_review_channels as review
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -118,7 +120,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         },
     )
     monkeypatch.setattr(
-        claim_review,
+        learning.knowledge_client,
         "review_answer_claims",
         lambda *_args, **_kwargs: {
             "passed": True,
@@ -294,6 +296,7 @@ def test_learning_repair_attempt_records_both_prompt_fingerprints(tmp_path, monk
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
     monkeypatch.setattr(
         learning, "detect_hardware",
         lambda: {"logical_cpu_count": 4, "total_ram_gb": 16, "available_ram_gb": 12},

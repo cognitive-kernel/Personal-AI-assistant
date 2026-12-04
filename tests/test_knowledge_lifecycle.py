@@ -282,6 +282,16 @@ def test_two_models_and_two_live_sources_allow_audited_promotion(lifecycle_store
         })
 
     monkeypatch.setattr("app.ollama.chat", fake_chat)
+    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: reviewers)
+    monkeypatch.setattr(
+        learning_review_client, "run_reviewer",
+        lambda reviewer, prompt, *, system_prompt: {
+            "content": fake_chat(prompt) if reviewer["reviewer_id"] == "reviewer-one" else fake_chat(prompt),
+            "model": reviewer["model"], "provider_id": "test", "digest": reviewer["digest"],
+            "model_id": reviewer["model_id"], "reviewer_id": reviewer["reviewer_id"],
+            "usage": None, "system_fingerprint": "test",
+        },
+    )
 
     result = knowledge_lifecycle.validate_candidate_with_models(candidate_id)
 
@@ -419,6 +429,16 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
         })
 
     monkeypatch.setattr("app.ollama.chat", contradictory_chat)
+    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: reviewers)
+    monkeypatch.setattr(
+        learning_review_client, "run_reviewer",
+        lambda reviewer, prompt, *, system_prompt: {
+            "content": fake_chat(prompt) if reviewer["reviewer_id"] == "reviewer-one" else fake_chat(prompt),
+            "model": reviewer["model"], "provider_id": "test", "digest": reviewer["digest"],
+            "model_id": reviewer["model_id"], "reviewer_id": reviewer["reviewer_id"],
+            "usage": None, "system_fingerprint": "test",
+        },
+    )
     result = knowledge_lifecycle.validate_candidate_with_models(candidate_id)
 
     assert result["status"] == "rejected_after_review"

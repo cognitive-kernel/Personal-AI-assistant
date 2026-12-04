@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from app import claim_review, db, learning, task_manager
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotion(
@@ -13,7 +14,9 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
 ):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
     task_manager.initialize_task_store()
 
     url = "https://docs.python.org/3/library/stdtypes.html"
@@ -57,7 +60,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
         lambda *_args, **_kwargs: {"accepted": True, "score": 95, "reasons": []},
     )
     monkeypatch.setattr(
-        claim_review,
+        learning.knowledge_client,
         "review_answer_claims",
         lambda *_args, **_kwargs: {
             "passed": True,

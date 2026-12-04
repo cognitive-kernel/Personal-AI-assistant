@@ -139,6 +139,10 @@ def test_learning_generation_gets_bounded_failed_experience_warnings(tmp_path, m
     from app import learning
 
     setup_learning_db(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        learning.experience_client, "search_relevant_failures",
+        lambda query, *, limit=3: experience.search_relevant_failures(query, limit=limit),
+    )
     item = experience.create_experience(
         "Python candidate review",
         "Candidate 42 failed a sandbox output comparison.",
