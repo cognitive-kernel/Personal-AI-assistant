@@ -18,13 +18,13 @@ from typing import Any
 
 try:
     from .autonomous_engineering_process_job import WindowsProcessJob
-except ImportError:
-    from .autonomous_engineering_process_job import WindowsProcessJob
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_process_job import WindowsProcessJob
 
 try:
     from .autonomous_engineering_process_group import terminate_process_group
-except ImportError:
-    from .autonomous_engineering_process_group import terminate_process_group
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_process_group import terminate_process_group
 
 
 
