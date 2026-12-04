@@ -184,7 +184,7 @@ def test_progress_reader_returns_degraded_payload_when_broker_is_unavailable(mon
 
 
 def test_broker_pipe_io_uses_overlapped_handles_and_a_shared_deadline():
-    client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker.py").read_text(encoding="utf-8")
 
     assert "_FILE_FLAG_OVERLAPPED = 0x40000000" in client
     assert "_SECURITY_SQOS_PRESENT = 0x00100000" in client
