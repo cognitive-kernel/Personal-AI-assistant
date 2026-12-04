@@ -55,6 +55,6 @@ def test_learning_data_reset_ui_sends_the_server_confirmation():
     source = Path("app/modules/ai_learning/assets/dashboard/app.js").read_text(encoding="utf-8")
     assert 'phrase!=="RESET AI LEARNING DATA"' in source
     assert (
-        'jsonOptions("POST", {confirmation:"RESET AI LEARNING DATA"})'
+        'body:JSON.stringify({confirmation:"RESET AI LEARNING DATA"})'
         in source
     )
