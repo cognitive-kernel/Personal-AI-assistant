@@ -89,12 +89,12 @@ def create_storage_router(
                 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 continue
-            if not isinstance(manifest, dict) or manifest.get("format_version") not in (1, 2):
+            if not isinstance(manifest, dict) or manifest.get("format_version") not in (1, 2, 3):
                 continue
             databases = manifest.get("databases")
             if not isinstance(databases, dict):
                 continue
-            roles = sorted(role for role in databases if role in {"settings", "learning", "cloud_resources"})
+            roles = sorted(role for role in databases if role in {"settings", "learning", "cloud_resources", "task_runtime"})
             items.append({
                 "id": child.name,
                 "created_at": str(manifest.get("created_at", ""))[:64],
@@ -204,7 +204,7 @@ def create_storage_router(
                     continue
                 version = manifest.get("format_version")
                 expected_roles = {"settings", "learning"} if version == 1 else (
-                    {"settings", "learning", "cloud_resources"} if version == 2 else set()
+                    {"settings", "learning", "cloud_resources"} if version == 2 else ({"settings", "learning", "cloud_resources", "task_runtime"} if version == 3 else set())
                 )
                 databases = manifest.get("databases")
                 if not expected_roles or not isinstance(databases, dict) or set(databases) != expected_roles:
@@ -213,6 +213,7 @@ def create_storage_router(
                     "settings": "settings.sqlite3",
                     "learning": "learning.sqlite3",
                     "cloud_resources": "cloud_resources.sqlite3",
+                    "task_runtime": "task_runtime.sqlite3",
                 }
                 valid = True
                 for role in expected_roles:
@@ -299,6 +300,7 @@ def create_storage_router(
             "settings.sqlite3",
             "learning.sqlite3",
             "cloud_resources.sqlite3",
+            "task_runtime.sqlite3",
         }
         try:
             if path.is_symlink() or not path.is_dir():

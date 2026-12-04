@@ -12,10 +12,10 @@ def test_storage_backup_api_uses_injected_ports_and_never_exposes_paths(tmp_path
     def backup(destination):
         destination.mkdir(parents=True)
         manifest = {
-            "format_version": 2,
+            "format_version": 3,
             "created_at": "2026-12-01T10:00:00Z",
             "databases": {
-                "settings": {}, "learning": {}, "cloud_resources": {},
+                "settings": {}, "learning": {}, "cloud_resources": {}, "task_runtime": {},
             },
         }
         (destination / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -23,7 +23,7 @@ def test_storage_backup_api_uses_injected_ports_and_never_exposes_paths(tmp_path
 
     def restore(source, destination):
         destination.mkdir(parents=True)
-        return {"settings": {}, "learning": {}, "cloud_resources": {}}
+        return {"settings": {}, "learning": {}, "cloud_resources": {}, "task_runtime": {}}
 
     app = FastAPI()
     app.include_router(create_storage_router(

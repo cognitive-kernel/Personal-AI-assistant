@@ -13,15 +13,17 @@ def test_portable_backup_engine_snapshots_and_restores_explicit_database_paths(t
     settings = tmp_path / "settings.sqlite3"
     learning = tmp_path / "learning.sqlite3"
     cloud = tmp_path / "cloud.sqlite3"
+    task_runtime = tmp_path / "task_runtime.sqlite3"
     _database(settings, "settings")
     _database(learning, "learning")
     _database(cloud, "cloud")
+    _database(task_runtime, "task_runtime")
     backup = tmp_path / "backup"
     manifest = backup_databases(
-        settings, learning, backup, cloud_resources_path=cloud
+        settings, learning, backup, cloud_resources_path=cloud, task_runtime_path=task_runtime
     )
-    assert manifest["format_version"] == 2
-    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources"}
+    assert manifest["format_version"] == 3
+    assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
 
     restored = restore_databases(backup, tmp_path / "restored")
     assert set(restored) == {"settings", "learning", "cloud_resources"}
@@ -37,9 +39,11 @@ def test_portable_backup_engine_requires_explicit_database_path_provider(tmp_pat
         "settings": tmp_path / "settings.sqlite3",
         "learning": tmp_path / "learning.sqlite3",
         "cloud_resources": tmp_path / "cloud.sqlite3",
+        "task_runtime": tmp_path / "task_runtime.sqlite3",
     })
     _database(tmp_path / "settings.sqlite3", "settings")
     _database(tmp_path / "learning.sqlite3", "learning")
     _database(tmp_path / "cloud.sqlite3", "cloud")
+    _database(tmp_path / "task_runtime.sqlite3", "task_runtime")
     manifest = backup.backup_configured_databases(tmp_path / "configured")
     assert manifest["format_version"] == 2

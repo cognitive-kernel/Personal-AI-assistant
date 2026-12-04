@@ -11,6 +11,7 @@ def _isolate_app(tmp_path, monkeypatch):
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
     monkeypatch.setattr(db.defaults, "database_backup_dir", str(tmp_path / "backups"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task_runtime.db"))
     monkeypatch.setattr(
         cloud_resources,
         "ensure_daily_discovery_scheduled",
@@ -30,7 +31,7 @@ def test_backup_api_requires_confirmation_and_creates_complete_verified_bundle(t
         assert body["status"] == "created"
         assert body["verified"] is True
         assert body["complete"] is True
-        assert body["database_roles"] == ["cloud_resources", "learning", "settings"]
+        assert body["database_roles"] == ["cloud_resources", "learning", "settings", "task_runtime"]
         assert str(tmp_path) not in created.text
 
         backup_dir = tmp_path / "backups" / body["id"]
@@ -38,6 +39,7 @@ def test_backup_api_requires_confirmation_and_creates_complete_verified_bundle(t
         assert (backup_dir / "settings.sqlite3").is_file()
         assert (backup_dir / "learning.sqlite3").is_file()
         assert (backup_dir / "cloud_resources.sqlite3").is_file()
+        assert (backup_dir / "task_runtime.sqlite3").is_file()
 
         listed = client.get("/api/storage/backups")
         assert listed.status_code == 200
@@ -82,6 +84,7 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
             tmp_path / "settings.db",
             tmp_path / "learning.db",
             tmp_path / "cloud_resources.db",
+            tmp_path / "task_runtime.db",
         ]
 
         def digests():
@@ -111,7 +114,8 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
         assert (staging_dir / "settings.sqlite3").is_file()
         assert (staging_dir / "learning.sqlite3").is_file()
         assert (staging_dir / "cloud_resources.sqlite3").is_file()
-        for name in ("settings.sqlite3", "learning.sqlite3", "cloud_resources.sqlite3"):
+        assert (staging_dir / "task_runtime.sqlite3").is_file()
+        for name in ("settings.sqlite3", "learning.sqlite3", "cloud_resources.sqlite3", "task_runtime.sqlite3"):
             with sqlite3.connect(staging_dir / name) as connection:
                 assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert digests() == before
