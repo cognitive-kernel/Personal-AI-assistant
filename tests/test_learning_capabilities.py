@@ -1,3 +1,6 @@
+import json
+from urllib.parse import urlsplit
+
 import pytest
 
 from app import db, experience, learning_capabilities, task_manager, usage_metrics, learning
@@ -11,6 +14,27 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
     monkeypatch.setenv("LLM_USAGE_EXPORT_PATH", str(tmp_path / "llm-usage-export.v1.json"))
+    monkeypatch.setenv("EXPERIENCE_API_BASE_URL", "http://127.0.0.1:8126")
+    from app import main
+    from app.modules.learning.infrastructure import experience_client
+    from fastapi.testclient import TestClient
+
+    client = TestClient(main.app, client=("127.0.0.1", 12345))
+
+    class _Response:
+        def __init__(self, content): self._content = content
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return self._content
+
+    class _Opener:
+        def open(self, request, timeout):
+            parsed = urlsplit(request.full_url)
+            target = parsed.path + (("?" + parsed.query) if parsed.query else "")
+            response = client.get(target)
+            return _Response(response.content)
+
+    monkeypatch.setattr(experience_client, "build_opener", lambda *_args: _Opener())
     db.init_databases()
     with learning_connection() as connection:
         path_id = connection.execute(
