@@ -30,6 +30,13 @@ def _backend_trees():
         )
         for path in sorted(module_dir.rglob("*.py"))
         if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
+    ] + [
+        (
+            "app.host.adapters.autonomous_engineering." + path.stem,
+            path,
+        )
+        for path in sorted((app_dir / "host" / "adapters" / "autonomous_engineering").glob("*.py"))
+        if path.name != "__init__.py"
     ]
     return {
         module: (
@@ -145,13 +152,14 @@ def test_state_lock_implementations_have_one_authoritative_module():
     definitions = {}
     module_dir = app_dir / "modules" / "autonomous_engineering"
     source_paths = list(app_dir.glob("autonomous_engineering*.py")) + [
-        path for path in module_dir.glob("*.py") if path.name != "__init__.py"
+        path for path in module_dir.rglob("*.py")
+        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
     ]
     for path in source_paths:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         module = (
             f"app.{path.stem}" if path.parent == app_dir
-            else f"app.modules.autonomous_engineering.{path.stem}"
+            else "app.modules.autonomous_engineering." + ".".join(path.relative_to(module_dir).with_suffix("").parts)
         )
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
