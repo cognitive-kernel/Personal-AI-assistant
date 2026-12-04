@@ -103,6 +103,28 @@ PREFIX_OWNERS = {
     "hardware": "platform_adapters",
     "windows_powershell": "platform_adapters",
     "usage_metrics": "llm_runtime",
+    "autonomous_runner": "autonomous_engineering",
+    "autonomous_state_broker": "autonomous_engineering",
+    "autonomous_pending_task": "autonomous_engineering",
+    "autonomousollama": "autonomous_engineering",
+    "autonomouswindows": "autonomous_engineering",
+    "autonomousstatebroker": "autonomous_engineering",
+    "check_autonomous": "autonomous_engineering",
+    "configure_autonomous_engineering": "autonomous_engineering",
+    "ensure_autonomous": "autonomous_engineering",
+    "provision_autonomous": "autonomous_engineering",
+    "test_autonomous": "autonomous_engineering",
+    "benchmark_ollama": "llm_runtime",
+    "benchmark_task": "task_runtime",
+    "evaluate_experience": "experience",
+    "evaluate_factual": "knowledge",
+    "evaluate_learning": "learning",
+    "generate_learning": "learning",
+    "inspect_sqlite": "storage",
+    "repair_legacy_rejected": "knowledge",
+    "run_answer_quality": "quality",
+    "run_knowledge": "knowledge",
+    "verify_ollama": "llm_runtime",
 }
 
 def _is_host_compatibility_facade(path: Path) -> bool:
@@ -143,7 +165,7 @@ def _prefix_owner_for_path(path: Path) -> str | None:
         stem = stem[5:]
     if (len(parts) >= 2 and parts[0] == "app") or (parts and parts[0] in {"tests", "scripts"}):
         for prefix, owner in PREFIX_OWNERS.items():
-            if stem.startswith(prefix):
+            if stem.casefold().startswith(prefix.casefold()):
                 return owner
     return None
 
@@ -182,9 +204,9 @@ def owner_for_path(path: Path) -> str:
     if (
         explicit == "host"
         and inferred
-        and parts[0] == "app"
+        and parts[0] in {"app", "tests", "scripts"}
         and normalized not in HOST_INFRASTRUCTURE_PATHS
-        and not _is_host_compatibility_facade(path)
+        and (parts[0] != "app" or not _is_host_compatibility_facade(path))
     ):
         return inferred
     if isinstance(explicit, str) and explicit.strip():

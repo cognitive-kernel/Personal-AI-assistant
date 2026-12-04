@@ -276,3 +276,12 @@ def test_owner_for_import_prefers_explicit_legacy_facade_ownership(monkeypatch):
     assert audit_module.owner_for_import("app.db") == "host"
     assert audit_module.owner_for_import("app.task_worker") == "host"
     assert audit_module.owner_for_import("app.learning_candidates") == "learning"
+
+
+def test_module_specific_tests_and_scripts_keep_their_module_owner():
+    assert owner_for_path(Path("tests/test_learning_escalations.py")) == "learning"
+    assert owner_for_path(Path("tests/test_autonomous_runner_provisioning.py")) == "autonomous_engineering"
+    assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "learning"
+    assert owner_for_path(Path("scripts/autonomous_engineering_checkpoint.py")) == "autonomous_engineering"
+    assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "llm_runtime"
+    assert owner_for_path(Path("scripts/check_markdown_links.py")) == "host"
