@@ -45,6 +45,24 @@ class FactualClaimTestRequest(BaseModel):
 
 
 
+class FactualClaimReviewSource(BaseModel):
+    url: str = Field(min_length=9, max_length=2048, pattern=r"^https://")
+    title: str = Field(default="", max_length=250)
+    content: str = Field(min_length=40, max_length=4000)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class FactualClaimReviewRequest(BaseModel):
+    contract_version: StrictInt = 1
+    question: str = Field(min_length=1, max_length=3000)
+    answer: str = Field(min_length=1, max_length=10000)
+    sources: list[FactualClaimReviewSource] = Field(min_length=1, max_length=8)
+    model_override: str | None = Field(default=None, max_length=200)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 def create_factual_router(
     *,
     factual_source_checks: Any,
@@ -57,6 +75,7 @@ def create_factual_router(
     require_client: Any,
     configured_provider: Any = None,
     reviewer_configured_provider: Any = None,
+    claim_review_service: Any = None,
 ) -> APIRouter:
     """Create factual-verification endpoints without importing Host implementations."""
     ports = (
@@ -100,6 +119,33 @@ def create_factual_router(
     is_configured = configured_provider or _configured
     is_reviewer_configured = reviewer_configured_provider or _reviewer_configured
 
+
+
+    @router.post("/v1/claim-review")
+    def review_factual_claims(request: FactualClaimReviewRequest) -> dict[str, Any]:
+        """Run the versioned source-constrained claim-review contract."""
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported claim-review contract version.")
+        if not callable(claim_review_service):
+            raise HTTPException(status_code=503, detail="Claim review capability is unavailable.")
+        try:
+            result = claim_review_service(
+                request.question,
+                request.answer,
+                [source.model_dump() for source in request.sources],
+                model_override=request.model_override,
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Claim review capability is unavailable.") from exc
+        if (
+            not isinstance(result, dict)
+            or not isinstance(result.get("passed"), bool)
+            or result.get("overall") not in {"supported", "contradicted", "insufficient_evidence"}
+            or not isinstance(result.get("claims"), list)
+            or len(result["claims"]) > 30
+        ):
+            raise HTTPException(status_code=502, detail="Claim review provider returned an invalid response.")
+        return {"contract_version": 1, "result": result}
 
     @router.get("/test-history")
     def list_factual_test_history(

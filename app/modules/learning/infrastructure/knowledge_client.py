@@ -1,0 +1,117 @@
+"""Loopback-only HTTP client for the optional Knowledge claim-review contract v1."""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from typing import Any
+
+_ENDPOINT = "/api/factual-knowledge/v1/claim-review"
+_TIMEOUT_SECONDS = 4.0
+_MAX_RESPONSE_BYTES = 1024 * 1024
+
+
+def _unavailable(reason: str) -> dict[str, Any]:
+    return {
+        "passed": False,
+        "overall": "insufficient_evidence",
+        "claims": [],
+        "source_conflicts": [],
+        "error": reason,
+    }
+
+
+def _loopback_origin(value: str) -> str | None:
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        port = parsed.port
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+            or parsed.path not in {"", "/"}
+            or port == 0
+        ):
+            return None
+        try:
+            is_loopback = ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            is_loopback = hostname.casefold() == "localhost"
+        if not is_loopback:
+            return None
+        return f"{parsed.scheme}://{parsed.netloc}"
+    except ValueError:
+        return None
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def review_answer_claims(
+    question: str,
+    answer: str,
+    sources: list[dict[str, Any]],
+    *,
+    model_override: str | None = None,
+) -> dict[str, Any]:
+    """Call Knowledge over HTTP; absent, disabled, or invalid services fail closed."""
+    base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
+    if base_url is None:
+        return _unavailable("knowledge_service_disabled_or_invalid_endpoint")
+    if (
+        not isinstance(question, str) or not question.strip() or len(question) > 3000
+        or not isinstance(answer, str) or not answer.strip() or len(answer) > 10000
+        or not isinstance(sources, list) or not 1 <= len(sources) <= 8
+    ):
+        return _unavailable("invalid_claim_review_request")
+    token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
+    payload = {
+        "contract_version": 1,
+        "question": question,
+        "answer": answer,
+        "sources": sources,
+        "model_override": model_override,
+    }
+    request = Request(
+        base_url + _ENDPOINT,
+        data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return _unavailable("knowledge_service_response_too_large")
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return _unavailable("knowledge_service_unavailable")
+    if (
+        not isinstance(envelope, dict)
+        or set(envelope) != {"contract_version", "result"}
+        or envelope.get("contract_version") != 1
+        or not isinstance(envelope.get("result"), dict)
+    ):
+        return _unavailable("knowledge_service_contract_mismatch")
+    result = envelope["result"]
+    if (
+        not isinstance(result.get("passed"), bool)
+        or result.get("overall") not in {"supported", "contradicted", "insufficient_evidence"}
+        or not isinstance(result.get("claims"), list)
+        or len(result["claims"]) > 30
+    ):
+        return _unavailable("knowledge_service_invalid_result")
+    return result

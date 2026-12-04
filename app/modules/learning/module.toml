@@ -10,6 +10,17 @@ package = "portable-learning"
 [dependencies]
 external = ["fastapi>=0.110,<1", "pydantic>=2"]
 
+[optional_dependencies.knowledge_claim_review]
+enabled_by_default = false
+transport = "http"
+contract = "factual-claim-review"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/claim-review"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "insufficient_evidence"
+
 [optional_dependencies.llm_runtime_usage]
 enabled_by_default = false
 transport = "schema_versioned_exchange_file"

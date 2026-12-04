@@ -61,9 +61,17 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
         ],
     )
 
+    monkeypatch.setattr(
+        review, "review_answer_claims",
+        lambda question, answer, sources, *, model_override=None: {
+            "passed": False, "overall": "insufficient_evidence", "claims": [],
+            "error": "test_review_unavailable",
+        },
+    )
     result = review.research_candidate_online(candidate_id, "Python built-in types", limit=1)
 
     assert result["status"] == "completed"
+    assert result["claim_review"]["error"] == "test_review_unavailable"
     assert result["stored"] == 1
     with db.learning_connection() as connection:
         candidate = connection.execute(

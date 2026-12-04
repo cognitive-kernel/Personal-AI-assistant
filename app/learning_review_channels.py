@@ -15,6 +15,8 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from .modules.learning.infrastructure.knowledge_client import review_answer_claims
+
 from .db import get_settings, init_databases, learning_connection
 from .pinned_http import PinnedHTTPHandler, PinnedHTTPSHandler
 from .learning_prompt_registry import prompt_version
@@ -173,7 +175,6 @@ def research_candidate_online(
     claim_review: dict[str, Any] = {"overall": "insufficient_evidence", "classified_sources": 0}
     if review_sources:
         try:
-            from .claim_review import review_answer_claims
             reviewed_answer = str(candidate["content"] or "")
             # Make retrieved evidence URLs explicit to the reviewer. The excerpts are
             # still the only permitted factual evidence; URLs alone never earn support.

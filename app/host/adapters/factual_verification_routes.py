@@ -10,6 +10,7 @@ from ... import (
     task_manager,
 )
 from ...task_routes import require_loopback_client
+from ...claim_review import review_answer_claims
 from ...modules.knowledge.api.factual_routes import (
     FactualClaimTestRequest,
     FactualSourceRefreshRequest,
@@ -71,6 +72,7 @@ router = create_factual_router(
     require_client=require_loopback_client,
     configured_provider=lambda language="python": _configured(language),
     reviewer_configured_provider=lambda: _reviewer_configured(),
+    claim_review_service=review_answer_claims,
 )
 
 list_factual_test_history = router.list_factual_test_history
