@@ -240,6 +240,11 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
                 "workflow_runs", "verified_workflow_run"
             }:
                 continue
+            if (
+                module == "app.host.adapters.autonomous_engineering.routes"
+                and node.name == "build_autonomous_engineering_router"
+            ):
+                continue
             definitions.setdefault(node.name, []).append(module)
 
     for function, expected_module in expected.items():

@@ -12,8 +12,6 @@ import io
 import json
 import os
 import plistlib
-import pwd
-import grp
 import shutil
 import stat
 import socket
@@ -94,6 +92,7 @@ def _assert_no_active_runner_worker(system: str) -> None:
 
 
 def _resolve_service_uid(raw_identity: str, *, source: str) -> int:
+    import pwd
     value = (raw_identity or "").strip()
     if not value:
         raise RuntimeError(f"{source} did not publish a dedicated non-root Runner identity.")
@@ -276,6 +275,7 @@ def _acquire_lock(path: Path, *, owner_uid: int | None = None, owner_gid: int | 
 
 
 def _migrate_legacy_state(state_dir: Path, legacy_home: Path | None, service_uid: int) -> None:
+    import pwd
     if legacy_home is None:
         return
     legacy = legacy_home / ".personal-ai-assistant" / "autonomous-engineering"
