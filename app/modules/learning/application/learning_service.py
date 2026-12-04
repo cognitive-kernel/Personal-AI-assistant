@@ -25,7 +25,7 @@ from ..domain.prompt_registry import (
     prompt_version,
 )
 from ..domain.costs import estimate_usage_cost
-from ..infrastructure import knowledge_client
+from ..infrastructure import knowledge_client, experience_client
 
 
 class LearningError(RuntimeError):
@@ -47,7 +47,6 @@ web_sources = port_proxy("web_sources")
 learning_prerequisites = port_proxy("learning_prerequisites")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
-experience = port_proxy("experience")
 learning_durable_budget = port_proxy("learning_durable_budget")
 learning_tasks = port_proxy("learning_tasks")
 
@@ -527,8 +526,7 @@ def _indexed_knowledge_for_topic(topic: str) -> list[dict[str, str]]:
 def _failure_warnings_for_topic(topic: str, *, limit: int = 3) -> list[dict[str, Any]]:
     """Return bounded failed-experience warnings for self-correction, never as factual proof."""
     try:
-        search_relevant_failures = experience.search_relevant_failures
-        found = search_relevant_failures(topic, limit=max(1, min(3, int(limit))))
+        found = experience_client.search_relevant_failures(topic, limit=max(1, min(3, int(limit))))
     except Exception:
         return []
     warnings: list[dict[str, Any]] = []
