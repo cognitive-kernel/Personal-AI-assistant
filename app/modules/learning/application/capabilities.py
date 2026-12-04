@@ -241,7 +241,7 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         rows = [dict(row) for row in connection.execute(sql, params).fetchall()]
         topic_keys = {str(row["topic"]).strip().casefold() for row in rows}
         try:
-            experience_rows = experience.list_experiences(status="verified", limit=5000)
+            experience_rows = experience.list_experiences(status="verified", limit=200)
         except LearningPortUnavailable:
             experience_rows = []
         practical_by_topic = _practical_evidence_map(experience_rows, topic_keys)

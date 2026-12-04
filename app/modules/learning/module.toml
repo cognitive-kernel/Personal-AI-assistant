@@ -65,11 +65,13 @@ timeout_ms = 5000
 fallback = "empty_capability_map"
 
 [optional_dependencies.experience_evidence]
-enabled_by_default = false
+enabled_by_default = true
 transport = "http"
 contract = "experience-list/v1"
 contract_version = 1
+endpoint = "/api/experiences"
 base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
 timeout_ms = 4000
 fallback = "no_practical_evidence"
 
