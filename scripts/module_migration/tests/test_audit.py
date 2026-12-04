@@ -295,6 +295,7 @@ def test_dynamic_import_visitor_records_literal_module_targets():
     assert visitor.dynamic == [{
         "call": "import_module",
         "line": 1,
+        "target_expression": "'app.modules.chat.history'",
         "target": "app.modules.chat.history",
     }]
 
@@ -307,7 +308,9 @@ def test_dynamic_file_loader_records_literal_path():
     assert visitor.dynamic == [{
         "call": "spec_from_file_location",
         "line": 1,
+        "target_expression": "'probe'",
         "target": "probe",
+        "file_path_expression": "'app/modules/chat/probe.py'",
         "file_path": "app/modules/chat/probe.py",
     }]
 
@@ -326,7 +329,7 @@ def test_dynamic_file_loader_preserves_unresolved_path_expression():
     assert visitor.dynamic == [{
         "call": "spec_from_file_location",
         "line": 1,
-        "target_expression": '"probe"',
+        "target_expression": "'probe'",
         "target": "probe",
         "file_path_expression": "str(module_path)",
     }]
