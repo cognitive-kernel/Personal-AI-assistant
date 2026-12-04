@@ -138,11 +138,11 @@ def test_windows_app_state_paths_are_mediated_by_the_broker():
     agent = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
     client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
 
-    assert "from .autonomous_engineering_state_broker import health" in progress
-    assert "from .autonomous_engineering_state_broker import pending_work" in progress
-    assert "from .autonomous_engineering_state_broker import progress" in progress
-    assert "from .autonomous_engineering_state_broker import diagnostics" in progress
-    assert "from .autonomous_engineering_state_broker import cleanup" in progress
+    assert "from ..infrastructure.state_broker import health" in progress
+    assert "from ..infrastructure.state_broker import pending_work" in progress
+    assert "from ..infrastructure.state_broker import progress" in progress
+    assert "from ..infrastructure.state_broker import diagnostics" in progress
+    assert "from ..infrastructure.state_broker import cleanup" in progress
     assert "cleanup_shared_progress_data" in agent
     assert "_MAX_RESPONSE_BYTES = 16 * 1024 * 1024" in client
 

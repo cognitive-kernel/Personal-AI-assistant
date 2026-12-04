@@ -268,7 +268,7 @@ def test_durable_and_checkpoint_locks_share_one_platform_primitive():
 
     assert "exclusive_file_lock" in state_lock
     assert "exclusive_file_lock" in checkpoint_lock
-    assert "from app.autonomous_engineering_checkpoint_lock import" in script_checkpoint_lock
+    assert "from app.modules.autonomous_engineering.infrastructure.checkpoint_lock import" in script_checkpoint_lock
     assert "exclusive_file_lock" in primitive_facade
     assert "msvcrt" not in state_lock + checkpoint_lock
     assert "fcntl" not in state_lock + checkpoint_lock
