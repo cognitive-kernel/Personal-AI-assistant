@@ -84,6 +84,8 @@ class FactualReviewedClaimSource(BaseModel):
 
 class FactualReviewedClaimPersistence(BaseModel):
     claim: str = Field(min_length=1, max_length=1000)
+    verdict: str = Field(default="insufficient_evidence", max_length=40)
+    reason: str = Field(default="", max_length=1000)
     evidence_urls: list[str] = Field(default_factory=list, max_length=8)
     evidence_quotes: list[dict[str, Any]] = Field(default_factory=list, max_length=10)
 
@@ -379,6 +381,8 @@ def create_factual_router(
                             excerpt=quote,
                             applicability={
                                 "topic": request.topic, "reviewer": request.reviewer[:120],
+                                "review_verdict": item.verdict,
+                                "review_reason": item.reason,
                                 "quote_match": "whitespace_normalized_exact_substring",
                                 "model_assisted_review_only": True, "independent_verification": False,
                             },
