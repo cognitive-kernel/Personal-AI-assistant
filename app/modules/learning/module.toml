@@ -94,3 +94,12 @@ token_env = "RESEARCH_API_TOKEN"
 endpoints = ["/api/research/v1/sources/discover", "/api/research/v1/sources/fetch"]
 timeout_ms = 12000
 fallback = "no_external_sources"
+
+[optional_dependencies.task_dispatch]
+enabled_by_default = true
+transport = "host-port"
+contract = "learning-task-dispatch/v1"
+contract_version = 1
+path = "enqueue_learning_task"
+timeout_ms = 5000
+fallback = "leave_regeneration_job_queued_for_reconciliation"

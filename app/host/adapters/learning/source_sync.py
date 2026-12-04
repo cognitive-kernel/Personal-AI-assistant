@@ -15,9 +15,10 @@ from app.modules.learning.application.source_sync import (
     check_sources,
     queue_lesson_regeneration,
     record_review_decision,
+    web_sources,
 )
 
 __all__ = [
     "MAX_SNAPSHOT_CHARS", "MAX_SOURCES_PER_CHECK", "capture_source_snapshot",
-    "check_sources", "queue_lesson_regeneration", "record_review_decision",
+    "check_sources", "queue_lesson_regeneration", "record_review_decision", "web_sources",
 ]

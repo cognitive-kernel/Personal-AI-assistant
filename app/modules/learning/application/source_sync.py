@@ -11,7 +11,7 @@ import re
 from typing import Any
 
 from .ports import LearningPortUnavailable, port_proxy
-from ..infrastructure.research_client import fetch_public_document
+from ..infrastructure import research_client as web_sources
 from .learning_service import create_job
 
 db = port_proxy("db")
@@ -124,7 +124,7 @@ def check_sources(*, limit: int = 10) -> dict[str, Any]:
     for snapshot in snapshots:
         source_ref = str(snapshot["source_ref"])
         try:
-            document = fetch_public_document(
+            document = web_sources.fetch_public_document(
                 source_ref,
                 str(snapshot["source_title"] or "learning source"),
                 max_chars=max(500, min(MAX_SNAPSHOT_CHARS, int(snapshot["snapshot_chars"]))),
