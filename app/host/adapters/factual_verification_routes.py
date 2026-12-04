@@ -73,6 +73,9 @@ router = create_factual_router(
     configured_provider=lambda language="python": _configured(language),
     reviewer_configured_provider=lambda: _reviewer_configured(),
     claim_review_service=review_answer_claims,
+    fetch_document_provider=lambda url, *, max_chars: factual_source_checks._fetch_document(
+        url, "", max_chars=max_chars
+    ),
 )
 
 list_factual_test_history = router.list_factual_test_history
