@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ... import knowledge_lifecycle
+from .... import knowledge_lifecycle
 from ....task_worker import TaskContext
 
 KNOWLEDGE_VALIDATE_TASK_TYPE = "learning.validate_candidate"
