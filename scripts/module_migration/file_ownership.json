@@ -403,8 +403,6 @@
     "scripts/AutonomousWindowsPaths.psm1": "host",
     "scripts/benchmark_ollama_runtime.py": "host",
     "scripts/benchmark_task_queue.py": "host",
-    "scripts/bin/PersonalAIAssistant.StateBroker.exe": "host",
-    "scripts/bin/PersonalAIAssistant.StateBroker.exe.sha256": "host",
     "scripts/check_autonomous_agent.ps1": "host",
     "scripts/check_autonomous_runner.ps1": "host",
     "scripts/check_import_cycles.py": "host",
