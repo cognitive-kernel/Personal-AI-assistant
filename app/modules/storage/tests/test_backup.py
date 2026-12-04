@@ -26,7 +26,7 @@ def test_portable_backup_engine_snapshots_and_restores_explicit_database_paths(t
     assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
 
     restored = restore_databases(backup, tmp_path / "restored")
-    assert set(restored) == {"settings", "learning", "cloud_resources"}
+    assert set(restored) == {"settings", "learning", "cloud_resources", "task_runtime"}
     for path in restored.values():
         with sqlite3.connect(path) as connection:
             assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
@@ -46,4 +46,4 @@ def test_portable_backup_engine_requires_explicit_database_path_provider(tmp_pat
     _database(tmp_path / "cloud.sqlite3", "cloud")
     _database(tmp_path / "task_runtime.sqlite3", "task_runtime")
     manifest = backup.backup_configured_databases(tmp_path / "configured")
-    assert manifest["format_version"] == 2
+    assert manifest["format_version"] == 3
