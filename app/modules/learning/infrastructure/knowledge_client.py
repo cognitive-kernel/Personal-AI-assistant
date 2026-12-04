@@ -56,6 +56,21 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def estimate_review_prompt_tokens(question: str, sources: list[dict[str, Any]]) -> int:
+    """Conservative Learning-side budget estimate without importing Knowledge internals."""
+    if not isinstance(question, str) or not question.strip() or not isinstance(sources, list) or not sources:
+        return 0
+    source_chars = 0
+    for source in sources[:8]:
+        if not isinstance(source, dict):
+            continue
+        source_chars += sum(
+            len(str(source.get(key, ""))) for key in ("url", "title", "content")
+        )
+    # Reserve a 10k-character answer and a conservative system/schema envelope.
+    return max(1, (len(question) + source_chars + 13000 + 1) // 2)
+
+
 def retrieve_factual_knowledge(
     query: str,
     *,
