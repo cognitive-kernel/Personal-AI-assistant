@@ -63,6 +63,16 @@ class FactualClaimReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FactualKnowledgeRetrievalRequest(BaseModel):
+    contract_version: StrictInt = 1
+    query: str = Field(min_length=1, max_length=3000)
+    domain: str = Field(min_length=1, max_length=100)
+    environment_name: str = Field(min_length=1, max_length=100)
+    environment_version: str = Field(min_length=1, max_length=100)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 def create_factual_router(
     *,
     factual_source_checks: Any,
@@ -146,6 +156,98 @@ def create_factual_router(
         ):
             raise HTTPException(status_code=502, detail="Claim review provider returned an invalid response.")
         return {"contract_version": 1, "result": result}
+
+
+    @router.post("/v1/retrieval")
+    def retrieve_verified_factual_knowledge(
+        request: FactualKnowledgeRetrievalRequest,
+    ) -> dict[str, Any]:
+        """Return bounded eligible factual claims for one exact technical environment."""
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported factual-retrieval contract version.")
+        if request.domain != request.environment_name:
+            raise HTTPException(status_code=422, detail="Factual retrieval requires an exact environment scope.")
+        try:
+            with knowledge_repository.connection() as connection:
+                claims = factual_knowledge.search_retrievable_claims(
+                    connection,
+                    request.query,
+                    limit=3,
+                    domain=request.domain,
+                    environment_name=request.environment_name,
+                    environment_version=request.environment_version,
+                )
+                eligible = factual_knowledge.list_retrievable_claims(
+                    connection,
+                    limit=500,
+                    domain=request.domain,
+                    environment_name=request.environment_name,
+                    environment_version=request.environment_version,
+                )
+                eligible_by_id = {int(claim["id"]): claim for claim in eligible}
+                relations_by_claim: dict[int, list[dict[str, Any]]] = {}
+                for claim in claims:
+                    claim_id = int(claim["id"])
+                    edges = factual_knowledge.traverse_knowledge_relations(
+                        connection, claim_id, max_depth=2, limit=12
+                    )
+                    relations_by_claim[claim_id] = [
+                        {
+                            "related_knowledge_id": int(edge["knowledge_id"]),
+                            "relation_path": str(edge.get("relation_path", ""))[:500],
+                            "depth": int(edge["depth"]),
+                            "eligible_same_environment": (
+                                int(edge["knowledge_id"]) in eligible_by_id
+                                and edge["domain_name"] == request.domain
+                                and edge["environment_name"] == request.environment_name
+                                and edge["environment_version"] == request.environment_version
+                            ),
+                            "lifecycle_status": str(edge.get("lifecycle_status", ""))[:100],
+                            "evidence_level": str(edge.get("evidence_level", ""))[:100],
+                        }
+                        for edge in edges[:12]
+                    ]
+            context: list[dict[str, Any]] = []
+            for item in claims:
+                sources = [
+                    {
+                        "url": str(source.get("source_ref", ""))[:1000],
+                        "sha256": str(source.get("source_hash", ""))[:100],
+                        "excerpt": str(source.get("excerpt", ""))[:1000],
+                    }
+                    for source in item.get("evidence", [])[:3]
+                    if str(source.get("source_ref", "")).startswith("https://")
+                    and source.get("source_hash")
+                ]
+                tests = [
+                    {
+                        "name": str(test.get("test_name", ""))[:200],
+                        "environment": (
+                            str(test.get("environment_name", "")) + " "
+                            + str(test.get("environment_version", ""))
+                        ).strip()[:100],
+                        "result": str(test.get("result_summary", ""))[:500],
+                    }
+                    for test in item.get("passing_tests", [])[:3]
+                ]
+                if not sources or not tests:
+                    continue
+                context.append({
+                    "id": int(item["id"]),
+                    "claim": str(item.get("claim", ""))[:1000],
+                    "evidence_level": str(item.get("evidence_level", "")),
+                    "environment": (
+                        str(item.get("environment_name", "")) + " "
+                        + str(item.get("environment_version", ""))
+                    ).strip()[:100],
+                    "sources": sources,
+                    "passing_tests": tests,
+                    "relations": relations_by_claim.get(int(item["id"]), []),
+                    "status": "eligible_verified_factual_knowledge",
+                })
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(status_code=503, detail="Factual retrieval is unavailable.") from exc
+        return {"contract_version": 1, "items": context}
 
     @router.get("/test-history")
     def list_factual_test_history(

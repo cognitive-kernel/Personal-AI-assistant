@@ -13,8 +13,8 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-from . import chat_audit, claim_review, db, experience, experience_capture_consent, factual_knowledge, learning, ollama, web_sources
-from .modules.knowledge import repository as knowledge_repository
+from . import chat_audit, db, experience, experience_capture_consent, learning, ollama, web_sources
+from .modules.research.infrastructure.knowledge_client import review_answer_claims, retrieve_factual_knowledge_context
 
 _TECHNICAL_MARKERS = (
     "error", "exception", "bug", "debug", "traceback", "stack trace", "code",
@@ -61,94 +61,21 @@ def should_use_research(message: str) -> bool:
 
 
 def _factual_knowledge_context(message: str) -> list[dict[str, Any]]:
-    """Retrieve eligible claims only for one unambiguous, exact technical environment."""
+    """Retrieve eligible claims through the versioned Knowledge HTTP boundary."""
     domain = learning._factual_domain_for_topic(message)
     if domain is None:
         return []
     environment_name, environment_version, _specificity = domain
     try:
-        with knowledge_repository.connection() as connection:
-            claims = factual_knowledge.search_retrievable_claims(
-                connection,
-                message,
-                limit=3,
-                domain=environment_name,
-                environment_name=environment_name,
-                environment_version=environment_version,
-            )
-            eligible = factual_knowledge.list_retrievable_claims(
-                connection,
-                limit=500,
-                domain=environment_name,
-                environment_name=environment_name,
-                environment_version=environment_version,
-            )
-            eligible_by_id = {int(claim["id"]): claim for claim in eligible}
-            relations_by_claim: dict[int, list[dict[str, Any]]] = {}
-            for claim in claims:
-                claim_id = int(claim["id"])
-                edges = factual_knowledge.traverse_knowledge_relations(
-                    connection, claim_id, max_depth=2, limit=12
-                )
-                relations_by_claim[claim_id] = [
-                    {
-                        "related_knowledge_id": int(edge["knowledge_id"]),
-                        "relation_path": edge["relation_path"],
-                        "depth": int(edge["depth"]),
-                        "eligible_same_environment": (
-                            int(edge["knowledge_id"]) in eligible_by_id
-                            and edge["domain_name"] == environment_name
-                            and edge["environment_name"] == environment_name
-                            and edge["environment_version"] == environment_version
-                        ),
-                        "lifecycle_status": edge["lifecycle_status"],
-                        "evidence_level": edge["evidence_level"],
-                    }
-                    for edge in edges
-                ]
+        return retrieve_factual_knowledge_context(
+            message,
+            domain=environment_name,
+            environment_name=environment_name,
+            environment_version=environment_version,
+        )
     except Exception as exc:
-        # Retrieval must fail closed without blocking chat or leaking storage details.
         logger.warning("Verified factual knowledge lookup failed (%s)", type(exc).__name__)
         return []
-    context: list[dict[str, Any]] = []
-    for item in claims:
-        sources = [
-            {
-                "url": str(source.get("source_ref", ""))[:1000],
-                "sha256": str(source.get("source_hash", ""))[:100],
-                "excerpt": str(source.get("excerpt", ""))[:1000],
-            }
-            for source in item.get("evidence", [])[:3]
-            if str(source.get("source_ref", "")).startswith("https://")
-            and source.get("source_hash")
-        ]
-        tests = [
-            {
-                "name": str(test.get("test_name", ""))[:200],
-                "environment": (
-                    str(test.get("environment_name", "")) + " " +
-                    str(test.get("environment_version", "")
-                )).strip()[:100],
-                "result": str(test.get("result_summary", ""))[:500],
-            }
-            for test in item.get("passing_tests", [])[:3]
-        ]
-        if not sources or not tests:
-            continue
-        context.append({
-            "id": int(item["id"]),
-            "claim": str(item.get("claim", ""))[:1000],
-            "evidence_level": str(item.get("evidence_level", "")),
-            "environment": (
-                str(item.get("environment_name", "")) + " " +
-                str(item.get("environment_version", "")
-            )).strip()[:100],
-            "sources": sources,
-            "passing_tests": tests,
-            "relations": relations_by_claim.get(int(item["id"]), []),
-            "status": "eligible_verified_factual_knowledge",
-        })
-    return context
 
 
 def _memory_context(message: str) -> dict[str, list[dict[str, Any]]]:
@@ -347,7 +274,7 @@ def _source_conflict_reason(message: str, review: dict[str, Any]) -> str:
 
 def _review(question: str, answer_text: str, sources: list[dict[str, str]]) -> dict[str, Any]:
     try:
-        return claim_review.review_answer_claims(question, answer_text, sources)
+        return review_answer_claims(question, answer_text, sources)
     except Exception as exc:
         return {
             "passed": False,

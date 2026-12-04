@@ -61,3 +61,62 @@ def test_claim_review_endpoint_exposes_versioned_injected_service():
     assert response.json()["contract_version"] == 1
     assert response.json()["result"]["passed"] is True
     assert response.json()["result"]["model_override"] == "review-model"
+
+
+
+def test_factual_retrieval_endpoint_returns_bounded_verified_context(monkeypatch):
+    from contextlib import contextmanager
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    claim = {
+        "id": 7,
+        "claim": "Python lists preserve order and support indexed updates.",
+        "evidence_level": "L2_tested",
+        "environment_name": "python",
+        "environment_version": "3.12",
+        "evidence": [{
+            "source_ref": "https://docs.python.org/3/library/stdtypes.html",
+            "source_hash": "a" * 64,
+            "excerpt": "Lists are mutable sequences and preserve insertion order.",
+        }],
+        "passing_tests": [{
+            "test_name": "list-order-regression",
+            "environment_name": "python",
+            "environment_version": "3.12",
+            "result_summary": "Ordering and indexed assignment behaved as expected.",
+        }],
+    }
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "search_retrievable_claims", lambda *_args, **_kwargs: [claim])
+    monkeypatch.setattr(factual_routes.factual_knowledge, "list_retrievable_claims", lambda *_args, **_kwargs: [claim])
+    monkeypatch.setattr(factual_routes.factual_knowledge, "traverse_knowledge_relations", lambda *_args, **_kwargs: [])
+
+    services = {
+        "factual_source_checks": SimpleNamespace(),
+        "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(),
+        "sandbox_tasks": SimpleNamespace(),
+        "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(),
+        "get_settings": lambda: {},
+        "require_client": lambda: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    response = TestClient(app).post("/api/factual-knowledge/v1/retrieval", json={
+        "contract_version": 1,
+        "query": "Python list order and updates",
+        "domain": "python",
+        "environment_name": "python",
+        "environment_version": "3.12",
+    })
+    assert response.status_code == 200
+    assert response.json()["contract_version"] == 1
+    assert response.json()["items"][0]["id"] == 7
+    assert response.json()["items"][0]["sources"][0]["url"].startswith("https://")
