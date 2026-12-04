@@ -29,3 +29,14 @@ base_path = "/api/factual-knowledge"
 contract_version = 1
 endpoints = ["/v1/claim-review", "/v1/retrieval"]
 authentication = "loopback_client"
+
+[optional_dependencies.learning_review]
+enabled_by_default = false
+transport = "http"
+contract = "learning-reviewer/v1"
+contract_version = 1
+endpoints = ["/api/learning/v1/reviewers", "/api/learning/v1/reviewers/run"]
+base_url_env = "LEARNING_API_BASE_URL"
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 45000
+fallback = "leave_candidate_temporary"

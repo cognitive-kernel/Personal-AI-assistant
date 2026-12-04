@@ -503,7 +503,8 @@ def validate_candidate_with_models(
     This is a bounded queue-worker operation. Missing sources/models or disagreement
     stays temporary; a single failing or unavailable check never triggers rejection.
     """
-    from . import ollama, web_sources, learning_review_adapters, usage_metrics
+    from . import web_sources, usage_metrics
+    from .modules.knowledge.infrastructure.learning_review_client import list_reviewers, run_reviewer
 
     init_databases()
     with learning_connection() as connection:
@@ -582,12 +583,7 @@ def validate_candidate_with_models(
             "readiness": candidate_readiness(candidate_id),
         }
 
-    settings = get_settings()
-    try:
-        installed = ollama.list_models()
-    except Exception:
-        installed = []
-    reviewers = learning_review_adapters.list_reviewers(settings, installed)
+    reviewers = list_reviewers()
     if len(reviewers) < 2:
         return {
             "candidate_id": candidate_id,
@@ -635,7 +631,7 @@ def validate_candidate_with_models(
         fallback_reviewer_id = str(reviewer["reviewer_id"])
         fallback_digest = str(reviewer["digest"])
         try:
-            provider_result = learning_review_adapters.run_reviewer(
+            provider_result = run_reviewer(
                 reviewer,
                 serialized,
                 system_prompt=(
@@ -661,13 +657,12 @@ def validate_candidate_with_models(
             output_hash = hashlib.sha256(str(raw).encode("utf-8")).hexdigest()
             # Recheck local model identity after inference; a changed digest cannot support a verdict.
             if provider_result["provider_id"] == "ollama":
-                current_models = ollama.list_models()
-                current_digest = next(
-                    (str(item.get("digest", "")) for item in current_models
-                     if isinstance(item, dict) and str(item.get("name", "")).strip() == provider_result["model"]),
-                    "",
+                current_reviewer = next(
+                    (item for item in list_reviewers()
+                     if item.get("reviewer_id") == actual_reviewer_id),
+                    None,
                 )
-                if current_digest != actual_digest:
+                if current_reviewer is None or str(current_reviewer.get("digest", "")) != actual_digest:
                     raise ValueError("reviewer model identity changed during inference")
             parsed = json.loads(raw.strip()) if isinstance(raw, str) else {}
             if not isinstance(parsed, dict) or parsed.get("verdict") not in _VERDICTS:

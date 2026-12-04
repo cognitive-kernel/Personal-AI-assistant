@@ -15,7 +15,30 @@ def lifecycle_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
-    return TestClient(app, client=("127.0.0.1", 12345))
+    client = TestClient(app, client=("127.0.0.1", 12345))
+    from app.modules.knowledge.infrastructure import learning_review_client
+
+    monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
+
+    class _Response:
+        def __init__(self, content): self._content = content
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return self._content
+
+    class _Opener:
+        def open(self, request, timeout):
+            from urllib.parse import urlsplit
+            path = urlsplit(request.full_url).path
+            payload = json.loads(request.data.decode("utf-8")) if request.data else None
+            if request.get_method() == "GET":
+                response = client.get(path)
+            else:
+                response = client.post(path, json=payload)
+            return _Response(response.content)
+
+    monkeypatch.setattr(learning_review_client, "build_opener", lambda *_args: _Opener())
+    return client
 
 
 def _candidate(job_id: int, *, status: str = "awaiting_test") -> tuple[int, str]:

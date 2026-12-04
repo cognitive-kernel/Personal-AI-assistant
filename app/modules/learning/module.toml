@@ -45,7 +45,7 @@ schema_version = 2
 [api]
 base_path = "/api/learning/v1"
 contract_version = 1
-endpoints = ["/chat-candidates", "/chat-candidate-context"]
+endpoints = ["/chat-candidates", "/chat-candidate-context", "/reviewers", "/reviewers/run"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "LEARNING_API_TOKEN"
 
