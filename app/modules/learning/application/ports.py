@@ -17,6 +17,16 @@ def configure_ports(**ports: Any) -> None:
     _PORTS.update(ports)
 
 
+def configure_port(name: str, value: Any) -> None:
+    """Register one optional adapter without replacing other module ports."""
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("port name must be non-empty.")
+    if value is None:
+        _PORTS.pop(name, None)
+    else:
+        _PORTS[name] = value
+
+
 def clear_ports() -> None:
     """Clear configured ports, primarily for isolated package tests."""
     _PORTS.clear()
