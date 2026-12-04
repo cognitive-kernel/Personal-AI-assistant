@@ -5,7 +5,7 @@ api_version = 1
 description = "Portable read-only OCI and Kaggle account quota parsers and opt-in CLI adapters"
 python = ">=3.10"
 entrypoint = "cloud_quota:__init__"
-standalone = false
+standalone = true
 package = "portable-cloud-quota-module"
 
 [dependencies]
