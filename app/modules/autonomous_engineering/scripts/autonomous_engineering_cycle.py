@@ -83,8 +83,8 @@ except ImportError:  # Direct script execution from the scripts directory.
     from ..domain.task_owner import (WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked, validate_pending_task_owner_unlocked, owner_fence)
 
 try:
-    from . from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
-    from . from . import autonomous_engineering_cycle_workspace as _cycle_workspace
+    from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
+    from . import autonomous_engineering_cycle_workspace as _cycle_workspace
 except ImportError:  # Direct script execution from the scripts directory.
     from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
     from . import autonomous_engineering_cycle_workspace as _cycle_workspace
