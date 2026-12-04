@@ -323,7 +323,7 @@ def create_factual_router(
                         quote = quote_item.get("quote")
                         if not isinstance(quote, str) or not 20 <= len(quote.strip()) <= 1000:
                             continue
-                        if re.sub(r"\\s+", " ", quote.strip()) not in re.sub(r"\\s+", " ", source.content).strip():
+                        if re.sub(r"\s+", " ", quote.strip()) not in re.sub(r"\s+", " ", source.content).strip():
                             continue
                         quotes_by_url[quote_url] = quote.strip()
                     for url in item.evidence_urls:
