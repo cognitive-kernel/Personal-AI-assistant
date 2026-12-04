@@ -31,3 +31,10 @@ owned = true
 migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["research_plan_runs"]
+
+[api]
+base_path = "/api/research/v1"
+contract_version = 1
+endpoints = ["/sources/discover", "/sources/fetch"]
+auth = "loopback_client_and_optional_bearer_token"
+token_env = "RESEARCH_API_TOKEN"
