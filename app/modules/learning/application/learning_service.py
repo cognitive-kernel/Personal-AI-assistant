@@ -50,7 +50,6 @@ knowledge_repository = port_proxy("knowledge_repository")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 experience = port_proxy("experience")
-claim_review = port_proxy("claim_review")
 learning_durable_budget = port_proxy("learning_durable_budget")
 learning_tasks = port_proxy("learning_tasks")
 
@@ -705,7 +704,7 @@ def _select_learning_generation_model(
 
     claim_review_prompt_tokens = 0
     if claim_review_sources:
-        estimate_review_prompt_tokens = claim_review.estimate_review_prompt_tokens
+        estimate_review_prompt_tokens = knowledge_client.estimate_review_prompt_tokens
 
         claim_review_prompt_tokens = estimate_review_prompt_tokens(topic, claim_review_sources)
     # The maximum claim-review answer is 10,000 characters and its output
@@ -1238,7 +1237,7 @@ def run_job(
             sources = claim_review_sources
             if sources:
                 try:
-                    review_answer_claims = claim_review.review_answer_claims
+                    review_answer_claims = knowledge_client.review_answer_claims
                     reserve_job_budget = learning_durable_budget.reserve_job_budget
 
                     review_budget = reserve_job_budget(
