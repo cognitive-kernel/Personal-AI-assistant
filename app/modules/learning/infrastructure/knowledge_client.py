@@ -131,6 +131,71 @@ def retrieve_factual_knowledge(
     return safe
 
 
+def persist_reviewed_claims(
+    *,
+    topic: str,
+    environment_name: str,
+    environment_version: str,
+    version_specificity: str,
+    reviewer: str,
+    sources: list[dict[str, Any]],
+    claims: list[dict[str, Any]],
+) -> int:
+    """Persist reviewed claims through Knowledge's versioned HTTP contract."""
+    base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
+    if base_url is None or not isinstance(topic, str) or not topic.strip() or len(topic) > 300:
+        return 0
+    if not isinstance(sources, list) or not 1 <= len(sources) <= 3 or not isinstance(claims, list) or len(claims) > 30:
+        return 0
+    safe_sources = []
+    for source in sources:
+        if not isinstance(source, dict):
+            return 0
+        url, content = source.get("url"), source.get("content")
+        if not isinstance(url, str) or not url.startswith("https://") or not isinstance(content, str) or not 40 <= len(content) <= 2500:
+            return 0
+        safe_sources.append({"url": url, "title": str(source.get("title", ""))[:250], "content": content})
+    safe_claims = []
+    for claim in claims:
+        if not isinstance(claim, dict) or not isinstance(claim.get("claim"), str) or not claim["claim"].strip():
+            continue
+        urls = claim.get("evidence_urls", [])
+        quotes = claim.get("evidence_quotes", [])
+        safe_claims.append({
+            "claim": claim["claim"][:1000],
+            "evidence_urls": [url for url in urls[:8] if isinstance(url, str)] if isinstance(urls, list) else [],
+            "evidence_quotes": [item for item in quotes[:10] if isinstance(item, dict)] if isinstance(quotes, list) else [],
+        })
+    payload = {
+        "contract_version": 1, "topic": topic,
+        "environment_name": environment_name, "environment_version": environment_version,
+        "version_specificity": version_specificity, "reviewer": str(reviewer or "unknown")[:120],
+        "sources": safe_sources, "claims": safe_claims,
+    }
+    token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
+    request = Request(
+        base_url + "/api/factual-knowledge/v1/claims/persist-reviewed",
+        data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json", "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return 0
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return 0
+    count = envelope.get("persisted_claim_count") if isinstance(envelope, dict) else None
+    if envelope.get("contract_version") != 1 or isinstance(count, bool) or not isinstance(count, int) or count < 0 or count > len(safe_claims):
+        return 0
+    return count
+
+
 def review_answer_claims(
     question: str,
     answer: str,
