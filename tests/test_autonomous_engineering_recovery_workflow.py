@@ -25,7 +25,7 @@ def test_recovery_workflow_checks_out_trusted_policy_and_invokes_it():
     assert "github.event.workflow_run.head_branch == 'main'" in workflow
     policy = (
         Path(__file__).resolve().parents[1]
-        / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py"
+        / "app" / "modules" / "autonomous_engineering" / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py"
     ).read_text(encoding="utf-8")
     assert "def _verify_repository_access(client: GitHubActionsClient, expected_repository: str)" in policy
     assert "_verify_repository_access(client, repository)" in policy
@@ -65,7 +65,7 @@ def test_recovery_workflow_does_not_hide_policy_or_dispatch_logic_inline():
 def test_recovery_policy_uses_bounded_backoff_and_a_finite_breaker():
     policy = (
         Path(__file__).resolve().parents[1]
-        / "scripts" / "autonomous_engineering_recovery.py"
+        / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py"
     ).read_text(encoding="utf-8")
 
     assert "MAX_CONSECUTIVE_FAILURES = 3" in policy

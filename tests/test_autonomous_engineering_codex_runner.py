@@ -82,7 +82,7 @@ def test_codex_runner_terminates_descendants_when_owner_process_exits(tmp_path: 
     wrapper = subprocess.Popen(
         [
             sys.executable,
-            str(Path(runner.__file__).resolve()),
+            str(Path(__file__).resolve().parents[1] / "scripts" / "autonomous_engineering_codex_runner.py"),
             "--timeout-seconds", "30",
             "--parent-chain", json.dumps(chain),
             "--", sys.executable, "-c", command_code,
@@ -137,7 +137,7 @@ def test_parent_managed_posix_group_is_inherited_and_drained_by_owner(tmp_path: 
     wrapper = subprocess.Popen(
         [
             sys.executable,
-            str(Path(runner.__file__).resolve()),
+            str(Path(__file__).resolve().parents[1] / "scripts" / "autonomous_engineering_codex_runner.py"),
             "--timeout-seconds", "10",
             "--parent-chain", json.dumps(runner.capture_parent_chain()),
             "--parent-group-managed",
@@ -173,7 +173,7 @@ def test_codex_runner_kills_inherited_group_when_output_owner_disappears(tmp_pat
     child_pid_file = tmp_path / "broken-pipe-child.pid"
     runner_exit_file = tmp_path / "runner-exit-code.txt"
     owner_script = tmp_path / "output-owner.py"
-    runner_path = Path(runner.__file__).resolve()
+    runner_path = Path(__file__).resolve().parents[1] / "scripts" / "autonomous_engineering_codex_runner.py"
     command_code = (
         "import subprocess,sys; "
         "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(60)'], "

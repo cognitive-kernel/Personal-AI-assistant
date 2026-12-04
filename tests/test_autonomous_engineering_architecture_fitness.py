@@ -29,7 +29,7 @@ def _backend_trees():
             path,
         )
         for path in sorted(module_dir.rglob("*.py"))
-        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
+        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts and "scripts" not in path.relative_to(module_dir).parts
     ] + [
         (
             "app.host.adapters.autonomous_engineering." + path.stem,

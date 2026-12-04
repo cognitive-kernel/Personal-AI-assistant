@@ -594,6 +594,7 @@ def test_reconciliation_escalates_instead_of_looping_after_recovery_exhaustion(
             "UPDATE task_queue SET status='failed', error='recovery exhausted' WHERE id=?",
             (recovery["id"],),
         )
+    with db.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='queued', error=NULL WHERE id=?",
             (job["id"],),

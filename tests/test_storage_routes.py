@@ -106,7 +106,7 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
         body = restored.json()
         assert body["status"] == "staged"
         assert body["source_backup_id"] == backup_id
-        assert body["database_roles"] == ["cloud_resources", "learning", "settings"]
+        assert body["database_roles"] == ["cloud_resources", "learning", "settings", "task_runtime"]
         assert body["verified"] is True
         assert body["live_databases_changed"] is False
         assert str(tmp_path) not in restored.text
