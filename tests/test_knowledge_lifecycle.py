@@ -435,7 +435,7 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
         })
 
     monkeypatch.setattr("app.ollama.chat", contradictory_chat)
-    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: reviewers)
+    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: _REVIEWERS)
     monkeypatch.setattr(
         learning_review_client, "run_reviewer",
         lambda reviewer, prompt, *, system_prompt: {
