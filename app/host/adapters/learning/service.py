@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from importlib import import_module
 import sys
+from types import SimpleNamespace
+
+from app.modules.learning.infrastructure.experience_client import list_experiences
 
 
 class _LazyModule:
@@ -31,6 +34,7 @@ configure_ports(
     hardware=_LazyModule("app.hardware"),
     knowledge_base=_LazyModule("app.knowledge_base"),
     experience=_LazyModule("app.experience"),
+    experience_read=SimpleNamespace(list_experiences=list_experiences),
     claim_review=_LazyModule("app.claim_review"),
     learning_durable_budget=_LazyModule("app.learning_durable_budget"),
     learning_tasks=_LazyModule("app.learning_tasks"),
