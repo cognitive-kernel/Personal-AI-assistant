@@ -110,7 +110,7 @@ def record_candidate_review(
             raise ValueError("Source review requires a credential-free HTTPS URL.")
         source_sha256 = _digest(source_sha256, "source_sha256")
         # Bind the claimed source digest to a safe live fetch instead of accepting a caller-supplied hash.
-        from ... import web_sources
+        from .... import web_sources
         try:
             live_document = web_sources.fetch_public_document(
                 source_url, "temporary learning candidate review", max_chars=100000
@@ -503,7 +503,7 @@ def validate_candidate_with_models(
     This is a bounded queue-worker operation. Missing sources/models or disagreement
     stays temporary; a single failing or unavailable check never triggers rejection.
     """
-    from ... import web_sources, usage_metrics
+    from .... import web_sources, usage_metrics
     from ....modules.knowledge.infrastructure.learning_review_client import list_reviewers, run_reviewer
 
     init_databases()

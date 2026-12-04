@@ -10,7 +10,7 @@ import secrets
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from ... import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
+from .... import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
 from ....db import learning_connection
 from ....modules.knowledge import repository as knowledge_repository
 from ....task_worker import TaskContext
@@ -63,7 +63,7 @@ def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
         raise ValueError("Live source verification requires an allow-listed official HTTPS documentation host.")
     if not isinstance(stored_excerpt, str) or not stored_excerpt.strip() or len(stored_excerpt) > 1000:
         raise ValueError("Stored source excerpt is invalid or exceeds the verification limit.")
-    from ... import web_sources
+    from .... import web_sources
 
     try:
         document = web_sources.fetch_public_document(
