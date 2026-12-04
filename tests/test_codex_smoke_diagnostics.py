@@ -239,7 +239,7 @@ def test_context_preflight_uses_run_scoped_temporary_variant_from_selected_base_
     assert "Select the original Ollama model to prevent nested variants" in script
 
     root = Path(__file__).resolve().parents[1]
-    provision = (root / "scripts" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
+    provision = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
     app_check = (root / "scripts" / "check_autonomous_agent.ps1").read_text(encoding="utf-8")
     runner_check = (root / "scripts" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
     assert "internal Codex context variant" in provision
