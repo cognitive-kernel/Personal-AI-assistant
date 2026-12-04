@@ -594,6 +594,7 @@
     "tests/test_host_task_manager_facade.py": "host",
     "app/browser_learning.py": "host",
     "app/curriculum_evolution.py": "host",
-    "app/learning_candidate_channels.py": "host"
+    "app/learning_candidate_channels.py": "host",
+    "app/learning_knowledge_graph.py": "host"
   }
 }
