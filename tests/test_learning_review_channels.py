@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
 from contextlib import contextmanager
@@ -113,7 +115,7 @@ def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, 
         )
 
     def reclaim(context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", context.task_id),

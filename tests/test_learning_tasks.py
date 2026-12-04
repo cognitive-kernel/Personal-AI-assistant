@@ -207,7 +207,7 @@ def test_lease_reclaimed_during_learning_generation_blocks_failure_settlement(
 
     def reclaim_during_generation(*args, **kwargs):
         request_calls["count"] += 1
-        with db.learning_connection() as conn:
+        with task_runtime_connection() as conn:
             conn.execute(
                 "UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00.000000+00:00' WHERE id=?",
                 (task["id"],),
