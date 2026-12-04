@@ -120,3 +120,86 @@ def test_factual_retrieval_endpoint_returns_bounded_verified_context(monkeypatch
     assert response.json()["contract_version"] == 1
     assert response.json()["items"][0]["id"] == 7
     assert response.json()["items"][0]["sources"][0]["url"].startswith("https://")
+
+
+def test_persist_reviewed_claims_requires_exact_source_quote_and_uses_knowledge_transaction(monkeypatch):
+    from contextlib import contextmanager
+    from hashlib import sha256
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    calls = []
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "create_claim", lambda *_args, **kwargs: 42)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "add_evidence", lambda _conn, knowledge_id, **kwargs: calls.append((knowledge_id, kwargs)))
+
+    services = {
+        "factual_source_checks": SimpleNamespace(),
+        "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(),
+        "sandbox_tasks": SimpleNamespace(),
+        "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(),
+        "get_settings": lambda: {},
+        "require_client": lambda: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    content = "The documented behavior is that SQLite commits a transaction atomically when the commit succeeds."
+    quote = "SQLite commits a transaction atomically when the commit succeeds."
+    response = TestClient(app).post("/api/factual-knowledge/v1/claims/persist-reviewed", json={
+        "contract_version": 1,
+        "topic": "SQLite transaction behavior",
+        "environment_name": "sqlite",
+        "environment_version": "3",
+        "version_specificity": "explicit_topic_version",
+        "reviewer": "review-model",
+        "sources": [{"url": "https://sqlite.org/lang_transaction.html", "title": "Transactions", "content": content}],
+        "claims": [{"claim": "SQLite commits transactions atomically.", "evidence_urls": ["https://sqlite.org/lang_transaction.html"], "evidence_quotes": [{"url": "https://sqlite.org/lang_transaction.html", "quote": quote}]}],
+    })
+    assert response.status_code == 200
+    assert response.json() == {"contract_version": 1, "persisted_claim_count": 1}
+    assert len(calls) == 1
+    assert calls[0][0] == 42
+    assert calls[0][1]["source_hash"] == sha256(content.encode("utf-8")).hexdigest()
+    assert calls[0][1]["excerpt"] == quote
+
+
+def test_persist_reviewed_claims_does_not_attach_unmatched_quotes(monkeypatch):
+    from contextlib import contextmanager
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    calls = []
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "create_claim", lambda *_args, **kwargs: 7)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "add_evidence", lambda *_args, **kwargs: calls.append(kwargs))
+    services = {
+        "factual_source_checks": SimpleNamespace(), "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(), "sandbox_tasks": SimpleNamespace(), "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(), "get_settings": lambda: {}, "require_client": lambda: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    response = TestClient(app).post("/api/factual-knowledge/v1/claims/persist-reviewed", json={
+        "contract_version": 1, "topic": "SQLite", "environment_name": "sqlite", "environment_version": "3",
+        "version_specificity": "explicit_topic_version", "sources": [{
+            "url": "https://sqlite.org/lang_transaction.html", "content": "A sufficiently long source excerpt describing a documented SQLite transaction behavior.",
+        }],
+        "claims": [{"claim": "SQLite transaction claim", "evidence_urls": ["https://sqlite.org/lang_transaction.html"], "evidence_quotes": [{
+            "url": "https://sqlite.org/lang_transaction.html", "quote": "This quote is not present in the supplied source text at all.",
+        }]}],
+    })
+    assert response.status_code == 200
+    assert response.json()["persisted_claim_count"] == 1
+    assert calls == []
