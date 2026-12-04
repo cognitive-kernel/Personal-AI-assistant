@@ -40,6 +40,33 @@ def _origin() -> str | None:
         return None
 
 
+def search_relevant_failures(query: str, *, limit: int = 3) -> list[dict[str, Any]]:
+    """Fetch bounded Experience failure warnings; unavailable service yields no warnings."""
+    if not isinstance(query, str) or not query.strip() or len(query) > 300 or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 3:
+        return []
+    base = _origin()
+    if base is None:
+        return []
+    token = os.environ.get("EXPERIENCE_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}{_PATH}/failures/search?{urlencode({'query': query[:300], 'limit': limit})}",
+        headers={"Accept": "application/json", **({"Authorization": f"Bearer {token}"} if token else {})},
+        method="GET",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return []
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return []
+    items = envelope.get("items") if isinstance(envelope, dict) else None
+    if not isinstance(envelope, dict) or envelope.get("contract_version") != 1 or not isinstance(items, list) or len(items) > limit:
+        return []
+    return [dict(item) for item in items if isinstance(item, dict)] if all(isinstance(item, dict) for item in items) else []
+
+
 def list_experiences(*, status: str, limit: int = 200) -> list[dict[str, Any]]:
     """Return bounded Experience records; unavailable service yields no evidence."""
     if status != "verified" or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
