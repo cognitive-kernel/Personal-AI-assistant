@@ -65,8 +65,8 @@ def test_windows_broker_setup_discovers_runner_identity_and_path():
 def test_posix_broker_setup_uses_dynamic_service_identity_and_native_service_manager():
     installer = (ROOT / "scripts" / "ensure_autonomous_state_broker_posix.py").read_text(encoding="utf-8")
     service = (ROOT / "scripts" / "autonomous_state_broker_service_posix.py").read_text(encoding="utf-8")
-    config = (ROOT / "app" / "autonomous_engineering_state_broker_config.py").read_text(encoding="utf-8")
-    client = (ROOT / "app" / "autonomous_engineering_state_broker_unix.py").read_text(encoding="utf-8")
+    config = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker_config.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "adapters" / "state_broker_unix.py").read_text(encoding="utf-8")
 
     assert "_discover_runner_service_uid" in installer
     assert "actions.runner." in installer
@@ -82,7 +82,7 @@ def test_posix_broker_setup_uses_dynamic_service_identity_and_native_service_man
     assert "sys.path.insert(0, str(project_root))" in installer
     assert "def _prepare_socket_path" in service
     assert "AccessControl" not in service
-    store = (ROOT / "app" / "autonomous_engineering_state_store.py").read_text(encoding="utf-8")
+    store = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_store.py").read_text(encoding="utf-8")
     assert "RestrictedStateBroker" in service
     assert "MARKERS" in store and "CLEANUP_NAMES" in store
     assert "/v1/progress" in client

@@ -30,13 +30,6 @@ def _backend_trees():
         )
         for path in sorted(module_dir.rglob("*.py"))
         if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
-    ] + [
-        (
-            "app.host.adapters.autonomous_engineering." + path.stem,
-            path,
-        )
-        for path in sorted((app_dir / "host" / "adapters" / "autonomous_engineering").glob("*.py"))
-        if path.name != "__init__.py"
     ]
     return {
         module: (
@@ -92,18 +85,18 @@ def test_mutable_singletons_have_exactly_one_declared_owner():
     trees = _backend_trees()
     expected_owners = {
         "CONTROL_LOCK": ("app.modules.autonomous_engineering.application.control", "lock"),
-        "_SETUP_LOCK": ("app.host.adapters.autonomous_engineering.broker_setup", "lock"),
-        "_STATUS_PROBE_CONTEXT": ("app.modules.autonomous_engineering.application.status_service", "local"),
-        "_STATUS_EXECUTOR": ("app.modules.autonomous_engineering.application.status_service", "executor"),
-        "_STATUS_EXECUTOR_SLOTS": ("app.modules.autonomous_engineering.application.status_service", "semaphore"),
+        "_SETUP_LOCK": ("app.autonomous_engineering_broker_setup", "lock"),
+        "_STATUS_PROBE_CONTEXT": ("app.autonomous_engineering_status_service", "local"),
+        "_STATUS_EXECUTOR": ("app.autonomous_engineering_status_service", "executor"),
+        "_STATUS_EXECUTOR_SLOTS": ("app.autonomous_engineering_status_service", "semaphore"),
         "_DIAGNOSTICS_CACHE": ("app.modules.autonomous_engineering.application.run_history", "dict"),
         "_DIAGNOSTICS_CACHE_LOCK": ("app.modules.autonomous_engineering.application.run_history", "lock"),
-        "_TOOL_PROBE_CACHE": ("app.modules.autonomous_engineering.application.ollama_status", "dict"),
-        "_RUN_PROGRESS_CACHE": ("app.modules.autonomous_engineering.application.progress_service", "dict"),
-        "_RUN_PROGRESS_CACHE_LOCK": ("app.modules.autonomous_engineering.application.progress_service", "lock"),
-        "_LOCK": ("app.modules.autonomous_engineering.application.model_pull", "lock"),
-        "_JOBS": ("app.modules.autonomous_engineering.application.model_pull", "dict"),
-        "_ACTIVE_JOB": ("app.modules.autonomous_engineering.application.model_pull", "none"),
+        "_TOOL_PROBE_CACHE": ("app.autonomous_engineering_services", "dict"),
+        "_RUN_PROGRESS_CACHE": ("app.autonomous_engineering_progress_service", "dict"),
+        "_RUN_PROGRESS_CACHE_LOCK": ("app.autonomous_engineering_progress_service", "lock"),
+        "_LOCK": ("app.autonomous_engineering_model_pull", "lock"),
+        "_JOBS": ("app.autonomous_engineering_model_pull", "dict"),
+        "_ACTIVE_JOB": ("app.autonomous_engineering_model_pull", "none"),
     }
 
     for symbol, (expected_module, kind) in expected_owners.items():
@@ -142,24 +135,23 @@ def test_router_facade_does_not_construct_shared_runtime_state():
 def test_state_lock_implementations_have_one_authoritative_module():
     app_dir = ROOT / "app"
     expected = {
-        "execution_state_directory": "app.modules.autonomous_engineering.infrastructure.state",
-        "exclusive_file_lock": "app.modules.autonomous_engineering.infrastructure.locking",
-        "durable_state_lock": "app.modules.autonomous_engineering.infrastructure.state",
-        "repository_execution_lock": "app.modules.autonomous_engineering.infrastructure.execution_lock",
-        "checkpoint_store_lock": "app.modules.autonomous_engineering.infrastructure.checkpoint_lock",
-        "dispatch_admission_lock": "app.modules.autonomous_engineering.infrastructure.dispatch_lock",
+        "execution_state_directory": "app.autonomous_engineering_state",
+        "exclusive_file_lock": "app.modules.autonomous_engineering.locking",
+        "durable_state_lock": "app.autonomous_engineering_state",
+        "repository_execution_lock": "app.autonomous_engineering_execution_lock",
+        "checkpoint_store_lock": "app.autonomous_engineering_checkpoint_lock",
+        "dispatch_admission_lock": "app.autonomous_engineering_dispatch_lock",
     }
     definitions = {}
     module_dir = app_dir / "modules" / "autonomous_engineering"
     source_paths = list(app_dir.glob("autonomous_engineering*.py")) + [
-        path for path in module_dir.rglob("*.py")
-        if path.name != "__init__.py" and "tests" not in path.relative_to(module_dir).parts
+        path for path in module_dir.glob("*.py") if path.name != "__init__.py"
     ]
     for path in source_paths:
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         module = (
             f"app.{path.stem}" if path.parent == app_dir
-            else "app.modules.autonomous_engineering." + ".".join(path.relative_to(module_dir).with_suffix("").parts)
+            else f"app.modules.autonomous_engineering.{path.stem}"
         )
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -184,13 +176,13 @@ def test_state_lock_implementations_have_one_authoritative_module():
     )
     assert any(
         isinstance(node, ast.ImportFrom)
-        and node.module == "app.modules.autonomous_engineering.infrastructure.locking"
+        and node.module == "app.modules.autonomous_engineering.locking"
         and any(alias.name == "exclusive_file_lock" for alias in node.names)
         for node in ast.walk(script_lock)
     )
     assert any(
         isinstance(node, ast.ImportFrom)
-        and node.module == "app.modules.autonomous_engineering.infrastructure.state"
+        and node.module == "app.autonomous_engineering_state"
         and any(alias.name == "execution_state_directory" for alias in node.names)
         for node in ast.walk(script_paths)
     )
@@ -216,11 +208,11 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "cleanup_shared_state": "app.modules.autonomous_engineering.application.cleanup",
         "ensure_no_active_workflow": "app.modules.autonomous_engineering.application.cleanup",
         "stage_native_state_migration": "app.modules.autonomous_engineering.api.migration_service",
-        "ollama_status": "app.modules.autonomous_engineering.application.ollama_status",
-        "collect_storage_pending_status": "app.host.adapters.autonomous_engineering.status_adapters",
-        "collect_codex_status": "app.host.adapters.autonomous_engineering.status_adapters",
-        "collect_runner_status": "app.host.adapters.autonomous_engineering.status_adapters",
-        "collect_github_snapshot": "app.host.adapters.autonomous_engineering.status_adapters",
+        "collect_ollama_status": "app.modules.autonomous_engineering.application.ollama_status",
+        "collect_storage_pending_status": "app.autonomous_engineering_status_adapters",
+        "collect_codex_status": "app.autonomous_engineering_status_adapters",
+        "collect_runner_status": "app.autonomous_engineering_status_adapters",
+        "collect_github_snapshot": "app.autonomous_engineering_status_adapters",
         "resolve_repository": "app.modules.autonomous_engineering.application.runtime",
         "execute_command": "app.modules.autonomous_engineering.application.runtime",
         "is_windows": "app.modules.autonomous_engineering.application.runtime",
@@ -228,7 +220,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "agent_runtime_directory": "app.modules.autonomous_engineering.application.runtime",
         "authenticated_github": "app.modules.autonomous_engineering.application.runtime",
         "build_autonomous_engineering_router": "app.modules.autonomous_engineering.api.routes",
-        "broker_owns_cleanup": "app.modules.autonomous_engineering.application.cleanup",
+        "broker_owns_cleanup": "app.autonomous_engineering_cleanup",
     }
     definitions = {}
     for module, (_path, tree) in trees.items():
@@ -249,7 +241,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
             f"found {definitions.get(function)!r}"
         )
 
-    facade_path = ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py"\n    facade = ast.parse(facade_path.read_text(encoding="utf-8"), filename=str(facade_path))
+    facade = trees["app.autonomous_engineering"][1]
     facade_functions = {
         node.name: node for node in facade.body if isinstance(node, ast.FunctionDef)
     }
