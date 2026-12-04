@@ -16,6 +16,20 @@ class TaskCreateRequest(BaseModel):
     scheduled_at: datetime | None = None
 
 
+class ManagedTaskCreateRequest(BaseModel):
+    contract_version: StrictInt = 1
+    task_type: str = Field(min_length=1, max_length=100)
+    payload: dict[str, Any]
+    dedupe_key: str = Field(min_length=1, max_length=200)
+    priority: StrictInt = Field(default=0, ge=-100000, le=100000)
+    max_attempts: StrictInt = Field(default=1, ge=1, le=20)
+    expected_task_type: str | None = Field(default=None, min_length=1, max_length=100)
+    expected_payload: dict[str, Any] | None = None
+    parent_context: dict[str, Any] | None = None
+
+    model_config = {"extra": "forbid"}
+
+
 class TaskPriorityRequest(BaseModel):
     priority: StrictInt = Field(ge=-100000, le=100000)
 
@@ -196,10 +210,90 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    module_router = APIRouter(prefix="/v1", tags=["task-module-contract"])
+
+    class _RemoteTaskContext:
+        def __init__(self, value: dict[str, Any]) -> None:
+            self.task_id = value["task_id"]
+            self.worker_id = value["worker_id"]
+            self.lease_epoch = value["lease_epoch"]
+
+        def assert_current(
+            self,
+            _connection=None,
+            *,
+            expected_task_type: str | None = None,
+            expected_payload: dict[str, Any] | None = None,
+        ) -> None:
+            owned = task_service.get_owned_task(
+                self.task_id, self.worker_id, lease_epoch=self.lease_epoch
+            )
+            if expected_task_type is not None and (
+                owned.get("task_type") != expected_task_type
+                or owned.get("payload") != expected_payload
+            ):
+                raise task_manager_error("Parent task ownership contract does not match.")
+            if owned.get("status") != "running":
+                raise task_manager_error("Parent task is no longer actively running.")
+
+    @module_router.post("/managed", status_code=202)
+    def create_managed_task(request: ManagedTaskCreateRequest) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Task Runtime module contract version.")
+        task_type = request.task_type.strip()
+        if task_type not in managed_types:
+            raise HTTPException(status_code=422, detail="Task type is not enabled for managed module dispatch.")
+        if (request.expected_task_type is None) != (request.expected_payload is None):
+            raise HTTPException(status_code=422, detail="Parent task expectations must be supplied together.")
+        if (request.parent_context is None) != (request.expected_task_type is None):
+            raise HTTPException(status_code=422, detail="Parent task context and expectations must be supplied together.")
+        context = None
+        if request.parent_context is not None:
+            parent = request.parent_context
+            if set(parent) != {"task_id", "worker_id", "lease_epoch"}:
+                raise HTTPException(status_code=422, detail="Parent task context has an invalid shape.")
+            if (
+                isinstance(parent["task_id"], bool) or not isinstance(parent["task_id"], int) or parent["task_id"] < 1
+                or not isinstance(parent["worker_id"], str) or not parent["worker_id"].strip()
+                or isinstance(parent["lease_epoch"], bool) or not isinstance(parent["lease_epoch"], int) or parent["lease_epoch"] < 1
+            ):
+                raise HTTPException(status_code=422, detail="Parent task context values are invalid.")
+            context = _RemoteTaskContext(parent)
+        try:
+            return task_service.create_task(
+                task_type,
+                request.payload,
+                priority=request.priority,
+                max_attempts=request.max_attempts,
+                dedupe_key=request.dedupe_key,
+                task_context=context,
+                expected_task_type=request.expected_task_type,
+                expected_payload=request.expected_payload,
+            )
+        except task_manager_error as exc:
+            _raise_task_error(exc)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    @module_router.get("/by-dedupe-key/{dedupe_key}")
+    def get_task_by_dedupe_key(dedupe_key: str) -> dict[str, Any]:
+        task = task_service.get_task_by_dedupe_key(dedupe_key)
+        if task is None:
+            raise HTTPException(status_code=404, detail="Task not found.")
+        return task
+
+    @module_router.post("/{task_id}/cancel")
+    def cancel_managed_task(task_id: int) -> dict[str, Any]:
+        try:
+            return task_service.request_cancel(task_id)
+        except task_manager_error as exc:
+            _raise_task_error(exc)
+
+    router.include_router(module_router)
     return router
 
 
 __all__ = [
-    "TaskCreateRequest", "TaskPriorityRequest", "TaskScheduleRequest",
+    "TaskCreateRequest", "ManagedTaskCreateRequest", "TaskPriorityRequest", "TaskScheduleRequest",
     "create_task_router",
 ]

@@ -4,7 +4,7 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 HTTPException = fastapi.HTTPException
 
-from app.modules.task_runtime.api.routes import create_task_router, TaskCreateRequest
+from app.modules.task_runtime.api.routes import create_task_router, TaskCreateRequest, ManagedTaskCreateRequest
 
 
 class TaskError(RuntimeError):
@@ -16,8 +16,20 @@ class NotFound(TaskError):
 
 
 class FakeTaskService:
+    def __init__(self):
+        self.created = []
+        self.by_key = None
     def create_task(self, task_type, payload, **kwargs):
-        return {"id": 1, "task_type": task_type, "payload": payload}
+        if kwargs.get("task_context") is not None:
+            kwargs["task_context"].assert_current(
+                expected_task_type=kwargs.get("expected_task_type"),
+                expected_payload=kwargs.get("expected_payload"),
+            )
+        self.created.append((task_type, payload, kwargs))
+        return {"id": 1, "task_type": task_type, "payload": payload, "dedupe_key": kwargs.get("dedupe_key")}
+    def get_task_by_dedupe_key(self, key): return self.by_key
+    def get_owned_task(self, task_id, worker_id, *, lease_epoch):
+        return {"id": task_id, "worker_id": worker_id, "lease_epoch": lease_epoch, "task_type": "parent.job", "payload": {"parent": 1}, "status": "running"}
     def list_tasks_page(self, **kwargs): return {"items": [], "next_cursor": None}
     def get_task(self, task_id): return {"id": task_id, "task_type": "generic", "status": "queued", "payload": {}}
     def delete_task(self, task_id): return {"id": task_id}
@@ -47,6 +59,9 @@ def test_task_routes_are_composed_from_injected_ports():
         "/api/tasks/{task_id}/cancel",
         "/api/tasks/{task_id}/priority",
         "/api/tasks/{task_id}/schedule",
+        "/api/tasks/v1/managed",
+        "/api/tasks/v1/by-dedupe-key/{dedupe_key}",
+        "/api/tasks/v1/{task_id}/cancel",
     }
     assert router.dependencies
 
@@ -63,3 +78,58 @@ def test_generic_task_route_blocks_feature_managed_types():
     with pytest.raises(HTTPException) as error:
         route.endpoint(TaskCreateRequest(task_type="learning.run_job", payload={}))
     assert getattr(error.value, "status_code", None) == 422
+
+
+def test_versioned_managed_task_contract_supports_dedupe_and_parent_fencing():
+    service = FakeTaskService()
+    router = create_task_router(
+        task_service=service,
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/managed")
+    result = route.endpoint(ManagedTaskCreateRequest(
+        contract_version=1,
+        task_type="learning.run_job",
+        payload={"job_id": 42},
+        dedupe_key="learning-job:42",
+        expected_task_type="parent.job",
+        expected_payload={"parent": 1},
+        parent_context={"task_id": 8, "worker_id": "worker-1", "lease_epoch": 3},
+    ))
+    assert result["dedupe_key"] == "learning-job:42"
+    assert service.created[0][2]["expected_task_type"] == "parent.job"
+
+
+def test_versioned_managed_task_contract_rejects_unmanaged_type():
+    router = create_task_router(
+        task_service=FakeTaskService(),
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/managed")
+    with pytest.raises(HTTPException) as error:
+        route.endpoint(ManagedTaskCreateRequest(
+            task_type="other.run",
+            payload={},
+            dedupe_key="other:1",
+        ))
+    assert error.value.status_code == 422
+
+
+def test_versioned_task_lookup_uses_dedupe_key():
+    service = FakeTaskService()
+    service.by_key = {"id": 7, "task_type": "learning.run_job", "status": "queued"}
+    router = create_task_router(
+        task_service=service,
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/by-dedupe-key/{dedupe_key}")
+    assert route.endpoint("learning-job:42")["id"] == 7
