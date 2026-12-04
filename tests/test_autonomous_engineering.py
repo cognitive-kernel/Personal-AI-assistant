@@ -315,7 +315,7 @@ def test_autonomous_engineering_page_and_navigation_are_present():
     core_script = (static / "autonomous-engineering-core.js").read_text(encoding="utf-8")
 
     assert 'href="/autonomous-engineering"' in main
-    assert 'href="/autonomous-engineering"' in learning
+    assert 'href="/autonomous-engineering"' not in learning
     assert 'href="/ai-learning"' in page
     assert 'href="/autonomous-engineering" aria-current="page"' in page
     assert 'id="dispatch-agent"' in page
