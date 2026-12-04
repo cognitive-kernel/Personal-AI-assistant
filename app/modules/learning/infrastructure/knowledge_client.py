@@ -56,6 +56,49 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def maintain_factual_knowledge(
+    *, source_check_limit: int = 2, extension_days: int = 30, deadline_limit: int = 100
+) -> int:
+    """Request bounded Knowledge-owned maintenance; unavailable service is a no-op."""
+    base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
+    if base_url is None:
+        return 0
+    if (
+        isinstance(source_check_limit, bool) or not isinstance(source_check_limit, int) or not 1 <= source_check_limit <= 10
+        or isinstance(extension_days, bool) or not isinstance(extension_days, int) or not 1 <= extension_days <= 365
+        or isinstance(deadline_limit, bool) or not isinstance(deadline_limit, int) or not 1 <= deadline_limit <= 500
+    ):
+        return 0
+    token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
+    payload = {
+        "contract_version": 1, "source_check_limit": source_check_limit,
+        "extension_days": extension_days, "deadline_limit": deadline_limit,
+    }
+    request = Request(
+        base_url + "/api/factual-knowledge/v1/maintenance",
+        data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json", "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return 0
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return 0
+    if not isinstance(envelope, dict) or envelope.get("contract_version") != 1:
+        return 0
+    source_checks, deadline_reviews = envelope.get("source_checks"), envelope.get("deadline_reviews")
+    if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in (source_checks, deadline_reviews)):
+        return 0
+    return source_checks + deadline_reviews
+
+
 def estimate_review_prompt_tokens(question: str, sources: list[dict[str, Any]]) -> int:
     """Conservative Learning-side budget estimate without importing Knowledge internals."""
     if not isinstance(question, str) or not question.strip() or not isinstance(sources, list) or not sources:
