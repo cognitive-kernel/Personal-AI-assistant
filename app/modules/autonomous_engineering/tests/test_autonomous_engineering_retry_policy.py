@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.autonomous_engineering_retry_policy import RetryPolicy
+from engineering_module.scripts.autonomous_engineering_retry_policy import RetryPolicy
 
 
 def test_retry_policy_allows_attempts_only_within_both_budgets():

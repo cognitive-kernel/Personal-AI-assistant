@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from argparse import Namespace
 
-from app.modules.autonomous_engineering.scripts import autonomous_engineering_progress as progress
+from engineering_module.scripts import autonomous_engineering_progress as progress
 
 
 def test_codex_heartbeat_reports_waiting_for_first_ollama_event(monkeypatch):

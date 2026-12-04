@@ -7,7 +7,7 @@ from functools import partial
 
 import pytest
 
-from scripts import autonomous_engineering_prerequisites as prereq
+from engineering_module.scripts import autonomous_engineering_prerequisites as prereq
 
 
 def _fixture(root, content=b"approved binary"):
