@@ -285,3 +285,28 @@ def test_module_specific_tests_and_scripts_keep_their_module_owner():
     assert owner_for_path(Path("scripts/autonomous_engineering_checkpoint.py")) == "autonomous_engineering"
     assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "llm_runtime"
     assert owner_for_path(Path("scripts/check_markdown_links.py")) == "host"
+
+
+def test_dynamic_import_visitor_records_literal_module_targets():
+    import ast
+
+    visitor = ImportVisitor()
+    visitor.visit(ast.parse('importlib.import_module("app.modules.chat.history")'))
+    assert visitor.dynamic == [{
+        "call": "import_module",
+        "line": 1,
+        "target": "app.modules.chat.history",
+    }]
+
+
+def test_dynamic_file_loader_records_literal_path():
+    import ast
+
+    visitor = ImportVisitor()
+    visitor.visit(ast.parse('importlib.util.spec_from_file_location("probe", "app/modules/chat/probe.py")'))
+    assert visitor.dynamic == [{
+        "call": "spec_from_file_location",
+        "line": 1,
+        "target": "probe",
+        "file_path": "app/modules/chat/probe.py",
+    }]

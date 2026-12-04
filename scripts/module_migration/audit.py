@@ -296,7 +296,17 @@ class ImportVisitor(ast.NodeVisitor):
         elif isinstance(node.func, ast.Attribute):
             name = node.func.attr
         if name in {"__import__", "import_module", "spec_from_file_location"}:
-            self.dynamic.append({"call": name, "line": node.lineno})
+            item = {"call": name, "line": node.lineno}
+            if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                item["target"] = node.args[0].value
+            if (
+                name == "spec_from_file_location"
+                and len(node.args) > 1
+                and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str)
+            ):
+                item["file_path"] = node.args[1].value
+            self.dynamic.append(item)
         self.generic_visit(node)
 
 UI_REFERENCE_RE = re.compile(
@@ -589,11 +599,40 @@ def main():
                 })
             if visitor.dynamic:
                 dynamic.append({"path": rel.as_posix(), "calls": visitor.dynamic})
+                for item in visitor.dynamic:
+                    target = item.get("target")
+                    if not isinstance(target, str):
+                        continue
+                    resolved = target
+                    if target.startswith("."):
+                        package_parts = list(rel.with_suffix("").parts[:-1])
+                        if rel.name == "__init__.py":
+                            package_parts = list(rel.parent.parts)
+                        level = len(target) - len(target.lstrip("."))
+                        ascend = max(level - 1, 0)
+                        package_parts = package_parts[: max(0, len(package_parts) - ascend)]
+                        suffix = target[level:]
+                        resolved = ".".join(package_parts + ([suffix] if suffix else []))
+                    edges.append({
+                        "source": rel.as_posix(), "source_owner": owner,
+                        "target": target, "resolved_target": resolved,
+                        "target_owner": owner_for_import(resolved),
+                        "line": item["line"], "kind": "dynamic-import",
+                    })
             source = path.read_text(encoding="utf-8", errors="replace")
             markers = ("__file__", "Path.cwd(", "os.getcwd(", "StaticFiles(", "FileResponse(", "sqlite", "checkpoint", "lease", "lock")
-            found = [marker for marker in markers if marker in source]
+            lines = source.splitlines()
+            matches = {
+                marker: [index + 1 for index, line in enumerate(lines) if marker in line]
+                for marker in markers
+            }
+            found = [marker for marker, positions in matches.items() if positions]
             if found:
-                path_sensitive.append({"path": rel.as_posix(), "markers": found})
+                path_sensitive.append({
+                    "path": rel.as_posix(),
+                    "markers": found,
+                    "lines": {marker: matches[marker] for marker in found},
+                })
     module_source_files = {
         item["path"]: item for item in files
         if item["path"].startswith("app/modules/")
@@ -687,7 +726,26 @@ def main():
         "files": files,
         "import_edges": edges,
         "dynamic_import_sites": dynamic,
+        "dynamic_import_call_count": sum(len(item["calls"]) for item in dynamic),
+        "unresolved_module_dynamic_imports": [
+            {"path": item["path"], "call": call}
+            for item in dynamic if item["path"].startswith("app/modules/")
+            for call in item["calls"] if "target" not in call
+        ],
+        "dynamic_import_edges": [edge for edge in edges if edge["kind"] == "dynamic-import"],
+        "dynamic_import_boundary_violations": [
+            edge for edge in edges
+            if edge["kind"] == "dynamic-import"
+            and edge["source"].startswith("app/modules/")
+            and is_module_boundary_violation(
+                edge["source"], edge["source_owner"], edge["resolved_target"]
+            )
+        ],
         "path_sensitive_sites": path_sensitive,
+        "path_sensitive_marker_occurrences": sum(
+            len(positions) for item in path_sensitive
+            for positions in item.get("lines", {}).values()
+        ),
         "parse_errors": parse_errors,
         "unassigned_files": [item for item in files if item["owner"] == "unassigned"],
         "candidate_cross_module_edges": candidate_cross_module_edges,
