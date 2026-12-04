@@ -7,7 +7,7 @@ name = "portable-autonomous-engineering-primitives"
 version = "0.1.0"
 description = "Portable Autonomous Engineering contracts, orchestration ports and optional HTTP API"
 requires-python = ">=3.10"
-dependencies = ["pydantic>=2", "psutil>=5.9"]
+dependencies = ["pydantic>=2", "psutil>=5.9", "platformdirs>=4.3,<5.0"]
 
 [tool.setuptools]
 packages = ["engineering_module", "engineering_module.api", "engineering_module.application", "engineering_module.domain", "engineering_module.infrastructure", "engineering_module.adapters", "engineering_module.scripts", "engineering_module.scripts.windows"]
