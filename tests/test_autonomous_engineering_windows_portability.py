@@ -119,7 +119,7 @@ def test_shared_state_tree_acl_is_recursive_and_only_grants_runner_and_local_ser
 
 def test_machine_state_broker_uses_a_local_allowlisted_pipe_not_a_network_file_api():
     service = _read("scripts/AutonomousStateBrokerService.cs")
-    python_client = _read("app/modules/autonomous_engineering/infrastructure/state_broker.py")
+    python_client = _read("app/autonomous_engineering_state_broker.py")
     powershell_client = _read("scripts/AutonomousStateBroker.psm1")
     provision = _read("scripts/provision_autonomous_runner.ps1")
     installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
@@ -181,7 +181,7 @@ def test_machine_state_broker_health_checks_the_full_state_tree_acl_manifest():
     provision = _read("scripts/provision_autonomous_runner.ps1")
     configure = _read("scripts/configure_autonomous_engineering_progress.ps1")
     runtime_test = _read("scripts/test_autonomous_state_broker_service.ps1")
-    client = _read("app/modules/autonomous_engineering/infrastructure/state_broker.py")
+    client = _read("app/autonomous_engineering_state_broker.py")
     run = _read("run.py")
 
     assert 'ModifySidsMachineVariable = "AUTONOMOUS_ENGINEERING_STATE_MODIFY_SIDS"' in service
