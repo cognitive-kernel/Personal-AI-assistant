@@ -210,7 +210,7 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    module_router = APIRouter(prefix="/v1", tags=["task-module-contract"])
+    # Versioned module-to-module contract routes share the authenticated parent router.
 
     class _RemoteTaskContext:
         def __init__(self, value: dict[str, Any]) -> None:
@@ -236,7 +236,7 @@ def create_task_router(
             if owned.get("status") != "running":
                 raise task_manager_error("Parent task is no longer actively running.")
 
-    @module_router.post("/managed", status_code=202)
+    @router.post("/v1/managed", status_code=202)
     def create_managed_task(request: ManagedTaskCreateRequest) -> dict[str, Any]:
         if request.contract_version != 1:
             raise HTTPException(status_code=422, detail="Unsupported Task Runtime module contract version.")
@@ -275,21 +275,20 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    @module_router.get("/by-dedupe-key/{dedupe_key}")
+    @router.get("/v1/by-dedupe-key/{dedupe_key}")
     def get_task_by_dedupe_key(dedupe_key: str) -> dict[str, Any]:
         task = task_service.get_task_by_dedupe_key(dedupe_key)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         return task
 
-    @module_router.post("/{task_id}/cancel")
+    @router.post("/v1/{task_id}/cancel")
     def cancel_managed_task(task_id: int) -> dict[str, Any]:
         try:
             return task_service.request_cancel(task_id)
         except task_manager_error as exc:
             _raise_task_error(exc)
 
-    router.include_router(module_router)
     return router
 
 
