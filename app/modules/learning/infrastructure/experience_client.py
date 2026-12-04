@@ -1,0 +1,80 @@
+"""Learning-owned loopback HTTP client for the optional Experience records API."""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from typing import Any
+
+_TIMEOUT_SECONDS = 4.0
+_MAX_BYTES = 1024 * 1024
+_PATH = "/api/experiences"
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _origin() -> str | None:
+    try:
+        parsed = urlsplit(os.environ.get("EXPERIENCE_API_BASE_URL", "").strip())
+        hostname = parsed.hostname
+        port = parsed.port
+        if (
+            parsed.scheme not in {"http", "https"} or not hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment or parsed.path not in {"", "/"}
+            or port == 0
+        ):
+            return None
+        try:
+            loopback = ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            loopback = hostname.casefold() == "localhost"
+        return f"{parsed.scheme}://{parsed.netloc}" if loopback else None
+    except ValueError:
+        return None
+
+
+def list_experiences(*, status: str, limit: int = 200) -> list[dict[str, Any]]:
+    """Return bounded Experience records; unavailable service yields no evidence."""
+    if status != "verified" or isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        return []
+    base = _origin()
+    if base is None:
+        return []
+    query = urlencode({"status": status, "limit": limit})
+    token = os.environ.get("EXPERIENCE_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}{_PATH}?{query}",
+        headers={
+            "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="GET",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return []
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return []
+    items = envelope.get("items") if isinstance(envelope, dict) else None
+    if not isinstance(items, list) or len(items) > limit:
+        return []
+    for item in items:
+        if (
+            not isinstance(item, dict)
+            or isinstance(item.get("id"), bool) or not isinstance(item.get("id"), int) or item["id"] < 1
+            or item.get("status") != "verified"
+            or not isinstance(item.get("topic"), str)
+            or not isinstance(item.get("problem"), str)
+        ):
+            return []
+    return [dict(item) for item in items]

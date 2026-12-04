@@ -1,9 +1,12 @@
-"""Host adapter configuring the optional ports for Learning capability reporting."""
-from app import db, experience, learning_cost_manager
+"""Host adapter configuring Learning ports, including Experience's HTTP boundary."""
+from types import SimpleNamespace
+
+from app import db, learning_cost_manager
 from app.modules.learning.application.ports import configure_port
+from app.modules.learning.infrastructure.experience_client import list_experiences
 
 configure_port("db", db)
-configure_port("experience", experience)
+configure_port("experience", SimpleNamespace(list_experiences=list_experiences))
 configure_port("learning_cost_manager", learning_cost_manager)
 
 from app.modules.learning.application.capabilities import get_capability_map
