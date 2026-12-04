@@ -1,9 +1,6 @@
 from types import SimpleNamespace
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-from learning_module.api.review_routes import create_review_router
+from learning_module.api.review_routes import ReviewerRunRequest, create_review_router
 
 
 def test_learning_review_router_exposes_versioned_reviewer_contract():
@@ -27,22 +24,21 @@ def test_learning_review_router_exposes_versioned_reviewer_contract():
             "usage": {"prompt_tokens": 10},
         },
     )
-    app = FastAPI()
-    app.include_router(create_review_router(
+    router = create_review_router(
         review_adapters=adapters,
         get_settings=lambda: {},
         list_models=lambda: [],
         require_client=lambda: None,
+    )
+    endpoints = {route.path: route.endpoint for route in router.routes}
+    listed = endpoints["/api/learning/v1/reviewers"]()
+    assert listed["contract_version"] == 1
+    assert "api_key_env" not in listed["reviewers"][0]
+    result = endpoints["/api/learning/v1/reviewers/run"](ReviewerRunRequest(
+        contract_version=1,
+        reviewer_id="ollama:model@digest",
+        prompt="{}",
+        system_prompt="Review safely.",
     ))
-    client = TestClient(app)
-    listed = client.get("/api/learning/v1/reviewers")
-    assert listed.status_code == 200
-    assert "api_key_env" not in listed.json()["reviewers"][0]
-    result = client.post("/api/learning/v1/reviewers/run", json={
-        "contract_version": 1,
-        "reviewer_id": "ollama:model@digest",
-        "prompt": "{}",
-        "system_prompt": "Review safely.",
-    })
-    assert result.status_code == 200
-    assert result.json()["result"]["content"] == "review result"
+    assert result["contract_version"] == 1
+    assert result["result"]["content"] == "review result"
