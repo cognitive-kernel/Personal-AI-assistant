@@ -324,7 +324,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
           python -m pip install pytest
-          python -m pip install .
+          python -m pip install ".[test]"
       - name: Run only this module's test suites
         shell: bash
         run: |
