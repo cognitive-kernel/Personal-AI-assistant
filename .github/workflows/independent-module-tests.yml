@@ -316,7 +316,7 @@ jobs:
           destination="$RUNNER_TEMP/portable-module"
           package_dir="$destination/app/modules/${{ matrix.module }}"
           mkdir -p "$destination/app/modules"
-          cp -a "app/modules/${{ matrix.module }}" "$destination/app/modules/"
+          cp -a "$GITHUB_WORKSPACE/app/modules/${{ matrix.module }}" "$destination/app/modules/"
           touch "$destination/app/__init__.py" "$destination/app/modules/__init__.py"
           test ! -d "$destination/app/host"
           test "$(find "$destination/app/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
