@@ -154,7 +154,7 @@ def test_early_manual_task_persistence_script_is_protected_and_validated_in_ci()
 
     root = Path(__file__).resolve().parents[1]
     script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "persist_autonomous_manual_task.ps1").read_text(encoding="utf-8")
-    controller = (root / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
+    controller = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
 
     assert "app/modules/autonomous_engineering/scripts/windows/persist_autonomous_manual_task.ps1" in controller
@@ -216,7 +216,7 @@ def test_workflow_pins_local_durable_state_to_one_runner_and_rejects_dropped_man
 
     root = Path(__file__).resolve().parents[1]
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
-    provision = (root / "scripts" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
+    provision = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
 
     assert "runs-on: [self-hosted, Windows, X64, ollama, autonomous-state-owner]" in workflow
     assert '"--labels", "ollama,autonomous-state-owner"' in provision
