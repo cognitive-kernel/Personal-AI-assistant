@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, learning, task_manager
+from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.learning_tasks import (
     LEARNING_TASK_TYPE,
     handle_learning_job,
@@ -38,7 +39,7 @@ def test_retry_exhaustion_creates_one_pending_learning_escalation(
 ):
     job = learning.create_job("Transient learning error")
     task, context = _claimed_task(job["id"], max_attempts=2)
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET attempts=2 WHERE id=?", (task["id"],))
 
     def fail(_job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
@@ -207,4 +208,4 @@ def test_learning_escalation_listing_reads_task_metadata_from_task_runtime(escal
     assert len(items) == 1
     assert items[0]["task_id"] == task["id"]
     assert items[0]["priority"] == task["priority"]
-    assert items[0]["task_status"] == task["status"]
+    assert items[0]["task_status"] == "running"

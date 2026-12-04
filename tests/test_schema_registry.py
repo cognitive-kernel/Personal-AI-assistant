@@ -841,7 +841,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-9]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-10]).apply(connection) == 48
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -1005,7 +1005,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
     learning_path = tmp_path / "learning.sqlite3"
     experience_path = tmp_path / "experience.sqlite3"
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-6]) == 51
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-7]) == 51
 
     with closing(sqlite3.connect(learning_path)) as connection:
         with connection:
@@ -1073,7 +1073,7 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
     learning_path = tmp_path / "learning.sqlite3"
     knowledge_path = tmp_path / "knowledge.sqlite3"
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-1]) == 56
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-2]) == 56
 
     with closing(sqlite3.connect(learning_path)) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
