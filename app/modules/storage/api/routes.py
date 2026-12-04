@@ -100,7 +100,7 @@ def create_storage_router(
                 "created_at": str(manifest.get("created_at", ""))[:64],
                 "format_version": manifest["format_version"],
                 "database_roles": roles,
-                "complete": set(roles) == {"settings", "learning", "cloud_resources"},
+                "complete": set(roles) == {"settings", "learning", "cloud_resources", "task_runtime"},
             })
         items.sort(key=lambda item: (item["created_at"], item["id"]), reverse=True)
         return {"items": items[:50], "count": min(len(items), 50)}
@@ -126,7 +126,7 @@ def create_storage_router(
             "created_at": manifest.get("created_at", ""),
             "format_version": manifest.get("format_version"),
             "database_roles": roles,
-            "complete": set(roles) == {"settings", "learning", "cloud_resources"},
+            "complete": set(roles) == {"settings", "learning", "cloud_resources", "task_runtime"},
             "verified": True,
         }
 
@@ -308,6 +308,7 @@ def create_storage_router(
             names = {item.name for item in path.iterdir()}
             if names not in (
                 {"settings.sqlite3", "learning.sqlite3"},
+                {"settings.sqlite3", "learning.sqlite3", "cloud_resources.sqlite3"},
                 expected,
             ):
                 return False
