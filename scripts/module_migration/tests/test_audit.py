@@ -282,8 +282,10 @@ def test_module_specific_tests_and_scripts_keep_their_module_owner():
     assert owner_for_path(Path("tests/test_learning_escalations.py")) == "learning"
     assert owner_for_path(Path("tests/test_autonomous_runner_provisioning.py")) == "autonomous_engineering"
     assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "learning"
-    assert owner_for_path(Path("scripts/autonomous_engineering_checkpoint.py")) == "autonomous_engineering"
+    assert owner_for_path(Path("scripts/autonomous_engineering_checkpoint.py")) == "host"
+    assert owner_for_path(Path("scripts/AutonomousOllamaRuntime.psm1")) == "host"
     assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "llm_runtime"
+    assert owner_for_path(Path("scripts/evaluate_learning_acceptance.py")) == "learning"
     assert owner_for_path(Path("scripts/check_markdown_links.py")) == "host"
 
 

@@ -212,9 +212,9 @@ def owner_for_path(path: Path) -> str:
     if (
         explicit == "host"
         and inferred
-        and parts[0] in {"app", "tests", "scripts"}
+        and parts[0] == "app"
         and normalized not in HOST_INFRASTRUCTURE_PATHS
-        and (parts[0] != "app" or not _is_host_compatibility_facade(path))
+        and not _is_host_compatibility_facade(path)
     ):
         return inferred
     if isinstance(explicit, str) and explicit.strip():
