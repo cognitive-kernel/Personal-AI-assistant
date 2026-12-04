@@ -21,8 +21,8 @@ def _validate(
 ) -> dict[str, Any]:
     with connection() as conn:
         row = _owned_running_task(conn, task_id, worker_id, lease_epoch)
-        if row["status"] != "running":
-            raise TaskManagerError("Task mutation guard requires an actively running task.")
+        if row["status"] not in {"running", "pause_requested"}:
+            raise TaskManagerError("Task mutation guard requires a running or pause-requested task.")
         if row["task_type"] != expected_task_type:
             raise TaskManagerError("Task mutation guard rejected an unexpected task type.")
         try:

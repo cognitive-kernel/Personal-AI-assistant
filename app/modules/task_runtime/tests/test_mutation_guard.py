@@ -70,3 +70,20 @@ def test_lock_path_cannot_alias_task_database(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(database))
     with pytest.raises(RuntimeError, match="different from its database"):
         lock_path()
+
+
+def test_mutation_guard_allows_current_owner_to_commit_pause_response(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "queue.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "queue.lock"))
+    initialize_store()
+    task = create_task("domain.write", {"record_id": 41})
+    claimed = claim_next_task("worker-a", lease_seconds=60)
+    from app.modules.task_runtime.manager import request_pause
+
+    request_pause(task["id"])
+    with mutation_guard(
+        task_id=task["id"], worker_id="worker-a",
+        lease_epoch=claimed["lease_epoch"], expected_task_type="domain.write",
+        expected_payload={"record_id": 41},
+    ) as assert_current:
+        assert assert_current()["status"] == "pause_requested"
