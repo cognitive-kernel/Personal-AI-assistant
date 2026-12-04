@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.autonomous_engineering_pending_pr_recovery import (
+from app.modules.autonomous_engineering.scripts.autonomous_engineering_pending_pr_recovery import (
     reconcile_pending_pr_state_unlocked,
 )
 from scripts.autonomous_engineering_state_lock import durable_state_lock
