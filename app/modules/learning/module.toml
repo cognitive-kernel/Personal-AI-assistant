@@ -156,3 +156,14 @@ base_url_env = "KNOWLEDGE_API_BASE_URL"
 token_env = "KNOWLEDGE_API_TOKEN"
 timeout_ms = 4000
 fallback = "skip_maintenance_until_next_interval"
+
+[optional_dependencies.experience_failure_search]
+enabled_by_default = true
+transport = "http"
+contract = "experience-failure-search/v1"
+contract_version = 1
+endpoint = "/api/experiences/failures/search"
+base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_failure_warnings"
