@@ -240,8 +240,8 @@ def test_context_preflight_uses_run_scoped_temporary_variant_from_selected_base_
 
     root = Path(__file__).resolve().parents[1]
     provision = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
-    app_check = (root / "scripts" / "check_autonomous_agent.ps1").read_text(encoding="utf-8")
-    runner_check = (root / "scripts" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
+    app_check = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_agent.ps1").read_text(encoding="utf-8")
+    runner_check = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
     assert "internal Codex context variant" in provision
     assert "verify_ollama_tools.py" in provision
     assert "verify_ollama_tools.py" in app_check
