@@ -35,6 +35,9 @@ def _task_mutation_guard(
 os.environ.setdefault(
     "EXPERIENCE_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"
 )
+os.environ.setdefault(
+    "EXPERIENCE_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"
+)
 
 _implementation.configure_runtime(
     ollama_provider=_host_ollama,
