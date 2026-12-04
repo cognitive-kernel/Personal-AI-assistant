@@ -7,7 +7,7 @@ name = "portable-storage-module"
 version = "0.1.0"
 description = "Portable SQLite migration, backup API and storage primitives"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
+dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
 
 [tool.setuptools]
 packages = ["storage", "storage.api", "storage.application", "storage.infrastructure"]
