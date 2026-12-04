@@ -38,6 +38,20 @@ from engineering_module.infrastructure import (
 )
 from engineering_module.adapters import native_runner, native_transport, state_broker_unix
 from engineering_module.application import run_recovery
+from engineering_module.scripts import (
+    autonomous_engineering_checkpoint,
+    autonomous_engineering_clear_queue,
+    autonomous_engineering_codex_config,
+    autonomous_engineering_codex_runner,
+    autonomous_engineering_cycle,
+    autonomous_engineering_pending_pr_recovery,
+    autonomous_engineering_pending_pr_state,
+    autonomous_engineering_progress,
+    autonomous_engineering_pull_requests,
+    autonomous_engineering_recovery,
+    ensure_autonomous_state_broker_posix,
+    autonomous_state_broker_service_posix,
+)
 assert state.exclusive_file_lock
 from pathlib import Path
 ui_assets = Path(engineering_module.__file__).parent / "assets" / "ui"

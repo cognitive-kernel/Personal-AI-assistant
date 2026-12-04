@@ -17,10 +17,10 @@ if str(_MODULE_ROOT) not in sys.path:
 
 try:
     from ..infrastructure.state import durable_state_lock, execution_state_directory
+    from ..domain.task_owner import owner_fence, task_digest, validate_owner_record
 except ImportError:  # Direct execution from this module's scripts directory.
     from infrastructure.state import durable_state_lock, execution_state_directory
-
-from domain.task_owner import owner_fence, task_digest, validate_owner_record
+    from domain.task_owner import owner_fence, task_digest, validate_owner_record
 
 
 def autonomous_state_directory() -> Path:
