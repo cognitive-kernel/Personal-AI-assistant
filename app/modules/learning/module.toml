@@ -54,3 +54,30 @@ entrypoint = "assets/ui/learning.js"
 integration = "host_menu_section"
 asset_mount = "/static/learning"
 host_port = "dashboardCore"
+
+[optional_dependencies.capability_database]
+enabled_by_default = true
+transport = "host-port"
+contract = "learning-database"
+contract_version = 1
+path = "db.learning_connection"
+timeout_ms = 5000
+fallback = "empty_capability_map"
+
+[optional_dependencies.experience_evidence]
+enabled_by_default = false
+transport = "http"
+contract = "experience-list/v1"
+contract_version = 1
+base_url_env = "EXPERIENCE_API_BASE_URL"
+timeout_ms = 4000
+fallback = "no_practical_evidence"
+
+[optional_dependencies.learning_value_metrics]
+enabled_by_default = false
+transport = "host-port"
+contract = "learning-value-metrics"
+contract_version = 1
+path = "learning_cost_manager.learning_value_metrics"
+timeout_ms = 1000
+fallback = "mark_value_metrics_unavailable"
