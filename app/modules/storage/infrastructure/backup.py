@@ -1,8 +1,8 @@
 """Verified, local-only backup and restore for the application's SQLite databases.
 
 Backups are created as a new directory containing verified snapshots and a
-manifest. New complete bundles include settings, learning, and cloud-resource
-stores. Restores are staged and published only after every included file passes
+manifest. Complete bundles include settings, learning, cloud-resource, and Task Runtime
+stores; legacy two- and three-store formats remain readable. Restores are staged and published only after every included file passes
 hash and SQLite integrity checks. Existing destinations are never overwritten.
 """
 from __future__ import annotations
@@ -20,11 +20,16 @@ from typing import Any
 
 MANIFEST_NAME = "manifest.json"
 LEGACY_FORMAT_VERSION = 1
-FORMAT_VERSION = 2
+CLOUD_FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 LEGACY_DATABASE_FILES = {"settings": "settings.sqlite3", "learning": "learning.sqlite3"}
-DATABASE_FILES = {
+CLOUD_DATABASE_FILES = {
     **LEGACY_DATABASE_FILES,
     "cloud_resources": "cloud_resources.sqlite3",
+}
+DATABASE_FILES = {
+    **CLOUD_DATABASE_FILES,
+    "task_runtime": "task_runtime.sqlite3",
 }
 
 
@@ -85,12 +90,14 @@ def backup_databases(
     destination_dir: str | os.PathLike[str],
     *,
     cloud_resources_path: str | os.PathLike[str] | None = None,
+    task_runtime_path: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
     """Create a verified backup bundle.
 
-    Supplying cloud_resources_path creates a complete format-v2 bundle with all
-    three application stores. Omitting it preserves the legacy two-store
-    format-v1 writer for existing callers; restore supports both formats.
+    Legacy callers may still create format-v1 two-store or format-v2
+    three-store bundles. Supplying both cloud_resources_path and
+    task_runtime_path creates the complete format-v3 four-store snapshot.
+    Task Runtime is never silently omitted from a configured full backup.
     Publication uses an atomic directory rename after all snapshots are verified.
     """
     sources = {
@@ -99,6 +106,10 @@ def backup_databases(
     }
     if cloud_resources_path is not None:
         sources["cloud_resources"] = Path(cloud_resources_path).expanduser().resolve()
+    if task_runtime_path is not None:
+        if cloud_resources_path is None:
+            raise ValueError("Task Runtime backup requires the cloud resources database for a complete format-v3 bundle.")
+        sources["task_runtime"] = Path(task_runtime_path).expanduser().resolve()
     destination = Path(destination_dir).expanduser().resolve()
     if len(set(sources.values())) != len(sources):
         raise ValueError("All database paths must be distinct files.")
@@ -108,14 +119,19 @@ def backup_databases(
     temp_dir = Path(tempfile.mkdtemp(prefix=f".{destination.name}.tmp-", dir=destination.parent))
     try:
         databases: dict[str, Any] = {}
-        files = DATABASE_FILES if cloud_resources_path is not None else LEGACY_DATABASE_FILES
+        if task_runtime_path is not None:
+            files, format_version = DATABASE_FILES, FORMAT_VERSION
+        elif cloud_resources_path is not None:
+            files, format_version = CLOUD_DATABASE_FILES, CLOUD_FORMAT_VERSION
+        else:
+            files, format_version = LEGACY_DATABASE_FILES, LEGACY_FORMAT_VERSION
         for role, source in sources.items():
             filename = files[role]
             metadata = _snapshot(source, temp_dir / filename)
             metadata["filename"] = filename
             databases[role] = metadata
         manifest = {
-            "format_version": FORMAT_VERSION if cloud_resources_path is not None else LEGACY_FORMAT_VERSION,
+            "format_version": format_version,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "databases": databases,
         }
@@ -148,13 +164,14 @@ def backup_configured_databases(destination_dir: str | os.PathLike[str]) -> dict
     if _database_paths_provider is None:
         raise BackupRestoreError("Storage database path provider is not configured.")
     paths = _database_paths_provider()
-    if not isinstance(paths, dict) or set(paths) != {"settings", "learning", "cloud_resources"}:
+    if not isinstance(paths, dict) or set(paths) != {"settings", "learning", "cloud_resources", "task_runtime"}:
         raise BackupRestoreError("Storage database path provider returned an invalid role map.")
     return backup_databases(
         paths["settings"],
         paths["learning"],
         destination_dir,
         cloud_resources_path=paths["cloud_resources"],
+        task_runtime_path=paths["task_runtime"],
     )
 
 def restore_databases(
@@ -182,6 +199,8 @@ def restore_databases(
         raise BackupRestoreError("Unsupported backup manifest format.")
     if format_version == LEGACY_FORMAT_VERSION:
         database_files = LEGACY_DATABASE_FILES
+    elif format_version == CLOUD_FORMAT_VERSION:
+        database_files = CLOUD_DATABASE_FILES
     elif format_version == FORMAT_VERSION:
         database_files = DATABASE_FILES
     else:
