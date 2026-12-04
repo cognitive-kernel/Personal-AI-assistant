@@ -50,6 +50,8 @@ _BROKER_PACKAGE_FILES = (
     "modules/autonomous_engineering/infrastructure/locking.py",
     "modules/autonomous_engineering/infrastructure/state.py",
     "modules/autonomous_engineering/infrastructure/state_store.py",
+    "modules/autonomous_engineering/scripts/__init__.py",
+    "modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py",
 )
 
 

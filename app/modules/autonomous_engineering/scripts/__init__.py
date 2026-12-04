@@ -1,1 +1,1 @@
-"""Module-owned operational scripts."""
+"""Operational entry points owned by Autonomous Engineering."""

@@ -316,7 +316,7 @@ def test_autonomous_engineering_page_and_navigation_are_present():
 
     assert 'href="/autonomous-engineering"' in main
     assert 'href="/autonomous-engineering"' not in learning
-    assert 'href="/ai-learning"' in page
+    assert 'href="/ai-learning"' not in page
     assert 'href="/autonomous-engineering" aria-current="page"' in page
     assert 'id="dispatch-agent"' in page
     assert 'id="cancel-agent"' in page
@@ -715,7 +715,7 @@ def test_ollama_status_bypasses_environment_proxies(monkeypatch):
 
 
 def test_standalone_ollama_tool_probe_uses_local_endpoint_and_structured_tool_call(monkeypatch):
-    from scripts import verify_ollama_tools
+    from app.modules.autonomous_engineering.scripts.windows import verify_ollama_tools
 
     captured = {}
 

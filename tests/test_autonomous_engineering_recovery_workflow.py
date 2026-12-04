@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts import autonomous_engineering_recovery as recovery
+from app.modules.autonomous_engineering.scripts import autonomous_engineering_recovery as recovery
 
 
 def test_recovery_workflow_checks_out_trusted_policy_and_invokes_it():
@@ -25,7 +25,7 @@ def test_recovery_workflow_checks_out_trusted_policy_and_invokes_it():
     assert "github.event.workflow_run.head_branch == 'main'" in workflow
     policy = (
         Path(__file__).resolve().parents[1]
-        / "scripts" / "autonomous_engineering_recovery.py"
+        / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py"
     ).read_text(encoding="utf-8")
     assert "def _verify_repository_access(client: GitHubActionsClient, expected_repository: str)" in policy
     assert "_verify_repository_access(client, repository)" in policy

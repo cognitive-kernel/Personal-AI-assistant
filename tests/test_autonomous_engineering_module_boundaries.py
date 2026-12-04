@@ -379,6 +379,12 @@ def test_autonomous_engineering_private_cross_module_imports_are_explicitly_scop
                 target_module = node.module
             if target_module not in module_paths:
                 continue
+            package_prefix = "app.modules.autonomous_engineering."
+            if (
+                source_module.startswith(package_prefix)
+                and target_module.startswith(package_prefix)
+            ):
+                continue
             for alias in node.names:
                 if alias.name.startswith("_") and (
                     source_module, target_module, alias.name

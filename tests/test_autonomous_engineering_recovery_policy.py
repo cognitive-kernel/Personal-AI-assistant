@@ -124,6 +124,9 @@ def test_recovery_message_covers_preflight_failures_without_mislabeling_them_as_
 
     source = (
         Path(__file__).resolve().parents[1]
+        / "app"
+        / "modules"
+        / "autonomous_engineering"
         / "scripts"
         / "autonomous_engineering_recovery.py"
     ).read_text(encoding="utf-8")
