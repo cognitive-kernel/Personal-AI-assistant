@@ -310,3 +310,9 @@ def test_dynamic_file_loader_records_literal_path():
         "target": "probe",
         "file_path": "app/modules/chat/probe.py",
     }]
+
+
+def test_autonomous_engineering_lazy_exports_are_the_only_reviewed_unresolved_dynamic_import():
+    from scripts.module_migration.audit import DYNAMIC_IMPORT_ALLOWLIST
+
+    assert "app/modules/autonomous_engineering/__init__.py" in DYNAMIC_IMPORT_ALLOWLIST

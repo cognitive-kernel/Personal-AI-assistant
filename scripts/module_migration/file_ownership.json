@@ -431,7 +431,7 @@
     "scripts/test_autonomous_state_broker.ps1": "autonomous_engineering",
     "scripts/test_autonomous_windows_crash_recovery_host.ps1": "autonomous_engineering",
     "scripts/verify_ollama_context.ps1": "llm_runtime",
-    "scripts/verify_ollama_tools.py": "llm_runtime",
+    "scripts/verify_ollama_tools.py": "autonomous_engineering",
     "tests/conftest.py": "host",
     "tests/fixtures/experience_retrieval_eval.json": "experience",
     "tests/fixtures/factual_review_model_golden.json": "knowledge",

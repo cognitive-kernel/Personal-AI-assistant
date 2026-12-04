@@ -35,6 +35,13 @@ def _explicit_owners() -> dict[str, str]:
 
 EXPLICIT_OWNERS = _explicit_owners()
 
+# Reviewed unresolved dynamic import: Autonomous Engineering's lazy public
+# exports select only relative submodules listed in its local _EXPORTS mapping.
+DYNAMIC_IMPORT_ALLOWLIST = {
+    "app/modules/autonomous_engineering/__init__.py":
+        "Lazy public exports resolve relative to this same package via _EXPORTS.",
+}
+
 
 def validate_explicit_owners(
     root: Path = ROOT,
@@ -124,7 +131,8 @@ PREFIX_OWNERS = {
     "repair_legacy_rejected": "knowledge",
     "run_answer_quality": "quality",
     "run_knowledge": "knowledge",
-    "verify_ollama": "llm_runtime",
+    "verify_ollama_context": "llm_runtime",
+    "verify_ollama_tools": "autonomous_engineering",
 }
 
 def _is_host_compatibility_facade(path: Path) -> bool:
@@ -560,6 +568,7 @@ def main():
     parser.add_argument("--output", default="module-isolation-audit.json")
     args = parser.parse_args()
     files, edges, dynamic, parse_errors, path_sensitive = [], [], [], [], []
+    dynamic_file_loads, dynamic_file_load_boundary_violations = [], []
     for root_name in SCAN_ROOTS:
         base = ROOT / root_name
         if not base.exists():
@@ -619,6 +628,22 @@ def main():
                         "target_owner": owner_for_import(resolved),
                         "line": item["line"], "kind": "dynamic-import",
                     })
+                    file_path = item.get("file_path")
+                    if isinstance(file_path, str):
+                        resolved_path = (
+                            posixpath.normpath(file_path.replace("\\\\", "/"))
+                            if file_path.startswith("/")
+                            else posixpath.normpath(posixpath.join(rel.parent.as_posix(), file_path.replace("\\\\", "/")))
+                        )
+                        load = {
+                            "source": rel.as_posix(), "source_owner": owner,
+                            "target_path": resolved_path, "line": item["line"],
+                        }
+                        dynamic_file_loads.append(load)
+                        if rel.as_posix().startswith("app/modules/"):
+                            own_root = f"app/modules/{owner}/"
+                            if not resolved_path.startswith(own_root):
+                                dynamic_file_load_boundary_violations.append(load)
             source = path.read_text(encoding="utf-8", errors="replace")
             markers = ("__file__", "Path.cwd(", "os.getcwd(", "StaticFiles(", "FileResponse(", "sqlite", "checkpoint", "lease", "lock")
             lines = source.splitlines()
@@ -704,8 +729,65 @@ def main():
         legacy_module_to_host_edges_by_module[owner] = (
             legacy_module_to_host_edges_by_module.get(owner, 0) + 1
         )
+    module_names = {
+        path.name for path in (ROOT / "app" / "modules").iterdir() if path.is_dir()
+    }
+    module_owned_nonpackage_import_edges = [
+        edge for edge in edges
+        if edge["source_owner"] in module_names
+        and not edge["source"].startswith("app/modules/")
+    ]
+    def _edge_counts_by_root(selected):
+        counts: dict[str, int] = {}
+        for edge in selected:
+            root_name = str(edge["source"]).split("/", 1)[0]
+            counts[root_name] = counts.get(root_name, 0) + 1
+        return counts
+    def _tracked_category(item):
+        path = Path(item["path"])
+        parts = path.parts
+        if "tests" in parts or parts[0] == "tests":
+            return "tests"
+        if "assets" in parts:
+            return "assets"
+        if "migrations" in parts:
+            return "migrations"
+        if "scripts" in parts or parts[0] == "scripts":
+            return "scripts"
+        if "docs" in parts or path.suffix.lower() == ".md":
+            return "docs"
+        if path.name in {"module.toml", "pyproject.toml", "requirements.txt"} or path.suffix.lower() in {".toml", ".yml", ".yaml"}:
+            return "configuration"
+        if path.suffix.lower() in {".json", ".jsonl", ".txt"}:
+            return "data_and_fixtures"
+        return "source_or_other"
+    tracked_category_counts: dict[str, int] = {}
+    tracked_module_category_counts: dict[str, dict[str, int]] = {}
+    for item in tracked_inventory:
+        category = _tracked_category(item)
+        tracked_category_counts[category] = tracked_category_counts.get(category, 0) + 1
+        if item["owner"] in module_names:
+            owner_counts = tracked_module_category_counts.setdefault(item["owner"], {})
+            owner_counts[category] = owner_counts.get(category, 0) + 1
+    unresolved_module_dynamic_imports = [
+        {"path": item["path"], "call": call}
+        for item in dynamic if item["path"].startswith("app/modules/")
+        for call in item["calls"] if "target" not in call
+    ]
+    unapproved_unresolved_module_dynamic_imports = [
+        item for item in unresolved_module_dynamic_imports
+        if item["path"] not in DYNAMIC_IMPORT_ALLOWLIST
+    ]
+    module_test_to_host_edges = [
+        edge for edge in module_owned_nonpackage_import_edges
+        if edge["source"].startswith("tests/") and edge["target_owner"] == "host"
+    ]
+    module_script_to_host_edges = [
+        edge for edge in module_owned_nonpackage_import_edges
+        if edge["source"].startswith("scripts/") and edge["target_owner"] == "host"
+    ]
     report = {
-        "schema_version": 4,
+        "schema_version": 5,
         "tracked_inventory": tracked_inventory,
         "tracked_unassigned": [
             item for item in tracked_inventory if item["owner"] == "unassigned"
@@ -727,11 +809,9 @@ def main():
         "import_edges": edges,
         "dynamic_import_sites": dynamic,
         "dynamic_import_call_count": sum(len(item["calls"]) for item in dynamic),
-        "unresolved_module_dynamic_imports": [
-            {"path": item["path"], "call": call}
-            for item in dynamic if item["path"].startswith("app/modules/")
-            for call in item["calls"] if "target" not in call
-        ],
+        "unresolved_module_dynamic_imports": unresolved_module_dynamic_imports,
+        "unapproved_unresolved_module_dynamic_imports": unapproved_unresolved_module_dynamic_imports,
+        "dynamic_import_allowlist": DYNAMIC_IMPORT_ALLOWLIST,
         "dynamic_import_edges": [edge for edge in edges if edge["kind"] == "dynamic-import"],
         "dynamic_import_boundary_violations": [
             edge for edge in edges
@@ -740,6 +820,18 @@ def main():
             and is_module_boundary_violation(
                 edge["source"], edge["source_owner"], edge["resolved_target"]
             )
+        ],
+        "dynamic_file_loads": dynamic_file_loads,
+        "dynamic_file_load_boundary_violations": dynamic_file_load_boundary_violations,
+        "module_owned_nonpackage_import_edge_count": len(module_owned_nonpackage_import_edges),
+        "module_owned_nonpackage_import_edges_by_root": _edge_counts_by_root(module_owned_nonpackage_import_edges),
+        "module_test_to_host_edge_count": len(module_test_to_host_edges),
+        "module_script_to_host_edge_count": len(module_script_to_host_edges),
+        "tracked_non_python_count": sum(1 for item in tracked_inventory if Path(item["path"]).suffix.lower() != ".py"),
+        "tracked_category_counts": tracked_category_counts,
+        "tracked_module_category_counts": tracked_module_category_counts,
+        "standalone_enabled_modules": [
+            item["module"] for item in database_contracts if item.get("standalone_claim") is True
         ],
         "path_sensitive_sites": path_sensitive,
         "path_sensitive_marker_occurrences": sum(
@@ -796,7 +888,7 @@ def main():
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
+    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["dynamic_file_load_boundary_violations"] or report["unapproved_unresolved_module_dynamic_imports"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
