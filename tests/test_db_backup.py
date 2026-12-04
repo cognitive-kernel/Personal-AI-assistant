@@ -51,7 +51,7 @@ def test_backup_and_restore_preserve_all_module_databases(initialized_databases,
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 def test_restore_rejects_symlinked_manifest(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     external_manifest = tmp_path / "external-manifest.json"
@@ -67,7 +67,7 @@ def test_restore_rejects_symlinked_manifest(initialized_databases, tmp_path):
 
 
 def test_restore_rejects_symlinked_database_file(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     external_database = tmp_path / "external-settings.sqlite3"
@@ -83,7 +83,7 @@ def test_restore_rejects_symlinked_database_file(initialized_databases, tmp_path
 
 
 def test_restore_rejects_modified_backup_file(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     with (bundle / "settings.sqlite3").open("ab") as stream:
@@ -94,7 +94,7 @@ def test_restore_rejects_modified_backup_file(initialized_databases, tmp_path):
 
 
 def test_backup_and_restore_never_overwrite_existing_destinations(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     with pytest.raises(FileExistsError):
@@ -162,7 +162,7 @@ def test_full_backup_and_restore_include_cloud_resource_database(initialized_dat
 def test_configured_backup_includes_all_four_application_stores(initialized_databases, tmp_path):
     from app.db_backup import backup_configured_databases
 
-    settings_path, learning_path, cloud_path = initialized_databases
+    settings_path, learning_path, cloud_path, task_runtime_path = initialized_databases
     bundle = tmp_path / "backups" / "configured"
     manifest = backup_configured_databases(bundle)
     assert set(manifest["databases"]) == {"settings", "learning", "cloud_resources", "task_runtime"}
@@ -173,7 +173,7 @@ def test_configured_backup_includes_all_four_application_stores(initialized_data
 
 
 def test_restore_rejects_destination_inside_source_backup(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
 
@@ -185,7 +185,7 @@ def test_restore_rejects_destination_inside_source_backup(initialized_databases,
     ]
 
 def test_restore_revalidates_staged_snapshot_against_manifest(initialized_databases, tmp_path, monkeypatch):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     original_snapshot = db_backup._snapshot
@@ -215,7 +215,7 @@ def test_restore_revalidates_staged_snapshot_against_manifest(initialized_databa
 
 
 def test_restore_rejects_non_integer_manifest_format_version(initialized_databases, tmp_path):
-    settings_path, learning_path, _cloud_path = initialized_databases
+    settings_path, learning_path, _cloud_path, _task_runtime_path = initialized_databases
     bundle = tmp_path / "backup"
     backup_databases(settings_path, learning_path, bundle)
     manifest_path = bundle / "manifest.json"
