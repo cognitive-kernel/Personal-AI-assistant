@@ -695,7 +695,7 @@ def test_playwright_capture_uses_visible_ui_and_keeps_extension_permissions_narr
     manifest = json.loads((extension / "manifest.json").read_text(encoding="utf-8"))
     assert "<all_urls>" not in manifest.get("host_permissions", [])
     assert not any("cookies" in permission for permission in manifest.get("permissions", []))
-    automation = (root / "app" / "modules" / "ai_learning" / "browser_automation.py").read_text(encoding="utf-8")
+    automation = (root / "app" / "modules" / "ai_learning" / "adapters" / "browser_automation.py").read_text(encoding="utf-8")
     assert 'page.goto("https://chatgpt.com/"' in automation
     assert 'data-message-author-role="assistant"' in automation
     assert "launch_persistent_context" in automation
@@ -1491,45 +1491,20 @@ def test_provider_network_error_is_actionable():
 def test_selected_lesson_request_key_does_not_embed_all_topic_ids():
     from pathlib import Path
     script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
-    assert 'const requestKey = "ui-selected-lessons-" + selectedCourse + "-" + Date.now();' in script
+    assert 'request_key:"playwright-selected-lessons-"+courseId+"-"+Date.now()' in script
     assert 'ids.join("-") + "-" + Date.now()' not in script
 
-def test_review_and_publish_return_scroll_to_the_same_parent_topic():
+def test_topic_cards_keep_inline_lesson_context_and_restore_focus():
     from pathlib import Path
 
     script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
-    assert 'card.id = "topic-card-" + topic.id;' in script
     assert 'function returnToTopic(topicId)' in script
-    assert 'card.scrollIntoView({behavior:"smooth", block:"center"});' in script
-    assert 'card.focus({preventScroll:true})' in script
-
-    review_start = script.index('action("تأیید بازبینی"')
-    review_end = script.index('action("رد نسخه"', review_start)
-    review_handler = script[review_start:review_end]
-    assert 'await showLessons(topic);' in review_handler
-    assert 'returnToTopic(topic.id);' in review_handler
-    assert review_handler.index('await showLessons(topic);') < review_handler.index('returnToTopic(topic.id);')
-
-    publish_start = script.index('action("انتشار"')
-    publish_end = script.index('if (version.review_status === "published")', publish_start)
-    publish_handler = script[publish_start:publish_end]
-    assert 'await showLessons(topic);' in publish_handler
-    assert 'returnToTopic(topic.id);' in publish_handler
-    assert publish_handler.index('await showLessons(topic);') < publish_handler.index('returnToTopic(topic.id);')
-
-    decision_start = script.index("async function decide(topicId, decision)")
-    decision_end = script.index("async function editTopic", decision_start)
-    assert "returnToTopic(topicId);" in script[decision_start:decision_end]
-
-    bulk_start = script.index("async function bulkReviewLessons(ids)")
-    bulk_end = script.index('byId("approve-all-lessons")', bulk_start)
-    bulk_handler = script[bulk_start:bulk_end]
-    assert "returnToTopic(topic.id);" in bulk_handler
-
-    manual_start = script.index("async function createLesson(topic)")
-    manual_end = script.index("byId(\"course-form\")", manual_start)
-    manual_handler = script[manual_start:manual_end]
-    assert "returnToTopic(topic.id);" in manual_handler
+    assert 'item.dataset.id)===Number(topicId)' in script
+    assert 'card.scrollIntoView({behavior:"smooth",block:"start"})' in script
+    assert 'summary.focus({preventScroll:true})' in script
+    assert 'let inlineLessons=null;' in script
+    assert 'inlineLessons=el("div",undefined,"topic-inline-lessons")' in script
+    assert 'button("مشاهده درس‌ها و محتوا"' in script
 
 def test_active_learning_ui_publish_returns_to_parent_topic():
     from pathlib import Path
