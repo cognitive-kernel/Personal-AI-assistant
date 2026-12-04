@@ -591,6 +591,9 @@
     "app/learning_observability.py": "host",
     "app/learning_review_channels.py": "host",
     "docs/architecture/MODULE_ISOLATION_BASELINE_2026-12-03.fa.md": "host",
-    "tests/test_host_task_manager_facade.py": "host"
+    "tests/test_host_task_manager_facade.py": "host",
+    "app/browser_learning.py": "host",
+    "app/curriculum_evolution.py": "host",
+    "app/learning_candidate_channels.py": "host"
   }
 }
