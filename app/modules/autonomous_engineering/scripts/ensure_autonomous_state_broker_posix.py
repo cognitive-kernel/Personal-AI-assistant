@@ -237,16 +237,28 @@ def _write_atomic(path: Path, payload: bytes, mode: int, owner_uid: int = 0, own
 def _build_broker_archive(source: Path) -> bytes:
     if source.is_symlink() or not source.is_file():
         raise RuntimeError("POSIX state-broker service source is missing or unsafe.")
-    app_source = source.parents[3]
+    module_root = source.parents[1]
+    if module_root.is_symlink() or not module_root.is_dir():
+        raise RuntimeError("Autonomous Engineering package root is missing or unsafe.")
     payload = io.BytesIO()
     with zipfile.ZipFile(payload, "w") as archive:
         archive.writestr(zipfile.ZipInfo("__main__.py"), source.read_bytes())
         archive.writestr(zipfile.ZipInfo("app/__init__.py"), b"")
         for relative in _BROKER_PACKAGE_FILES:
-            module_source = app_source / relative
-            if module_source.is_symlink() or not module_source.is_file():
-                raise RuntimeError("Broker module dependency is missing or unsafe.")
-            archive.writestr(zipfile.ZipInfo(f"app/{relative}"), module_source.read_bytes())
+            if relative == "modules/__init__.py":
+                module_bytes = b""
+            elif relative == "modules/autonomous_engineering/__init__.py":
+                module_source = module_root / "__init__.py"
+                if module_source.is_symlink() or not module_source.is_file():
+                    raise RuntimeError("Broker module dependency is missing or unsafe.")
+                module_bytes = module_source.read_bytes()
+            else:
+                package_relative = relative.removeprefix("modules/autonomous_engineering/")
+                module_source = module_root / package_relative
+                if module_source.is_symlink() or not module_source.is_file():
+                    raise RuntimeError("Broker module dependency is missing or unsafe.")
+                module_bytes = module_source.read_bytes()
+            archive.writestr(zipfile.ZipInfo(f"app/{relative}"), module_bytes)
     return payload.getvalue()
 
 

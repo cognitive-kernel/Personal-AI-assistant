@@ -62,3 +62,22 @@ def test_windows_state_scripts_are_included_in_the_package():
     windows_scripts = files("engineering_module.scripts.windows")
     assert windows_scripts.joinpath("AutonomousEngineeringTaskState.psm1").is_file()
     assert windows_scripts.joinpath("persist_autonomous_manual_task.ps1").is_file()
+
+
+def test_posix_broker_archive_builds_from_installed_package():
+    import io
+    import zipfile
+    from importlib.resources import files
+
+    from engineering_module.scripts.ensure_autonomous_state_broker_posix import _build_broker_archive
+
+    service = Path(str(files("engineering_module.scripts").joinpath("ensure_autonomous_state_broker_posix.py")))
+    payload = _build_broker_archive(service)
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        names = set(archive.namelist())
+    assert "app/modules/autonomous_engineering/infrastructure/state_store.py" in names
+    assert "app/modules/autonomous_engineering/infrastructure/native_config.py" in names
+    assert "app/modules/autonomous_engineering/infrastructure/state_broker_config.py" in names
+    assert "app/modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py" in names
+    assert "app/autonomous_engineering_state.py" not in names
+    assert not any(name.startswith("app/host/") for name in names)
