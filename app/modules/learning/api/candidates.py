@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from ..application import candidates
+from ..infrastructure import retained_knowledge
 
 
 class ChatCandidateRequest(BaseModel):
@@ -36,6 +37,7 @@ def create_router(
     *,
     require_client: Callable[..., Any],
     token_provider: Callable[[], str | None] | None = None,
+    retained_knowledge_provider: Callable[[int], dict[str, Any] | None] | None = None,
 ) -> APIRouter:
     """Build the Learning HTTP boundary; no Host implementation is imported."""
     if not callable(require_client):
@@ -107,5 +109,37 @@ def create_router(
             "matched_count": result["matched_count"],
             "has_more": result["has_more"],
         }
+
+
+    @router.get("/retained-knowledge/{knowledge_id}")
+    def get_retained_knowledge(
+        knowledge_id: int,
+        x_contract_version: str = Header(default=""),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        """Expose a bounded Learning-owned legacy record through a versioned API."""
+        authorize(1, x_contract_version, authorization)
+        if isinstance(knowledge_id, bool) or knowledge_id < 1:
+            raise HTTPException(status_code=422, detail="knowledge_id must be a positive integer.")
+        if not callable(retained_knowledge_provider):
+            raise HTTPException(status_code=503, detail="Retained-knowledge capability is unavailable.")
+        try:
+            item = retained_knowledge_provider(knowledge_id)
+        except (OSError, RuntimeError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="Retained-knowledge lookup is unavailable.") from exc
+        if item is None:
+            raise HTTPException(status_code=404, detail="Retained knowledge item was not found.")
+        if (
+            not isinstance(item, dict) or item.get("id") != knowledge_id
+            or not isinstance(item.get("topic"), str) or not isinstance(item.get("content"), str)
+            or not isinstance(item.get("version"), int) or isinstance(item.get("version"), bool)
+            or not isinstance(item.get("status"), str)
+        ):
+            raise HTTPException(status_code=502, detail="Retained-knowledge provider returned an invalid record.")
+        return {"contract_version": 1, "item": {
+            "id": knowledge_id, "topic": item["topic"][:300],
+            "content": item["content"][:12000], "version": item["version"],
+            "status": item["status"][:80],
+        }}
 
     return router
