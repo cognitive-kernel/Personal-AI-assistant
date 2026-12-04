@@ -4,8 +4,8 @@ from typing import Any
 from .... import chat_research, ollama
 from ....task_worker import TaskContext, TaskInterrupted
 from ....modules.research import planner as _planner
-from .modules.research import plan_task as _plan_task
-from .modules.research import repository as _research_repository
+from ....modules.research import plan_task as _plan_task
+from ....modules.research import repository as _research_repository
 
 RESEARCH_PLAN_TASK_TYPE = "research.plan"
 _MAX_ANSWER_CHARS = 12000
