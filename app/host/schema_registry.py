@@ -1489,6 +1489,38 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE factual_source_revalidation_history",
         ),
     ),
+    Migration(
+        58,
+        "detach-learning-escalations-from-host-task-queue",
+        (
+            """CREATE TABLE learning_escalations_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id INTEGER NOT NULL UNIQUE CHECK(task_id > 0),
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE RESTRICT,
+                reason TEXT NOT NULL CHECK(reason IN ('attempts_exhausted','permanent_failure','quality_rejected')),
+                status TEXT NOT NULL DEFAULT 'pending'
+                    CHECK(status IN ('pending','reviewed','dismissed')),
+                attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0),
+                max_attempts INTEGER NOT NULL DEFAULT 1 CHECK(max_attempts >= 1),
+                error_summary TEXT NOT NULL DEFAULT '',
+                review_note TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                reviewed_at TEXT
+            )""",
+            """INSERT INTO learning_escalations_new(
+                   id, task_id, job_id, reason, status, attempts, max_attempts,
+                   error_summary, review_note, created_at, updated_at, reviewed_at
+               )
+               SELECT id, task_id, job_id, reason, status, attempts, max_attempts,
+                      error_summary, review_note, created_at, updated_at, reviewed_at
+               FROM learning_escalations""",
+            "DROP TABLE learning_escalations",
+            "ALTER TABLE learning_escalations_new RENAME TO learning_escalations",
+            "CREATE INDEX idx_learning_escalations_status ON learning_escalations(status, created_at DESC, id DESC)",
+            "CREATE INDEX idx_learning_escalations_job ON learning_escalations(job_id, created_at DESC, id DESC)",
+        ),
+    ),
 )
 
 

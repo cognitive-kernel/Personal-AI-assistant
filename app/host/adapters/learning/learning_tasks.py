@@ -185,17 +185,23 @@ def list_learning_escalations(
         rows = conn.execute(
             """SELECT e.id, e.task_id, e.job_id, e.reason, e.status, e.attempts,
                       e.max_attempts, e.error_summary, e.review_note, e.created_at,
-                      e.updated_at, e.reviewed_at, t.priority, t.status AS task_status,
-                      j.topic, j.status AS learning_status
+                      e.updated_at, e.reviewed_at, j.topic, j.status AS learning_status
                FROM learning_escalations e
-               JOIN task_queue t ON t.id=e.task_id
                JOIN learning_jobs j ON j.id=e.job_id
                WHERE e.status=?
-               ORDER BY t.priority DESC, e.created_at DESC, e.id DESC
+               ORDER BY e.created_at DESC, e.id DESC
                LIMIT ?""",
             (status, limit),
         ).fetchall()
-    return [dict(row) for row in rows]
+    result = []
+    for row in rows:
+        item = dict(row)
+        task = task_manager.get_task(int(item["task_id"]))
+        item["priority"] = int(task.get("priority", 0)) if task else 0
+        item["task_status"] = str(task.get("status", "missing")) if task else "missing"
+        result.append(item)
+    result.sort(key=lambda item: (-item["priority"], item["created_at"], item["id"]))
+    return result
 
 
 def resolve_learning_escalation(

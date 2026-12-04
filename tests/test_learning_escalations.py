@@ -183,3 +183,28 @@ def test_learning_escalation_api_lists_and_resolves_items(
             json={"status": "reviewed", "review_note": ""},
         )
         assert missing.status_code == 404
+
+
+def test_learning_escalation_task_reference_is_external_to_learning_database(escalation_store):
+    with db.learning_connection() as conn:
+        foreign_keys = conn.execute(
+            "PRAGMA foreign_key_list(learning_escalations)"
+        ).fetchall()
+    assert all(row["table"] != "task_queue" for row in foreign_keys)
+
+
+def test_learning_escalation_listing_reads_task_metadata_from_task_runtime(escalation_store):
+    job = learning.create_job("External task metadata")
+    task, _context = _claimed_task(job["id"])
+    with db.learning_connection() as conn:
+        conn.execute(
+            """INSERT INTO learning_escalations(
+                   task_id, job_id, reason, attempts, max_attempts, error_summary
+               ) VALUES (?, ?, 'permanent_failure', 1, 3, 'review')""",
+            (task["id"], job["id"]),
+        )
+    items = list_learning_escalations()
+    assert len(items) == 1
+    assert items[0]["task_id"] == task["id"]
+    assert items[0]["priority"] == task["priority"]
+    assert items[0]["task_status"] == task["status"]
