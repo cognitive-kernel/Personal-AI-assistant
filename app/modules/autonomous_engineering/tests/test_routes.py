@@ -4,7 +4,7 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 from fastapi.routing import APIRoute
 
-from app.modules.autonomous_engineering.api.routes import build_autonomous_engineering_router
+from engineering_module.api.routes import build_autonomous_engineering_router
 
 
 class BrokerSetupError(RuntimeError):
