@@ -27,7 +27,7 @@ db = port_proxy("db")
 
 def learning_connection(*args: Any, **kwargs: Any):
     """Resolve Learning persistence through its injected database port."""
-    return learning_connection(*args, **kwargs)
+    return db.learning_connection(*args, **kwargs)
 
 
 def get_settings(*args: Any, **kwargs: Any) -> dict[str, Any]:
