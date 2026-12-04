@@ -123,3 +123,36 @@ token_env = "LEARNING_API_TOKEN"
 endpoints = ["/api/learning/v1/reviewers", "/api/learning/v1/reviewers/run"]
 timeout_ms = 15000
 fallback = "leave_graph_edge_proposed"
+
+[optional_dependencies.knowledge_factual_retrieval]
+enabled_by_default = true
+transport = "http"
+contract = "factual-retrieval"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/retrieval"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_verified_factual_context"
+
+[optional_dependencies.knowledge_factual_persistence]
+enabled_by_default = true
+transport = "http"
+contract = "factual-reviewed-claims-persistence"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/claims/persist-reviewed"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "do_not_persist_claims"
+
+[optional_dependencies.knowledge_factual_maintenance]
+enabled_by_default = true
+transport = "http"
+contract = "factual-maintenance"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/maintenance"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "skip_maintenance_until_next_interval"
