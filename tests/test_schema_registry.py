@@ -212,7 +212,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 57
+        assert LEARNING_MIGRATIONS[-1].version == 58
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -872,7 +872,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
         )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 57
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 58
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
@@ -1043,7 +1043,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
                 (experience_id,),
             )
 
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 57
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 58
 
     with closing(sqlite3.connect(learning_path)) as connection:
         tables = {
@@ -1102,3 +1102,43 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
     assert history[0]["current_content_sha256"] == "a" * 64
     with knowledge_database.connection() as connection:
         assert connection.execute("PRAGMA foreign_key_list(knowledge_source_revalidation_history)").fetchall() == []
+
+
+
+def test_learning_escalation_migration_removes_cross_database_task_foreign_key_without_data_loss(tmp_path):
+    path = tmp_path / "learning.sqlite3"
+    assert initialize_database_file(path, LEARNING_MIGRATIONS[:-1]) == 57
+
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        with connection:
+            connection.execute(
+                """INSERT INTO learning_jobs(id, topic, status, source_kind)
+                   VALUES (1, 'migration preservation', 'failed', 'model_knowledge_no_external_source')"""
+            )
+            connection.execute(
+                """INSERT INTO task_queue(
+                       id, task_type, payload_json, status
+                   ) VALUES (1, 'learning.run_job', '{"job_id":1}', 'failed')"""
+            )
+            connection.execute(
+                """INSERT INTO learning_escalations(
+                       id, task_id, job_id, reason, attempts, max_attempts, error_summary
+                   ) VALUES (7, 1, 1, 'permanent_failure', 1, 3, 'preserve this record')"""
+            )
+
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 58
+    with closing(sqlite3.connect(path)) as connection:
+        connection.row_factory = sqlite3.Row
+        saved = connection.execute(
+            "SELECT * FROM learning_escalations WHERE id=7"
+        ).fetchone()
+        foreign_keys = connection.execute(
+            "PRAGMA foreign_key_list(learning_escalations)"
+        ).fetchall()
+        violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+
+    assert dict(saved)["task_id"] == 1
+    assert saved["error_summary"] == "preserve this record"
+    assert {row["table"] for row in foreign_keys} == {"learning_jobs"}
+    assert violations == []
