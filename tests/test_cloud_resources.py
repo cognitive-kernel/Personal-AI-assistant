@@ -1000,7 +1000,7 @@ def test_discovery_handler_does_not_schedule_after_lease_reclaim(tmp_path, monke
     with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
         cloud_resources.handle_discovery_task(payload, None, context)
 
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
@@ -1041,7 +1041,7 @@ def test_discovery_handler_keeps_daily_chain_after_cooperative_pause(tmp_path, m
     assert abandoned is not None
     assert abandoned["status"] == "failed"
     assert abandoned["error_summary"] == "discovery_abandoned:task_lease_lost"
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
@@ -1073,8 +1073,8 @@ def test_final_run_update_pause_is_settled_after_candidate_commit(tmp_path, monk
 
     scheduled = []
 
-    def schedule_next_daily_run(*, task_context=None):
-        scheduled.append(task_context)
+    def schedule_next_daily_run(*, task_context=None, expected_task_type=None, expected_payload=None):
+        scheduled.append((task_context, expected_task_type, expected_payload))
 
     monkeypatch.setattr(web_sources, "discover_sources", lambda _query, limit=5: [_document()])
     monkeypatch.setattr(cloud_resources, "_update_run", pause_after_candidate_commit)
@@ -1123,7 +1123,7 @@ def test_discovery_handler_keeps_daily_chain_when_pause_races_with_child_insert(
         cloud_resources.handle_discovery_task(payload, None, context)
 
     assert task_manager.get_task(task["id"])["status"] == "paused"
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
