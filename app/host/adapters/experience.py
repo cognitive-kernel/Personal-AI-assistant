@@ -1,12 +1,14 @@
 """Host composition adapter for the portable Experience service."""
 import sys
+import os
 from contextlib import contextmanager
 from typing import Any
 
 from app import db as _host_db
+from app.config import defaults
 from app import ollama as _host_ollama
 from app.modules.experience import service as _implementation
-from app.modules.learning import retained_knowledge as _learning_knowledge
+from app.modules.experience.infrastructure.learning_client import get_retained_knowledge_item
 
 
 @contextmanager
@@ -30,17 +32,15 @@ def _task_mutation_guard(
         assert_current()
 
 
-def _load_retained_knowledge(knowledge_id: int):
-    return _learning_knowledge.get_retained_knowledge_item(
-        knowledge_id, connection_factory=_host_db.learning_connection
-    )
-
+os.environ.setdefault(
+    "EXPERIENCE_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"
+)
 
 _implementation.configure_runtime(
     ollama_provider=_host_ollama,
     settings_provider=_host_db.get_settings,
     task_guard_factory=_task_mutation_guard,
-    retained_knowledge_provider=_load_retained_knowledge,
+    retained_knowledge_provider=get_retained_knowledge_item,
 )
 
 # Preserve the legacy app.experience import while keeping composition outside the package.
