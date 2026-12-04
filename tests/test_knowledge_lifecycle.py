@@ -20,6 +20,12 @@ def lifecycle_store(tmp_path, monkeypatch):
     client = TestClient(app, client=("127.0.0.1", 12345))
     from app.modules.knowledge.infrastructure import learning_review_client
 
+_REVIEWERS = [
+    {"reviewer_id": "reviewer-one", "model_id": "model-one", "digest": "digest-one", "provider_id": "test", "model": "model-one", "kind": "test"},
+    {"reviewer_id": "reviewer-two", "model_id": "model-two", "digest": "digest-two", "provider_id": "test", "model": "model-two", "kind": "test"},
+]
+
+
     monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
 
     class _Response:
@@ -282,11 +288,11 @@ def test_two_models_and_two_live_sources_allow_audited_promotion(lifecycle_store
         })
 
     monkeypatch.setattr("app.ollama.chat", fake_chat)
-    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: reviewers)
+    monkeypatch.setattr(learning_review_client, "list_reviewers", lambda: _REVIEWERS)
     monkeypatch.setattr(
         learning_review_client, "run_reviewer",
         lambda reviewer, prompt, *, system_prompt: {
-            "content": fake_chat(prompt) if reviewer["reviewer_id"] == "reviewer-one" else fake_chat(prompt),
+            "content": fake_chat(prompt),
             "model": reviewer["model"], "provider_id": "test", "digest": reviewer["digest"],
             "model_id": reviewer["model_id"], "reviewer_id": reviewer["reviewer_id"],
             "usage": None, "system_fingerprint": "test",
@@ -433,7 +439,7 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
     monkeypatch.setattr(
         learning_review_client, "run_reviewer",
         lambda reviewer, prompt, *, system_prompt: {
-            "content": fake_chat(prompt) if reviewer["reviewer_id"] == "reviewer-one" else fake_chat(prompt),
+            "content": contradictory_chat(prompt),
             "model": reviewer["model"], "provider_id": "test", "digest": reviewer["digest"],
             "model_id": reviewer["model_id"], "reviewer_id": reviewer["reviewer_id"],
             "usage": None, "system_fingerprint": "test",
