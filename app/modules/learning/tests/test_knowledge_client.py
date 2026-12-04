@@ -103,3 +103,46 @@ def test_knowledge_retrieval_degrades_to_empty_when_disabled_or_contract_invalid
     assert knowledge_client.retrieve_factual_knowledge(
         "SQLite", domain="sqlite", environment_name="sqlite", environment_version="3"
     ) == []
+
+
+def test_knowledge_client_persists_reviewed_claims_through_versioned_contract(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    captured = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return b'{"contract_version":1,"persisted_claim_count":1}'
+
+    class Opener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            captured["timeout"] = timeout
+            return Response()
+
+    monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: Opener())
+    count = knowledge_client.persist_reviewed_claims(
+        topic="SQLite transactions", environment_name="sqlite", environment_version="3",
+        version_specificity="explicit_topic_version", reviewer="review-model",
+        sources=[{"url": "https://sqlite.org/transactions", "title": "Docs", "content": "A sufficiently long source excerpt describing SQLite transaction behavior."}],
+        claims=[{"claim": "SQLite transaction claim", "evidence_urls": [], "evidence_quotes": []}],
+    )
+    assert count == 1
+    assert captured["url"].endswith("/api/factual-knowledge/v1/claims/persist-reviewed")
+    assert captured["payload"]["contract_version"] == 1
+    assert captured["timeout"] == 4.0
+
+
+def test_knowledge_client_persistence_falls_back_when_disabled(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
+    assert knowledge_client.persist_reviewed_claims(
+        topic="SQLite", environment_name="sqlite", environment_version="3",
+        version_specificity="explicit_topic_version", reviewer="review-model",
+        sources=[{"url": "https://sqlite.org/transactions", "content": "A sufficiently long source excerpt describing SQLite transaction behavior."}],
+        claims=[{"claim": "SQLite transaction claim"}],
+    ) == 0
