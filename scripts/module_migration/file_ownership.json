@@ -635,6 +635,15 @@
     "app/modules/autonomous_engineering/scripts/windows/verify_ollama_tools.py": "autonomous_engineering",
     "app/modules/learning/infrastructure/task_runtime_client.py": "learning",
     "tests/module_http_adapters.py": "host",
-    "tests/__init__.py": "host"
+    "tests/__init__.py": "host",
+    "tests/test_autonomous_engineering_host_bootstrap.py": "host",
+    "tests/test_autonomous_engineering_host_module_boundaries.py": "host",
+    "tests/test_autonomous_engineering_host_pending_task.py": "host",
+    "tests/test_autonomous_engineering_host_platform_imports.py": "host",
+    "tests/test_autonomous_engineering_host_recovery_workflow.py": "host",
+    "tests/test_autonomous_engineering_host_test_integrity.py": "host",
+    "tests/test_autonomous_engineering_host_runner_provisioning.py": "host",
+    "tests/test_autonomous_engineering_host_state_broker_bootstrap.py": "host",
+    "tests/test_autonomous_engineering_host_recovery_policy.py": "host"
   }
 }
