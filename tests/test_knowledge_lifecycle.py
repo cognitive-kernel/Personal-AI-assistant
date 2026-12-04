@@ -10,23 +10,8 @@ from fastapi.testclient import TestClient
 from app import db, learning, knowledge_lifecycle, task_manager
 from app.task_worker import TaskContext
 from app.main import app
-
-
-@pytest.fixture
-def lifecycle_store(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
-    client = TestClient(app, client=("127.0.0.1", 12345))
-    from app.modules.knowledge.infrastructure import learning_review_client
-
-_REVIEWERS = [
-    {"reviewer_id": "reviewer-one", "model_id": "model-one", "digest": "digest-one", "provider_id": "test", "model": "model-one", "kind": "test"},
-    {"reviewer_id": "reviewer-two", "model_id": "model-two", "digest": "digest-two", "provider_id": "test", "model": "model-two", "kind": "test"},
-]
-
-
-    monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
+from app.modules.knowledge.infrastructure import learning_review_client
+\n    monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
 
     class _Response:
         def __init__(self, content): self._content = content

@@ -668,6 +668,8 @@
     "app/modules/autonomous_engineering/scripts/windows/check_autonomous_runner.ps1": "autonomous_engineering",
     "app/modules/autonomous_engineering/scripts/windows/configure_autonomous_engineering_progress.ps1": "autonomous_engineering",
     "app/modules/autonomous_engineering/scripts/windows/global.json": "autonomous_engineering",
-    "app/modules/autonomous_engineering/scripts/windows/verify_ollama_tools.py": "autonomous_engineering"
+    "app/modules/autonomous_engineering/scripts/windows/verify_ollama_tools.py": "autonomous_engineering",
+    "app/modules/learning/infrastructure/task_runtime_client.py": "learning",
+    "tests/module_http_adapters.py": "host"
   }
 }
