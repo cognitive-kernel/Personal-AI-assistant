@@ -190,8 +190,10 @@ def persist_reviewed_claims(
         envelope = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
         return 0
-    count = envelope.get("persisted_claim_count") if isinstance(envelope, dict) else None
-    if envelope.get("contract_version") != 1 or isinstance(count, bool) or not isinstance(count, int) or count < 0 or count > len(safe_claims):
+    if not isinstance(envelope, dict) or envelope.get("contract_version") != 1:
+        return 0
+    count = envelope.get("persisted_claim_count")
+    if isinstance(count, bool) or not isinstance(count, int) or count < 0 or count > len(safe_claims):
         return 0
     return count
 
