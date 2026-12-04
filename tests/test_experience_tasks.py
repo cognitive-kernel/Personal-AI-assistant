@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import pytest
 
 from app import db, experience, experience_tasks, sandbox_tasks, task_manager
@@ -92,7 +94,7 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
     )
 
     def sandbox_handler(_payload, _checkpoint, worker_context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),

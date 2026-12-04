@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.modules.task_runtime.database import connection as task_runtime_connection
+
 import hashlib
 import json
 import sqlite3
@@ -842,7 +844,7 @@ def test_stale_cloud_discovery_task_cannot_upsert_candidates(tmp_path, monkeypat
         nonlocal query_count, reclaimed
         query_count += 1
         if query_count == len(cloud_resources.DISCOVERY_QUERIES):
-            with db.learning_connection() as connection:
+            with task_runtime_connection() as connection:
                 connection.execute(
                     "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                     ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -982,7 +984,7 @@ def test_discovery_handler_does_not_schedule_after_lease_reclaim(tmp_path, monke
     )
 
     def lose_lease(**_kwargs):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),

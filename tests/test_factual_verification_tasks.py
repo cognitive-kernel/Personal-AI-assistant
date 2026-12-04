@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
 import re
@@ -138,7 +140,7 @@ def test_stale_factual_verification_worker_cannot_record_or_promote_result(learn
     )
 
     def reclaim_during_sandbox(sandbox_payload, _checkpoint, worker_context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),
