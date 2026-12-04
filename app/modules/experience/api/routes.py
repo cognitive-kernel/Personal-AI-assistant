@@ -101,6 +101,23 @@ def get_experience_task(task_id: int) -> dict[str, Any]:
     return task
 
 
+@router.get("/failures/search")
+def search_relevant_experience_failures(
+    query: str = Query(min_length=1, max_length=300),
+    limit: int = Query(default=3, ge=1, le=3),
+) -> dict[str, Any]:
+    """Return bounded failed-experience warnings through a versioned external contract."""
+    try:
+        items = experience.search_relevant_failures(query, limit=limit)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail="Invalid experience search request.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Experience search is unavailable.") from exc
+    if not isinstance(items, list) or len(items) > limit:
+        raise HTTPException(status_code=502, detail="Experience search returned an invalid response.")
+    return {"contract_version": 1, "items": items}
+
+
 EditableStatus = Literal[
     "identified",
     "researching",
