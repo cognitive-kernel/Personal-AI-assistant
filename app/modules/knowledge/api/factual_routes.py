@@ -815,6 +815,9 @@ def create_factual_router(
             raise HTTPException(status_code=503, detail="Source rejection could not be saved.") from exc
 
     # Expose selected service handlers for legacy Host adapters and deterministic tests.
+    router.review_factual_claims = review_factual_claims
+    router.retrieve_verified_factual_knowledge = retrieve_verified_factual_knowledge
+    router.persist_reviewed_factual_claims = persist_reviewed_factual_claims
     router.list_factual_test_history = list_factual_test_history
     router.queue_factual_claim_test = queue_factual_claim_test
     router.list_factual_test_queue = list_factual_test_queue
