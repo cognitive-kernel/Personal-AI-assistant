@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from scripts.evaluate_learning_acceptance import (
+from app.modules.learning.scripts.evaluate_learning_acceptance import (
     EvaluationDataError,
     evaluate,
     load_dataset,
