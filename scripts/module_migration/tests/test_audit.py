@@ -72,10 +72,14 @@ def test_host_adapters_are_classified_as_host_composition_not_module_code():
 
 
 def test_legacy_module_implementations_are_not_hidden_by_host_manifest_entries():
-    # These files still contain Learning domain behavior and must remain visible
-    # as module-owned until they are moved into app/modules/learning.
-    assert owner_for_path(Path("app/learning_tasks.py")) == "learning"
-    assert owner_for_import("app.learning_tasks") == "learning"
+    # The task handler is now a Host adapter; the remaining review-channel
+    # implementation stays visible as Learning-owned until it is migrated.
+    assert owner_for_path(Path("app/learning_tasks.py")) == "host"
+    assert owner_for_import("app.learning_tasks") == "host"
+    assert owner_for_path(Path("app/host/adapters/learning/learning_tasks.py")) == "host"
+    assert owner_for_path(Path("app/learning_review_channels.py")) == "learning"
+    assert owner_for_path(Path("app/modules/learning/application/capabilities.py")) == "learning"
+    assert owner_for_path(Path("app/learning_capabilities.py")) == "host"
 
 
 def test_thin_root_compatibility_facades_remain_host_owned():
