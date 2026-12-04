@@ -103,6 +103,15 @@ class FactualReviewedClaimsPersistRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FactualMaintenanceRequest(BaseModel):
+    contract_version: StrictInt = 1
+    source_check_limit: StrictInt = Field(default=2, ge=1, le=10)
+    extension_days: StrictInt = Field(default=30, ge=1, le=365)
+    deadline_limit: StrictInt = Field(default=100, ge=1, le=500)
+
+    model_config = ConfigDict(extra="forbid")
+
+
 def create_factual_router(
     *,
     factual_source_checks: Any,
@@ -116,6 +125,7 @@ def create_factual_router(
     configured_provider: Any = None,
     reviewer_configured_provider: Any = None,
     claim_review_service: Any = None,
+    fetch_document_provider: Any = None,
 ) -> APIRouter:
     """Create factual-verification endpoints without importing Host implementations."""
     ports = (
@@ -279,6 +289,35 @@ def create_factual_router(
             raise HTTPException(status_code=503, detail="Factual retrieval is unavailable.") from exc
         return {"contract_version": 1, "items": context}
 
+
+
+    @router.post("/v1/maintenance")
+    def maintain_factual_knowledge(request: FactualMaintenanceRequest) -> dict[str, Any]:
+        """Run Knowledge-owned freshness maintenance without exposing its database to callers."""
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported factual-maintenance contract version.")
+        source_checks = 0
+        deadline_reviews = 0
+        try:
+            with knowledge_repository.connection() as connection:
+                if callable(fetch_document_provider):
+                    source_checks = factual_knowledge.reverify_due_sources(
+                        connection,
+                        limit=request.source_check_limit,
+                        extension_days=request.extension_days,
+                        fetch_document=fetch_document_provider,
+                    )
+                deadline_reviews = factual_knowledge.mark_due_claims_for_review(
+                    connection, limit=request.deadline_limit
+                )
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, sqlite3.Error) as exc:
+            raise HTTPException(status_code=503, detail="Factual maintenance is unavailable.") from exc
+        return {
+            "contract_version": 1,
+            "source_checks": source_checks,
+            "deadline_reviews": deadline_reviews,
+            "source_revalidation_enabled": callable(fetch_document_provider),
+        }
 
     @router.post("/v1/claims/persist-reviewed")
     def persist_reviewed_factual_claims(
