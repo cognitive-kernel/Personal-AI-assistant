@@ -6,6 +6,7 @@ configure_port("db", db)
 
 from app.modules.learning.application.practical import (
     EXERCISES,
+    _TEST_CASES,
     EXERCISE_ID,
     MASTERY_SCORE_THRESHOLD,
     build_grade_report,
@@ -18,7 +19,7 @@ from app.modules.learning.application.practical import (
 )
 
 __all__ = [
-    "EXERCISES", "EXERCISE_ID", "MASTERY_SCORE_THRESHOLD",
+    "EXERCISES", "_TEST_CASES", "EXERCISE_ID", "MASTERY_SCORE_THRESHOLD",
     "build_grade_report", "build_grader_source", "get_test_cases",
     "grade_case_output", "list_exercises", "record_practical_attempt",
     "validate_practical_job",

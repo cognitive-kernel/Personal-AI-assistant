@@ -10,6 +10,8 @@ from app.modules.knowledge.application.claim_review import (
 )
 
 _request = ollama._request
+detect_hardware = hardware.detect_hardware
+runtime_limits = hardware.runtime_limits
 
 
 def review_answer_claims(
@@ -26,8 +28,8 @@ def review_answer_claims(
         model_override=model_override,
         settings=db.get_settings(),
         request=_request,
-        runtime_limits=hardware.runtime_limits,
-        detect_hardware=hardware.detect_hardware,
+        runtime_limits=runtime_limits,
+        detect_hardware=detect_hardware,
         provider_error=ollama.OllamaError,
     )
 
