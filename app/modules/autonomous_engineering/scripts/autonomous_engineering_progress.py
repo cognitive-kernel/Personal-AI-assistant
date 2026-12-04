@@ -19,22 +19,26 @@ from typing import Any
 try:
     from ..infrastructure.state import execution_state_directory
 except ImportError:  # Direct script execution from the scripts directory.
-    from ..infrastructure.state import execution_state_directory
+    from infrastructure.state import execution_state_directory
 
 try:
     from ..infrastructure.state import durable_state_lock
 except ImportError:  # Direct script execution from the scripts directory.
-    from ..infrastructure.state import durable_state_lock
+    from infrastructure.state import durable_state_lock
 
 try:
     from .autonomous_engineering_process_job import WindowsProcessJob
 except ImportError:  # Direct script execution from the scripts directory.
-    from .autonomous_engineering_process_job import WindowsProcessJob
+    from autonomous_engineering_process_job import WindowsProcessJob
 
 try:
     from .autonomous_engineering_process_group import terminate_process_group
 except ImportError:  # Direct script execution from the scripts directory.
-    from .autonomous_engineering_process_group import terminate_process_group
+    from autonomous_engineering_process_group import terminate_process_group
+
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
 PLAN_FILE = ROOT / ".agent-progress.json"
@@ -48,7 +52,7 @@ try:
         write_codex_model_catalog,
         codex_arguments,
     )
-    from .autonomous_engineering_codex_diagnostics import (
+    from autonomous_engineering_codex_diagnostics import (
         _diagnostic_error_text,
         _diagnostic_field_names,
         _sanitize_error_signature,
@@ -57,7 +61,7 @@ try:
         write_smoke_evidence,
     )
 except ImportError:  # Direct script execution from the scripts directory.
-    from .autonomous_engineering_codex_config import (
+    from autonomous_engineering_codex_config import (
         codex_command,
         _verified_codex_context_window,
         write_codex_model_catalog,

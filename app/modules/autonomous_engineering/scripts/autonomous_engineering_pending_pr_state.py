@@ -11,18 +11,18 @@ from urllib.parse import urlsplit
 from pathlib import Path
 from typing import Any, Callable
 
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
 try:
     from ..infrastructure.state import durable_state_lock
     from ..infrastructure.state import execution_state_directory
 except ImportError:  # Direct script execution from the scripts directory.
-    from ..infrastructure.state import durable_state_lock
-    from ..infrastructure.state import execution_state_directory
+    from infrastructure.state import durable_state_lock
+    from infrastructure.state import execution_state_directory
 
-_ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
-if str(_ROOT) not in sys.path:
-    sys.path.insert(0, str(_ROOT))
-
-from app.modules.autonomous_engineering.domain.task_owner import owner_fence, task_digest, validate_owner_record
+from domain.task_owner import owner_fence, task_digest, validate_owner_record
 
 
 def autonomous_state_directory() -> Path:

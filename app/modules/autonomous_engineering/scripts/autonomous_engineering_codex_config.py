@@ -11,8 +11,8 @@ from pathlib import Path
 
 try:
     from .autonomous_engineering_codex_runner import capture_parent_chain
-except ImportError:
-    from .autonomous_engineering_codex_runner import capture_parent_chain
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_codex_runner import capture_parent_chain
 
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()

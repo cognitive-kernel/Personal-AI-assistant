@@ -12,25 +12,26 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
-if not __package__:
-    sys.path.insert(0, str(ROOT))
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
 
 try:
     from .autonomous_engineering_command_runner import run_command
 except ImportError:  # Direct script execution from the scripts directory.
-    from .autonomous_engineering_command_runner import run_command
+    from autonomous_engineering_command_runner import run_command
 
 try:
-    from .autonomous_engineering_checkpoint_contract import (
+    from autonomous_engineering_checkpoint_contract import (
         SCHEMA_VERSION,
         build_checkpoint_metadata,
     )
-    from .autonomous_engineering_checkpoint_process import (
+    from autonomous_engineering_checkpoint_process import (
         process_start_time,
         stop_owned_watcher,
     )
-    from ..infrastructure.checkpoint_lock import checkpoint_store_lock
-    from ..infrastructure.state import execution_state_directory
+    from infrastructure.checkpoint_lock import checkpoint_store_lock
+    from infrastructure.state import execution_state_directory
 except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_checkpoint_contract import (
         SCHEMA_VERSION,

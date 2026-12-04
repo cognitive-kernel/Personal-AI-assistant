@@ -13,7 +13,7 @@ try:
         save_pending_pr_unlocked,
     )
 except ImportError:  # Direct script execution from the scripts directory.
-    from .autonomous_engineering_pending_pr_state import (
+    from autonomous_engineering_pending_pr_state import (
         load_pending_pr_unlocked,
         save_pending_pr_unlocked,
     )
