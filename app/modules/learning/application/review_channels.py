@@ -24,6 +24,16 @@ from ..domain.prompt_registry import prompt_version
 
 db = port_proxy("db")
 
+
+def learning_connection(*args: Any, **kwargs: Any):
+    """Resolve Learning persistence through its injected database port."""
+    return learning_connection(*args, **kwargs)
+
+
+def get_settings(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """Resolve settings through the injected Host configuration port."""
+    return db.get_settings(*args, **kwargs)
+
 PEER_REVIEW_PROMPT_VERSION = prompt_version("peer_review")
 _ALLOWED_EVIDENCE_KINDS = {"supporting", "contradicting", "context", "application"}
 _ALLOWED_STANCES = {"supports", "contradicts", "mixed", "insufficient_evidence"}
@@ -75,7 +85,7 @@ def record_review_attempt(
     if len(details_json) > 8000:
         raise ValueError("details exceed the storage limit.")
     db.init_databases()
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
         candidate_state = conn.execute(
@@ -118,7 +128,7 @@ def research_candidate_online(
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5:
         raise ValueError("limit must be between 1 and 5.")
     db.init_databases()
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         candidate = conn.execute(
             "SELECT id, topic, content, source_urls_json FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -143,7 +153,7 @@ def research_candidate_online(
     stored = 0
     review_sources: list[dict[str, str]] = []
     stored_source_digests: dict[str, str] = {}
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
         for document in documents:
@@ -199,7 +209,7 @@ def research_candidate_online(
                 for url in item.get("evidence_urls", []):
                     if isinstance(url, str) and url in stored_source_digests:
                         classified.setdefault(url, set()).add(verdict)
-            with db.learning_connection() as conn:
+            with learning_connection() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 _assert_task_context(conn, task_context, expected_task_type, expected_payload)
                 for url, verdicts in classified.items():
@@ -284,7 +294,7 @@ def record_peer_consultation(
         raise ValueError("claims/citations exceed the storage limit.")
     digest = hashlib.sha256(response.encode("utf-8")).hexdigest()
     db.init_databases()
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
         if conn.execute(
@@ -400,7 +410,7 @@ def consult_configured_peer_ais(
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 3:
         raise ValueError("limit must be between 1 and 3.")
     db.init_databases()
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         candidate = conn.execute(
             "SELECT topic, content FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -437,7 +447,7 @@ def consult_configured_peer_ais(
     errors: list[dict[str, str]] = []
     provider_usage: dict[str, dict[str, Any]] = {}
     provider_cost_estimates: dict[str, dict[str, Any]] = {}
-    pricing_json = db.get_settings().get("learning_model_pricing_json")
+    pricing_json = get_settings().get("learning_model_pricing_json")
     seen_providers: set[str] = set()
     for item in providers[:limit]:
         if not isinstance(item, dict):
@@ -635,7 +645,7 @@ def record_review_evidence(
         raise ValueError("reliability_note exceeds its size limit.")
     digest = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
     db.init_databases()
-    with db.learning_connection() as conn:
+    with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
         if conn.execute(
