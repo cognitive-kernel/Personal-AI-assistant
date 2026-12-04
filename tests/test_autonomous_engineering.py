@@ -637,7 +637,7 @@ def test_resume_definite_workflow_rejection_restores_pause(monkeypatch):
 def test_autonomous_recovery_uses_the_durable_policy_module():
     root = Path(__file__).resolve().parents[1]
     recovery = (root / ".github" / "workflows" / "autonomous-codex-recovery.yml").read_text(encoding="utf-8")
-    policy = (root / "scripts" / "autonomous_engineering_recovery.py").read_text(encoding="utf-8")
+    policy = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py").read_text(encoding="utf-8")
 
     assert "workflow_run:" in recovery
     assert "AUTONOMOUS_ENGINEERING_PAUSED" in policy
@@ -1182,7 +1182,7 @@ def test_autonomous_workflow_requires_saved_model_without_a_hardcoded_fallback()
         script = (root / relative_path).read_text(encoding="utf-8")
         assert "gpt-oss:20b" not in script
     assert "variable get AUTONOMOUS_ENGINEERING_MODEL" in (
-        root / "scripts" / "provision_autonomous_runner.ps1"
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1"
     ).read_text(encoding="utf-8")
     dashboard = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     assert "ابتدا مدل نصب‌شده را انتخاب کنید" in dashboard
@@ -1367,8 +1367,8 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
     operations = (root / "docs" / "operations" / "CODEX_AUTONOMOUS_ENGINEERING.md").read_text(encoding="utf-8")
     master_prompt = (root / "docs" / "MASTER_ENGINEERING_PROMPT.md").read_text(encoding="utf-8")
-    runner_check = (root / "scripts" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
-    acl_script = (root / "scripts" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
+    runner_check = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
+    acl_script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
     api_paths = {route.path for route in agent.router.routes}
 
     assert "/api/autonomous-engineering/progress" in api_paths
@@ -1401,10 +1401,10 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     assert "scripts/autonomous_engineering_checkpoint.py" in workflow
     assert workflow.index("Snapshot accepted scorecard from trusted main") < workflow.index("Execute one isolated task, validate, and publish for owner review")
     assert workflow.count("snapshot --run-id") == 1
-    progress_writer = (root / "scripts" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
-    codex_config = (root / "scripts" / "autonomous_engineering_codex_config.py").read_text(encoding="utf-8")
-    cycle_controller = (root / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
-    pr_lifecycle = (root / "scripts" / "autonomous_engineering_pull_requests.py").read_text(encoding="utf-8")
+    progress_writer = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
+    codex_config = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_codex_config.py").read_text(encoding="utf-8")
+    cycle_controller = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
+    pr_lifecycle = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_pull_requests.py").read_text(encoding="utf-8")
     tests_workflow = (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     browser_workflow = (root / ".github" / "workflows" / "browser-e2e.yml").read_text(encoding="utf-8")
     assert 'model_provider="ollama-local"' in codex_config
@@ -1427,7 +1427,7 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     assert "do not emit TASK_BLOCKED" in workflow
     assert "Platform-correct command execution and tool-error diagnosis" in master_prompt
     assert "A nonzero command exit code alone does not prove" in master_prompt
-    workspace_helpers = (root / "scripts" / "autonomous_engineering_cycle_workspace.py").read_text(encoding="utf-8")
+    workspace_helpers = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle_workspace.py").read_text(encoding="utf-8")
     assert "has_recoverable_command_usage_error" in cycle_controller
     assert "invalid switch" in workspace_helpers
     assert "yield_time_ms to the" in workflow and "integer 10000" in workflow
@@ -2073,7 +2073,7 @@ def test_save_settings_rejects_uninstalled_model_before_persisting(monkeypatch):
 def test_app_and_runner_readiness_scripts_require_model_context_and_tool_capability():
     root = Path(__file__).resolve().parents[1]
     for name in ("check_autonomous_agent.ps1", "check_autonomous_runner.ps1"):
-        script = (root / "scripts" / name).read_text(encoding="utf-8")
+        script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / name).read_text(encoding="utf-8")
         assert "/api/show" in script
         assert all("-MaximumRedirection 0" in line for line in script.splitlines() if "http://127.0.0.1:11434" in line and "Invoke-RestMethod" in line)
         assert ".context_length" in script
@@ -2082,7 +2082,7 @@ def test_app_and_runner_readiness_scripts_require_model_context_and_tool_capabil
         assert "-gt 0" in script
         assert "Model tool calling" in script
 
-    provisioning = (root / "scripts" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
+    provisioning = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
     assert ".context_length" in provisioning
     assert all("-MaximumRedirection 0" in line for line in provisioning.splitlines() if "http://127.0.0.1:11434" in line and "Invoke-RestMethod" in line)
     assert "-le 0" in provisioning
@@ -3320,7 +3320,7 @@ def test_autonomous_workflow_rechecks_live_pause_variable_after_concurrency_admi
     assert "if: steps.pause.outcome == 'success' && steps.pause.outputs.skip != 'true'" in execute_step
     cycle_policy = (
         Path(__file__).resolve().parents[1]
-        / "scripts" / "autonomous_engineering_cycle.py"
+        / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle.py"
     ).read_text(encoding="utf-8")
     assert 'os.environ.pop("AUTONOMOUS_ENGINEERING_VARIABLES_TOKEN", "")' in cycle_policy
     run_cycle_start = cycle_policy.index("def run_cycle(")
