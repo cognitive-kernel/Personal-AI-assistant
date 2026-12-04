@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import logging
 import sqlite3
 import threading
@@ -94,18 +94,29 @@ class TaskContext:
         if owned["status"] != "running":
             raise TaskInterrupted(f"Task ownership is active but control state is {owned['status']!r}.")
 
+    @contextmanager
     def mutation_guard(
         self, *, expected_task_type: str, expected_payload: dict[str, Any]
     ):
-        """Guard a domain DB transaction with the current task's fencing lease."""
+        """Guard a domain transaction and translate cooperative controls to TaskInterrupted."""
         from ..mutation_guard import mutation_guard
-        return mutation_guard(
-            task_id=self.task_id,
-            worker_id=self.worker_id,
-            lease_epoch=self.lease_epoch,
-            expected_task_type=expected_task_type,
-            expected_payload=expected_payload,
-        )
+
+        try:
+            with mutation_guard(
+                task_id=self.task_id,
+                worker_id=self.worker_id,
+                lease_epoch=self.lease_epoch,
+                expected_task_type=expected_task_type,
+                expected_payload=expected_payload,
+            ) as assert_current:
+                yield assert_current
+        except TaskManagerError as exc:
+            if str(exc) != "Task mutation guard requires an actively running task.":
+                raise
+            status = self.control_status()
+            if status in {"pause_requested", "cancel_requested"}:
+                self.checkpoint(self.checkpoint_data or {})
+            raise
 
     def checkpoint(self, value: dict[str, Any]) -> dict[str, Any]:
         saved = self._queue_api().save_checkpoint(self.task_id, self.worker_id, value, lease_epoch=self.lease_epoch)
