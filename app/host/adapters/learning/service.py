@@ -32,7 +32,6 @@ configure_ports(
     learning_prerequisites=_LazyModule("app.learning_prerequisites"),
     hardware=_LazyModule("app.hardware"),
     knowledge_base=_LazyModule("app.knowledge_base"),
-    experience=_LazyModule("app.experience"),
     learning_cost_manager=_LazyModule("app.learning_cost_manager"),
     experience_read=SimpleNamespace(list_experiences=list_experiences),
     task_dispatch=SimpleNamespace(enqueue_learning_task=enqueue_learning_task),
