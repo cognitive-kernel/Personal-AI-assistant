@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from ... import chat_audit, db, experience, experience_capture_consent, learning, ollama, web_sources
-from ...modules.research.infrastructure.knowledge_client import review_answer_claims, retrieve_factual_knowledge_context
+from ....modules.research.infrastructure.knowledge_client import review_answer_claims, retrieve_factual_knowledge_context
 
 _TECHNICAL_MARKERS = (
     "error", "exception", "bug", "debug", "traceback", "stack trace", "code",
