@@ -305,15 +305,14 @@ class ImportVisitor(ast.NodeVisitor):
             name = node.func.attr
         if name in {"__import__", "import_module", "spec_from_file_location"}:
             item = {"call": name, "line": node.lineno}
+            if node.args:
+                item["target_expression"] = ast.unparse(node.args[0])
             if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
                 item["target"] = node.args[0].value
-            if (
-                name == "spec_from_file_location"
-                and len(node.args) > 1
-                and isinstance(node.args[1], ast.Constant)
-                and isinstance(node.args[1].value, str)
-            ):
-                item["file_path"] = node.args[1].value
+            if name == "spec_from_file_location" and len(node.args) > 1:
+                item["file_path_expression"] = ast.unparse(node.args[1])
+                if isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
+                    item["file_path"] = node.args[1].value
             self.dynamic.append(item)
         self.generic_visit(node)
 
@@ -822,7 +821,15 @@ def main():
             )
         ],
         "dynamic_file_loads": dynamic_file_loads,
+        "dynamic_file_load_sites": [
+            {"path": item["path"], "call": call}
+            for item in dynamic for call in item["calls"]
+            if call["call"] == "spec_from_file_location"
+        ],
         "dynamic_file_load_boundary_violations": dynamic_file_load_boundary_violations,
+        "unresolved_dynamic_import_call_count": sum(
+            1 for item in dynamic for call in item["calls"] if "target" not in call
+        ),
         "module_owned_nonpackage_import_edge_count": len(module_owned_nonpackage_import_edges),
         "module_owned_nonpackage_import_edges_by_root": _edge_counts_by_root(module_owned_nonpackage_import_edges),
         "module_test_to_host_edge_count": len(module_test_to_host_edges),

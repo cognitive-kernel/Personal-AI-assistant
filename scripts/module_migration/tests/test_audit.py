@@ -316,3 +316,17 @@ def test_autonomous_engineering_lazy_exports_are_the_only_reviewed_unresolved_dy
     from scripts.module_migration.audit import DYNAMIC_IMPORT_ALLOWLIST
 
     assert "app/modules/autonomous_engineering/__init__.py" in DYNAMIC_IMPORT_ALLOWLIST
+
+
+def test_dynamic_file_loader_preserves_unresolved_path_expression():
+    import ast
+
+    visitor = ImportVisitor()
+    visitor.visit(ast.parse('importlib.util.spec_from_file_location("probe", str(module_path))'))
+    assert visitor.dynamic == [{
+        "call": "spec_from_file_location",
+        "line": 1,
+        "target_expression": '"probe"',
+        "target": "probe",
+        "file_path_expression": "str(module_path)",
+    }]
