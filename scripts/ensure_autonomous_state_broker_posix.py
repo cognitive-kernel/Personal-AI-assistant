@@ -39,7 +39,16 @@ _BROKER_PACKAGE_FILES = (
     "modules/__init__.py",
     "modules/autonomous_engineering/__init__.py",
     "modules/autonomous_engineering/locking.py",
+    "modules/autonomous_engineering/task_owner.py",
     "modules/autonomous_engineering/task_lifecycle.py",
+    "modules/autonomous_engineering/application/__init__.py",
+    "modules/autonomous_engineering/application/task_lifecycle.py",
+    "modules/autonomous_engineering/domain/__init__.py",
+    "modules/autonomous_engineering/domain/state_broker_contract.py",
+    "modules/autonomous_engineering/infrastructure/__init__.py",
+    "modules/autonomous_engineering/infrastructure/locking.py",
+    "modules/autonomous_engineering/infrastructure/state.py",
+    "modules/autonomous_engineering/infrastructure/state_store.py",
 )
 
 
