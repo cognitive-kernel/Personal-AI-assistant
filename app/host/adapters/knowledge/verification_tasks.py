@@ -11,9 +11,9 @@ from typing import Any, Callable
 from urllib.parse import urlparse
 
 from ... import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
-from ...db import learning_connection
-from ...modules.knowledge import repository as knowledge_repository
-from ...task_worker import TaskContext
+from ....db import learning_connection
+from ....modules.knowledge import repository as knowledge_repository
+from ....task_worker import TaskContext
 
 FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
 

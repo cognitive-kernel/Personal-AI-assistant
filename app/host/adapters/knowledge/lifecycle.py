@@ -11,7 +11,7 @@ import re
 from urllib.parse import urlparse
 from typing import Any
 
-from ...db import get_settings, init_databases, learning_connection
+from ....db import get_settings, init_databases, learning_connection
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _REVIEW_KINDS = {"source", "ai_review", "test_review"}
@@ -504,7 +504,7 @@ def validate_candidate_with_models(
     stays temporary; a single failing or unavailable check never triggers rejection.
     """
     from ... import web_sources, usage_metrics
-    from ...modules.knowledge.infrastructure.learning_review_client import list_reviewers, run_reviewer
+    from ....modules.knowledge.infrastructure.learning_review_client import list_reviewers, run_reviewer
 
     init_databases()
     with learning_connection() as connection:

@@ -5,8 +5,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 from ... import factual_knowledge, web_sources
-from ...modules.knowledge import repository as knowledge_repository
-from ...modules.knowledge import source_checks as knowledge_source_checks
+from ....modules.knowledge import repository as knowledge_repository
+from ....modules.knowledge import source_checks as knowledge_source_checks
 
 
 MAX_SOURCES_PER_CLAIM_REFRESH = knowledge_source_checks.MAX_SOURCES_PER_CLAIM_REFRESH
