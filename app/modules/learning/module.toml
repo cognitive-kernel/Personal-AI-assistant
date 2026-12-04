@@ -83,3 +83,14 @@ contract_version = 1
 path = "learning_cost_manager.learning_value_metrics"
 timeout_ms = 1000
 fallback = "mark_value_metrics_unavailable"
+
+[optional_dependencies.research_sources]
+enabled_by_default = true
+transport = "http"
+contract = "research-sources/v1"
+contract_version = 1
+base_url_env = "RESEARCH_API_BASE_URL"
+token_env = "RESEARCH_API_TOKEN"
+endpoints = ["/api/research/v1/sources/discover", "/api/research/v1/sources/fetch"]
+timeout_ms = 12000
+fallback = "no_external_sources"
