@@ -29,9 +29,12 @@ try:
     from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 except ImportError:
     _module_root = Path(__file__).resolve().parents[1]
-    if (_module_root / "infrastructure").is_dir():
-        sys.path.insert(0, str(_module_root))
-        from infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    if _module_root.name == "engineering_module":
+        sys.path.insert(0, str(_module_root.parent))
+        from engineering_module.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    elif (_module_root / "infrastructure").is_dir():
+        sys.path.insert(0, str(_module_root.parents[2]))
+        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
     else:
         from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 

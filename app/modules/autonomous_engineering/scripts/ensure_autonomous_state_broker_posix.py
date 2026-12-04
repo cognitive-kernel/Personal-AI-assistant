@@ -26,6 +26,31 @@ _MODULE_ROOT = Path(__file__).resolve().parents[1]
 if str(_MODULE_ROOT) not in sys.path:
     sys.path.insert(0, str(_MODULE_ROOT))
 
+try:
+    from ..infrastructure.state import (
+        execution_state_directory,
+        _shared_site_state_directory,
+        _current_home_directory,
+    )
+    from ..infrastructure.state_broker_config import config_directory
+except ImportError:  # Direct execution outside the package context.
+    if _MODULE_ROOT.name == "engineering_module":
+        sys.path.insert(0, str(_MODULE_ROOT.parent))
+        from engineering_module.infrastructure.state import (
+            execution_state_directory,
+            _shared_site_state_directory,
+            _current_home_directory,
+        )
+        from engineering_module.infrastructure.state_broker_config import config_directory
+    else:
+        sys.path.insert(0, str(_MODULE_ROOT.parents[2]))
+        from app.modules.autonomous_engineering.infrastructure.state import (
+            execution_state_directory,
+            _shared_site_state_directory,
+            _current_home_directory,
+        )
+        from app.modules.autonomous_engineering.infrastructure.state_broker_config import config_directory
+
 
 SERVICE_NAME = "personal-ai-assistant-state-broker"
 LAUNCHD_LABEL = "com.personal-ai-assistant.state-broker"
@@ -685,9 +710,6 @@ def main() -> int:
         raise SystemExit(f"Automatic POSIX broker setup is not supported on {sys.platform}.")
 
     if not args.elevated:
-        from infrastructure.state import execution_state_directory
-        from infrastructure.state_broker_config import config_directory
-
         try:
             state_dir = execution_state_directory()
         except (OSError, RuntimeError, ValueError):
@@ -697,7 +719,6 @@ def main() -> int:
                 if not state_dir.is_absolute():
                     raise RuntimeError("AUTONOMOUS_ENGINEERING_PROGRESS_DIR must be an absolute system path.")
             else:
-                from infrastructure.state import _shared_site_state_directory, _current_home_directory
                 state_dir = _shared_site_state_directory(_current_home_directory())
         home = Path.home()
         service_python = Path(getattr(sys, "_base_executable", sys.executable)).resolve()
