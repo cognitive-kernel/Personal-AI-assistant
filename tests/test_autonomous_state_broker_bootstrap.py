@@ -27,8 +27,8 @@ def test_machine_state_broker_startup_preflight_is_read_only():
 
 
 def test_windows_broker_setup_discovers_runner_identity_and_path():
-    ensure = (ROOT / "scripts" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
-    provision = (ROOT / "scripts" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
+    ensure = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
+    provision = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
 
     assert "Get-CimInstance Win32_Service" in ensure
     assert "StartName" in ensure
@@ -63,8 +63,8 @@ def test_windows_broker_setup_discovers_runner_identity_and_path():
 
 
 def test_posix_broker_setup_uses_dynamic_service_identity_and_native_service_manager():
-    installer = (ROOT / "scripts" / "ensure_autonomous_state_broker_posix.py").read_text(encoding="utf-8")
-    service = (ROOT / "scripts" / "autonomous_state_broker_service_posix.py").read_text(encoding="utf-8")
+    installer = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "ensure_autonomous_state_broker_posix.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_state_broker_service_posix.py").read_text(encoding="utf-8")
     config = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker_config.py").read_text(encoding="utf-8")
     client = (ROOT / "app" / "modules" / "autonomous_engineering" / "adapters" / "state_broker_unix.py").read_text(encoding="utf-8")
 
@@ -93,7 +93,7 @@ def test_posix_broker_setup_uses_dynamic_service_identity_and_native_service_man
 
 
 def test_posix_state_migration_does_not_rewrite_existing_tree_permissions():
-    installer = (ROOT / "scripts" / "ensure_autonomous_state_broker_posix.py").read_text(encoding="utf-8")
+    installer = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "ensure_autonomous_state_broker_posix.py").read_text(encoding="utf-8")
     migration = installer[
         installer.index("def _migrate_legacy_state"):
         installer.index("def _systemd_unit")
@@ -107,7 +107,7 @@ def test_posix_state_migration_does_not_rewrite_existing_tree_permissions():
     assert "both copies were preserved" in migration
 
 def test_windows_acl_module_exposes_security_cmdlets_to_host_scope():
-    module = (ROOT / "scripts" / "AutonomousWindowsIdentity.psm1").read_text(encoding="utf-8")
+    module = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousWindowsIdentity.psm1").read_text(encoding="utf-8")
 
     security_import = "Import-Module Microsoft.PowerShell.Security -Global -ErrorAction Stop"
     assert security_import in module
@@ -117,7 +117,7 @@ def test_windows_acl_module_exposes_security_cmdlets_to_host_scope():
 
 
 def test_windows_acl_module_import_isolated_to_active_host_and_restores_module_path():
-    module = (ROOT / "scripts" / "AutonomousWindowsIdentity.psm1").read_text(encoding="utf-8")
+    module = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousWindowsIdentity.psm1").read_text(encoding="utf-8")
     import_block = module[:module.index("function ConvertTo-AutonomousWindowsAccountName")]
 
     assert '$previousModulePath = $env:PSModulePath' in import_block
@@ -134,8 +134,8 @@ def test_windows_acl_module_import_isolated_to_active_host_and_restores_module_p
     assert "Program Files\\\\PowerShell" not in import_block
 
 def test_windows_broker_relaunches_the_current_host_without_pinning_powershell_exe():
-    ensure = (ROOT / "scripts" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
-    compatibility = (ROOT / "scripts" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
+    ensure = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
+    compatibility = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
 
     assert '$hostExecutable = [string](Get-Process -Id $PID -ErrorAction Stop).Path' in ensure
     assert 'Start-Process -FilePath $hostExecutable -Verb RunAs' in ensure
@@ -145,8 +145,8 @@ def test_windows_broker_relaunches_the_current_host_without_pinning_powershell_e
     assert 'Get-Command powershell.exe' not in compatibility
 
 def test_windows_broker_setup_uses_machine_wide_mutex_and_persistent_recovery_marker():
-    ensure = (ROOT / "scripts" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
-    lock_module = (ROOT / "scripts" / "AutonomousStateBrokerSetupLock.psm1").read_text(encoding="utf-8")
+    ensure = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "ensure_autonomous_state_broker.ps1").read_text(encoding="utf-8")
+    lock_module = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerSetupLock.psm1").read_text(encoding="utf-8")
 
     assert 'Import-Module (Join-Path $scriptRoot "AutonomousStateBrokerSetupLock.psm1") -Force' in ensure
     assert 'Enter-AutonomousStateBrokerSetupMutex -Name "Global\\PersonalAIAssistant.StateBrokerSetup"' in ensure
