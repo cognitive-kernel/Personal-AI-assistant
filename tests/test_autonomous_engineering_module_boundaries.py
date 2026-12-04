@@ -131,7 +131,7 @@ def test_autonomous_engineering_selector_contract_matches_the_page():
  
 def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_log_safety.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def sanitize_workflow_log(" in backend
     assert "def workflow_failure_summary(" in backend
@@ -143,7 +143,7 @@ def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
 
 def test_autonomous_engineering_run_history_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_history.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     for function in (
         "def cached_run_diagnostics(",
@@ -165,7 +165,7 @@ def test_autonomous_engineering_run_history_has_a_single_backend_owner():
 
 
 def test_autonomous_engineering_settings_have_a_single_backend_owner():
-    backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "settings.py").read_text(encoding="utf-8")
+    backend = (ROOT / "app" / "autonomous_engineering_settings.py").read_text(encoding="utf-8")
     routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
 
     assert "def save_settings(" in backend
@@ -179,11 +179,11 @@ def test_autonomous_engineering_settings_have_a_single_backend_owner():
 
 def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "readiness.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def build_status_payload(" in backend
     assert "def collect_status(" in facade
-    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "status_service.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "autonomous_engineering_status_service.py").read_text(encoding="utf-8")
     assert "_status_service.collect_status(" in facade
     assert "_readiness_backend.build_status_payload(" in service
     assert "ThreadPoolExecutor(" not in backend
@@ -199,7 +199,7 @@ def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
     assert "def autonomous_engineering_run_logs(" in routes
     assert 'exports["autonomous_engineering_run_logs"] = autonomous_engineering_run_logs' in routes
     assert 'resolve_dependency("_run_operations").run_logs(' in routes
-    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_operations.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "autonomous_engineering_run_operations.py").read_text(encoding="utf-8")
     assert "_run_logs_backend.build_run_logs_payload(" in service
     assert "_github_api_json(gh," in service
     assert "_verified_workflow_run(gh, run_id)" in service
@@ -208,7 +208,7 @@ def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
 
 def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "pr_preflight.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def has_open_autonomous_pr(" in backend
     assert "def _has_open_autonomous_pr(" in facade
@@ -219,8 +219,8 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress_projection.py").read_text(encoding="utf-8")
-    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress_service.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "autonomous_engineering_progress_service.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
 
     assert "def enrich_progress_payload(" in backend
     assert "def enrich_progress_from_github(" in service
@@ -321,7 +321,7 @@ def test_autonomous_engineering_feature_modules_do_not_import_the_router_facade(
 def test_autonomous_engineering_contracts_remain_dependency_independent():
     import ast
 
-    contracts_path = ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py"
+    contracts_path = ROOT / "app" / "modules" / "autonomous_engineering" / "contracts.py"
     tree = ast.parse(contracts_path.read_text(encoding="utf-8"), filename=str(contracts_path))
     allowed_roots = {"__future__", "collections", "dataclasses", "enum", "re", "typing", "pydantic"}
     violations = set()
@@ -373,7 +373,7 @@ def test_autonomous_engineering_private_cross_module_imports_are_explicitly_scop
             if node.level:
                 import importlib.util
                 target_module = importlib.util.resolve_name(
-                    "." * node.level + node.module, source_module.rpartition(".")[0]
+                    "." * node.level + node.module, "app"
                 )
             else:
                 target_module = node.module
