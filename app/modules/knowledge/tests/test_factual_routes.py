@@ -203,3 +203,62 @@ def test_persist_reviewed_claims_does_not_attach_unmatched_quotes(monkeypatch):
     assert response.status_code == 200
     assert response.json()["persisted_claim_count"] == 1
     assert calls == []
+
+
+def test_factual_maintenance_endpoint_uses_knowledge_store_and_optional_fetch_port(monkeypatch):
+    from contextlib import contextmanager
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    calls = []
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "mark_due_claims_for_review", lambda _conn, *, limit: calls.append(("deadline", limit)) or 3)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "reverify_due_sources", lambda _conn, **kwargs: calls.append(("sources", kwargs)) or 2)
+    services = {
+        "factual_source_checks": SimpleNamespace(), "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(), "sandbox_tasks": SimpleNamespace(), "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(), "get_settings": lambda: {}, "require_client": lambda: None,
+        "fetch_document_provider": lambda _url, **_kwargs: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    response = TestClient(app).post("/api/factual-knowledge/v1/maintenance", json={
+        "contract_version": 1, "source_check_limit": 2, "extension_days": 30, "deadline_limit": 50,
+    })
+    assert response.status_code == 200
+    assert response.json() == {
+        "contract_version": 1, "source_checks": 2, "deadline_reviews": 3,
+        "source_revalidation_enabled": True,
+    }
+    assert calls[0][0] == "sources" and calls[1] == ("deadline", 50)
+
+
+def test_factual_maintenance_skips_network_revalidation_when_port_is_disabled(monkeypatch):
+    from contextlib import contextmanager
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    @contextmanager
+    def connection():
+        yield object()
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "mark_due_claims_for_review", lambda *_args, **_kwargs: 1)
+    monkeypatch.setattr(factual_routes.factual_knowledge, "reverify_due_sources", lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("disabled fetch must not run")))
+    services = {
+        "factual_source_checks": SimpleNamespace(), "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(), "sandbox_tasks": SimpleNamespace(), "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(), "get_settings": lambda: {}, "require_client": lambda: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    response = TestClient(app).post("/api/factual-knowledge/v1/maintenance", json={"contract_version": 1})
+    assert response.status_code == 200
+    assert response.json()["source_checks"] == 0
+    assert response.json()["deadline_reviews"] == 1
+    assert response.json()["source_revalidation_enabled"] is False
