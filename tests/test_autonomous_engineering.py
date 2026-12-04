@@ -2406,7 +2406,7 @@ def test_collect_status_does_not_queue_probes_when_shared_pool_is_saturated(monk
 
 
 def test_dashboard_script_bounds_and_coalesces_status_refreshes():
-    static = Path(__file__).resolve().parents[1] / "app" / "static"
+    static = Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
     orchestrator = (static / "autonomous-engineering.js").read_text(encoding="utf-8")
     core = (static / "autonomous-engineering-core.js").read_text(encoding="utf-8")
     status = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
