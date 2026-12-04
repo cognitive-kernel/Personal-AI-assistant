@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from learning.api.review_routes import create_review_router
+from learning_module.api.review_routes import create_review_router
 
 
 def test_learning_review_router_exposes_versioned_reviewer_contract():
