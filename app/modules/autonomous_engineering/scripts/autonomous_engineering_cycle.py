@@ -949,7 +949,7 @@ def run_cycle(args: argparse.Namespace, settings_token: str | None = None) -> in
         )
         commands = [
             ([sys.executable, "-m", "pytest", "-vv", "--durations=25", "-o", "faulthandler_timeout=60"], TEST_SUITE_TIMEOUT_SECONDS),
-            ([sys.executable, "scripts/generate_learning_artifacts.py", "--check"], DEFAULT_COMMAND_TIMEOUT_SECONDS),
+            ([sys.executable, "-m", "app.modules.learning.scripts.generate_learning_artifacts", "--check"], DEFAULT_COMMAND_TIMEOUT_SECONDS),
             ([sys.executable, "scripts/check_markdown_links.py"], DEFAULT_COMMAND_TIMEOUT_SECONDS),
             ([sys.executable, "scripts/check_import_cycles.py", "--fail-on-cycle"], DEFAULT_COMMAND_TIMEOUT_SECONDS),
             ([sys.executable, "scripts/evaluate_experience_retrieval.py", "--lexical-only"], DEFAULT_COMMAND_TIMEOUT_SECONDS),

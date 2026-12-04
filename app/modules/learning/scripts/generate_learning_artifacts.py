@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "docs" / "learning" / "learning-artifacts.json"
+MODULE_ROOT = Path(__file__).resolve().parents[1]
+SOURCE = MODULE_ROOT / "docs" / "learning-artifacts.json"
 
 
 def render() -> dict[str, str]:
@@ -30,7 +30,7 @@ def main() -> int:
     args = parser.parse_args()
     mismatches: list[str] = []
     for relative, expected in render().items():
-        target = ROOT / relative
+        target = MODULE_ROOT / relative
         current = target.read_text(encoding="utf-8") if target.exists() else None
         if current != expected:
             if args.check:
@@ -41,7 +41,7 @@ def main() -> int:
                 print(f"generated {relative}")
     if mismatches:
         print("Stale generated learning artifacts: " + ", ".join(mismatches), file=sys.stderr)
-        print("Run: python scripts/generate_learning_artifacts.py", file=sys.stderr)
+        print("Run: python -m app.modules.learning.scripts.generate_learning_artifacts", file=sys.stderr)
         return 1
     if args.check:
         print("Learning artifacts are up to date.")

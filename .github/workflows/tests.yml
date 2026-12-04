@@ -74,7 +74,7 @@ jobs:
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
       - name: Verify generated learning artifacts
-        run: python scripts/generate_learning_artifacts.py --check
+        run: python -m app.modules.learning.scripts.generate_learning_artifacts --check
       - name: Validate repository-local Markdown links
         run: python scripts/check_markdown_links.py
       - name: Enforce no module-time Python import cycles
