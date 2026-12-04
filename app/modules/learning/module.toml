@@ -64,6 +64,17 @@ path = "db.learning_connection"
 timeout_ms = 5000
 fallback = "empty_capability_map"
 
+[optional_dependencies.task_runtime_task_lookup]
+enabled_by_default = true
+transport = "http"
+contract = "task-list/v1"
+contract_version = 1
+endpoint = "/api/tasks"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "omit_usage_metrics"
+
 [optional_dependencies.experience_evidence]
 enabled_by_default = true
 transport = "http"

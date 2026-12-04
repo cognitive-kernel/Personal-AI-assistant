@@ -12,6 +12,7 @@ from typing import Any
 
 from .ports import LearningPortUnavailable, port_proxy
 from ..infrastructure.llm_runtime_client import list_usage_events as llm_usage_events
+from ..infrastructure.task_runtime_client import list_tasks as list_runtime_tasks
 
 db = port_proxy("db")
 experience = port_proxy("experience_read")
@@ -250,16 +251,25 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         usage_by_topic: dict[int, dict[str, Any]] = {}
         if topic_ids:
             placeholders = ",".join("?" for _ in topic_ids)
-            task_rows = connection.execute(
-                f"""SELECT q.id AS task_id, j.path_topic_id AS topic_id
-                    FROM task_queue q
-                    JOIN learning_jobs j ON j.id=CAST(json_extract(q.payload_json, '$.job_id') AS INTEGER)
-                    WHERE q.task_type='learning.run_job' AND j.path_topic_id IN ({placeholders})""",
+            job_rows = connection.execute(
+                f"""SELECT id AS job_id, path_topic_id AS topic_id
+                    FROM learning_jobs WHERE path_topic_id IN ({placeholders})""",
                 topic_ids,
             ).fetchall()
-            task_to_topic = {
-                int(item["task_id"]): int(item["topic_id"]) for item in task_rows
+            job_to_topic = {
+                int(item["job_id"]): int(item["topic_id"]) for item in job_rows
             }
+            task_to_topic: dict[int, int] = {}
+            for task in list_runtime_tasks(limit=2000):
+                payload = task.get("payload")
+                job_id = payload.get("job_id") if isinstance(payload, dict) else None
+                if (
+                    task.get("task_type") == "learning.run_job"
+                    and isinstance(job_id, int) and not isinstance(job_id, bool)
+                    and job_id in job_to_topic
+                    and isinstance(task.get("id"), int) and not isinstance(task.get("id"), bool)
+                ):
+                    task_to_topic[int(task["id"])] = job_to_topic[job_id]
             usage_rows = llm_usage_events(list(task_to_topic))
             aggregates: dict[int, dict[str, Any]] = {}
             for item in usage_rows:
