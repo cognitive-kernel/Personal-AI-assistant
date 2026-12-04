@@ -45,8 +45,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 ollama = port_proxy("ollama")
 web_sources = port_proxy("web_sources")
 learning_prerequisites = port_proxy("learning_prerequisites")
-factual_knowledge = port_proxy("factual_knowledge")
-knowledge_repository = port_proxy("knowledge_repository")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 experience = port_proxy("experience")
@@ -78,14 +76,10 @@ LESSON_GENERATION_PROMPT_VERSION = prompt_version("lesson_generation")
 LESSON_REPAIR_PROMPT_VERSION = prompt_version("lesson_repair")
 
 def maintain_factual_knowledge() -> int:
-    """Scheduled maintenance: quarantine claims whose re-verification deadline elapsed."""
-    with knowledge_repository.connection() as connection:
-        source_checks = factual_knowledge.reverify_due_sources(
-            connection, limit=2, extension_days=30,
-            fetch_document=web_sources.fetch_public_document,
-        )
-        deadline_reviews = factual_knowledge.mark_due_claims_for_review(connection, limit=100)
-        return source_checks + deadline_reviews
+    """Request scheduled Knowledge maintenance through its versioned HTTP API."""
+    return knowledge_client.maintain_factual_knowledge(
+        source_check_limit=2, extension_days=30, deadline_limit=100
+    )
 
 
 
