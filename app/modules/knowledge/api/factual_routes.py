@@ -194,7 +194,7 @@ def create_factual_router(
                     relations_by_claim[claim_id] = [
                         {
                             "related_knowledge_id": int(edge["knowledge_id"]),
-                            "relation_path": str(edge.get("relation_path", ""))[:500],
+                            "relation_path": str(edge["relation_path"])[:500],
                             "depth": int(edge["depth"]),
                             "eligible_same_environment": (
                                 int(edge["knowledge_id"]) in eligible_by_id
@@ -202,8 +202,8 @@ def create_factual_router(
                                 and edge["environment_name"] == request.environment_name
                                 and edge["environment_version"] == request.environment_version
                             ),
-                            "lifecycle_status": str(edge.get("lifecycle_status", ""))[:100],
-                            "evidence_level": str(edge.get("evidence_level", ""))[:100],
+                            "lifecycle_status": str(edge["lifecycle_status"])[:100],
+                            "evidence_level": str(edge["evidence_level"])[:100],
                         }
                         for edge in edges[:12]
                     ]
@@ -245,7 +245,7 @@ def create_factual_router(
                     "relations": relations_by_claim.get(int(item["id"]), []),
                     "status": "eligible_verified_factual_knowledge",
                 })
-        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as exc:
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, sqlite3.Error) as exc:
             raise HTTPException(status_code=503, detail="Factual retrieval is unavailable.") from exc
         return {"contract_version": 1, "items": context}
 
