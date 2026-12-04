@@ -200,7 +200,7 @@ def list_learning_escalations(
         item["priority"] = int(task.get("priority", 0)) if task else 0
         item["task_status"] = str(task.get("status", "missing")) if task else "missing"
         result.append(item)
-    result.sort(key=lambda item: (-item["priority"], item["created_at"], item["id"]))
+    result.sort(key=lambda item: -item["priority"])  # Stable sort preserves newest-first SQL order.
     return result
 
 
