@@ -614,9 +614,9 @@ def test_pause_admitted_workflow_powershell_parses_on_windows(step_name):
 def test_run_scoped_temporary_codex_variants_are_rejected_as_base_models():
     root = Path(__file__).resolve().parents[1]
     paths = [
-        root / "scripts" / "provision_autonomous_runner.ps1",
-        root / "scripts" / "check_autonomous_agent.ps1",
-        root / "scripts" / "check_autonomous_runner.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_agent.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1",
         root / "scripts" / "verify_ollama_context.ps1",
     ]
 
@@ -633,7 +633,7 @@ def test_windows_powershell_security_import_ignores_inherited_cross_edition_modu
         pytest.skip("Windows PowerShell executable is unavailable")
 
     root = Path(__file__).resolve().parents[1]
-    module_path = str(root / "scripts" / "AutonomousWindowsIdentity.psm1")
+    module_path = str(root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousWindowsIdentity.psm1")
     escaped_module_path = module_path.replace("'", "''")
     env = os.environ.copy()
     windows_powershell_modules = str(
