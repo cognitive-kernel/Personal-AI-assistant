@@ -349,7 +349,7 @@ $("reset-learning-data").onclick=()=>act(async()=>{
  if(!confirm("همهٔ سرفصل‌ها، درس‌ها، نسخه‌های محتوا، سوابق اجرا و ردپاهای جست‌وجوی این ماژول پاک می‌شوند. تعریف دوره‌ها باقی می‌ماند. ادامه می‌دهید؟"))return;
  const phrase=prompt("برای تأیید پاک‌سازی کامل، عبارت RESET AI LEARNING DATA را وارد کنید:");
  if(phrase!=="RESET AI LEARNING DATA") { say("پاک‌سازی لغو شد."); return; }
- const result=await api("/reset-learning-data",jsonOptions("POST", {confirmation:"RESET AI LEARNING DATA"}));
+ const result=await api("/reset-learning-data",{method:"POST",body:JSON.stringify({confirmation:"RESET AI LEARNING DATA"})});
  await loadCourses(courseId||undefined);
  $("select-all-topics").checked=false;
  $("select-all-course-lessons").checked=false;
