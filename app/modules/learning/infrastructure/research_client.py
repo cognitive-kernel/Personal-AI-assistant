@@ -121,7 +121,7 @@ def fetch_public_document(
     if (
         not isinstance(url, str) or not url.strip() or len(url) > 2048
         or not isinstance(title_hint, str) or len(title_hint) > 200
-        or isinstance(max_chars, bool) or not isinstance(max_chars, int) or not 500 <= max_chars <= 6000
+        or isinstance(max_chars, bool) or not isinstance(max_chars, int) or not 500 <= max_chars <= 100000
     ):
         raise ResearchUnavailable("Research source request is invalid.")
     envelope = _request("/sources/fetch", {

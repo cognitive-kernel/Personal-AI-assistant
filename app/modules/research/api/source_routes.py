@@ -20,7 +20,7 @@ class FetchSourceRequest(BaseModel):
     contract_version: StrictInt = 1
     url: str = Field(min_length=8, max_length=2048)
     title_hint: str = Field(default="", max_length=200)
-    max_chars: StrictInt = Field(default=4000, ge=500, le=6000)
+    max_chars: StrictInt = Field(default=4000, ge=500, le=100000)
 
     model_config = ConfigDict(extra="forbid")
 
