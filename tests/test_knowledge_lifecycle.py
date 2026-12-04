@@ -1,8 +1,7 @@
-
-from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
 from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,17 +10,36 @@ from app import db, learning, knowledge_lifecycle, task_manager
 from app.task_worker import TaskContext
 from app.main import app
 from app.modules.knowledge.infrastructure import learning_review_client
-\n    monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
+
+_REVIEWERS = [
+    {"reviewer_id": "reviewer-one", "model_id": "model-one", "digest": "digest-one", "provider_id": "test", "model": "model-one", "kind": "test"},
+    {"reviewer_id": "reviewer-two", "model_id": "model-two", "digest": "digest-two", "provider_id": "test", "model": "model-two", "kind": "test"},
+]
+
+
+@pytest.fixture
+def lifecycle_store(tmp_path, monkeypatch):
+    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    db.init_databases()
+    client = TestClient(app, client=("127.0.0.1", 12345))
+    monkeypatch.setenv("LEARNING_API_BASE_URL", "http://127.0.0.1:8124")
 
     class _Response:
-        def __init__(self, content): self._content = content
-        def __enter__(self): return self
-        def __exit__(self, *_args): return False
-        def read(self, _limit): return self._content
+        def __init__(self, content):
+            self._content = content
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return self._content
 
     class _Opener:
         def open(self, request, timeout):
-            from urllib.parse import urlsplit
             path = urlsplit(request.full_url).path
             payload = json.loads(request.data.decode("utf-8")) if request.data else None
             if request.get_method() == "GET":
@@ -30,7 +48,9 @@ from app.modules.knowledge.infrastructure import learning_review_client
                 response = client.post(path, json=payload)
             return _Response(response.content)
 
-    monkeypatch.setattr(learning_review_client, "build_opener", lambda *_args: _Opener())
+    monkeypatch.setattr(
+        learning_review_client, "build_opener", lambda *_args: _Opener()
+    )
     return client
 
 
