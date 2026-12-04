@@ -398,7 +398,7 @@ def test_workflow_control_owns_dispatch_queue_clear_and_cancel_implementation():
     import ast
 
     facade = ast.parse(
-        (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
+        (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
     )
     control = ast.parse(
         (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "control.py").read_text(encoding="utf-8")

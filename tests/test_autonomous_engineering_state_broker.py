@@ -115,10 +115,10 @@ def test_windows_broker_dispatch_admission_protocol_roundtrip():
 
 
 def test_broker_dispatch_admission_is_allowlisted_in_both_service_transports():
-    client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
-    unix = (ROOT / "app" / "autonomous_engineering_state_broker_unix.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker.py").read_text(encoding="utf-8")
+    unix = (ROOT / "app" / "modules" / "autonomous_engineering" / "adapters" / "state_broker_unix.py").read_text(encoding="utf-8")
     windows = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
-    posix = (ROOT / "app" / "autonomous_engineering_state_store.py").read_text(encoding="utf-8")
+    posix = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_store.py").read_text(encoding="utf-8")
 
     for source in (client, unix):
         assert '"/v1/dispatch-admission/acquire"' in source
@@ -134,8 +134,8 @@ def test_broker_dispatch_admission_is_allowlisted_in_both_service_transports():
 
 
 def test_windows_app_state_paths_are_mediated_by_the_broker():
-    progress = (ROOT / "app" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
-    agent = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
+    progress = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress.py").read_text(encoding="utf-8")
+    agent = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
     client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
 
     assert "from ..infrastructure.state_broker import health" in progress
