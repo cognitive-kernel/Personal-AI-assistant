@@ -1,5 +1,5 @@
-from app import autonomous_engineering_progress as progress
-from app import autonomous_engineering_state_broker as broker
+from app.modules.autonomous_engineering.application import progress
+from app.modules.autonomous_engineering.infrastructure import state_broker as broker
 
 
 def test_pending_work_status_exposes_bounded_state_broker_diagnostic(monkeypatch):
