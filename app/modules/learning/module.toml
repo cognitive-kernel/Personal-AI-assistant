@@ -10,6 +10,16 @@ package = "portable-learning"
 [dependencies]
 external = ["fastapi>=0.110,<1", "pydantic>=2"]
 
+[optional_dependencies.llm_runtime_usage]
+enabled_by_default = false
+transport = "schema_versioned_exchange_file"
+contract = "llm-usage-export"
+contract_version = 1
+path_env = "LLM_USAGE_EXPORT_PATH"
+default_path = "~/.llm-runtime/usage-export.v1.json"
+timeout_ms = 250
+fallback = "omit_usage_metrics"
+
 [capabilities]
 items = ["Built-in curriculum catalog and deterministic idempotent expansion with defensive copies of topic, prerequisite, level and reference metadata", "Deterministic weighted concept-rubric validation and scoring", "Learning-owned retained legacy knowledge read contract with injected connection provider", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Learning-owned model cost and energy estimation", "Deterministic instructional-quality diagnostics", "Bounded adaptive difficulty guidance", "Deterministic spaced-repetition scheduling policy", "Cycle-safe prerequisite DAG validation and transitive dependency projection", "Portable application service with explicit Host-injected ports", "Deterministic per-job generation request and token budget"]
 

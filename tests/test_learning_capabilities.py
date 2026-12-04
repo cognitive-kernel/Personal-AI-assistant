@@ -10,6 +10,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
+    monkeypatch.setenv("LLM_USAGE_EXPORT_PATH", str(tmp_path / "llm-usage-export.v1.json"))
     db.init_databases()
     with learning_connection() as connection:
         path_id = connection.execute(

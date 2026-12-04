@@ -22,3 +22,11 @@ owned = true
 migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["model_usage_events"]
+
+[contracts.usage_export]
+format = "llm-usage-export"
+version = 1
+transport = "schema_versioned_exchange_file"
+path_env = "LLM_USAGE_EXPORT_PATH"
+default_path = "~/.llm-runtime/usage-export.v1.json"
+atomic_write = true

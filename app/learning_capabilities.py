@@ -12,7 +12,7 @@ from typing import Any
 
 from . import experience
 from .db import init_databases, learning_connection
-from .modules.llm_runtime import usage_metrics as llm_usage_metrics
+from .modules.learning.infrastructure.llm_runtime_client import list_usage_events as llm_usage_events
 from . import learning_cost_manager
 
 _MAX_LIMIT = 500
@@ -244,7 +244,7 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
             task_to_topic = {
                 int(item["task_id"]): int(item["topic_id"]) for item in task_rows
             }
-            usage_rows = llm_usage_metrics.list_usage_events(list(task_to_topic))
+            usage_rows = llm_usage_events(list(task_to_topic))
             aggregates: dict[int, dict[str, Any]] = {}
             for item in usage_rows:
                 topic_id = task_to_topic.get(int(item["task_id"]))

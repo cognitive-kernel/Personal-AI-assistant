@@ -102,3 +102,24 @@ def test_usage_metrics_imports_versioned_external_export_idempotently(tmp_path, 
     assert len(rows) == 1
     assert rows[0]["id"] == 12
     assert rows[0]["model_name"] == "legacy-model"
+
+
+
+def test_usage_metrics_publishes_atomic_versioned_exchange_when_configured(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.sqlite3"))
+    export_path = tmp_path / "exchange" / "usage.json"
+    monkeypatch.setenv("LLM_USAGE_EXPORT_PATH", str(export_path))
+    with usage_metrics.capture_task(654321):
+        assert usage_metrics.record_ollama_response(
+            purpose="learning", model="exchange-model",
+            response={"prompt_eval_count": 21, "eval_count": 9, "total_duration": 2000},
+        ) is True
+
+    payload = json.loads(export_path.read_text(encoding="utf-8"))
+    assert payload["format"] == "llm-usage-export"
+    assert payload["version"] == 1
+    assert payload["sequence"] == 1
+    assert payload["records"][0]["task_id"] == 654321
+    assert payload["records"][0]["model_name"] == "exchange-model"

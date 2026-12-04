@@ -4,7 +4,10 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 import logging
+import os
+import json
 import sqlite3
+import tempfile
 from typing import Any, Iterator
 from pathlib import Path
 
@@ -115,10 +118,85 @@ def record_ollama_response(
                     values["eval_duration_ns"],estimated_cost_microusd,
                 ),
             )
+        if os.environ.get("LLM_USAGE_EXPORT_PATH", "").strip():
+            try:
+                export_usage_events()
+            except Exception as export_exc:
+                logger.warning("Model usage exchange export could not be published (%s).", type(export_exc).__name__)
         return True
     except Exception as exc:
         logger.warning("Model usage telemetry could not be stored (%s).", type(exc).__name__)
         return False
+
+
+def export_usage_events(export_path: str | None = None, *, limit: int = 5000) -> int:
+    """Atomically publish a bounded schema-versioned exchange file for optional consumers."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100000:
+        raise ValueError("limit must be an integer from 1 to 100000.")
+    supplied_path = export_path or os.environ.get("LLM_USAGE_EXPORT_PATH", "").strip()
+    if not supplied_path:
+        raise ValueError("LLM_USAGE_EXPORT_PATH must be configured before exporting usage telemetry.")
+    candidate = Path(supplied_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("LLM usage export target must not be a symbolic link.")
+    parent = candidate.parent
+    if parent.exists() and parent.is_symlink():
+        raise ValueError("LLM usage export directory must not be a symbolic link.")
+    parent.mkdir(parents=True, exist_ok=True)
+    if parent.is_symlink() or not parent.is_dir():
+        raise ValueError("LLM usage export directory must be a regular directory.")
+
+    initialize_store()
+    with database.connection() as connection:
+        rows = connection.execute(
+            """SELECT id,task_id,purpose,model_name,prompt_tokens,completion_tokens,
+                      total_duration_ns,load_duration_ns,prompt_eval_duration_ns,
+                      eval_duration_ns,estimated_cost_microusd,created_at
+               FROM model_usage_events ORDER BY id DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+        sequence_row = connection.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='model_usage_events'"
+        ).fetchone()
+    records = [dict(row) for row in reversed(rows)]
+    sequence = max(
+        int(sequence_row["seq"]) if sequence_row is not None else 0,
+        max((int(row["id"]) for row in records), default=0),
+    )
+    payload = {
+        "format": "llm-usage-export",
+        "version": 1,
+        "records": records,
+        "sequence": sequence,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if len(encoded) > 20 * 1024 * 1024:
+        raise ValueError("LLM usage export exceeds the 20 MiB contract limit.")
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=".llm-usage-export-", suffix=".tmp", dir=str(parent)
+    )
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(encoded)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary_name, candidate)
+        try:
+            directory_fd = os.open(str(parent), getattr(os, "O_DIRECTORY", 0) | os.O_RDONLY)
+        except (AttributeError, OSError):
+            directory_fd = None
+        if directory_fd is not None:
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+    finally:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+    return len(records)
 
 
 def import_usage_export(export_path: str) -> int:
