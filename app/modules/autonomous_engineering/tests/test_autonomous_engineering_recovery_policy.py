@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_recovery_policy import (
+from engineering_module.scripts.autonomous_engineering_recovery_policy import (
     ADMISSION_REJECTED,
     NON_EXECUTION,
     RETRYABLE,

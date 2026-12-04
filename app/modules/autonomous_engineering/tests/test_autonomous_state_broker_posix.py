@@ -63,8 +63,8 @@ def posix_broker(monkeypatch, tmp_path):
     if os.name == "nt" or not hasattr(socket, "AF_UNIX"):
         pytest.skip("POSIX Unix-domain sockets are not available on this platform.")
 
-    from app.modules.autonomous_engineering.infrastructure import state_broker_config as config
-    from app.modules.autonomous_engineering.infrastructure import state_broker as broker
+    from engineering_module.infrastructure import state_broker_config as config
+    from engineering_module.infrastructure import state_broker as broker
 
     state_dir = tmp_path / "state"
     state_dir.mkdir(mode=0o700)
@@ -469,7 +469,7 @@ def test_posix_broker_blocks_active_lease_and_revokes_legacy_live_lease_on_resto
     # Simulate a legacy archive created before lease enforcement. Its owner
     # record still contains a live lease, so restore must expire only the
     # active copy and must not revive the original worker.
-    from app.autonomous_engineering_task_lifecycle import _archive_root, _digest
+    from engineering_module.application.task_lifecycle import _archive_root, _digest
 
     expired = {**owner, "lease_expires_at": now - 0.5}
     owner_path.write_text(json.dumps(expired, sort_keys=True), encoding="utf-8")
@@ -505,8 +505,8 @@ def test_posix_broker_blocks_active_lease_and_revokes_legacy_live_lease_on_resto
     assert active_owner["lease_epoch"] == 5
     assert active_owner["claim_count"] == 5
     assert active_owner["lease_expires_at"] <= time.time()
-    from app.autonomous_engineering_task_owner import validate_pending_task_owner_unlocked
-    from app.autonomous_engineering_state import durable_state_lock
+    from engineering_module.domain.task_owner import validate_pending_task_owner_unlocked
+    from engineering_module.infrastructure.state import durable_state_lock
     with durable_state_lock(state_dir):
         with pytest.raises(RuntimeError, match="fencing epoch is stale"):
             validate_pending_task_owner_unlocked(
@@ -636,7 +636,7 @@ def test_socket_is_not_world_accessible(posix_broker):
 
 @pytest.mark.skipif(sys.platform not in {"linux", "darwin"}, reason="Requires the installed POSIX broker")
 def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
-    from scripts.ensure_autonomous_state_broker_posix import _build_broker_archive
+    from engineering_module.scripts.ensure_autonomous_state_broker_posix import _build_broker_archive
 
     archive_path = tmp_path / "broker.pyz"
     payload = _build_broker_archive(SERVICE)
@@ -675,7 +675,7 @@ def test_posix_broker_archive_serves_health_outside_the_checkout(tmp_path):
 
 @pytest.mark.skipif(sys.platform not in {"linux", "darwin"}, reason="Requires kernel peer identity")
 def test_posix_broker_denies_a_peer_before_dispatch(tmp_path):
-    from scripts.autonomous_state_broker_service_posix import UnixSocketBroker
+    from engineering_module.scripts.autonomous_state_broker_service_posix import UnixSocketBroker
 
     server = UnixSocketBroker(None, tmp_path / "unused.sock", client_uid=os.geteuid() + 1)
     assert os.geteuid() in server.allowed_uids

@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.modules.autonomous_engineering.database import (
+from engineering_module.database import (
     Migration, ModuleDatabaseError, UntrackedSchemaError,
     connection, database_path, initialize_store,
 )

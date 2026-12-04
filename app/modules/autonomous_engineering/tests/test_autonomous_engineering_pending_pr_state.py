@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_pending_pr_state import (
+from engineering_module.scripts.autonomous_engineering_pending_pr_state import (
     clear_pending_state,
     load_pending_pr,
     recover_pending_state_cleanup_unlocked,
     save_pending_pr_unlocked,
 )
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_pending_task_state import claim_pending_task_owner_unlocked, owner_fence
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_state_lock import durable_state_lock
+from engineering_module.scripts.autonomous_engineering_pending_task_state import claim_pending_task_owner_unlocked, owner_fence
+from engineering_module.scripts.autonomous_engineering_state_lock import durable_state_lock
 
 
 def _seed_pending_state(state_dir: Path) -> None:

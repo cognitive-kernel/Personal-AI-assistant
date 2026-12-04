@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_pending_pr_recovery import (
+from engineering_module.scripts.autonomous_engineering_pending_pr_recovery import (
     reconcile_pending_pr_state_unlocked,
 )
-from app.modules.autonomous_engineering.scripts.autonomous_engineering_state_lock import durable_state_lock
+from engineering_module.scripts.autonomous_engineering_state_lock import durable_state_lock
 
 
 REPOSITORY = "cognitive-kernel/Personal-AI-assistant"
