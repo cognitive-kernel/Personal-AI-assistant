@@ -14,7 +14,7 @@ from .ports import LearningPortUnavailable, port_proxy
 from ..infrastructure.llm_runtime_client import list_usage_events as llm_usage_events
 
 db = port_proxy("db")
-experience = port_proxy("experience")
+experience = port_proxy("experience_read")
 learning_cost_manager = port_proxy("learning_cost_manager")
 
 _MAX_LIMIT = 500

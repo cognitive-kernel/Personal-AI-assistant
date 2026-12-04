@@ -6,7 +6,7 @@ from app.modules.learning.application.ports import configure_port
 from app.modules.learning.infrastructure.experience_client import list_experiences
 
 configure_port("db", db)
-configure_port("experience", SimpleNamespace(list_experiences=list_experiences))
+configure_port("experience_read", SimpleNamespace(list_experiences=list_experiences))
 configure_port("learning_cost_manager", learning_cost_manager)
 
 from app.modules.learning.application.capabilities import get_capability_map
