@@ -4,8 +4,8 @@ from __future__ import annotations
 from typing import Any
 
 from ... import ollama
-from ...db import get_settings
-from ...modules.knowledge import semantic_review as _semantic_review
+from ....db import get_settings
+from ....modules.knowledge import semantic_review as _semantic_review
 
 RUBRIC_VERSION = _semantic_review.RUBRIC_VERSION
 VERDICTS = _semantic_review.VERDICTS

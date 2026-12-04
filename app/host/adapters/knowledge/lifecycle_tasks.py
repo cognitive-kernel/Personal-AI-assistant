@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ... import knowledge_lifecycle
-from ...task_worker import TaskContext
+from ....task_worker import TaskContext
 
 KNOWLEDGE_VALIDATE_TASK_TYPE = "learning.validate_candidate"
 _ALLOWED_KEYS = {"candidate_id", "candidate_sha256"}
