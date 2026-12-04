@@ -1,7 +1,7 @@
 """Host composition adapter for portable, resumable Research plan execution."""
 from __future__ import annotations
 from typing import Any
-from ... import chat_research, ollama
+from .... import chat_research, ollama
 from ....task_worker import TaskContext, TaskInterrupted
 from ....modules.research import planner as _planner
 from .modules.research import plan_task as _plan_task

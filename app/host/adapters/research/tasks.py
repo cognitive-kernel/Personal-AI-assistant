@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ... import chat_history, chat_research, ollama
+from .... import chat_history, chat_research, ollama
 from ....task_worker import PermanentTaskError, RetryableTaskError, TaskContext
 from ....modules.research import task_contracts
 
