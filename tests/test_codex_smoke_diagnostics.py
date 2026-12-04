@@ -158,7 +158,7 @@ def test_codex_context_is_persisted_and_verified_in_both_windows_workflows():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    context_script = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
+    context_script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
     diagnostic = (root / ".github" / "workflows" / "codex-windows-sandbox-diagnostic.yml").read_text(encoding="utf-8")
     autonomous = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
 
@@ -225,7 +225,7 @@ def test_context_preflight_uses_run_scoped_temporary_variant_from_selected_base_
     from pathlib import Path
 
     script = (
-        Path(__file__).resolve().parents[1] / "scripts" / "verify_ollama_context.ps1"
+        Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1"
     ).read_text(encoding="utf-8")
 
     assert '$codexModel = "$baseModel-codex-ctx$selectedContext-paa-$runId-$runAttempt-$nonce"' in script

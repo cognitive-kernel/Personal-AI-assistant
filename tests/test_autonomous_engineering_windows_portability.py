@@ -617,7 +617,7 @@ def test_run_scoped_temporary_codex_variants_are_rejected_as_base_models():
         root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1",
         root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_agent.ps1",
         root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1",
-        root / "scripts" / "verify_ollama_context.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1",
     ]
 
     for path in paths:

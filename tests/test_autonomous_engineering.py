@@ -1889,7 +1889,7 @@ def test_cancel_rejects_snapshot_run_that_is_no_longer_active(monkeypatch):
 
 def test_autonomous_workflows_fail_closed_when_ollama_runtime_context_is_below_codex_requirement():
     root = Path(__file__).resolve().parents[1]
-    context_gate = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
+    context_gate = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
     assert all("-MaximumRedirection 0" in line for line in context_gate.splitlines() if "$baseUrl/api/" in line and "Invoke-RestMethod" in line)
     production = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
     diagnostic = (root / ".github" / "workflows" / "codex-windows-sandbox-diagnostic.yml").read_text(encoding="utf-8")
@@ -2103,7 +2103,7 @@ def test_master_engineering_prompt_requires_known_defect_closure_before_code_cha
 
 def test_ollama_context_powershell_bridge_uses_explicit_file_not_native_stdin():
     root = Path(__file__).resolve().parents[1]
-    script = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
     helper = (root / "app" / "modules" / "llm_runtime" / "domain" / "ollama_context.py").read_text(encoding="utf-8")
     assert "--input-file" in script
     assert "$selectionInput | & python" not in script
