@@ -9,6 +9,9 @@ description = "Portable Learning domain module"
 requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110,<1", "pydantic>=2"]
 
+[project.optional-dependencies]
+test = ["httpx2>=2.0,<3.0"]
+
 [tool.setuptools]
 packages = ["learning_module", "learning_module.api", "learning_module.application", "learning_module.domain", "learning_module.infrastructure", "learning_module.fixtures"]
 package-dir = { learning_module = ".", "learning_module.api" = "api", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure", "learning_module.fixtures" = "fixtures" }
