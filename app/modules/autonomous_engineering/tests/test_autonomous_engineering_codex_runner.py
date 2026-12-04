@@ -95,7 +95,11 @@ def test_codex_runner_terminates_descendants_when_owner_process_exits(tmp_path: 
         deadline = time.monotonic() + 10
         while __import__("time").monotonic() < deadline and not child_pid_file.is_file():
             if wrapper.poll() is not None:
-                raise AssertionError("Codex wrapper exited before launching the child.")
+                _stdout, _stderr = wrapper.communicate()
+                raise AssertionError(
+                    "Codex wrapper exited before launching the child: "
+                    + _stderr.decode("utf-8", errors="replace")
+                )
             time.sleep(0.05)
         assert child_pid_file.is_file(), "Codex child did not start."
         owner.terminate()
@@ -149,7 +153,13 @@ def test_parent_managed_posix_group_is_inherited_and_drained_by_owner(tmp_path: 
         start_new_session=True,
     )
     try:
-        assert wrapper.wait(timeout=10) == 0
+        wrapper_exit = wrapper.wait(timeout=10)
+        if wrapper_exit != 0:
+            _stdout, _stderr = wrapper.communicate()
+            raise AssertionError(
+                f"Codex wrapper exited {wrapper_exit}: "
+                + _stderr.decode("utf-8", errors="replace")
+            )
         assert child_pid_file.is_file()
         child_pid = int(child_pid_file.read_text(encoding="utf-8"))
         assert psutil.pid_exists(child_pid), "The external owner group was not retained for owner cleanup."

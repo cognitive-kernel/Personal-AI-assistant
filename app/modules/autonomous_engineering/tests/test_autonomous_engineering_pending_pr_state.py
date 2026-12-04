@@ -107,8 +107,10 @@ def test_malformed_cleanup_marker_preserves_all_pending_state(tmp_path: Path):
 
 
 def test_clear_pending_state_commits_and_completes_cleanup_intent(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, shared_state_tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ):
+    shared_state_tmp_path = tmp_path / "shared-state"
+    shared_state_tmp_path.mkdir(parents=True, exist_ok=True)
     expected_pr = _seed_fenced_pending_state(shared_state_tmp_path)
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(shared_state_tmp_path))
 
@@ -130,8 +132,10 @@ def test_clear_pending_state_commits_and_completes_cleanup_intent(
     ],
 )
 def test_pending_pr_loader_rejects_noncanonical_or_mismatched_urls(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, shared_state_tmp_path: Path, url: str,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, url: str,
 ):
+    shared_state_tmp_path = tmp_path / "shared-state"
+    shared_state_tmp_path.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(shared_state_tmp_path))
     record = {
         "number": 42,
@@ -183,8 +187,9 @@ def test_pending_pr_writer_rejects_expired_task_owner_lease(tmp_path: Path):
     assert not (tmp_path / "pending-autonomous-pr.json").exists()
 
 
-def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, shared_state_tmp_path):
-    state = shared_state_tmp_path
+def test_post_merge_cleanup_refuses_changed_pending_owner(monkeypatch, tmp_path):
+    state = tmp_path / "shared-state"
+    state.mkdir(parents=True, exist_ok=True)
     current = _seed_fenced_pending_state(state)
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROGRESS_DIR", str(state))
     pending_path = state / "pending-autonomous-pr.json"
