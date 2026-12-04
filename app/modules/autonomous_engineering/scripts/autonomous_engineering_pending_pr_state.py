@@ -16,11 +16,9 @@ if str(_MODULE_ROOT) not in sys.path:
     sys.path.insert(0, str(_MODULE_ROOT))
 
 try:
-    from ..infrastructure.state import durable_state_lock
-    from ..infrastructure.state import execution_state_directory
-except ImportError:  # Direct script execution from the scripts directory.
-    from infrastructure.state import durable_state_lock
-    from infrastructure.state import execution_state_directory
+    from ..infrastructure.state import durable_state_lock, execution_state_directory
+except ImportError:  # Direct execution from this module's scripts directory.
+    from infrastructure.state import durable_state_lock, execution_state_directory
 
 from domain.task_owner import owner_fence, task_digest, validate_owner_record
 

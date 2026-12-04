@@ -24,89 +24,88 @@ try:
         git_auth_env as _github_git_auth_env,
         graphql as _github_graphql,
     )
-    from autonomous_engineering_pull_requests import (
-        find_open_autonomous_pr as _find_open_autonomous_pr,
-        complete_pending_pr as _complete_pending_pr,
-        complete_merged_pr as _complete_merged_pr,
-        publish_pull_request as _publish_pull_request,
-    )
-except ImportError:  # Direct script execution from the scripts directory.
-    from autonomous_engineering_github import (
-        api as _github_api,
-        dispatch_and_wait_all as _github_dispatch_and_wait_all,
-        git_auth_env as _github_git_auth_env,
-        graphql as _github_graphql,
-    )
     from .autonomous_engineering_pull_requests import (
         find_open_autonomous_pr as _find_open_autonomous_pr,
         complete_pending_pr as _complete_pending_pr,
         complete_merged_pr as _complete_merged_pr,
         publish_pull_request as _publish_pull_request,
     )
-
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_github import (
+        api as _github_api,
+        dispatch_and_wait_all as _github_dispatch_and_wait_all,
+        git_auth_env as _github_git_auth_env,
+        graphql as _github_graphql,
+    )
+    from autonomous_engineering_pull_requests import (
+        find_open_autonomous_pr as _find_open_autonomous_pr,
+        complete_pending_pr as _complete_pending_pr,
+        complete_merged_pr as _complete_merged_pr,
+        publish_pull_request as _publish_pull_request,
+    )
 
 try:
-    from autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
-    from autonomous_engineering_checkpoint_process import process_start_time
-    from infrastructure.execution_lock import repository_execution_lock
-    from infrastructure.state import durable_state_lock
-    from infrastructure.state import execution_state_directory
-    from autonomous_engineering_pending_pr_state import (
-        autonomous_state_directory as _autonomous_state_dir,
-        pending_pr_path as _pending_pr_path,
-        save_pending_pr_unlocked as _save_pending_pr_unlocked,
-        load_pending_pr_unlocked as _load_pending_pr_unlocked,
-        save_pending_pr,
-        load_pending_pr,
-        clear_pending_pr,
-        clear_pending_task,
-        clear_pending_state,
-        recover_pending_state_cleanup_unlocked,
-    )
-    from autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from domain.task_owner import (WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked, validate_pending_task_owner_unlocked, owner_fence)
-except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
     from .autonomous_engineering_checkpoint_process import process_start_time
     from ..infrastructure.execution_lock import repository_execution_lock
-    from ..infrastructure.state import durable_state_lock
-    from ..infrastructure.state import execution_state_directory
+    from ..infrastructure.state import durable_state_lock, execution_state_directory
     from .autonomous_engineering_pending_pr_state import (
         autonomous_state_directory as _autonomous_state_dir,
         pending_pr_path as _pending_pr_path,
         save_pending_pr_unlocked as _save_pending_pr_unlocked,
         load_pending_pr_unlocked as _load_pending_pr_unlocked,
-        save_pending_pr,
-        load_pending_pr,
-        clear_pending_pr,
-        clear_pending_task,
-        clear_pending_state,
-        recover_pending_state_cleanup_unlocked,
+        save_pending_pr, load_pending_pr, clear_pending_pr, clear_pending_task,
+        clear_pending_state, recover_pending_state_cleanup_unlocked,
     )
     from .autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
-    from ..domain.task_owner import (WORKFLOW_LEASE_SECONDS, pending_task_claim_fingerprint_unlocked, validate_pending_task_owner_unlocked, owner_fence)
+    from ..domain.task_owner import (
+        WORKFLOW_LEASE_SECONDS,
+        pending_task_claim_fingerprint_unlocked,
+        validate_pending_task_owner_unlocked,
+        owner_fence,
+    )
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_checkpoint_contract import metadata_confirms_watcher_ready
+    from autonomous_engineering_checkpoint_process import process_start_time
+    from infrastructure.execution_lock import repository_execution_lock
+    from infrastructure.state import durable_state_lock, execution_state_directory
+    from autonomous_engineering_pending_pr_state import (
+        autonomous_state_directory as _autonomous_state_dir,
+        pending_pr_path as _pending_pr_path,
+        save_pending_pr_unlocked as _save_pending_pr_unlocked,
+        load_pending_pr_unlocked as _load_pending_pr_unlocked,
+        save_pending_pr, load_pending_pr, clear_pending_pr, clear_pending_task,
+        clear_pending_state, recover_pending_state_cleanup_unlocked,
+    )
+    from autonomous_engineering_pending_pr_recovery import reconcile_pending_pr_state_unlocked
+    from domain.task_owner import (
+        WORKFLOW_LEASE_SECONDS,
+        pending_task_claim_fingerprint_unlocked,
+        validate_pending_task_owner_unlocked,
+        owner_fence,
+    )
 
 try:
-    import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
-    import autonomous_engineering_cycle_workspace as _cycle_workspace
-except ImportError:  # Direct script execution from the scripts directory.
     from . import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
     from . import autonomous_engineering_cycle_workspace as _cycle_workspace
+except ImportError:  # Direct execution from this module's scripts directory.
+    import autonomous_engineering_cycle_checkpoints as _cycle_checkpoints
+    import autonomous_engineering_cycle_workspace as _cycle_workspace
 
 try:
-    from autonomous_engineering_retry_policy import RetryPolicy
-except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_retry_policy import RetryPolicy
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_retry_policy import RetryPolicy
 
 try:
-    from autonomous_engineering_codex_config import CODEX_TASK_TIMEOUT_SECONDS
-except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_codex_config import CODEX_TASK_TIMEOUT_SECONDS
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_codex_config import CODEX_TASK_TIMEOUT_SECONDS
 
 try:
-    from autonomous_engineering_command_runner import run_command as _run_command
-except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_command_runner import run_command as _run_command
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_command_runner import run_command as _run_command
 
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()

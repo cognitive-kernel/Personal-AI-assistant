@@ -19,7 +19,7 @@ try:
         classify_failed_run,
         increment_retryable_failure_streak,
     )
-except ImportError:  # Direct script execution from the scripts directory.
+except ImportError:  # Direct execution from this module's scripts directory.
     from autonomous_engineering_recovery_policy import (
         ADMISSION_REJECTED,
         NON_EXECUTION,

@@ -16,23 +16,16 @@ _MODULE_ROOT = Path(__file__).resolve().parents[1]
 if str(_MODULE_ROOT) not in sys.path:
     sys.path.insert(0, str(_MODULE_ROOT))
 
+_MODULE_ROOT = Path(__file__).resolve().parents[1]
+if str(_MODULE_ROOT) not in sys.path:
+    sys.path.insert(0, str(_MODULE_ROOT))
+
 try:
     from .autonomous_engineering_command_runner import run_command
-except ImportError:  # Direct script execution from the scripts directory.
+except ImportError:  # Direct execution from this module's scripts directory.
     from autonomous_engineering_command_runner import run_command
 
 try:
-    from autonomous_engineering_checkpoint_contract import (
-        SCHEMA_VERSION,
-        build_checkpoint_metadata,
-    )
-    from autonomous_engineering_checkpoint_process import (
-        process_start_time,
-        stop_owned_watcher,
-    )
-    from infrastructure.checkpoint_lock import checkpoint_store_lock
-    from infrastructure.state import execution_state_directory
-except ImportError:  # Direct script execution from the scripts directory.
     from .autonomous_engineering_checkpoint_contract import (
         SCHEMA_VERSION,
         build_checkpoint_metadata,
@@ -43,6 +36,17 @@ except ImportError:  # Direct script execution from the scripts directory.
     )
     from ..infrastructure.checkpoint_lock import checkpoint_store_lock
     from ..infrastructure.state import execution_state_directory
+except ImportError:  # Direct execution from this module's scripts directory.
+    from autonomous_engineering_checkpoint_contract import (
+        SCHEMA_VERSION,
+        build_checkpoint_metadata,
+    )
+    from autonomous_engineering_checkpoint_process import (
+        process_start_time,
+        stop_owned_watcher,
+    )
+    from infrastructure.checkpoint_lock import checkpoint_store_lock
+    from infrastructure.state import execution_state_directory
 
 POLL_SECONDS = 20
 CHECKPOINT_INDEX_NAME = "latest-worktree-checkpoint.json"
