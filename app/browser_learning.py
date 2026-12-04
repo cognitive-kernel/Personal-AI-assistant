@@ -2,4 +2,8 @@
 from importlib import import_module
 import sys
 
-sys.modules[__name__] = import_module("app.host.adapters.learning.browser_learning")
+_implementation = import_module("app.host.adapters.learning.browser_learning")
+_parent = sys.modules.get("app")
+if _parent is not None:
+    setattr(_parent, "browser_learning", _implementation)
+sys.modules[__name__] = _implementation
