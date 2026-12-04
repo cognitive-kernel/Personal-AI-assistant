@@ -110,8 +110,9 @@ def test_quality_rejected_lesson_enters_human_review_queue(
 def test_learning_escalations_can_be_resolved_idempotently(escalation_store):
     job = learning.create_job("Review note persistence")
     task, _context = _claimed_task(job["id"])
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET status='failed' WHERE id=?", (task["id"],))
+    with db.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='failed' WHERE id=?", (job["id"],))
         conn.execute(
             """INSERT INTO learning_escalations(

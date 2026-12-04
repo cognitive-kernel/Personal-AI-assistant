@@ -1089,7 +1089,7 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
                 (knowledge_id, "https://docs.example.org/reference", "a" * 64, "b" * 64),
             )
 
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 57
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 58
 
     with closing(sqlite3.connect(learning_path)) as connection:
         assert connection.execute(
