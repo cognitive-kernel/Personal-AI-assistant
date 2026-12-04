@@ -103,3 +103,12 @@ contract_version = 1
 path = "enqueue_learning_task"
 timeout_ms = 5000
 fallback = "leave_regeneration_job_queued_for_reconciliation"
+
+[optional_dependencies.peer_ai_review]
+enabled_by_default = false
+transport = "https"
+contract = "openai-compatible-chat-completions"
+contract_version = 1
+endpoint_config_env = "PEER_AI_PROVIDERS_JSON"
+timeout_ms = 15000
+fallback = "record_unconfigured_or_unavailable"

@@ -47,7 +47,7 @@ def _test_plan_hash(candidate_id: int) -> str:
 
 
 def test_web_research_persists_context_without_promoting_candidate(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     candidate_id, _job_id = _candidate()
     monkeypatch.setattr(
         web_sources,
@@ -89,7 +89,7 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
 
 
 def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     from app.learning_review_tasks import LEARNING_REVIEW_TASK_TYPE
 
     task_manager.initialize_task_store()
