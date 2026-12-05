@@ -188,6 +188,40 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
     "app/windows_powershell.py",
 })
 
+# Host adapters are not automatically composition-only. These reviewed files
+# still contain domain/application behavior and must move into their owning
+# module before that module can claim standalone status. Keep this list explicit
+# so the path-based ownership classifier cannot hide the remaining work.
+HOST_DOMAIN_LOGIC_CANDIDATES = {
+    "app/host/adapters/learning/curriculum_tasks.py": ("learning", "curriculum generation, source validation, release ledger and task orchestration"),
+    "app/host/adapters/learning/browser_learning.py": ("learning", "course lifecycle, worker leases, scheduling and browser learning"),
+    "app/host/adapters/learning/review_tasks.py": ("learning", "candidate review, sandbox review and review lifecycle"),
+    "app/host/adapters/learning/learning_tasks.py": ("learning", "learning task lifecycle, escalation and cancellation"),
+    "app/host/adapters/learning/candidate_channels.py": ("learning", "candidate channel reservation and result persistence"),
+    "app/host/adapters/learning/candidate_experiences.py": ("learning", "candidate test/channel failure relationship logic"),
+    "app/host/adapters/learning/candidate_routes.py": ("learning", "candidate lifecycle API orchestration and validation"),
+    "app/host/adapters/learning/curriculum_evolution.py": ("learning", "curriculum proposal generation and review"),
+    "app/host/adapters/learning/durable_budget.py": ("learning", "learning budget reservation and accounting"),
+    "app/host/adapters/learning/recommendations.py": ("learning", "learning recommendation policy and selection"),
+    "app/host/adapters/learning/review_adapters.py": ("learning", "review provider policy and execution"),
+    "app/host/adapters/learning/review_routes.py": ("learning", "review API behavior and lifecycle transitions"),
+    "app/host/adapters/learning/spaced_repetition.py": ("learning", "spaced-repetition scheduling and review state"),
+    "app/host/adapters/knowledge/lifecycle.py": ("knowledge", "candidate review, readiness and promotion policy"),
+    "app/host/adapters/knowledge/verification_tasks.py": ("knowledge", "factual verification policy, harness validation and task execution"),
+    "app/host/adapters/research/chat.py": ("research", "research decision policy, retrieval, synthesis and evidence review"),
+    "app/host/adapters/autonomous_engineering/router.py": ("autonomous_engineering", "workflow dispatch, status policy and autonomous control orchestration"),
+}
+
+
+def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
+    """Return reviewed domain implementations still physically owned by Host."""
+    return [
+        {"path": path, "module": module, "reason": reason}
+        for path, (module, reason) in sorted(HOST_DOMAIN_LOGIC_CANDIDATES.items())
+        if (root / path).is_file()
+    ]
+
+
 # These files are Host composition adapters despite their domain-oriented names.
 # They inject Host-owned runtime providers into portable module implementations.
 HOST_ADAPTER_PATHS = frozenset({
@@ -789,8 +823,11 @@ def main():
         edge for edge in module_owned_nonpackage_import_edges
         if edge["source"].startswith("scripts/") and edge["target_owner"] == "host"
     ]
+    host_domain_candidates = host_domain_logic_candidates()
     report = {
-        "schema_version": 5,
+        "schema_version": 6,
+        "host_domain_logic_candidates": host_domain_candidates,
+        "host_domain_logic_candidate_count": len(host_domain_candidates),
         "tracked_inventory": tracked_inventory,
         "tracked_unassigned": [
             item for item in tracked_inventory if item["owner"] == "unassigned"
@@ -896,10 +933,11 @@ def main():
         "module_boundary_violation_details": module_boundary_violations[:20],
         "parse_error_details": parse_errors[:20],
         "legacy_host_files": report["legacy_host_file_count"],
+        "host_domain_logic_candidates": report["host_domain_logic_candidate_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
-    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["dynamic_file_load_boundary_violations"] or report["unapproved_unresolved_module_dynamic_imports"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"]:
+    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["dynamic_file_load_boundary_violations"] or report["unapproved_unresolved_module_dynamic_imports"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"] or report["host_domain_logic_candidates"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":
