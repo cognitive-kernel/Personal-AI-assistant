@@ -112,7 +112,7 @@ def test_chronological_topic_validation_rejects_reversed_versions():
         "Release 2.0": {"applicability": {"product": "Example", "versions": ["2.0"]}},
         "Release 1.0": {"applicability": {"product": "Example", "versions": ["1.0"]}},
     }
-    with pytest.raises(ValueError, match="ordered from earliest to latest"):
+    with pytest.raises(ValueError, match="ordered oldest-to-newest by version"):
         validate_chronological_topics(topics, metadata)
 
 
