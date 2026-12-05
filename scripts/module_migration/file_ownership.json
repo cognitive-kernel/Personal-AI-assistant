@@ -649,6 +649,7 @@
     "app/modules/learning/application/curriculum_evolution.py": "learning",
     "app/modules/learning/application/recommendations.py": "learning",
     "app/modules/learning/application/browser_learning.py": "learning",
-    "app/modules/learning/application/spaced_repetition.py": "learning"
+    "app/modules/learning/application/spaced_repetition.py": "learning",
+    "app/modules/learning/application/durable_budget.py": "learning"
   }
 }
