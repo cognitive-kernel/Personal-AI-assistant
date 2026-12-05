@@ -35,3 +35,10 @@ Run `python -m pytest tests`.
 ## Validation
 
 The module's package tests run in an isolated environment with only Learning dependencies. A separate Host-composition smoke test verifies the lazy port wiring without running the project-wide test suite.
+
+
+## انتقال منطق پیشنهادهای تطبیق مسیر به Learning
+
+سرویس تولید/بازبینی پیشنهادهای تقویت سرفصل و بازبینی منبع به `application/curriculum_evolution.py` منتقل شده است. این سرویس فقط پیشنهاد می‌سازد؛ تغییر مسیر یا صف‌گذاری بازتولید درس فقط پس از تصمیم صریح کاربر انجام می‌شود. منطق اصلی دیگر در Host نیست و فایل Host صرفاً پورت‌های DB و source-sync را در زمان composition متصل و API قدیمی را بازصادر می‌کند.
+
+**محدودیت فعلی استقلال:** سرویس هنوز برای DB و task-dispatch از پورت‌های تزریق‌شده در Host استفاده می‌کند. این استخراج، انتقال مالکیت منطق است نه اعلام استقلال کامل؛ تا جایگزینی این دو اتصال با قراردادهای مستقل و اجرای تست بستهٔ تمیز، `standalone=false` باقی می‌ماند.
