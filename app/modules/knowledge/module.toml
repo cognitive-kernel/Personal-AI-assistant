@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
-items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark", "Independent source-attributed HTML index with FTS5 and DNS-pinned HTTPS transport", "Bounded factual-source freshness history with injected claim and network ports", "Deterministic factual semantic review with injected model identity and inference ports", "Portable factual claim lifecycle and evidence policy with Knowledge-owned schema and copy-verified legacy transfer (Host cutover pending)", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
+items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark", "Independent source-attributed HTML index with FTS5 and DNS-pinned HTTPS transport", "Bounded factual-source freshness history with injected claim and network ports", "Deterministic factual semantic review with injected model identity and inference ports", "Portable factual claim lifecycle and evidence policy with Knowledge-owned schema and copy-verified legacy transfer (Host cutover pending)", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Injected-port factual verification workflow for Python, SQLite, JavaScript/Node and Rust sandbox runners"]
 
 [database]
 engine = "sqlite"
