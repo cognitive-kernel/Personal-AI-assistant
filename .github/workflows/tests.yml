@@ -120,6 +120,8 @@ jobs:
             if (Test-Path -LiteralPath $inputFile) { Remove-Item -LiteralPath $inputFile -Force }
           }
           Write-Host "PowerShell-to-Python explicit-file context bridge passed."
+      - name: Install the standalone Autonomous Engineering package for Windows process tests
+        run: python -m pip install -e app/modules/autonomous_engineering
       - name: Verify Windows command and Codex process-tree ownership
         run: >-
           python -m pytest -vv
