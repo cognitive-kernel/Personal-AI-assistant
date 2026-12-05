@@ -123,8 +123,8 @@ jobs:
       - name: Verify Windows command and Codex process-tree ownership
         run: >-
           python -m pytest -vv
-          tests/test_autonomous_engineering_command_runner.py
-          tests/test_autonomous_engineering_process_job.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_command_runner.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_process_job.py
 
       - name: Run real checkpoint watcher startup, stop, and recovery on Windows
         run: >-
@@ -147,7 +147,12 @@ jobs:
       - name: Parse all PowerShell scripts
         shell: pwsh
         run: |
-          $files = Get-ChildItem -LiteralPath scripts -File -Recurse | Where-Object { $_.Extension -in @(".ps1", ".psm1") }
+          $scriptRoots = @("scripts", "app/modules/autonomous_engineering/scripts")
+          $files = foreach ($root in $scriptRoots) {
+            if (Test-Path -LiteralPath $root -PathType Container) {
+              Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Extension -in @(".ps1", ".psm1") }
+            }
+          }
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
@@ -569,7 +574,7 @@ jobs:
     uses: ./.github/workflows/engineering-runner-python-package.yml
 
   runtime-bootstrap:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && needs.runner-python-package.outputs.available == 'true'
     name: Managed Python bootstrap (${{ matrix.os }})
     needs: runner-python-package
     strategy:
@@ -607,13 +612,13 @@ jobs:
             throw "Runner did not recreate the venv from its local Python cache."
           }
       - name: Download the pinned GitHub CLI bundle from this Workflow
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && needs.runner-python-package.outputs.gh-available == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engineering-runner-gh-windows-x64
           path: ${{ runner.temp }}/engineering-runner-gh
       - name: Validate GitHub CLI installation from the artifact and reuse from the cache
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && needs.runner-python-package.outputs.gh-available == 'true'
         shell: powershell
         run: |
           $env:PATH = Join-Path $env:SystemRoot "System32"
