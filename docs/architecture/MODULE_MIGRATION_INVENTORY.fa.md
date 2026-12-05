@@ -1736,3 +1736,13 @@ app/
 ### مانع مرحلهٔ بعد
 
 فایل‌های `candidate_channels.py` و `candidate_experiences.py` مستقیماً از جداول و connection متعلق به پایگاه‌دادهٔ قدیمی Host استفاده می‌کنند؛ دومی علاوه بر آن به ثبت Experience وابسته است. پایگاه‌دادهٔ مستقل Learning در حال حاضر فقط migrationهای ثبت semantic review و chat candidates را دارد و هنوز schema لازم برای ledger کانال و candidateهای قدیمی را مالک نیست. انتقال این دو فایل بدون انتقال schema و داده یا ایجاد قرارداد نسخه‌دار بین‌ماژولی، صرفاً جابه‌جایی ظاهری خواهد بود؛ بنابراین آن‌ها در فهرست ۱۶ مورد باز باقی می‌مانند.
+
+
+## مرحلهٔ انتقال Curriculum Evolution — ۲۰۲۶-۱۲-۰۵
+
+- سرویس دامنه‌ای `curriculum_evolution.py` از Host به `app/modules/learning/application/curriculum_evolution.py` منتقل شد.
+- Host adapter اکنون فقط DB و source-sync را composition می‌کند و سه API عمومی را بازصادر می‌کند.
+- منطق proposal و تصمیم انسانی در ماژول قرار دارد؛ ماژول مستقیماً Host را import نمی‌کند.
+- این مرحله هنوز پورت DB و task-dispatch تزریق‌شده از Host دارد؛ بنابراین حذف وابستگی Host-port هنوز انجام نشده و Learning همچنان standalone نیست.
+- commitها: انتقال سرویس `5846b6c`، تبدیل adapter به composition `05eb660`، ثبت مالکیت `4f7afae`، تکمیل wiring مربوط به source-sync `4e7d959`.
+- اجرای CI برای تأیید تست‌ها و ممیزی exact-head باید روی commit نهایی این مرحله بررسی شود.
