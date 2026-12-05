@@ -201,7 +201,6 @@ HOST_DOMAIN_LOGIC_CANDIDATES = {
     "app/host/adapters/learning/review_adapters.py": ("learning", "review provider policy and execution"),
     "app/host/adapters/learning/review_routes.py": ("learning", "review API behavior and lifecycle transitions"),
     "app/host/adapters/knowledge/lifecycle.py": ("knowledge", "candidate review, readiness and promotion policy"),
-    "app/host/adapters/knowledge/verification_tasks.py": ("knowledge", "factual verification policy, harness validation and task execution"),
     "app/host/adapters/research/chat.py": ("research", "research decision policy, retrieval, synthesis and evidence review"),
     "app/host/adapters/autonomous_engineering/router.py": ("autonomous_engineering", "workflow dispatch, status policy and autonomous control orchestration"),
 }
