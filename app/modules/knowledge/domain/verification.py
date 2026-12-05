@@ -7,6 +7,9 @@ import re
 import secrets
 from typing import Any
 
+
+FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
+
 _RUNTIME_MARKER = re.compile(r"^__PAI_PYTHON_VERSION__:(\d+\.\d+\.\d+)$")
 _SQLITE_RUNTIME_MARKER = re.compile(r"^__PAI_SQLITE_VERSION__:(\d+\.\d+\.\d+)$")
 _NODE_RUNTIME_MARKER = re.compile(r"^__PAI_NODE_VERSION__:(\d+\.\d+\.\d+)$")

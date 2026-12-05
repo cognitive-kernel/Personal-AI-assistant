@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from ..domain import factual_knowledge, semantic_review as factual_semantic_review
 from ..infrastructure import repository as knowledge_repository
 from ..domain.verification import (
+    FACTUAL_VERIFY_TASK_TYPE,
     bounded_summary_json as _bounded_summary_json,
     runtime_version as _runtime_version,
     validate_domain_test_harness as _validate_domain_test_harness,

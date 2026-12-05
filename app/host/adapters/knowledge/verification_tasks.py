@@ -9,13 +9,10 @@ from ....modules.knowledge.services.verification import (
     _verify_live_source_excerpt as _portable_verify_live_source_excerpt,
 )
 from ....modules.knowledge.domain.verification import (
-    bounded_summary_json as _bounded_summary_json, runtime_version as _runtime_version,
+    FACTUAL_VERIFY_TASK_TYPE, bounded_summary_json as _bounded_summary_json, runtime_version as _runtime_version,
     validate_domain_test_harness as _validate_domain_test_harness, validate_test_harness,
     wrapped_harness as _wrapped_harness,
 )
-FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
-
-
 def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
     return _portable_verify_live_source_excerpt(
         source_url, stored_excerpt, web_sources.fetch_public_document
