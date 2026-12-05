@@ -3,7 +3,7 @@ from pathlib import Path
 
 from scripts.module_migration.audit import (
     ImportVisitor, is_module_boundary_violation, module_ui_boundary_report, standalone_claim_violations_fn,
-    owner_for_import, owner_for_path, parse_tracked_paths,
+    owner_for_import, owner_for_path, parse_tracked_paths, host_domain_logic_candidates,
 )
 
 
@@ -69,6 +69,15 @@ def test_module_packages_cannot_import_host_platform_or_sibling_modules():
 def test_host_adapters_are_classified_as_host_composition_not_module_code():
     assert owner_for_path(Path("app/host/adapters/cloud_resources.py")) == "host"
     assert owner_for_import("app.host.adapters.cloud_resources") == "host"
+
+
+def test_host_domain_implementations_are_reported_even_when_path_owner_is_host():
+    candidates = host_domain_logic_candidates()
+    by_path = {item["path"]: item for item in candidates}
+    assert by_path["app/host/adapters/learning/curriculum_tasks.py"]["module"] == "learning"
+    assert by_path["app/host/adapters/knowledge/lifecycle.py"]["module"] == "knowledge"
+    assert by_path["app/host/adapters/research/chat.py"]["module"] == "research"
+    assert by_path["app/host/adapters/autonomous_engineering/router.py"]["module"] == "autonomous_engineering"
 
 
 def test_legacy_module_implementations_are_not_hidden_by_host_manifest_entries():
