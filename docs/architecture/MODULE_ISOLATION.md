@@ -275,3 +275,19 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 تمام ۱۷ ماژول زیر در artifact این SHA مقدار `standalone = false` دارند: `ai_learning`، `autonomous_engineering`، `chat`، `cloud_quota`، `cloud_resources`، `experience`، `knowledge`، `learning`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `research`، `sandbox`، `self_improvement`، `storage` و `task_runtime`.
 
 **تصمیم:** این ممیزی مالکیت و مرزهای import را در سطح static تأیید می‌کند، نه استقلال اجرایی کامل را. هیچ ماژولی پذیرفته یا standalone اعلام نشده است. انتقال هفت مورد Host، بررسی runtime، اثبات transport بیرونی و fallback، migration/rollback و تست clean-project برای هر ماژول همچنان باز است. ادغام در `main` ممنوع می‌ماند.
+
+---
+
+## وضعیت پذیرش شاخهٔ مهاجرت — ۲۰۲۶-۱۲-۰۵
+
+آخرین snapshot ثبت‌شده: b30e1e8750cc1f81d899bba9f507b67863d63fa4 در PR شمارهٔ ۹۰۵.
+
+این وضعیت صرفاً برای جلوگیری از گم‌شدن معیارهاست؛ پذیرش معماری صادر نشده است:
+
+- Learning برای dispatch به Task Runtime از client HTTP نسخه‌دار متعلق به خودش استفاده می‌کند. Host در monolith فقط ASGI HTTP transport را فراهم می‌کند.
+- محاسبهٔ learning value اکنون کد pure داخل Learning است و دیگر به Host-port جداگانه وابسته نیست.
+- تنها Host-port باقی‌مانده در manifest ماژول Learning، capability_database است؛ حذف آن منوط به انتقال کامل schema و دادهٔ Learning است.
+- ممیزی exact-head هنوز ۶ مورد منطق دامنه در Host گزارش می‌کند؛ فایل‌ها و مالک‌هایشان در MODULE_MIGRATION_INVENTORY.fa.md ثبت شده‌اند.
+- تمام ۱۷ ماژول همچنان standalone=false هستند.
+
+هیچ ماژولی صرفاً با موفقیت import یا تست ایزوله، مستقل محسوب نمی‌شود. پذیرش فقط پس از حذف واقعی Host/Platform dependency، ارتباط صرفاً از قرارداد بیرونی نسخه‌دار، حفظ داده و migration قابل‌بازگشت، و عبور کامل تست‌ها و ممیزی روی SHA نهایی ممکن است.
