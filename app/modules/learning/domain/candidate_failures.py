@@ -71,7 +71,7 @@ def canonical_sha256(value: Any) -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def test_failure_sha256(outcomes: list[dict[str, Any]]) -> str:
+def compute_test_failure_sha256(outcomes: list[dict[str, Any]]) -> str:
     return canonical_sha256(outcomes)
 
 
