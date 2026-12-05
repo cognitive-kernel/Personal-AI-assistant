@@ -7,12 +7,27 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from typing import Any
+from typing import Any, Callable
 
 _TIMEOUT_SECONDS = 4.0
 _MAX_BYTES = 1024 * 1024
 _PAGE_SIZE = 100
 _MAX_PAGES = 20
+_HTTP_TRANSPORT: Callable[[Any, float], Any] | None = None
+
+
+def configure_http_transport(transport: Callable[[Any, float], Any] | None) -> None:
+    """Install an HTTP-protocol transport supplied by the application composition root."""
+    global _HTTP_TRANSPORT
+    if transport is not None and not callable(transport):
+        raise TypeError("HTTP transport must be callable or None.")
+    _HTTP_TRANSPORT = transport
+
+
+def _open_request(request: Any, timeout: float):
+    if _HTTP_TRANSPORT is not None:
+        return _HTTP_TRANSPORT(request, timeout)
+    return build_opener(_NoRedirect()).open(request, timeout=timeout)
 
 
 class _NoRedirect(HTTPRedirectHandler):
@@ -68,7 +83,7 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
                 },
                 method="GET",
             )
-            with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+            with _open_request(request, _TIMEOUT_SECONDS) as response:
                 raw = response.read(_MAX_BYTES + 1)
             if len(raw) > _MAX_BYTES:
                 return []
@@ -182,7 +197,7 @@ def create_managed_task(
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -226,7 +241,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
                 method="GET",
             )
             try:
-                with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+                with _open_request(request, _TIMEOUT_SECONDS) as response:
                     raw = response.read(_MAX_BYTES + 1)
             except HTTPError as exc:
                 if exc.code == 404:
@@ -256,7 +271,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
             headers=headers,
             method="POST",
         )
-        with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
