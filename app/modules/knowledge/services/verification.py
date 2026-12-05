@@ -1,39 +1,20 @@
 """Consent-gated Docker verification for sourced Python, SQLite, JavaScript/Node, and Rust claims."""
 from __future__ import annotations
 
-from contextlib import contextmanager
 import hashlib
 import json
-import re
 from typing import Any, Callable
 from urllib.parse import urlparse
 
-from .... import factual_knowledge, factual_semantic_review, sandbox_consent, sandbox_tasks
-from ....db import learning_connection
-from ....modules.knowledge import repository as knowledge_repository
-from ....task_worker import TaskContext
-
-from ....modules.knowledge.domain.verification import (
+from ..domain import factual_knowledge, semantic_review as factual_semantic_review
+from ..infrastructure import repository as knowledge_repository
+from ..domain.verification import (
     bounded_summary_json as _bounded_summary_json,
     runtime_version as _runtime_version,
     validate_domain_test_harness as _validate_domain_test_harness,
     validate_test_harness,
     wrapped_harness as _wrapped_harness,
 )
-
-FACTUAL_VERIFY_TASK_TYPE = "factual.verify_claim"
-
-@contextmanager
-def _task_mutation_guard(context: TaskContext, payload: dict[str, Any]):
-    """Hold the Task Runtime lease transaction across the Knowledge DB mutation."""
-    with learning_connection() as task_connection:
-        task_connection.execute("BEGIN IMMEDIATE")
-        context.assert_current(
-            task_connection,
-            expected_task_type=FACTUAL_VERIFY_TASK_TYPE,
-            expected_payload=payload,
-        )
-        yield task_connection
 
 
 _ALLOWED_PAYLOAD_KEYS = {
@@ -49,7 +30,7 @@ _OFFICIAL_SOURCE_HOSTS = (
 )
 
 
-def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
+def _verify_live_source_excerpt(source_url: str, stored_excerpt: str, fetch_public_document: Callable[..., Any]) -> str:
     """Verify that a bounded stored quotation still exists on its allow-listed HTTPS source."""
     if not isinstance(source_url, str) or len(source_url) > 1500:
         raise ValueError("Live source URL is invalid or too long.")
@@ -65,12 +46,8 @@ def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
         raise ValueError("Live source verification requires an allow-listed official HTTPS documentation host.")
     if not isinstance(stored_excerpt, str) or not stored_excerpt.strip() or len(stored_excerpt) > 1000:
         raise ValueError("Stored source excerpt is invalid or exceeds the verification limit.")
-    from .... import web_sources
-
     try:
-        document = web_sources.fetch_public_document(
-            source_url, "factual claim evidence", max_chars=100000
-        )
+        document = fetch_public_document(source_url, "factual claim evidence", max_chars=100000)
     except Exception as exc:
         raise ValueError(
             "Live source could not be safely fetched; factual verification fails closed ("
@@ -125,13 +102,22 @@ def get_verification_candidate(knowledge_id: int) -> dict[str, Any]:
 
 
 
-def _build_handler(
-    sandbox_handler: Callable[[dict[str, Any], dict[str, Any] | None, TaskContext], dict[str, Any]],
-) -> Callable[[dict[str, Any], dict[str, Any] | None, TaskContext], dict[str, Any]]:
+def build_handler(
+    sandbox_handler: Callable[[dict[str, Any], dict[str, Any] | None, Any], dict[str, Any]],
+    *,
+    task_mutation_guard: Callable[..., Any],
+    sandbox_consent_enabled: Callable[[], bool],
+    fetch_public_document: Callable[..., Any],
+    verify_live_source_excerpt: Callable[[str, str], str] | None = None,
+) -> Callable[[dict[str, Any], dict[str, Any] | None, Any], dict[str, Any]]:
+    verify_source = verify_live_source_excerpt or (
+        lambda url, excerpt: _verify_live_source_excerpt(url, excerpt, fetch_public_document)
+    )
+
     def handle(
         payload: dict[str, Any],
         checkpoint: dict[str, Any] | None,
-        context: TaskContext,
+        context: Any,
     ) -> dict[str, Any]:
         if not isinstance(payload, dict) or set(payload) != _ALLOWED_PAYLOAD_KEYS:
             raise ValueError("Factual verification payload has missing or unsupported fields.")
@@ -158,7 +144,7 @@ def _build_handler(
             raise ValueError("timeout_seconds must be an integer from 1 to 120.")
         if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or not 1 <= max_output_bytes <= 65536:
             raise ValueError("max_output_bytes must be an integer from 1 to 65536.")
-        if not sandbox_consent.is_enabled():
+        if not sandbox_consent_enabled():
             raise ValueError("Sandbox execution requires explicit, current user consent.")
 
         original_hash = hashlib.sha256(source_code.encode("utf-8")).hexdigest()
@@ -217,9 +203,7 @@ def _build_handler(
         # each quoted excerpt to remain present in the live page before model review.
         live_source_hashes: dict[str, str] = {}
         for evidence_item in source_items:
-            live_source_hashes[evidence_item["source_ref"]] = _verify_live_source_excerpt(
-                str(evidence_item["source_ref"]), str(evidence_item["excerpt"])
-            )
+            live_source_hashes[evidence_item["source_ref"]] = verify_source(str(evidence_item["source_ref"]), str(evidence_item["excerpt"]))
         source_blocks = []
         source_versions = []
         for index, evidence_item in enumerate(source_items, start=1):
@@ -344,7 +328,7 @@ def _build_handler(
             "output_hash": log_hash,
         }
         summary_json = _bounded_summary_json(summary)
-        with _task_mutation_guard(context, payload) as task_connection:
+        with task_mutation_guard(context, payload) as task_connection:
             with knowledge_repository.connection() as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 current = connection.execute(
@@ -414,13 +398,3 @@ def _build_handler(
 
     return handle
 
-
-def handler_from_environment(
-    sandbox_handler: Callable[[dict[str, Any], dict[str, Any] | None, TaskContext], dict[str, Any]] | None = None,
-) -> Callable[[dict[str, Any], dict[str, Any] | None, TaskContext], dict[str, Any]] | None:
-    """Expose claim verification only when the administrator-configured sandbox exists."""
-    if sandbox_handler is None:
-        sandbox_handler = sandbox_tasks.handler_from_environment(allow_language_runners=True)
-    if sandbox_handler is None:
-        return None
-    return _build_handler(sandbox_handler)
