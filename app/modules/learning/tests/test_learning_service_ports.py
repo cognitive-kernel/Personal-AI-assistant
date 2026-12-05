@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import ast
+import tomllib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -47,3 +48,16 @@ def test_learning_application_has_no_host_or_cross_module_imports():
             imported.append(node.module or "")
     assert not any(name == "app" or name.startswith("app.") for name in imported)
     assert not any(name.startswith("modules.learning") for name in imported)
+
+
+
+def test_learning_task_dispatch_is_a_versioned_http_dependency():
+    module_root = Path(__file__).resolve().parents[1]
+    manifest = tomllib.loads((module_root / "module.toml").read_text(encoding="utf-8"))
+    dependency = manifest["optional_dependencies"]["task_dispatch"]
+    assert dependency["transport"] == "http"
+    assert dependency["contract"] == "managed-task-dispatch/v1"
+    assert dependency["contract_version"] == 1
+    assert dependency["endpoint"] == "/api/tasks/v1/managed"
+    assert dependency["base_url_env"] == "TASK_RUNTIME_API_BASE_URL"
+    assert dependency["fallback"] == "leave_learning_job_queued_for_reconciliation"
