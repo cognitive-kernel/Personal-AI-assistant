@@ -80,3 +80,18 @@ def test_learning_job_cancellation_targets_active_recovery_task(monkeypatch):
     assert result["id"] == 18
     assert [request.get_method() for request, _timeout in opener.requests] == ["GET", "GET", "POST"]
     assert opener.requests[-1][0].full_url == "http://127.0.0.1:8080/api/tasks/v1/18/cancel"
+
+
+
+def test_learning_service_keeps_job_queued_when_task_runtime_is_unavailable(monkeypatch):
+    from learning_module.application import learning_service
+
+    monkeypatch.setattr(
+        learning_service.task_runtime_client,
+        "create_managed_task",
+        lambda *_args, **_kwargs: None,
+    )
+
+    result = learning_service._enqueue_learning_job(9)
+
+    assert result == {"id": None, "status": "unavailable"}
