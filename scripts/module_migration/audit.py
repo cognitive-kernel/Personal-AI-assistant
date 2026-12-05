@@ -201,9 +201,15 @@ HOST_DOMAIN_LOGIC_CANDIDATES = {
     "app/host/adapters/learning/review_routes.py": ("learning", "review API behavior and lifecycle transitions"),
     "app/host/adapters/knowledge/lifecycle.py": ("learning", "temporary-candidate review, readiness and promotion over Learning-owned records"),
     "app/host/adapters/research/chat.py": ("research", "research decision policy, retrieval, synthesis and evidence review"),
-    "app/host/adapters/autonomous_engineering/router.py": ("autonomous_engineering", "workflow dispatch, status policy and autonomous control orchestration"),
 }
 
+
+# These Host adapters are composition-only after their domain operations moved into module application services.
+# Autonomous Engineering route handlers are declared by app.modules.autonomous_engineering.api.routes;
+# this Host adapter only injects Host-owned authentication, runtime and provider ports and preserves legacy seams.
+HOST_COMPOSITION_ADAPTERS = frozenset({
+    "app/host/adapters/autonomous_engineering/router.py",
+})
 
 def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
     """Return reviewed domain implementations still physically owned by Host."""
