@@ -1,4 +1,4 @@
-"""Deterministic, non-autonomous next-step recommendations for learning paths."""
+"""Learning-owned recommendation policy; persistence is temporarily Host-composed through the DB port."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
