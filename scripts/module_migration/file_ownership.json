@@ -651,6 +651,8 @@
     "app/modules/learning/application/browser_learning.py": "learning",
     "app/modules/learning/application/spaced_repetition.py": "learning",
     "app/modules/learning/application/durable_budget.py": "learning",
-    "app/modules/learning/application/candidate_channels.py": "learning"
+    "app/modules/learning/application/candidate_channels.py": "learning",
+    "app/modules/learning/domain/candidate_failures.py": "learning",
+    "app/modules/learning/tests/test_candidate_failures.py": "learning"
   }
 }
