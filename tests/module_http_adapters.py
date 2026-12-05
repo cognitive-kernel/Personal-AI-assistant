@@ -47,3 +47,21 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
         "retrieve_factual_knowledge",
         retrieve_factual_knowledge,
     )
+
+
+def bridge_learning_experience(monkeypatch: Any) -> None:
+    """Route Learning warning writes through the real Experience v1 handler in-process.
+
+    Worker unit tests use lightweight fake TaskContexts. Lease fencing itself is
+    exercised against the real Task Runtime in test_experience_routes.py.
+    """
+    from app.modules.experience.api import routes as experience_routes
+    from app.modules.experience.api.routes import FailureWarningRequest
+    from app.modules.learning.infrastructure import experience_client
+
+    def create_warning(**payload: Any) -> dict[str, Any]:
+        payload.pop("task_contract", None)
+        request = FailureWarningRequest(contract_version=1, task=None, **payload)
+        return experience_routes.create_failure_warning(request)
+
+    monkeypatch.setattr(experience_client, "record_failure_warning", create_warning)
