@@ -15,6 +15,8 @@ from app.task_worker import TaskContext
 
 @pytest.fixture
 def review_store(tmp_path, monkeypatch):
+    from tests.module_http_adapters import bridge_learning_experience
+    bridge_learning_experience(monkeypatch)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
