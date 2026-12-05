@@ -178,3 +178,14 @@ base_url_env = "EXPERIENCE_API_BASE_URL"
 token_env = "EXPERIENCE_API_TOKEN"
 timeout_ms = 4000
 fallback = "no_failure_warnings"
+
+[optional_dependencies.ollama_reviewer]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat-api"
+contract_version = 1
+endpoint = "/api/chat"
+base_url_env = "OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+timeout_ms = 45000
+fallback = "reviewer_unavailable"
