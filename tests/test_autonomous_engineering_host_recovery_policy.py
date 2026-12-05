@@ -1,3 +1,10 @@
+from app.modules.autonomous_engineering.scripts.autonomous_engineering_recovery_policy import (
+    MANUAL_TASK_PERSIST_STEP,
+    TASK_EXECUTION_STEP,
+    UNKNOWN,
+    classify_failed_run,
+)
+
 def test_recovery_message_covers_preflight_failures_without_mislabeling_them_as_schedule_gate():
     from pathlib import Path
 
