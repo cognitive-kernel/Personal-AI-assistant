@@ -577,7 +577,7 @@ def run_course(course_id: int) -> None:
             "UPDATE browser_learning_courses SET status='running', error=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=?",
             (course_id,),
         )
-    from ....browser_runtime import BrowserRuntimeSetupError, load_sync_playwright
+    from ..infrastructure.browser_runtime import BrowserRuntimeSetupError, load_sync_playwright
 
     try:
         sync_playwright = load_sync_playwright()
