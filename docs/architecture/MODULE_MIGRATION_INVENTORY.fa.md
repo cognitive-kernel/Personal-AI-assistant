@@ -1765,3 +1765,12 @@ app/
 - تست‌های موجود Browser Learning همچنان منبع پذیرش‌اند؛ ممیزی، مسیر composition-only را از فهرست منطق دامنهٔ Host خارج می‌کند.
 - commitها: انتقال `0c59434`، composition `8f000a6`، مالکیت `1e17eed` و ثبت manifest/ممیزی در commitهای بعدی.
 - lease و داده‌های دوره هنوز از DB قدیمی Host استفاده می‌کنند؛ standalone فعال نمی‌شود تا schema و transport مستقل شوند.
+
+
+## مرحلهٔ انتقال Spaced Repetition — ۲۰۲۶-۱۲-۰۵
+
+- سرویس ثبت مرور، محاسبه و ذخیرهٔ schedule، تاریخچه و مرورهای موعدرسیده به `application/spaced_repetition.py` منتقل شد.
+- الگوریتم قطعی در `domain/spaced_repetition.py` باقی ماند؛ Host adapter فقط DB port را تنظیم و API ماژول را بازصادر می‌کند.
+- تست‌های موجود `tests/test_spaced_repetition.py` همچنان معیار رفتار هستند.
+- commitها: انتقال `d71a770`، composition `54ba4b0`، مالکیت `eceadd1` و ثبت ممیزی/مستندات در commitهای بعدی.
+- داده‌های path/topic و review هنوز از DB قدیمی Host خوانده می‌شوند؛ standalone غیرفعال می‌ماند.
