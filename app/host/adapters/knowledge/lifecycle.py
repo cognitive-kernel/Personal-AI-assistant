@@ -7,41 +7,17 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from urllib.parse import urlparse
 from typing import Any
 
 from ....db import get_settings, init_databases, learning_connection
+from ....modules.learning.domain.candidate_review_policy import (
+    registrable_source_domain as _registrable_source_domain,
+    validate_digest as _digest,
+)
 
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _REVIEW_KINDS = {"source", "ai_review", "test_review"}
 _VERDICTS = {"supports", "contradicts", "inconclusive"}
-_MULTI_LABEL_PUBLIC_SUFFIXES = {
-    "co.uk", "org.uk", "gov.uk", "ac.uk", "com.au", "net.au", "org.au",
-    "co.nz", "co.jp", "com.br", "com.cn", "com.sg", "com.tw", "com.hk",
-    "co.in", "co.za", "com.mx", "com.tr", "co.kr", "com.my", "com.ph",
-}
-
-
-def _registrable_source_domain(host: str) -> str:
-    """Collapse subdomains to a conservative registrable-domain approximation.
-
-    This is a diversity guard, not a complete Public Suffix List implementation.
-    """
-    normalized = host.casefold().rstrip(".")
-    labels = normalized.split(".")
-    if len(labels) <= 2:
-        return normalized
-    suffix2 = ".".join(labels[-2:])
-    if suffix2 in _MULTI_LABEL_PUBLIC_SUFFIXES:
-        return ".".join(labels[-3:])
-    return suffix2
-
-
-def _digest(value: Any, field: str) -> str:
-    if not isinstance(value, str) or not _SHA256.fullmatch(value):
-        raise ValueError(f"{field} must be a lowercase SHA-256 digest.")
-    return value
 
 
 def _candidate_row(connection, candidate_id: int, *, allow_hash_mismatch: bool = False):
