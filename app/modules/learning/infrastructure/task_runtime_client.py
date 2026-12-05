@@ -5,7 +5,7 @@ import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
@@ -195,5 +195,70 @@ def create_managed_task(
         ):
             return None
         return result
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return None
+
+
+
+def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
+    """Cancel the active Task Runtime record for a Learning job, if available."""
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        raise ValueError("job_id must be a positive integer.")
+    base = _origin()
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    headers = {
+        "Accept": "application/json",
+        "X-Contract-Version": "1",
+        **({"Authorization": f"Bearer {token}"} if token else {}),
+    }
+    keys = (f"learning-job:{job_id}", f"learning-job:{job_id}:recovery:1")
+    candidates: list[dict[str, Any] | None] = []
+    opener = build_opener(_NoRedirect())
+    try:
+        for key in keys:
+            request = Request(
+                f"{base}/api/tasks/v1/by-dedupe-key/{quote(key, safe='')}",
+                headers=headers,
+                method="GET",
+            )
+            try:
+                with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+                    raw = response.read(_MAX_BYTES + 1)
+            except HTTPError as exc:
+                if exc.code == 404:
+                    candidates.append(None)
+                    continue
+                return None
+            if len(raw) > _MAX_BYTES:
+                return None
+            item = json.loads(raw.decode("utf-8"))
+            if (
+                not isinstance(item, dict)
+                or isinstance(item.get("id"), bool) or not isinstance(item.get("id"), int)
+                or item["id"] < 1
+                or not isinstance(item.get("status"), str)
+            ):
+                return None
+            candidates.append(item)
+        active = [
+            item for item in candidates
+            if item is not None and item["status"] not in {"completed", "failed", "cancelled"}
+        ]
+        if not active:
+            return candidates[0] or candidates[1]
+        task_id = int(active[-1]["id"])
+        request = Request(
+            f"{base}/api/tasks/v1/{task_id}/cancel",
+            headers=headers,
+            method="POST",
+        )
+        with opener.open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        return result if isinstance(result, dict) else None
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
         return None
