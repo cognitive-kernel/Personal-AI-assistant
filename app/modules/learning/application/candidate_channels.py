@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from .ports import port_proxy
 
+# Candidate and channel rows remain Host-DB-backed during the storage cutover.
 _db = port_proxy("db")
 
 Channel = Literal["research_web", "peer_ai", "sandbox"]
