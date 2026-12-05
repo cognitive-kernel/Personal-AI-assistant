@@ -12,6 +12,7 @@ from typing import Any
 
 from .ports import port_proxy
 
+# Browser course state is still backed by the Host DB port during this migration stage.
 _db = port_proxy("db")
 
 MAX_TOPIC_CHARS = 300
