@@ -255,6 +255,7 @@ def test_local_ollama_reviewer_uses_loopback_http_contract_without_host_runtime(
     "http://192.168.1.5:11434",
     "https://127.0.0.1:11434",
     "http://127.0.0.1:8080",
+    "http://localhost",
     "http://127.0.0.1:11434/path",
 ])
 def test_local_ollama_reviewer_rejects_non_contract_endpoints(base_url):
