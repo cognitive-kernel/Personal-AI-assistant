@@ -10,6 +10,7 @@ from ..domain.spaced_repetition import (
     schedule_after_review as _schedule_after_review,
 )
 
+# Schedule and path records remain Host-DB-backed until Learning storage cutover.
 _db = port_proxy("db")
 
 
