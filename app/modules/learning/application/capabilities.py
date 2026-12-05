@@ -13,10 +13,10 @@ from typing import Any
 from .ports import LearningPortUnavailable, port_proxy
 from ..infrastructure.llm_runtime_client import list_usage_events as llm_usage_events
 from ..infrastructure.task_runtime_client import list_tasks as list_runtime_tasks
+from ..domain.cost_policy import learning_value_metrics
 
 db = port_proxy("db")
 experience = port_proxy("experience_read")
-learning_cost_manager = port_proxy("learning_cost_manager")
 
 _MAX_LIMIT = 500
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -395,24 +395,15 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         history_scores = score_history.get(int(row["topic_id"]), [])
         prior_score = history_scores[1] if len(history_scores) > 1 else None
         current_score = history_scores[0] if history_scores else (float(score) if valid else None)
-        try:
-            value_metrics = learning_cost_manager.learning_value_metrics(
-                prior_score=prior_score,
-                current_score=current_score,
-                estimated_cost_microusd=usage["estimated_cost_microusd"],
-                prompt_tokens=usage["prompt_tokens"],
-                completion_tokens=usage["completion_tokens"],
-                practical_successes=practical["practical_attempt_count"],
-                independent_source_count=practical["practical_source_count"],
-            )
-        except LearningPortUnavailable:
-            value_metrics = {
-                "status": "unavailable",
-                "score_delta": None,
-                "estimated_cost_microusd": usage["estimated_cost_microusd"],
-                "prompt_tokens": usage["prompt_tokens"],
-                "completion_tokens": usage["completion_tokens"],
-            }
+        value_metrics = learning_value_metrics(
+            prior_score=prior_score,
+            current_score=current_score,
+            estimated_cost_microusd=usage["estimated_cost_microusd"],
+            prompt_tokens=usage["prompt_tokens"],
+            completion_tokens=usage["completion_tokens"],
+            practical_successes=practical["practical_attempt_count"],
+            independent_source_count=practical["practical_source_count"],
+        )
         capabilities.append({
             "path_id": int(row["path_id"]),
             "path_title": row["path_title"],
