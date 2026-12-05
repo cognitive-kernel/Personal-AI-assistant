@@ -194,7 +194,6 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
 # so the path-based ownership classifier cannot hide the remaining work.
 HOST_DOMAIN_LOGIC_CANDIDATES = {
     "app/host/adapters/learning/curriculum_tasks.py": ("learning", "curriculum generation, source validation, release ledger and task orchestration"),
-    "app/host/adapters/learning/browser_learning.py": ("learning", "course lifecycle, worker leases, scheduling and browser learning"),
     "app/host/adapters/learning/review_tasks.py": ("learning", "candidate review, sandbox review and review lifecycle"),
     "app/host/adapters/learning/learning_tasks.py": ("learning", "learning task lifecycle, escalation and cancellation"),
     "app/host/adapters/learning/candidate_channels.py": ("learning", "candidate channel reservation and result persistence"),
