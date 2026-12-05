@@ -66,3 +66,8 @@ The persistence service for review events and due schedules now lives in `applic
 ## Durable budget service ownership
 
 Per-job and global daily request/token reservations now live in `application/durable_budget.py`. Host only supplies the current DB port. The service still accepts the worker lease context structurally for stale-task fencing; an independently verifiable Task Runtime lease contract and Learning-owned budget tables are still required before standalone mode.
+
+
+## Candidate-channel ledger ownership
+
+The idempotent channel reservation, attempt-generation fencing, immutable completion, and bounded result validation now live in `application/candidate_channels.py`. The Host adapter only configures the legacy database port. Worker lease context remains a structural input for stale-worker fencing; the database and lease contract are not yet standalone.
