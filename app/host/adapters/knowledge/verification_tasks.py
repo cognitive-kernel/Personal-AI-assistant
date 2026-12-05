@@ -2,7 +2,7 @@
 from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Callable
-from .... import sandbox_consent, sandbox_tasks, web_sources
+from .... import factual_semantic_review, sandbox_consent, sandbox_tasks, web_sources
 from ....db import learning_connection
 from ....modules.knowledge.services.verification import (
     build_handler as _portable_build_handler, get_verification_candidate,
@@ -35,6 +35,7 @@ def _build_handler(sandbox_handler: Callable):
         sandbox_handler, task_mutation_guard=_task_mutation_guard,
         sandbox_consent_enabled=sandbox_consent.is_enabled,
         fetch_public_document=web_sources.fetch_public_document,
+        review_claim_against_source=factual_semantic_review.review_claim_against_source,
         verify_live_source_excerpt=_verify_live_source_excerpt,
     )
 
