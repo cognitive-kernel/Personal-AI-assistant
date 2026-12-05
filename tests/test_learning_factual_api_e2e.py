@@ -8,11 +8,12 @@ from fastapi.testclient import TestClient
 from app import claim_review, db, learning, learning_review_channels as review
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
-from tests.module_http_adapters import bridge_learning_knowledge
+from tests.module_http_adapters import bridge_learning_knowledge, bridge_learning_experience
 
 
 def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path, monkeypatch):
     bridge_learning_knowledge(monkeypatch, learning)
+    bridge_learning_experience(monkeypatch)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
