@@ -25,7 +25,7 @@ def configure_http_transport(transport: Callable[[Any, float], Any] | None) -> N
 
 
 def _open_request(request: Any, timeout: float):
-    if _HTTP_TRANSPORT is not None:
+    if _HTTP_TRANSPORT is not None and _origin() is None:
         return _HTTP_TRANSPORT(request, timeout)
     return build_opener(_NoRedirect()).open(request, timeout=timeout)
 
