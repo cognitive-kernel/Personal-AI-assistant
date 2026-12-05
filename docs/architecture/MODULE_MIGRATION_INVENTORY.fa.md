@@ -1756,3 +1756,12 @@ app/
 - مالکیت فایل و capability manifest و README به‌روز شد؛ گیت ممیزی نیز با تست صریح composition-only بودن adapter اصلاح شد.
 - commitها: انتقال `34f31f8`، adapter `55814fd`، مالکیت `9ffbf87` و ثبت قابلیت/ممیزی در commitهای بعدی.
 - وابستگی DB هنوز Host-port است؛ این انتقال منطق دامنه را از Host خارج می‌کند اما استقلال standalone را اثبات نمی‌کند.
+
+
+## مرحلهٔ انتقال Browser Learning — ۲۰۲۶-۱۲-۰۵
+
+- چرخهٔ دوره و درس، lease پایدار worker، heartbeat، recovery، retry محدود و تعامل CDP به `app/modules/learning/application/browser_learning.py` منتقل شد.
+- Host adapter فقط پورت DB را تنظیم و پیاده‌سازی ماژول را بازصادر می‌کند؛ facade قدیمی و API عمومی حفظ شده‌اند.
+- تست‌های موجود Browser Learning همچنان منبع پذیرش‌اند؛ ممیزی، مسیر composition-only را از فهرست منطق دامنهٔ Host خارج می‌کند.
+- commitها: انتقال `0c59434`، composition `8f000a6`، مالکیت `1e17eed` و ثبت manifest/ممیزی در commitهای بعدی.
+- lease و داده‌های دوره هنوز از DB قدیمی Host استفاده می‌کنند؛ standalone فعال نمی‌شود تا schema و transport مستقل شوند.
