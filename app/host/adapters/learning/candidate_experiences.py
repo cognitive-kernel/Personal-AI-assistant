@@ -5,9 +5,6 @@ never change the candidate's trust or lifecycle state.
 """
 from __future__ import annotations
 
-import hashlib
-import json
-import re
 from typing import TYPE_CHECKING, Any
 
 from .... import experience
@@ -150,15 +147,6 @@ def record_candidate_channel_failure(
     safe_error_type = failure_rules.normalize_error_type(error_type)
     init_databases()
     related_knowledge_id = _resolve_related_knowledge_id(candidate_id, related_knowledge_id)
-    identity = {
-        "candidate_id": candidate_id,
-        "content_sha256": content_sha256,
-        "channel": channel,
-        "status": status,
-        "error_type": safe_error_type,
-        "related_knowledge_id": related_knowledge_id,
-        "related_consensus_id": related_consensus_id,
-    }
     failure_sha256 = failure_rules.channel_failure_sha256(
         candidate_id=candidate_id,
         content_sha256=content_sha256,
