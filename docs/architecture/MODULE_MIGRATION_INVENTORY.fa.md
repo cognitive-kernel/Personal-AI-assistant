@@ -1782,3 +1782,12 @@ app/
 - Host adapter فقط DB port را تزریق می‌کند؛ API و تست‌های `tests/test_learning_durable_budget.py` حفظ شده‌اند.
 - fencing مربوط به lease هنوز از context ساختاری worker دریافت می‌شود و schema بودجه هنوز در DB قدیمی است؛ این مرحله به معنی استقلال task-runtime یا storage نیست.
 - commitها: انتقال `19c0df6`، composition `24a6860`، مالکیت `c358b6a` و ثبت ممیزی/مستندات در commitهای بعدی.
+
+
+## مرحلهٔ انتقال Candidate Channels — ۲۰۲۶-۱۲-۰۵
+
+- رزرو idempotent کانال‌های research/peer/sandbox، fencing با attempt generation، immutable completion و اعتبارسنجی نتیجه به `application/candidate_channels.py` منتقل شد.
+- وابستگی import-time به `TaskContext` حذف شد و ورودی lease به‌صورت structural دریافت می‌شود؛ Host adapter فقط DB را composition می‌کند.
+- تست‌های موجود `tests/test_learning_candidate_channels.py` حفظ شده‌اند.
+- commitها: انتقال `dbd29e1`، composition `fa66dbc`، مالکیت `391ca4a` و ثبت ممیزی/مستندات در commitهای بعدی.
+- ledger هنوز از DB قدیمی استفاده می‌کند و fencing به قرارداد HTTP مستقل Task Runtime منتقل نشده است.
