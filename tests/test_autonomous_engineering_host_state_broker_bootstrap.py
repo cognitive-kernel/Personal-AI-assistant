@@ -79,7 +79,7 @@ def test_posix_broker_setup_uses_dynamic_service_identity_and_native_service_man
     assert 'sys.executable,\n            "-I",\n            "-S",' in installer
     assert '"/home"' in installer and '"/Users"' in installer
     assert "_assert_no_active_runner_worker(sys.platform)" in installer
-    assert "sys.path.insert(0, str(project_root))" in installer
+    assert "sys.path.insert(0, str(_MODULE_ROOT))" in installer
     assert "def _prepare_socket_path" in service
     assert "AccessControl" not in service
     store = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_store.py").read_text(encoding="utf-8")
