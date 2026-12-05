@@ -108,12 +108,14 @@ fallback = "no_external_sources"
 
 [optional_dependencies.task_dispatch]
 enabled_by_default = true
-transport = "host-port"
-contract = "learning-task-dispatch/v1"
+transport = "http"
+contract = "managed-task-dispatch/v1"
 contract_version = 1
-path = "enqueue_learning_task"
-timeout_ms = 5000
-fallback = "leave_regeneration_job_queued_for_reconciliation"
+endpoint = "/api/tasks/v1/managed"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "leave_learning_job_queued_for_reconciliation"
 
 [optional_dependencies.peer_ai_review]
 enabled_by_default = false
