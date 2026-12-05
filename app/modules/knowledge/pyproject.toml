@@ -16,8 +16,8 @@ knowledge-acceptance-eval = "knowledge.scripts.run_acceptance_eval:main"
 http = ["fastapi>=0.110,<1"]
 
 [tool.setuptools]
-packages = ["knowledge", "knowledge.scripts", "knowledge.api", "knowledge.domain", "knowledge.application", "knowledge.adapters", "knowledge.infrastructure"]
-package-dir = { knowledge = ".", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure" }
+packages = ["knowledge", "knowledge.scripts", "knowledge.api", "knowledge.domain", "knowledge.application", "knowledge.adapters", "knowledge.infrastructure", "knowledge.services"]
+package-dir = { knowledge = ".", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure", "knowledge.services" = "services" }
 
 [tool.setuptools.package-data]
 knowledge = ["benchmarks/v1/cases.jsonl"]
