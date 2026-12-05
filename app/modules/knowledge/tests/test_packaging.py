@@ -18,7 +18,7 @@ def test_module_installs_and_imports_outside_host(tmp_path):
     env["KNOWLEDGE_DB_PATH"] = str(database)
     probe = (
         "import sys; sys.path.insert(0, r'%s'); import knowledge; from knowledge.api.source_routes import create_source_router; assert callable(create_source_router); from knowledge.api.factual_routes import create_factual_router; assert callable(create_factual_router); "
-        "from knowledge.repository import connection; "
+        "from knowledge.repository import connection; from knowledge.services.verification import build_handler; assert callable(build_handler); "
         "from knowledge.scripts.run_acceptance_eval import evaluate_dataset; "
         "assert callable(knowledge.evaluate_claim_test_coverage); "
         "assert callable(knowledge.source_checks.refresh_claim_sources); "
