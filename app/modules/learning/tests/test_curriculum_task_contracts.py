@@ -92,3 +92,59 @@ def test_checkpoint_keeps_only_unique_verified_shape_sources():
     assert len(sources) == 1
     assert sources[0]["url"] == "https://example.com/guide"
     assert sources[0]["publication_date"] == "2026-01-01"
+
+from learning.domain.curriculum_tasks import (
+    merge_release_ledger,
+    ordered_source_evidence,
+    validate_chronological_topics,
+    version_order_key,
+)
+
+
+def test_version_order_key_places_prereleases_before_stable_releases():
+    assert version_order_key("2.0.0rc1") < version_order_key("2.0.0")
+    assert version_order_key("2.0.0") < version_order_key("2.1.0")
+
+
+def test_chronological_topic_validation_rejects_reversed_versions():
+    topics = ["Release 2.0", "Release 1.0"]
+    metadata = {
+        "Release 2.0": {"applicability": {"product": "Example", "versions": ["2.0"]}},
+        "Release 1.0": {"applicability": {"product": "Example", "versions": ["1.0"]}},
+    }
+    with pytest.raises(ValueError, match="ordered from earliest to latest"):
+        validate_chronological_topics(topics, metadata)
+
+
+def test_release_ledger_merge_preserves_conflicts_and_source_provenance():
+    existing = [{
+        "product": "Example", "version": "1.0", "release_type": "major",
+        "status": "documented", "source_urls": ["https://a.example/release"],
+        "notes": "Official notes",
+    }]
+    incoming = [{
+        "product": "Example", "version": "1.0", "release_type": "major",
+        "status": "conflicting", "source_urls": ["https://b.example/release"],
+        "notes": "Conflicting date",
+    }]
+    merged = merge_release_ledger(existing, incoming)
+    assert len(merged) == 1
+    assert merged[0]["status"] == "conflicting"
+    assert merged[0]["source_urls"] == [
+        "https://a.example/release", "https://b.example/release"
+    ]
+
+
+def test_ordered_source_evidence_interleaves_chunks_and_research_angles():
+    sources = [
+        {"url": "https://a.example/one", "query": "angle-a", "content": "a" * 1200},
+        {"url": "https://a.example/two", "query": "angle-a", "content": "b"},
+        {"url": "https://b.example/one", "query": "angle-b", "content": "c"},
+    ]
+    ordered = ordered_source_evidence(sources)
+    assert [(item["url"], item["content_chunk_index"]) for item in ordered] == [
+        ("https://a.example/one", 1),
+        ("https://b.example/one", 1),
+        ("https://a.example/two", 1),
+        ("https://a.example/one", 2),
+    ]
