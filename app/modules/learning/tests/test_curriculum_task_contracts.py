@@ -148,3 +148,8 @@ def test_ordered_source_evidence_interleaves_chunks_and_research_angles():
         ("https://a.example/two", 1),
         ("https://a.example/one", 2),
     ]
+
+def test_curriculum_application_service_imports_as_learning_owned_code():
+    from learning.application import curriculum_tasks
+
+    assert curriculum_tasks.CURRICULUM_TASK_TYPE == "learning.plan_curriculum"
