@@ -1697,3 +1697,24 @@ app/
 - نتیجهٔ فوق متعلق به merge commit اجرای PR است و تا اجرای مجدد روی SHA نهایی شاخه، گواهی exact-head محسوب نمی‌شود.
 
 **تصمیم پذیرش:** استقلال هیچ‌یک از ۱۷ ماژول تأیید نشده است. انتقال ۱۷ مورد Host domain logic، بررسی کامل adapterهای باقیمانده، رفع دو شکست تست، ممیزی dynamic/path runtime، اثبات migration/rollback و اجرای CI سبز روی exact head همچنان الزامی است. ادغام در `main` تا تکمیل این موارد ممنوع است.
+
+
+## بازاجرای ممیزی روی شاخه — ۲۰۲۶-۱۲-۰۵
+
+این snapshot پس از commitهای اصلاح parser و آماده‌سازی تست HTTP ثبت شده است.
+
+- SHA کد ممیزی‌شده: `d4a05a391eacc53f3494ba3ecdc942c731f85be6`.
+- اجرای ممیزی: [Module Isolation Audit — run 47497343448](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47497343448).
+- فایل JSON ممیزی با موفقیت تولید و به‌عنوان artifact ذخیره شد؛ exit code نهایی ۱ به دلیل گیت پذیرش و باقی‌ماندن ۱۷ مورد منطق دامنه در Host است، نه شکست تولید فایل.
+- شمارنده‌ها در این اجرا: ۱٬۴۹۱ فایل tracked، صفر فایل بی‌صاحب، صفر فایل ماژولی بیرون از پوشه مالک، ۱٬۱۹۲ فایل Python، ۶٬۰۹۹ یال import، صفر وابستگی کاندید بین‌ماژولی، صفر نقض مرز import، ۲۳۰ یال composition در Host، ۹۱ محل dynamic import، ۲۹ فراخوانی dynamic با هدف غیرثابت، ۵۱۱ فایل دارای marker مسیر/runtime، صفر خطای parse، ۱۷ قرارداد DB معتبر و صفر خطای قرارداد DB.
+- ۱۷ مورد منطق دامنه Host همچنان بدون انتقال‌اند: `app/host/adapters/autonomous_engineering/router.py`؛ `app/host/adapters/knowledge/lifecycle.py`؛ `app/host/adapters/knowledge/verification_tasks.py`؛ `app/host/adapters/research/chat.py`؛ و ۱۳ فایل Learning شامل `browser_learning.py`، `candidate_channels.py`، `candidate_experiences.py`، `candidate_routes.py`، `curriculum_evolution.py`، `curriculum_tasks.py`، `durable_budget.py`، `learning_tasks.py`، `recommendations.py`، `review_adapters.py`، `review_routes.py`، `review_tasks.py` و `spaced_repetition.py`.
+- همهٔ ۱۷ ماژول همچنان `standalone = false` هستند. `learning/module.toml` هنوز سه مورد `transport = "host-port"` برای `capability_database`، `learning_value_metrics` و `task_dispatch` دارد.
+
+### اصلاحات اخیر
+
+- `b27a5c6`: parser شواهد Learning جداکننده‌های newline ذخیره‌شده به شکل escaped را نیز می‌پذیرد؛ این باگ مانع استخراج source و بازگشت زودهنگام با صفر claim بود.
+- `d4a05a3`: تست API/worker برای مسیر Knowledge، adapter تستی موجود را قبل از اجرای worker نصب می‌کند؛ هیچ assertion یا سطح سخت‌گیری تست تغییر نکرده است.
+
+### وضعیت CI پس از اصلاحات
+
+در زمان ثبت این بخش، اجرای کامل تست و Independent Module Tests هنوز در حال اجرا/صف است؛ نتیجهٔ نهایی آن‌ها باید جداگانه از Actions تأیید شود. گیت Module Isolation Audit همچنان به‌درستی به علت ۱۷ مورد Host domain logic قرمز است. این snapshot به معنی پذیرش استقلال هیچ ماژولی نیست.
