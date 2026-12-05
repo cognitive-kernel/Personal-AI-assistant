@@ -12,6 +12,7 @@ from tests.module_http_adapters import bridge_learning_knowledge
 
 
 def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path, monkeypatch):
+    bridge_learning_knowledge(monkeypatch, learning)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
