@@ -12,6 +12,7 @@ on:
       - "app/**"
       - "tests/**"
       - "scripts/**"
+      - "docs/architecture/**"
       - ".github/workflows/module-isolation-audit.yml"
   pull_request:
     branches:
