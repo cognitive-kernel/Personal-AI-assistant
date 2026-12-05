@@ -216,7 +216,7 @@ def test_windows_assignment_failure_does_not_leave_suspended_process(monkeypatch
         raise OSError("simulated Job Object assignment failure")
 
     monkeypatch.setattr(
-        "scripts.autonomous_engineering_command_runner.WindowsProcessJob.assign_and_resume",
+        "engineering_module.scripts.autonomous_engineering_command_runner.WindowsProcessJob.assign_and_resume",
         fail_assignment,
     )
     with pytest.raises(OSError, match="assignment failure"):
