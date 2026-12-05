@@ -5,7 +5,7 @@ Only a controlled runner may attach actual execution evidence and promote record
 """
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -40,6 +40,7 @@ class _UnavailableSourceChecks:
 task_manager: Any = _UnavailableTaskManager()
 sandbox_consent: Any = _ConsentDisabled()
 experience_source_checks: Any = _UnavailableSourceChecks()
+task_context_factory: Callable[[int, str, int], Any] | None = None
 
 
 def configure_routes(
@@ -48,6 +49,7 @@ def configure_routes(
     sandbox_consent_provider: Any,
     experience_tasks_provider: Any = experience_tasks,
     source_checks_provider: Any,
+    task_context_factory_provider: Callable[[int, str, int], Any] | None = None,
 ) -> None:
     """Inject task queue and sandbox-consent ports without importing the Host."""
     if not callable(getattr(task_manager_provider, "create_task", None)):
@@ -62,11 +64,14 @@ def configure_routes(
         raise TypeError("source_checks_provider must expose refresh_experience_sources.")
     if not callable(getattr(source_checks_provider, "list_source_checks", None)):
         raise TypeError("source_checks_provider must expose list_source_checks.")
-    global task_manager, sandbox_consent, experience_tasks, experience_source_checks
+    if task_context_factory_provider is not None and not callable(task_context_factory_provider):
+        raise TypeError("task_context_factory_provider must be callable.")
+    global task_manager, sandbox_consent, experience_tasks, experience_source_checks, task_context_factory
     task_manager = task_manager_provider
     sandbox_consent = sandbox_consent_provider
     experience_tasks = experience_tasks_provider
     experience_source_checks = source_checks_provider
+    task_context_factory = task_context_factory_provider
 
 def _get_experience_status(experience_id: int) -> str:
     """Resolve status through the Experience-owned service boundary."""
@@ -152,6 +157,33 @@ class ExperienceCreateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FailureWarningTaskRequest(BaseModel):
+    task_id: StrictInt = Field(ge=1)
+    worker_id: str = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    expected_task_type: str = Field(min_length=1, max_length=200)
+    expected_payload: dict[str, Any]
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class FailureWarningRequest(BaseModel):
+    contract_version: Literal[1]
+    topic: str = Field(min_length=1, max_length=300)
+    problem: str = Field(min_length=1, max_length=10000)
+    hypothesis: str = Field(default="", max_length=5000)
+    status: Literal["failed"]
+    test_plan: list[dict[str, Any]] = Field(max_length=50)
+    test_results: list[dict[str, Any]] = Field(max_length=50)
+    takeaway: str = Field(default="", max_length=10000)
+    related_knowledge_id: StrictInt | None = Field(default=None, ge=1)
+    related_consensus_id: StrictInt | None = Field(default=None, ge=1)
+    failure_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    task: FailureWarningTaskRequest | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class ExperienceUpdateRequest(BaseModel):
     status: EditableStatus | None = None
     source_evidence: list[dict[str, Any]] | None = Field(default=None, max_length=50)
@@ -186,6 +218,48 @@ class ExperienceFeedbackRequest(BaseModel):
         return value
 
     model_config = ConfigDict(extra="forbid")
+
+
+@router.post("/failure-warnings")
+def create_failure_warning(request: FailureWarningRequest) -> dict[str, Any]:
+    """Versioned Learning-to-Experience write contract; this endpoint cannot promote records."""
+    task_context = None
+    expected_task_type = None
+    expected_payload = None
+    if request.task is not None:
+        if task_context_factory is None:
+            raise HTTPException(status_code=503, detail="Task ownership validation is not configured.")
+        try:
+            task_context = task_context_factory(
+                request.task.task_id, request.task.worker_id, request.task.lease_epoch
+            )
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail="Task lease identity is invalid.") from exc
+        expected_task_type = request.task.expected_task_type
+        expected_payload = request.task.expected_payload
+    try:
+        record, created = experience.create_failure_warning_if_missing(
+            request.topic, request.problem, request.hypothesis,
+            test_plan=request.test_plan, test_results=request.test_results,
+            takeaway=request.takeaway,
+            related_knowledge_id=request.related_knowledge_id,
+            related_consensus_id=request.related_consensus_id,
+            task_context=task_context,
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Related Learning candidate was not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Learning failure warning was rejected.") from exc
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Experience warning storage is unavailable.") from exc
+    return {
+        "contract_version": 1,
+        "experience_id": int(record["id"]),
+        "created": created,
+        "failure_sha256": request.failure_sha256,
+    }
 
 
 @router.get("/auto-capture/consent")
