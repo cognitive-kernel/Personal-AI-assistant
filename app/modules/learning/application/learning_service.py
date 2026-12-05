@@ -25,7 +25,7 @@ from ..domain.prompt_registry import (
     prompt_version,
 )
 from ..domain.costs import estimate_usage_cost
-from ..infrastructure import knowledge_client, experience_client
+from ..infrastructure import knowledge_client, experience_client, task_runtime_client
 
 
 class LearningError(RuntimeError):
@@ -48,7 +48,6 @@ learning_prerequisites = port_proxy("learning_prerequisites")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 learning_durable_budget = port_proxy("learning_durable_budget")
-learning_tasks = port_proxy("learning_tasks")
 
 
 def learning_connection(*args, **kwargs):
@@ -1780,21 +1779,23 @@ def _enqueue_learning_job(
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    # Import lazily to keep the task adapter's dependency on this module acyclic.
-    enqueue_learning_task = learning_tasks.enqueue_learning_task
-
-    return enqueue_learning_task(
-        job_id,
+    task = task_runtime_client.create_managed_task(
+        "learning.run_job",
+        {"job_id": job_id},
+        dedupe_key=f"learning-job:{job_id}",
+        priority=0,
+        max_attempts=3,
         task_context=task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
     )
+    # The durable Learning record remains queued when Task Runtime is disabled
+    # or unreachable; startup reconciliation can enqueue it later.
+    return task if task is not None else {"id": None, "status": "unavailable"}
 
 
 def _cancel_learning_job_task(job_id: int) -> dict[str, Any] | None:
-    cancel_learning_task = learning_tasks.cancel_learning_task
-
-    return cancel_learning_task(job_id)
+    return task_runtime_client.cancel_learning_task(job_id)
 
 
 def submit_job(topic: str, source_text: str | None = None, path_topic_id: int | None = None) -> dict[str, Any]:
