@@ -1610,3 +1610,90 @@ app/
 این فهرست اکنون در `scripts/module_migration/audit.py` به‌صورت `HOST_DOMAIN_LOGIC_CANDIDATES` ثبت می‌شود. ممیزی نسخهٔ ۶ تعداد این موارد را جداگانه گزارش می‌کند و تا زمانی که فهرست خالی نشود، موفق محسوب نمی‌شود. این ۱۷ مورد فقط موارد تأییدشدهٔ فعلی‌اند؛ بقیهٔ adapterها نیز باید پیش از اعلام استقلال هر ماژول از نظر composition-only بودن بررسی شوند.
 
 وضعیت پذیرش در این تاریخ: **مهاجرت این ۱۷ مورد انجام نشده است؛ هیچ‌یک از ۱۷ ماژول هنوز standalone تأیید نشده‌اند؛ ادغام در main مجاز نیست.**
+
+
+
+## ممیزی اجرایی شاخه — ۲۰۲۶-۱۲-۰۵
+
+### تثبیت مرجع Git
+
+- SHA شاخه در شروع ممیزی: `7512ecc5b7d4d5881f5c29581d9619137eca7650`.
+- SHA شاخه پس از اصلاح workflow ممیزی: `7329fc27a08e2711074376396f7431f444c0fdd5`.
+- commit اصلاح workflow: [`7329fc2`](https://github.com/cognitive-kernel/Personal-AI-assistant/commit/7329fc27a08e2711074376396f7431f444c0fdd5).
+- درخت Git شاخه شامل ۱٬۶۵۲ entry (شامل پوشه‌ها) و ۱٬۴۹۱ فایل tracked است.
+- ممیزی schema v6 در اجرای PR شمارهٔ ۹۰۵ روی merge commit `a151181b3ee8ccbf15005c388629d08af22f3260` انجام شده است؛ این SHA با head شاخه یکی نیست. بنابراین اعداد زیر baseline نزدیک و قابل انتساب به snapshot ادغام PR هستند، نه ادعای ممیزی exact-head برای SHA شاخه.
+- اجرای ممیزی push برای SHA شاخهٔ `7329fc27a08e2711074376396f7431f444c0fdd5` با run شمارهٔ [47496521420](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47496521420) آغاز شده است؛ نتیجه باید پس از پایان run ثبت شود.
+
+### نتایج ممیزی schema v6
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۴۹۱ |
+| فایل‌های Python اسکن‌شده | ۱٬۱۹۲ |
+| فایل‌های غیر Python | ۲۹۸ |
+| ورودی‌های manifest مالکیت صریح | ۶۴۲ |
+| فایل‌های بی‌مالک | ۰ |
+| فایل‌های ماژولی خارج از پوشهٔ مالک | ۰ |
+| خطاهای manifest مالکیت | ۰ |
+| فایل‌های Legacy ماژولی در Host طبق resolver مسیر | ۰ |
+| وابستگی کاندید بین‌ماژولی | ۰ |
+| یال‌های import ایستا/پویا | ۶٬۰۹۹ |
+| نقض مرز import در بسته‌های ماژولی | ۰ |
+| یال‌های Legacy ماژول به Host | ۰ |
+| یال‌های Host composition | ۲۳۰ |
+| محل‌های dynamic import | ۹۱ |
+| فراخوانی‌های dynamic import | ۱۱۱ |
+| فراخوانی‌های dynamic با هدف غیرثابت | ۲۹ |
+| هدف‌های dynamic قابل resolve | ۸۲ |
+| dynamic import حل‌نشده در بسته‌ها | ۱ مورد، در allowlist |
+| محل‌های `spec_from_file_location` | ۸ |
+| نقض مرز در بارگذاری پویا | ۰ |
+| فایل‌های UI ماژولی | ۲۱ |
+| نقض مرز UI | ۰ |
+| محل‌های حساس به مسیر/runtime | ۵۱۱ |
+| رخداد markerهای مسیر/state | ۵٬۹۲۵ |
+| خطاهای parse | ۰ |
+| خطاهای قرارداد Database | ۰ |
+| ادعاهای standalone فعال | ۰ |
+
+### پوشش مالکیت فایل‌ها
+
+| دسته | تعداد |
+|---|---:|
+| Source و سایر فایل‌ها | ۶۸۷ |
+| تست‌ها | ۴۳۴ |
+| اسکریپت‌ها | ۱۳۵ |
+| مستندات | ۱۴۱ |
+| تنظیمات | ۶۸ |
+| Assets | ۲۳ |
+| داده و fixture | ۳ |
+| **جمع** | **۱٬۴۹۱** |
+
+همهٔ ۱٬۴۹۱ فایل tracked در inventory دارای مالک‌اند و هیچ فایل ماژولی خارج از پوشهٔ مالک گزارش نشده است. این نتیجه، صحت resolver و manifest مالکیت را در این snapshot نشان می‌دهد؛ جایگزین بازبینی محتوایی تمام فایل‌های غیر Python یا بررسی معنایی تمام adapterهای Host نیست.
+
+### موارد باز Host و Runtime
+
+ممیزی schema v6 همچنان ۱۷ فایل دارای منطق دامنه/سرویس در Host را گزارش می‌کند. این موارد تا انتقال منطق به بستهٔ مالک و تبدیل فایل Host به composition adapter واقعی، مانع پذیرش‌اند:
+
+- Learning: `browser_learning.py`، `candidate_channels.py`، `candidate_experiences.py`، `candidate_routes.py`، `curriculum_evolution.py`، `curriculum_tasks.py`، `durable_budget.py`، `learning_tasks.py`، `recommendations.py`، `review_adapters.py`، `review_routes.py`، `review_tasks.py`، `spaced_repetition.py`.
+- Knowledge: `lifecycle.py` و `verification_tasks.py`.
+- Research: `chat.py`.
+- Autonomous Engineering: `router.py`.
+
+۲۹ فراخوانی dynamic با هدف غیرثابت و ۵۱۱ فایل دارای markerهای مسیر/state هنوز نیازمند بررسی runtime هستند؛ این اعداد شمارندهٔ نقاط بازبینی‌اند، نه ۲۹ یا ۵۱۱ خطای اثبات‌شده. هشت محل بارگذاری فایل پویا نیز باید با مسیر واقعی و ریشهٔ مجازشان بررسی شوند.
+
+### قرارداد دیتابیس و وضعیت ماژول‌ها
+
+هر ۱۷ ماژول در schema v6 دارای manifest قابل parse، README، requirements، pyproject، تست بسته‌بندی، adapter دیتابیس اختصاصی، مسیر تنظیمات DB و تست DB است؛ تعداد خطاهای گزارش‌شده در گیت ساختاری Database صفر است. این گیت ساختاری به‌تنهایی آزمون migration واقعی، rollback، حفظ داده، بازیابی checkpoint/lock یا fail-closed روی schema ناشناخته را اثبات نمی‌کند.
+
+تمام ۱۷ manifest در head بررسی‌شده مقدار `standalone = false` دارند. هیچ ماژولی صرفاً به دلیل سبز بودن تست بسته‌بندی یا صفر بودن نقض import نباید فعال شود.
+
+### شواهد CI روی merge commit مربوط به PR #905
+
+- [Independent Module Tests — run 47485653265](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47485653265): موفق؛ هر ۱۷ job ماژولی و job کشف ماژول‌ها موفق بوده‌اند.
+- [Module Isolation Audit — run 47485653264](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47485653264): ناموفق؛ تولید گزارش انجام شد، اما گیت نهایی به دلیل باقی‌ماندن ۱۷ مورد Host domain logic با exit code 1 متوقف شد.
+- [Tests — run 47485653296](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47485653296): ناموفق؛ ۲٬۷۱۳ تست موفق، ۲ تست ناموفق، ۱۸ skipped و ۸۳ deselected. دو شکست در `tests/test_learning_factual_api_e2e.py::test_learning_api_to_worker_persists_factual_claim_with_provenance` و `tests/test_learning_factual_integration.py::test_factual_claim_persistence_does_not_attach_unmatched_source_quotes` ثبت شده‌اند.
+- Node Runtime Validation، Dependency Audit، Sandbox integration CI و CodeQL روی همان merge commit موفق بوده‌اند.
+- نتیجهٔ فوق متعلق به merge commit اجرای PR است و تا اجرای مجدد روی SHA نهایی شاخه، گواهی exact-head محسوب نمی‌شود.
+
+**تصمیم پذیرش:** استقلال هیچ‌یک از ۱۷ ماژول تأیید نشده است. انتقال ۱۷ مورد Host domain logic، بررسی کامل adapterهای باقیمانده، رفع دو شکست تست، ممیزی dynamic/path runtime، اثبات migration/rollback و اجرای CI سبز روی exact head همچنان الزامی است. ادغام در `main` تا تکمیل این موارد ممنوع است.
