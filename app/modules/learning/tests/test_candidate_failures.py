@@ -6,7 +6,7 @@ from app.modules.learning.domain.candidate_failures import (
     channel_failure_sha256,
     normalize_error_type,
     normalize_test_outcomes,
-    test_failure_sha256,
+    compute_test_failure_sha256,
     validate_candidate_id,
     validate_relationship_id,
     validate_sha256,
@@ -48,7 +48,7 @@ def test_test_outcomes_are_bounded_and_canonical():
         "stderr_sha256": "",
         "reason": "mismatch",
     }]
-    assert test_failure_sha256(outcomes) == test_failure_sha256(outcomes)
+    assert compute_test_failure_sha256(outcomes) == compute_test_failure_sha256(outcomes)
     with pytest.raises(ValueError):
         normalize_test_outcomes([])
     with pytest.raises(ValueError):
