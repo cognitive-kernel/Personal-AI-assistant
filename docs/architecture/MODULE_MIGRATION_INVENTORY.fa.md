@@ -1579,3 +1579,34 @@ app/
 - job مستقل Autonomous Engineering هنوز ناموفق است. بخشی از تست‌های منتقل‌شده به فایل‌های Host/workflow وابسته‌اند و باید از تست‌های بسته‌ای جدا شوند؛ همچنین چند مسیر تست و import در اجرای package-only نیازمند اصلاح‌اند.
 
 **نتیجه:** مالکیت و مرزهای import در این ممیزی سبز هستند، اما معیارهای runtime، بسته‌بندی واقعی، migration داده و قرارداد ارتباط بیرونی هنوز کامل نیستند. هیچ ماژولی در این snapshot مستقل اعلام نمی‌شود.
+
+
+## بازبینی معنایی Host adapters — 2026-12-05
+
+ممیزی قبلی مالکیت فایل، همهٔ مسیرهای `app/host/` را به‌درستی از نظر مسیر Host-owned می‌شمرد، اما این طبقه‌بندی به‌تنهایی ثابت نمی‌کند که فایل صرفاً composition است. بررسی کد نشان داد چند adapter منطق دامنه و application service را در Host نگه داشته‌اند؛ بنابراین صفر بودن `legacy_host_file_count` به‌معنای پاک بودن Host از منطق دامنه نیست.
+
+در این بازبینی، ۸۳ فایل Python زیر `app/host/adapters/` وجود داشت. ۱۷ فایل زیر به‌عنوان موارد تأییدشدهٔ دارای منطق دامنه/سرویس در ممیزی معنایی ثبت شدند:
+
+| فایل فعلی | مالک مقصد | منطق باقی‌مانده |
+|---|---|---|
+| `learning/curriculum_tasks.py` | Learning | تولید curriculum، اعتبارسنجی منبع، release ledger و orchestration |
+| `learning/browser_learning.py` | Learning | چرخهٔ دوره، lease، زمان‌بندی و browser learning |
+| `learning/review_tasks.py` | Learning | بازبینی candidate و sandbox review |
+| `learning/learning_tasks.py` | Learning | چرخهٔ task، escalation و cancellation |
+| `learning/candidate_channels.py` | Learning | رزرو channel و ذخیرهٔ نتیجه |
+| `learning/candidate_experiences.py` | Learning | منطق ارتباط شکست آزمون/channel با experience |
+| `learning/candidate_routes.py` | Learning | اعتبارسنجی و orchestration چرخهٔ candidate |
+| `learning/curriculum_evolution.py` | Learning | تولید و بازبینی پیشنهاد curriculum |
+| `learning/durable_budget.py` | Learning | رزرو و حسابداری بودجهٔ یادگیری |
+| `learning/recommendations.py` | Learning | سیاست و انتخاب پیشنهادهای یادگیری |
+| `learning/review_adapters.py` | Learning | سیاست و اجرای provider بازبینی |
+| `learning/review_routes.py` | Learning | رفتار API و انتقال وضعیت review |
+| `learning/spaced_repetition.py` | Learning | زمان‌بندی مرور و وضعیت spaced repetition |
+| `knowledge/lifecycle.py` | Knowledge | سیاست بازبینی، آمادگی و ارتقای candidate |
+| `knowledge/verification_tasks.py` | Knowledge | سیاست verification، اعتبارسنجی harness و اجرای task |
+| `research/chat.py` | Research | تصمیم‌گیری research، retrieval، synthesis و بررسی شواهد |
+| `autonomous_engineering/router.py` | Autonomous Engineering | dispatch، سیاست وضعیت و orchestration کنترل |
+
+این فهرست اکنون در `scripts/module_migration/audit.py` به‌صورت `HOST_DOMAIN_LOGIC_CANDIDATES` ثبت می‌شود. ممیزی نسخهٔ ۶ تعداد این موارد را جداگانه گزارش می‌کند و تا زمانی که فهرست خالی نشود، موفق محسوب نمی‌شود. این ۱۷ مورد فقط موارد تأییدشدهٔ فعلی‌اند؛ بقیهٔ adapterها نیز باید پیش از اعلام استقلال هر ماژول از نظر composition-only بودن بررسی شوند.
+
+وضعیت پذیرش در این تاریخ: **مهاجرت این ۱۷ مورد انجام نشده است؛ هیچ‌یک از ۱۷ ماژول هنوز standalone تأیید نشده‌اند؛ ادغام در main مجاز نیست.**
