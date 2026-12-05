@@ -80,7 +80,7 @@ def record_candidate_test_failure(
     bounded = failure_rules.normalize_test_outcomes(outcomes)
     init_databases()
     related_knowledge_id = _resolve_related_knowledge_id(candidate_id, related_knowledge_id)
-    failure_sha256 = failure_rules.test_failure_sha256(bounded)
+    failure_sha256 = failure_rules.compute_test_failure_sha256(bounded)
     title = ("Test failure: " + topic.strip())[:300]
     problem = (
         f"Candidate {candidate_id} failed a human-reviewed sandbox test. "
