@@ -1,5 +1,6 @@
 """Host composition for the Learning curriculum-evolution service."""
 from app import db
+from app.host.adapters.learning import source_sync as _source_sync_adapter
 from app.modules.learning.application.ports import configure_port
 
 configure_port("db", db)
