@@ -103,3 +103,97 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
         return tasks if not cursor else []
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
         return []
+
+
+def create_managed_task(
+    task_type: str,
+    payload: dict[str, Any],
+    *,
+    dedupe_key: str,
+    priority: int = 0,
+    max_attempts: int = 3,
+    task_context: Any | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Create a durable task through Task Runtime HTTP contract version 1.
+
+    If Task Runtime is missing, disabled or unavailable, return None. The
+    Learning job remains persisted and can be reconciled by maintenance.
+    """
+    if not isinstance(task_type, str) or not task_type.strip() or len(task_type) > 100:
+        raise ValueError("task_type must contain 1–100 characters.")
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object.")
+    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
+        raise ValueError("dedupe_key must contain 1–200 characters.")
+    if isinstance(priority, bool) or not isinstance(priority, int) or not -100000 <= priority <= 100000:
+        raise ValueError("priority is outside the supported range.")
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 20:
+        raise ValueError("max_attempts must be between 1 and 20.")
+    if (expected_task_type is None) != (expected_payload is None):
+        raise ValueError("expected_task_type and expected_payload must be supplied together.")
+
+    parent_context = None
+    if task_context is not None:
+        task_id = getattr(task_context, "task_id", None)
+        worker_id = getattr(task_context, "worker_id", None)
+        lease_epoch = getattr(task_context, "lease_epoch", None)
+        if (
+            isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1
+            or not isinstance(worker_id, str) or not worker_id.strip()
+            or isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1
+        ):
+            raise ValueError("task_context does not contain a valid task lease identity.")
+        if expected_task_type is None or expected_payload is None:
+            raise ValueError("A parent task requires its expected task contract.")
+        parent_context = {
+            "task_id": task_id,
+            "worker_id": worker_id,
+            "lease_epoch": lease_epoch,
+        }
+
+    base = _origin()
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    body = {
+        "contract_version": 1,
+        "task_type": task_type.strip(),
+        "payload": payload,
+        "dedupe_key": dedupe_key.strip(),
+        "priority": priority,
+        "max_attempts": max_attempts,
+        "expected_task_type": expected_task_type,
+        "expected_payload": expected_payload,
+        "parent_context": parent_context,
+    }
+    request = Request(
+        f"{base}/api/tasks/v1/managed",
+        data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        if (
+            not isinstance(result, dict)
+            or isinstance(result.get("id"), bool) or not isinstance(result.get("id"), int)
+            or result["id"] < 1
+            or result.get("task_type") != task_type.strip()
+            or not isinstance(result.get("payload"), dict)
+            or not isinstance(result.get("status"), str)
+        ):
+            return None
+        return result
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return None
