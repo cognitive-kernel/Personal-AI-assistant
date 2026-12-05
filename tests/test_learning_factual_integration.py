@@ -98,7 +98,7 @@ def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
     assert len(evidence) == 1
     assert evidence[0]["source_type"] == "official_docs"
     assert evidence[0]["source_ref"] == url
-    assert evidence[0]["source_hash"] == source_hash
+    assert evidence[0]["source_hash"] == hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
     assert evidence[0]["excerpt"] == excerpt
     applicability = json.loads(evidence[0]["applicability_json"])
     assert applicability["model_assisted_review_only"] is True
