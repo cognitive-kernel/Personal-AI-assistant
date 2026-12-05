@@ -112,7 +112,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     assert len(evidence) == 1
     assert evidence[0]["source_type"] == "official_docs"
     assert evidence[0]["source_ref"] == url
-    assert evidence[0]["source_hash"] == source_hash
+    assert evidence[0]["source_hash"] == hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
     applicability = json.loads(evidence[0]["applicability_json"])
     assert applicability["model_assisted_review_only"] is True
     assert applicability["independent_verification"] is False
