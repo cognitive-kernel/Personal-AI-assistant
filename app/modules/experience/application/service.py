@@ -345,3 +345,35 @@ def search_relevant_failures(
     query: str, query_variants: list[str] | None = None, limit: int = 3
 ) -> list[dict[str, Any]]:
     return records.search_relevant_failures(query, query_variants=query_variants, limit=limit)
+
+
+def create_failure_warning_if_missing(
+    topic: str, problem: str, hypothesis: str, *,
+    test_plan: list[dict[str, Any]], test_results: list[dict[str, Any]],
+    takeaway: str, related_knowledge_id: int | None = None,
+    related_consensus_id: int | None = None, task_context: Any | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Create only a failed warning; preserve the active Task Runtime lease fence."""
+    if task_context is None and (expected_task_type is not None or expected_payload is not None):
+        raise ValueError("Task ownership contract requires a TaskContext.")
+    guard = None
+    if task_context is not None:
+        if expected_task_type is None or expected_payload is None:
+            raise ValueError("Experience warning task contract is incomplete.")
+        guard = lambda: task_mutation_guard(
+            task_context,
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
+    return records.create_experience_if_missing(
+        topic, problem, hypothesis,
+        status="failed",
+        test_plan=test_plan,
+        test_results=test_results,
+        takeaway=takeaway,
+        related_knowledge_id=related_knowledge_id,
+        related_consensus_id=related_consensus_id,
+        task_guard=guard,
+    )
