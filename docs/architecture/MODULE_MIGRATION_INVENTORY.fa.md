@@ -1774,3 +1774,11 @@ app/
 - تست‌های موجود `tests/test_spaced_repetition.py` همچنان معیار رفتار هستند.
 - commitها: انتقال `d71a770`، composition `54ba4b0`، مالکیت `eceadd1` و ثبت ممیزی/مستندات در commitهای بعدی.
 - داده‌های path/topic و review هنوز از DB قدیمی Host خوانده می‌شوند؛ standalone غیرفعال می‌ماند.
+
+
+## مرحلهٔ انتقال Durable Budget — ۲۰۲۶-۱۲-۰۵
+
+- رزرو idempotent بودجهٔ هر job و سقف روزانهٔ global به `application/durable_budget.py` منتقل شد.
+- Host adapter فقط DB port را تزریق می‌کند؛ API و تست‌های `tests/test_learning_durable_budget.py` حفظ شده‌اند.
+- fencing مربوط به lease هنوز از context ساختاری worker دریافت می‌شود و schema بودجه هنوز در DB قدیمی است؛ این مرحله به معنی استقلال task-runtime یا storage نیست.
+- commitها: انتقال `19c0df6`، composition `24a6860`، مالکیت `c358b6a` و ثبت ممیزی/مستندات در commitهای بعدی.
