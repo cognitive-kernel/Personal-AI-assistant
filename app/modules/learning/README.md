@@ -61,3 +61,8 @@ The worker still persists its course/lesson/lease tables through the Host DB por
 ## Spaced-repetition service ownership
 
 The persistence service for review events and due schedules now lives in `application/spaced_repetition.py`; the deterministic scheduling policy remains in `domain/spaced_repetition.py`. The Host adapter only configures the database port and exposes the module API. The current review/path tables are still in the legacy Host database, so this is not a standalone-storage claim.
+
+
+## Durable budget service ownership
+
+Per-job and global daily request/token reservations now live in `application/durable_budget.py`. Host only supplies the current DB port. The service still accepts the worker lease context structurally for stale-task fencing; an independently verifiable Task Runtime lease contract and Learning-owned budget tables are still required before standalone mode.
