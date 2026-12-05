@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 from typing import Any
 
 from ....db import get_settings, init_databases, learning_connection
-from ....modules.learning.domain.candidate_review_policy import (
+from ....modules.knowledge.domain.candidate_review_policy import (
     registrable_source_domain as _registrable_source_domain,
     validate_digest as _digest,
 )

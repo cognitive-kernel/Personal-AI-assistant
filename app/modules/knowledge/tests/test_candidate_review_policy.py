@@ -9,7 +9,7 @@ if str(MODULE_ROOT) not in sys.path:
 
 import pytest
 
-from learning.domain.candidate_review_policy import (
+from knowledge.domain.candidate_review_policy import (
     registrable_source_domain,
     validate_digest,
 )
