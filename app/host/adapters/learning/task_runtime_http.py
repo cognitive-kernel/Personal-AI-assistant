@@ -35,10 +35,10 @@ def configure_task_runtime_http_transport(app: Any) -> None:
             path += "?" + parsed.query
 
         async def dispatch():
-            transport = httpx.ASGITransport(app=app)
+            transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 12345))
             async with httpx.AsyncClient(
                 transport=transport,
-                base_url="http://task-runtime.internal",
+                base_url="http://127.0.0.1",
                 follow_redirects=False,
                 timeout=timeout,
             ) as client:
