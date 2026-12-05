@@ -185,7 +185,7 @@ def _run_local_ollama(reviewer: dict[str, Any], prompt: str, system_prompt: str)
     except ValueError:
         loopback = host == "localhost"
     if (parsed.scheme != "http" or not loopback or parsed.username or parsed.password
-            or port not in {None, 11434} or parsed.path not in {"", "/"}
+            or port != 11434 or parsed.path not in {"", "/"}
             or parsed.query or parsed.fragment):
         raise ReviewProviderUnavailable("Local Ollama endpoint must be an HTTP loopback origin.")
     payload = {
