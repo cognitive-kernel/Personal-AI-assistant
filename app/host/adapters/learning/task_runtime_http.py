@@ -21,12 +21,7 @@ def configure_task_runtime_http_transport(app: Any) -> None:
     """
     if app is None or not callable(getattr(app, "__call__", None)):
         raise TypeError("app must be an ASGI application.")
-    try:
-        import httpx
-    except ImportError:
-        # The ASGI bridge is optional; separately deployed Task Runtime uses TCP HTTP.
-        task_runtime_client.configure_http_transport(None)
-        return
+    import httpx
 
     def send(request: Any, timeout: float):
         parsed = urlsplit(request.full_url)
