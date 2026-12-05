@@ -100,3 +100,22 @@ def checkpoint_workspace(tmp_path, monkeypatch):
     monkeypatch.setattr(checkpoint, "ROOT", repository)
     monkeypatch.setattr(checkpoint, "store_dir", lambda: state)
     return repository, state, launcher, base_sha
+
+
+@pytest.fixture(autouse=True)
+def _isolate_knowledge_module_database(tmp_path, monkeypatch):
+    """Keep the Knowledge module's private SQLite database isolated per test."""
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.sqlite3"))
+    monkeypatch.setenv("QUALITY_DB_PATH", str(tmp_path / "quality.sqlite3"))
+
+
+@pytest.fixture(autouse=True)
+def _isolate_module_owned_databases(tmp_path, monkeypatch):
+    """Give each test an independent database for modules that have left the Host store."""
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat-module.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox-module.sqlite3"))
+    monkeypatch.setenv("PROGRAMMING_DB_PATH", str(tmp_path / "programming-module.sqlite3"))

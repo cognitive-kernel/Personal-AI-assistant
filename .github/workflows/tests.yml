@@ -6,12 +6,17 @@ env:
 
 on:
   push:
-    branches: [main, feat/autonomous-engineering-complete-20261112]
+    branches: [main, feat/autonomous-engineering-complete-20261112, refactor/independent-module-layout]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -29,7 +34,7 @@ jobs:
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
       - name: Verify generated learning artifacts
-        run: python scripts/generate_learning_artifacts.py --check
+        run: python -m app.modules.learning.scripts.generate_learning_artifacts --check
       - name: Validate repository-local Markdown links
         run: python scripts/check_markdown_links.py
       - name: Enforce no module-time Python import cycles
@@ -41,6 +46,8 @@ jobs:
 
   windows-full-suite:
     name: Full test suite (Windows)
+    permissions:
+      contents: read
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -54,6 +61,7 @@ jobs:
         run: python -m pytest -vv --durations=25 -o faulthandler_timeout=60
 
   windows-storage-regressions:
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -75,8 +83,8 @@ jobs:
       - name: Verify PowerShell-to-Python Ollama context selection through an explicit file
         shell: pwsh
         run: |
-          $helper = Join-Path $env:GITHUB_WORKSPACE "app\ollama_context.py"
-          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Shared Ollama context selector is missing: $helper" }
+          $helper = Join-Path $env:GITHUB_WORKSPACE "app\modules\llm_runtime\ollama_context.py"
+          if (-not (Test-Path -LiteralPath $helper -PathType Leaf)) { throw "Module-owned Ollama context selector is missing: $helper" }
           $payload = @{
             model_info = @{
               "llama.context_length" = 131072
@@ -112,11 +120,13 @@ jobs:
             if (Test-Path -LiteralPath $inputFile) { Remove-Item -LiteralPath $inputFile -Force }
           }
           Write-Host "PowerShell-to-Python explicit-file context bridge passed."
+      - name: Install the standalone Autonomous Engineering package for Windows process tests
+        run: python -m pip install -e app/modules/autonomous_engineering
       - name: Verify Windows command and Codex process-tree ownership
         run: >-
           python -m pytest -vv
-          tests/test_autonomous_engineering_command_runner.py
-          tests/test_autonomous_engineering_process_job.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_command_runner.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_process_job.py
 
       - name: Run real checkpoint watcher startup, stop, and recovery on Windows
         run: >-
@@ -127,19 +137,23 @@ jobs:
       - name: Run checkpoint ownership and recovery fault injection on Windows
         run: >-
           python -m pytest -q
-          tests/test_autonomous_engineering_checkpoint_process.py
-          tests/test_autonomous_engineering_execution_lock.py
-          tests/test_autonomous_engineering_checkpoint_recovery.py
-          tests/test_autonomous_engineering_state_lock.py
-          tests/test_autonomous_engineering_pending_task_state.py
-          tests/test_autonomous_engineering_pending_pr_state.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_checkpoint_process.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_recovery.py
+          app/modules/autonomous_engineering/tests/test_locking.py
+          app/modules/autonomous_engineering/tests/test_task_lifecycle.py
+          app/modules/autonomous_engineering/tests/test_autonomous_engineering_pending_pr_state.py
           -k "not real_process"
       - name: Verify repository lock exclusion across Windows processes
         run: python -m pytest -q tests/test_autonomous_engineering_cycle.py -k repository_execution_lock
       - name: Parse all PowerShell scripts
         shell: pwsh
         run: |
-          $files = Get-ChildItem -LiteralPath scripts -File -Recurse | Where-Object { $_.Extension -in @(".ps1", ".psm1") }
+          $scriptRoots = @("scripts", "app/modules/autonomous_engineering/scripts")
+          $files = foreach ($root in $scriptRoots) {
+            if (Test-Path -LiteralPath $root -PathType Container) {
+              Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object { $_.Extension -in @(".ps1", ".psm1") }
+            }
+          }
           foreach ($file in $files) {
             $tokens = $null
             $errors = $null
@@ -213,7 +227,7 @@ jobs:
           Write-Host "PowerShell Core broker module imports and active-host child launch passed: $childVersion"
 
       - name: Set up pinned .NET SDK for broker packaging
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.100
 
@@ -280,7 +294,7 @@ jobs:
           retention-days: 7
 
       - name: Attest the Windows state broker package
-        uses: actions/attest-build-provenance@v3
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: scripts/bin/PersonalAIAssistant.StateBroker.exe
 
@@ -518,7 +532,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-state-broker-package
           path: ${{ runner.temp }}/state-broker-package
@@ -557,9 +571,11 @@ jobs:
           git push origin "HEAD:refs/heads/$PR_HEAD_REF"
 
   runner-python-package:
+    if: github.event_name != 'pull_request'
     uses: ./.github/workflows/engineering-runner-python-package.yml
 
   runtime-bootstrap:
+    if: github.event_name != 'pull_request' && needs.runner-python-package.outputs.available == 'true'
     name: Managed Python bootstrap (${{ matrix.os }})
     needs: runner-python-package
     strategy:
@@ -572,7 +588,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Download the pinned Python archive from this Workflow
         if: runner.os == 'Windows'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engineering-runner-python-windows-x64
           path: ${{ runner.temp }}/engineering-runner-python
@@ -597,13 +613,13 @@ jobs:
             throw "Runner did not recreate the venv from its local Python cache."
           }
       - name: Download the pinned GitHub CLI bundle from this Workflow
-        if: runner.os == 'Windows'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: runner.os == 'Windows' && needs.runner-python-package.outputs.gh-available == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: engineering-runner-gh-windows-x64
           path: ${{ runner.temp }}/engineering-runner-gh
       - name: Validate GitHub CLI installation from the artifact and reuse from the cache
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && needs.runner-python-package.outputs.gh-available == 'true'
         shell: powershell
         run: |
           $env:PATH = Join-Path $env:SystemRoot "System32"

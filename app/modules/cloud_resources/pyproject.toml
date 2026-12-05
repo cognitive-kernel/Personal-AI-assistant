@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-cloud-resource-primitives"
+version = "0.1.0"
+description = "Portable cloud resource evidence, policy, planning and private persistence primitives"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]
+
+[tool.setuptools]
+packages = ["cloud_resources", "cloud_resources.api", "cloud_resources.domain", "cloud_resources.application", "cloud_resources.infrastructure", "cloud_resources.adapters"]
+package-dir = { cloud_resources = ".", "cloud_resources.api" = "api" }

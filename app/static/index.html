@@ -140,28 +140,7 @@
 </form>
 <pre id="knowledge-source-search-output" role="status" aria-live="polite"></pre>
 </section>
-<section id="experience-memory-section"><h2>حافظهٔ تجربه‌ها</h2>
-<p class="muted">تجربه‌ها تا زمانی که شواهد و آزمون واقعی نداشته باشند تأییدشده محسوب نمی‌شوند. این پنل امکان ثبت، بازبینی و جست‌وجوی حافظه را می‌دهد؛ نتیجهٔ آزمون را نمی‌توان از این رابط جعل یا تجربه را تأیید کرد.</p>
-<form id="experience-create-form">
-<div class="cloud-form-grid">
-<label>موضوع<input id="experience-topic" maxlength="300" required></label>
-<label>فرضیه<textarea id="experience-hypothesis" rows="2" maxlength="5000"></textarea></label>
-</div>
-<label>مشکل یا مشاهده<textarea id="experience-problem" rows="3" maxlength="10000" required></textarea></label>
-<button type="submit">ثبت تجربهٔ جدید</button>
-</form>
-<div class="cloud-actions"><button id="experience-refresh" type="button">بارگذاری تجربه‌ها</button></div>
-<form id="experience-search-form">
-<label>جست‌وجو در حافظه<input id="experience-query" maxlength="3000" required placeholder="موضوع یا مسئله را وارد کنید" aria-label="موضوع یا مسئله را وارد کنید"></label>
-<button type="submit">جست‌وجو</button>
-</form>
-<section id="experience-auto-capture-section"><h3>ذخیرهٔ خودکار پژوهش (اختیاری)</h3>
-<p class="muted">به‌صورت پیش‌فرض خاموش است. با رضایت صریح، پرسش‌ها و پاسخ‌های فنیِ دارای منبع HTTPS به‌همراه نشانی و گزیدهٔ کوتاه از حداکثر سه منبع، در پایگاه محلی ذخیره می‌شوند. گفت‌وگوی عادی ذخیره نمی‌شود. این موارد تأییدنشده می‌مانند و هیچ آزمونی اجرا یا تجربه‌ای خودکار تأیید نمی‌شود. لغو رضایت ذخیره‌سازی آینده را متوقف می‌کند؛ رکوردهای قبلی باقی می‌مانند.</p>
-<label><input id="experience-auto-capture-confirm" type="checkbox" style="width:auto"> رضایت می‌دهم پرسش و پاسخ‌های فنیِ دارای منبع به‌صورت محلی در حافظهٔ تجربه‌ها ذخیره شوند.</label>
-<div class="cloud-actions"><button id="experience-auto-capture-enable" type="button">ثبت رضایت و فعال‌سازی</button><button id="experience-auto-capture-revoke" type="button">لغو رضایت</button><button id="experience-auto-capture-refresh" type="button">به‌روزرسانی وضعیت</button></div>
-<pre id="experience-auto-capture-status">ذخیرهٔ خودکار غیرفعال است.</pre></section>
-<pre id="experience-output">هنوز تجربه‌ای بارگذاری نشده است.</pre>
-<div id="experience-list"></div></section>
+<section id="experience-memory-section"><p class="muted">در حال بارگذاری حافظهٔ تجربه‌ها…</p></section>
 <section id="cloud-resources-section"><h2>کشف منابع پردازشی ابری</h2>
 <p class="muted">سیستم منابع عمومی را خودکار جست‌وجو می‌کند. نامزدها ابتدا بر اساس دامنه‌های رسمی شناخته‌شده و صفحات رسمی مستندات/قیمت‌گذاری، سپس بر اساس تازگی مرتب می‌شوند. فهرست همچنان فقط نامزدها و شواهد است؛ برچسب دامنه، صحت ادعاها یا ظرفیت زنده را تأیید نمی‌کند و هیچ منبعی صرفاً با دیده‌شدن در این صفحه مجاز به اجرا نمی‌شود.</p>
 <form id="cloud-manual-form" class="cloud-candidate">
@@ -2433,12 +2412,13 @@ let experienceConsentRefreshSequence=0;
 async function refreshExperienceAutoCaptureConsent() {
  const requestSequence=++experienceConsentRefreshSequence;
  const output=el("experience-auto-capture-status");
+ if(!output) return;
  try {
   const result=await api("/api/experiences/auto-capture/consent");
   if(requestSequence!==experienceConsentRefreshSequence)return;
   const consent=result.consent||{};
-  if(document.activeElement!==el("experience-auto-capture-confirm"))
-   el("experience-auto-capture-confirm").checked=consent.enabled===true;
+  const confirm=el("experience-auto-capture-confirm");
+  if(confirm && document.activeElement!==confirm) confirm.checked=consent.enabled===true;
   output.textContent=(consent.enabled
    ? "ذخیرهٔ خودکار فعال است؛ فقط پرسش‌های فنیِ دارای منبع ذخیره می‌شوند."
    : "ذخیرهٔ خودکار غیرفعال است؛ هیچ پرسش یا پاسخی خودکار ذخیره نمی‌شود.")+
@@ -2449,7 +2429,8 @@ async function refreshExperienceAutoCaptureConsent() {
   output.textContent="وضعیت رضایت قابل دریافت نیست: "+error.message;
  }
 }
-el("experience-auto-capture-enable").addEventListener("click",async()=>{
+const experience_auto_capture_enable=el("experience-auto-capture-enable");
+if(experience_auto_capture_enable) experience_auto_capture_enable.addEventListener("click",async()=>{
  experienceConsentRefreshSequence+=1;
  if(!el("experience-auto-capture-confirm").checked) {
   el("experience-auto-capture-status").textContent="برای فعال‌سازی، ابتدا رضایت صریح را علامت بزنید.";
@@ -2464,7 +2445,8 @@ el("experience-auto-capture-enable").addEventListener("click",async()=>{
   el("experience-auto-capture-status").textContent="رضایت ثبت نشد: "+error.message;
  }
 });
-el("experience-auto-capture-revoke").addEventListener("click",async()=>{
+const experience_auto_capture_revoke=el("experience-auto-capture-revoke");
+if(experience_auto_capture_revoke) experience_auto_capture_revoke.addEventListener("click",async()=>{
  experienceConsentRefreshSequence+=1;
  el("experience-auto-capture-status").textContent="در حال لغو رضایت…";
  try {
@@ -2476,11 +2458,14 @@ el("experience-auto-capture-revoke").addEventListener("click",async()=>{
   el("experience-auto-capture-status").textContent="لغو رضایت انجام نشد: "+error.message;
  }
 });
-el("experience-auto-capture-refresh").addEventListener("click",refreshExperienceAutoCaptureConsent);
+const experience_auto_capture_refresh=el("experience-auto-capture-refresh");
+if(experience_auto_capture_refresh) experience_auto_capture_refresh.addEventListener("click",refreshExperienceAutoCaptureConsent);
 refreshExperienceAutoCaptureConsent();
 
-el("experience-refresh").addEventListener("click",refreshExperiences);
-el("experience-create-form").addEventListener("submit",async event=>{
+const experience_refresh=el("experience-refresh");
+if(experience_refresh) experience_refresh.addEventListener("click",refreshExperiences);
+const experience_create_form=el("experience-create-form");
+if(experience_create_form) experience_create_form.addEventListener("submit",async event=>{
  event.preventDefault();
  const button=event.submitter;
  if(button) button.disabled=true;
@@ -2497,7 +2482,8 @@ el("experience-create-form").addEventListener("submit",async event=>{
  } catch(error) { el("experience-output").textContent="ثبت تجربه ناموفق بود: "+error.message; }
  finally { if(button) button.disabled=false; }
 });
-el("experience-search-form").addEventListener("submit",async event=>{
+const experience_search_form=el("experience-search-form");
+if(experience_search_form) experience_search_form.addEventListener("submit",async event=>{
  event.preventDefault();
  const query=el("experience-query").value.trim();
  const output=el("experience-output");
@@ -2807,4 +2793,5 @@ el("self-improvement-refresh").addEventListener("click",refreshSelfImprovement);
 })();
 refreshTasks();
 refreshConversations();
-</script><script src="/static/page-navigation.js"></script><script src="/static/learning.js"></script><script src="/static/learning-candidates.js"></script></main></div></body></html>
+</script><script src="/static/page-navigation.js"></script><script src="/static/learning/learning.js"></script><script src="/static/learning/learning-candidates.js"></script></main></div><script src="/api/experiences/ui.js" defer></script>
+</body></html>

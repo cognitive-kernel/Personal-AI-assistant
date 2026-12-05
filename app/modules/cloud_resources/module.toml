@@ -1,0 +1,26 @@
+[module]
+name = "cloud-resources"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "cloud_resources"
+standalone = false
+package = "portable-cloud-resource-primitives"
+
+[dependencies]
+external = []
+services = ["Task Runtime-compatible scheduler port (injected)", "Public web-source acquisition port (injected)", "Cloud Quota provider port (injected)"]
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[capabilities]
+items = ["Evidence-bound cloud resource claim extraction", "Fail-closed free-tier and provider policy assessment", "Resource selection planning without execution authorization", "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification", "Module-owned ten-version resource discovery and selection schema with exact legacy-history adoption", "Portable discovery, candidate-review and dry-run planning API with injected service and authentication ports", "Portable candidate lifecycle service with module-owned repository and injected scheduling port"]
+
+[database]
+engine = "sqlite"
+environment = "CLOUD_RESOURCES_DB_PATH"
+default = "~/.cloud-resources/cloud_resources.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 10
+legacy_history_adoption = "exact_migration_checksum_schema_integrity"
+tables = ["cloud_resource_candidates", "cloud_resource_claims", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]

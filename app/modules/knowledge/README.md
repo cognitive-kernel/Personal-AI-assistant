@@ -1,0 +1,79 @@
+# Knowledge module
+
+> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+
+Portable, independently installable Knowledge domain package. The package owns factual-claim policy and persistence, evidence and test records, immutable claim revisions, review/lifecycle audit history, source freshness history, source-attributed HTML indexing, semantic-review contracts, and the private SQLite schema. It does not import Host, Learning, Research, Storage, or another application module.
+
+## Install
+
+Copy this directory into another project and run:
+
+```sh
+python -m pip install .
+```
+
+Import the public package as `knowledge`.
+
+## Public APIs
+
+- `knowledge.factual_knowledge`: create/search claims, attach evidence and tests, enforce lifecycle/evidence transitions, read immutable revisions and review history, and perform the copy-only legacy factual transfer.
+- `knowledge.repository.connection()`: open a transaction against the module-owned database and initialize checksummed migrations.
+- `knowledge.source_checks`: maintain bounded source-revalidation history through injected claim lookup, lifecycle-transition, URL-validation, and document-fetch ports.
+- `knowledge.services.verification`: execute the factual-claim verification workflow through injected Host ports for sandbox execution, consent, live-source fetching, and Task Runtime lease fencing.
+- `knowledge.source_index`: index and retrieve source-attributed HTML chunks using the module-owned FTS5 index and DNS-pinned HTTPS transport.
+- `knowledge.semantic_review`: deterministic factual-review rubric, documentation-version matching, strict response validation, and fail-closed adjudication. Model inference and settings are injected callables.
+- `knowledge.evaluate_claim_test_coverage`, `knowledge.recall_at_k`, `knowledge.precision_at_k`, and `knowledge.reciprocal_rank`: deterministic policy and retrieval metrics.
+
+## HTTP API
+
+`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is optional; install the HTTP API extra with `python -m pip install '.[http]'`. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
+
+## Private database
+
+The database path is controlled by `KNOWLEDGE_DB_PATH` (default: `~/.knowledge/knowledge.sqlite3`). Knowledge owns its connection lifecycle, transactions, checksummed migration history, fail-closed handling of unknown schema objects, exact schema-drift checks, and integrity/foreign-key validation. Existing databases are backed up and verified before a pending schema upgrade.
+
+Schema version 3 owns ten factual-domain tables: claims, evidence, tests, relations, review cache, immutable revisions, lifecycle review events, manual reviews, source checks, and oracle reviews. Source-index and source-freshness tables are also Knowledge-owned.
+
+## Legacy data transfer and rollback
+
+Learning migration 49 copies the source-index rows/chunks into Knowledge through separate connections, verifies the transfer, and removes the old Learning-owned source-index tables. Learning migration 57 similarly transfers the former factual source-revalidation history before dropping that legacy table.
+
+The factual claim/evidence/test/revision domain is copied from Learning into Knowledge at Learning database initialization. The transfer:
+- uses separate read-only source and private target connections (never `ATTACH`);
+- preserves primary keys, timestamps, cache keys, and revision history;
+- validates source/target columns, every copied row, row counts, and foreign keys;
+- is idempotent and rolls back on identifier conflicts;
+- never modifies or deletes the legacy factual rows.
+
+Knowledge's factual-verification and source-index routes, Host verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written to Knowledge under the injected Host task-ownership guard (the legacy ownership transaction still resides in Learning until Task Runtime cutover). The legacy factual tables remain in Learning as a rollback source until parity and full CI acceptance are confirmed and a dedicated cleanup migration is approved.
+
+## Host integration ports
+
+The application Host composes Knowledge with task registration, model configuration/inference, and Task Runtime. The source-index and factual-verification route factories are module-owned; temporary candidate lifecycle routes belong to Learning. Knowledge itself never imports those Host implementations or opens another module's database.
+
+## Acceptance and tests
+
+Run the deterministic acceptance benchmark:
+
+```sh
+python scripts/run_acceptance_eval.py
+```
+
+Run the package tests:
+
+```sh
+python -m pytest tests
+```
+
+The packaging test installs the package outside the Host, initializes the private database, and verifies the module's public APIs. Transfer tests cover idempotency, exact row preservation, foreign-key validation, fail-closed behavior, and rollback on conflicts.
+
+
+## Internal layout
+
+- `domain/`: factual claims, semantic review, claim/test coverage and retrieval metrics.
+- `application/`: source freshness checks and source indexing workflows.
+- `adapters/`: DNS-pinned HTTP transport.
+- `infrastructure/`: private database, schema and repository.
+- `api/`: injected factual-verification and source-index routes.
+- `scripts/` and `benchmarks/`: module-owned evaluation tooling and fixtures.
+- Root-level modules remain compatibility facades.

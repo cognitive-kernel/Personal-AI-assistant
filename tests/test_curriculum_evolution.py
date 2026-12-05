@@ -183,7 +183,7 @@ def test_curriculum_proposal_api_is_loopback_only_and_requires_explicit_review(t
 def test_learning_ui_exposes_curriculum_proposal_review_controls():
     from pathlib import Path
 
-    page = (Path(__file__).parents[1] / "app" / "static" / "learning.js").read_text(
+    page = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(
         encoding="utf-8"
     )
     assert "تولید پیشنهادهای تطبیق مسیر" in page

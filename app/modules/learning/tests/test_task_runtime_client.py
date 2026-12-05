@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+import json
+
+from learning_module.infrastructure import task_runtime_client as client
+
+
+class _Response:
+    def __init__(self, value):
+        self.raw = json.dumps(value).encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+    def read(self, limit):
+        return self.raw[:limit]
+
+
+class _Opener:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.requests = []
+
+    def open(self, request, timeout):
+        self.requests.append((request, timeout))
+        return _Response(self.responses.pop(0))
+
+
+def test_managed_task_dispatch_uses_versioned_http_contract(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "test-token")
+    opener = _Opener([{
+        "id": 17, "task_type": "learning.run_job",
+        "payload": {"job_id": 9}, "status": "queued",
+    }])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    result = client.create_managed_task(
+        "learning.run_job", {"job_id": 9}, dedupe_key="learning-job:9",
+        max_attempts=3,
+    )
+
+    assert result["id"] == 17
+    request, timeout = opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/managed"
+    assert request.get_method() == "POST"
+    assert request.get_header("X-contract-version") == "1"
+    assert request.get_header("Authorization") == "Bearer test-token"
+    assert timeout == client._TIMEOUT_SECONDS
+    body = json.loads(request.data.decode("utf-8"))
+    assert body == {
+        "contract_version": 1, "task_type": "learning.run_job",
+        "payload": {"job_id": 9}, "dedupe_key": "learning-job:9",
+        "priority": 0, "max_attempts": 3, "expected_task_type": None,
+        "expected_payload": None, "parent_context": None,
+    }
+
+
+def test_managed_task_dispatch_degrades_when_task_runtime_is_disabled(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: None)
+    assert client.create_managed_task(
+        "learning.run_job", {"job_id": 9}, dedupe_key="learning-job:9"
+    ) is None
+
+
+def test_learning_job_cancellation_targets_active_recovery_task(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    opener = _Opener([
+        {"id": 17, "status": "failed"},
+        {"id": 18, "status": "running"},
+        {"id": 18, "status": "cancelling"},
+    ])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    result = client.cancel_learning_task(9)
+
+    assert result["id"] == 18
+    assert [request.get_method() for request, _timeout in opener.requests] == ["GET", "GET", "POST"]
+    assert opener.requests[-1][0].full_url == "http://127.0.0.1:8080/api/tasks/v1/18/cancel"
+
+
+
+def test_learning_service_keeps_job_queued_when_task_runtime_is_unavailable(monkeypatch):
+    from learning_module.application import learning_service
+
+    monkeypatch.setattr(
+        learning_service.task_runtime_client,
+        "create_managed_task",
+        lambda *_args, **_kwargs: None,
+    )
+
+    result = learning_service._enqueue_learning_job(9)
+
+    assert result == {"id": None, "status": "unavailable"}

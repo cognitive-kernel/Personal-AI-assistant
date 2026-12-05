@@ -1,0 +1,279 @@
+"""Learning-owned loopback HTTP client for Task Runtime task-to-job lookup."""
+from __future__ import annotations
+
+import ipaddress
+import json
+import os
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+from typing import Any, Callable
+
+_TIMEOUT_SECONDS = 4.0
+_MAX_BYTES = 1024 * 1024
+_PAGE_SIZE = 100
+_MAX_PAGES = 20
+_HTTP_TRANSPORT: Callable[[Any, float], Any] | None = None
+
+
+def configure_http_transport(transport: Callable[[Any, float], Any] | None) -> None:
+    """Install an HTTP-protocol transport supplied by the application composition root."""
+    global _HTTP_TRANSPORT
+    if transport is not None and not callable(transport):
+        raise TypeError("HTTP transport must be callable or None.")
+    _HTTP_TRANSPORT = transport
+
+
+def _open_request(request: Any, timeout: float):
+    if _HTTP_TRANSPORT is not None and _origin() is None:
+        return _HTTP_TRANSPORT(request, timeout)
+    return build_opener(_NoRedirect()).open(request, timeout=timeout)
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _origin() -> str | None:
+    try:
+        parsed = urlsplit(os.environ.get("TASK_RUNTIME_API_BASE_URL", "").strip())
+        hostname = parsed.hostname
+        port = parsed.port
+        if (
+            parsed.scheme not in {"http", "https"} or not hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.query or parsed.fragment or parsed.path not in {"", "/"}
+            or port == 0
+        ):
+            return None
+        try:
+            loopback = ipaddress.ip_address(hostname).is_loopback
+        except ValueError:
+            loopback = hostname.casefold() == "localhost"
+        if not loopback:
+            return None
+        return f"{parsed.scheme}://{parsed.netloc}"
+    except ValueError:
+        return None
+
+
+def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
+    """Return bounded task records; unavailable Task Runtime degrades to no usage metrics."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 2000:
+        return []
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return []
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    tasks: list[dict[str, Any]] = []
+    cursor: str | None = None
+    try:
+        for _page in range(_MAX_PAGES):
+            params = {"limit": str(_PAGE_SIZE)}
+            if cursor:
+                params["cursor"] = cursor
+            request = Request(
+                f"{base}/api/tasks?{urlencode(params)}",
+                headers={
+                    "Accept": "application/json",
+                    "X-Contract-Version": "1",
+                    **({"Authorization": f"Bearer {token}"} if token else {}),
+                },
+                method="GET",
+            )
+            with _open_request(request, _TIMEOUT_SECONDS) as response:
+                raw = response.read(_MAX_BYTES + 1)
+            if len(raw) > _MAX_BYTES:
+                return []
+            envelope = json.loads(raw.decode("utf-8"))
+            if (
+                not isinstance(envelope, dict)
+                or set(envelope) != {"tasks", "next_cursor", "has_more"}
+                or not isinstance(envelope["tasks"], list)
+                or len(envelope["tasks"]) > _PAGE_SIZE
+                or not isinstance(envelope["has_more"], bool)
+                or (envelope["next_cursor"] is not None and not isinstance(envelope["next_cursor"], str))
+            ):
+                return []
+            for item in envelope["tasks"]:
+                if (
+                    not isinstance(item, dict)
+                    or isinstance(item.get("id"), bool) or not isinstance(item.get("id"), int)
+                    or item["id"] < 1
+                    or not isinstance(item.get("task_type"), str)
+                    or not isinstance(item.get("payload"), dict)
+                ):
+                    return []
+                tasks.append(dict(item))
+                if len(tasks) >= limit:
+                    return tasks
+            next_cursor = envelope["next_cursor"]
+            if not envelope["has_more"]:
+                return tasks
+            if not isinstance(next_cursor, str) or not next_cursor or next_cursor == cursor:
+                return []
+            cursor = next_cursor
+        return tasks if not cursor else []
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
+        return []
+
+
+def create_managed_task(
+    task_type: str,
+    payload: dict[str, Any],
+    *,
+    dedupe_key: str,
+    priority: int = 0,
+    max_attempts: int = 3,
+    task_context: Any | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """Create a durable task through Task Runtime HTTP contract version 1.
+
+    If Task Runtime is missing, disabled or unavailable, return None. The
+    Learning job remains persisted and can be reconciled by maintenance.
+    """
+    if not isinstance(task_type, str) or not task_type.strip() or len(task_type) > 100:
+        raise ValueError("task_type must contain 1–100 characters.")
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object.")
+    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
+        raise ValueError("dedupe_key must contain 1–200 characters.")
+    if isinstance(priority, bool) or not isinstance(priority, int) or not -100000 <= priority <= 100000:
+        raise ValueError("priority is outside the supported range.")
+    if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 20:
+        raise ValueError("max_attempts must be between 1 and 20.")
+    if (expected_task_type is None) != (expected_payload is None):
+        raise ValueError("expected_task_type and expected_payload must be supplied together.")
+    if (task_context is None) != (expected_task_type is None):
+        raise ValueError("Parent task context and expected task contract must be supplied together.")
+
+    parent_context = None
+    if task_context is not None:
+        task_id = getattr(task_context, "task_id", None)
+        worker_id = getattr(task_context, "worker_id", None)
+        lease_epoch = getattr(task_context, "lease_epoch", None)
+        if (
+            isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1
+            or not isinstance(worker_id, str) or not worker_id.strip()
+            or isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1
+        ):
+            raise ValueError("task_context does not contain a valid task lease identity.")
+        if expected_task_type is None or expected_payload is None:
+            raise ValueError("A parent task requires its expected task contract.")
+        parent_context = {
+            "task_id": task_id,
+            "worker_id": worker_id,
+            "lease_epoch": lease_epoch,
+        }
+
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    body = {
+        "contract_version": 1,
+        "task_type": task_type.strip(),
+        "payload": payload,
+        "dedupe_key": dedupe_key.strip(),
+        "priority": priority,
+        "max_attempts": max_attempts,
+        "expected_task_type": expected_task_type,
+        "expected_payload": expected_payload,
+        "parent_context": parent_context,
+    }
+    request = Request(
+        f"{base}/api/tasks/v1/managed",
+        data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        if (
+            not isinstance(result, dict)
+            or isinstance(result.get("id"), bool) or not isinstance(result.get("id"), int)
+            or result["id"] < 1
+            or result.get("task_type") != task_type.strip()
+            or not isinstance(result.get("payload"), dict)
+            or not isinstance(result.get("status"), str)
+        ):
+            return None
+        return result
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return None
+
+
+
+def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
+    """Cancel the active Task Runtime record for a Learning job, if available."""
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        raise ValueError("job_id must be a positive integer.")
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    headers = {
+        "Accept": "application/json",
+        "X-Contract-Version": "1",
+        **({"Authorization": f"Bearer {token}"} if token else {}),
+    }
+    keys = (f"learning-job:{job_id}", f"learning-job:{job_id}:recovery:1")
+    candidates: list[dict[str, Any] | None] = []
+    try:
+        for key in keys:
+            request = Request(
+                f"{base}/api/tasks/v1/by-dedupe-key/{quote(key, safe='')}",
+                headers=headers,
+                method="GET",
+            )
+            try:
+                with _open_request(request, _TIMEOUT_SECONDS) as response:
+                    raw = response.read(_MAX_BYTES + 1)
+            except HTTPError as exc:
+                if exc.code == 404:
+                    candidates.append(None)
+                    continue
+                return None
+            if len(raw) > _MAX_BYTES:
+                return None
+            item = json.loads(raw.decode("utf-8"))
+            if (
+                not isinstance(item, dict)
+                or isinstance(item.get("id"), bool) or not isinstance(item.get("id"), int)
+                or item["id"] < 1
+                or not isinstance(item.get("status"), str)
+            ):
+                return None
+            candidates.append(item)
+        active = [
+            item for item in candidates
+            if item is not None and item["status"] not in {"completed", "failed", "cancelled"}
+        ]
+        if not active:
+            return candidates[0] or candidates[1]
+        task_id = int(active[-1]["id"])
+        request = Request(
+            f"{base}/api/tasks/v1/{task_id}/cancel",
+            headers=headers,
+            method="POST",
+        )
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        return result if isinstance(result, dict) else None
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return None

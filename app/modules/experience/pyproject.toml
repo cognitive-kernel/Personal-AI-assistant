@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-experience"
+version = "0.1.0"
+description = "Portable Experience domain module"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
+
+[tool.setuptools]
+packages = ["experience", "experience.api", "experience.application", "experience.domain", "experience.infrastructure"]
+package-dir = { experience = "." }
+
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "pydantic>=2.0"]
+
+[tool.setuptools.package-data]
+experience = ["assets/ui/*.html", "assets/ui/*.js"]

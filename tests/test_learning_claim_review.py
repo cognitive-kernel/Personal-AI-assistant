@@ -4,6 +4,8 @@ import json
 import pytest
 
 from app import claim_review, db, learning
+from app.modules.knowledge import repository as knowledge_repository
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 LESSON = (
@@ -29,7 +31,9 @@ LESSON = (
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
 
 
 def test_claim_review_source_parser_extracts_only_bounded_https_sources():
@@ -120,7 +124,7 @@ def test_learning_job_records_claim_review_without_promoting_knowledge_to_verifi
         "error": None if passed else "review needs review",
         "reviewer": "local_ollama_model_assisted_not_independent",
     }
-    monkeypatch.setattr(claim_review, "review_answer_claims", lambda question, answer, sources, *, model_override=None: (
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", lambda question, answer, sources, *, model_override=None: (
         review if sources[0]["url"] == url and answer == LESSON else {"passed": False}
     ))
 
@@ -169,22 +173,22 @@ def test_sql_server_claims_are_persisted_unverified_with_version_scope(tmp_path,
                ) VALUES (?, 'web_page', ?, ?, ?)""",
             (job["id"], url, digest, "Source content hash for regression test."),
         )
-        stored = learning._persist_factual_review_claims(
-            connection,
-            job_id=job["id"],
-            topic="SQL Server 2022 execution plans",
-            source_text=source_text,
-            review={
-                "passed": True,
-                "reviewer": "model_assisted_test",
-                "claims": [{
-                    "claim": "An execution plan describes selected query operations.",
-                    "verdict": "supported",
-                    "evidence_urls": [url],
-                    "evidence_quotes": [{"url": url, "quote": "SQL Server documentation explains query plans and database engine behavior."}],
-                }],
-            },
-        )
+    stored = learning._persist_factual_review_claims(
+        job_id=job["id"],
+        topic="SQL Server 2022 execution plans",
+        source_text=source_text,
+        review={
+            "passed": True,
+            "reviewer": "model_assisted_test",
+            "claims": [{
+                "claim": "An execution plan describes selected query operations.",
+                "verdict": "supported",
+                "evidence_urls": [url],
+                "evidence_quotes": [{"url": url, "quote": "SQL Server documentation explains query plans and database engine behavior."}],
+            }],
+        },
+    )
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             """SELECT environment_name, environment_version, evidence_level, lifecycle_status
                FROM factual_knowledge WHERE claim = ?""",

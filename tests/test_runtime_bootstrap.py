@@ -110,7 +110,7 @@ def test_runner_python_delivery_verifies_the_package_on_both_sides():
     windows = _read("bootstrap.ps1")
     workflow = _read(".github/workflows/autonomous-codex-engineering.yml")
     package_workflow = _read(".github/workflows/engineering-runner-python-package.yml")
-    manifest = json.loads(_read("scripts/engineering_runner_python.json"))
+    manifest = json.loads(_read("app/modules/autonomous_engineering/scripts/windows/engineering_runner_python.json"))
 
     assert manifest["version"] in manifest["url"]
     assert len(bytes.fromhex(manifest["sha256"])) == 32

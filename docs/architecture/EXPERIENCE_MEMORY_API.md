@@ -16,6 +16,7 @@ All endpoints are protected by the same loopback-client dependency as task manag
 | GET | `/api/experiences` | List records; optional `topic`, `status`, and `limit` filters |
 | POST | `/api/experiences` | Create an unverified experience record |
 | GET | `/api/experiences/search?query=...` | Retrieve verified guidance and separate failed/review-needed warnings |
+| POST | `/api/experiences/failure-warnings` | Versioned Learning-to-Experience contract v1; create an idempotent failed warning only, with optional Task Runtime lease fencing |
 | GET | `/api/experiences/{id}` | Read a record |
 | GET | `/api/experiences/{id}/versions` | Inspect version history |
 | PATCH | `/api/experiences/{id}` | Update editable status, source evidence, test plan, or takeaway |
@@ -58,3 +59,10 @@ Automatic capture is disabled by default. After explicit local consent, technica
 - Feedback is local and explicit. It does not alter source evidence, test results, version history, or verification status.
 - Hybrid retrieval applies a bounded ranking factor: 1.10 for positive feedback, 0.75 for negative feedback, and 1.0 when there is no vote. This affects ordering only; negative feedback does not suppress an otherwise relevant experience.
 - The feedback table stores one current vote per experience and an update timestamp. It does not store a free-form note or the user's query.
+
+
+## Learning warning-write contract v1
+
+The Learning module does not import Experience storage or repository code. It submits candidate-review warnings through `POST /api/experiences/failure-warnings` using `contract_version: 1`. The request is restricted to `status: failed`; it cannot create verified records or alter candidate trust. A deterministic failure digest and the complete warning identity make retries idempotent.
+
+When the warning originates from a durable Learning task, the request includes the task ID, worker identity, lease epoch, expected task type and exact expected payload. Host composition reconstructs a Task Runtime context and the Experience repository holds its mutation guard for the complete Experience database transaction. Stale/reclaimed task leases therefore cannot commit warning records. The endpoint remains loopback-only and rejects unknown request fields.

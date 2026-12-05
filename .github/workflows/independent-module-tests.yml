@@ -1,0 +1,364 @@
+name: Independent Module Tests
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/**"
+      - "app/host/adapters/**"
+      - "app/*.py"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - ".github/workflows/independent-module-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/modules/**"
+      - "app/host/adapters/**"
+      - "app/*.py"
+      - "tests/**"
+      - "scripts/**"
+      - "pyproject.toml"
+      - ".github/workflows/independent-module-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-module-tests-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    name: Detect changed modules
+    runs-on: ubuntu-latest
+    outputs:
+      modules: ${{ steps.changed.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - id: changed
+        name: Select only changed module packages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          from pathlib import Path
+
+          modules = sorted(
+              path.name
+              for path in Path("app/modules").iterdir()
+              if path.is_dir() and path.name != "__pycache__"
+          )
+          event_name = os.environ.get("EVENT_NAME")
+          head_sha = os.environ.get("HEAD_SHA", "HEAD")
+          if event_name == "pull_request":
+              # Always compare the PR head with the target branch. The event's
+              # "before" SHA is only the previous pushed head and silently omits
+              # earlier module changes, causing the entire matrix to be skipped.
+              base_sha = os.environ.get("BASE_SHA", "")
+              if not base_sha or set(base_sha) == {"0"}:
+                  raise SystemExit("Pull request base SHA is required for module selection.")
+              diff_args = [f"{base_sha}...{head_sha}"]
+          elif event_name == "push":
+              before_sha = os.environ.get("BEFORE_SHA", "")
+              if before_sha and set(before_sha) != {"0"}:
+                  diff_args = [f"{before_sha}...{head_sha}"]
+              else:
+                  changed = [f"app/modules/{name}/" for name in modules]
+                  diff_args = None
+          else:
+              changed = [f"app/modules/{name}/" for name in modules]
+              diff_args = None
+
+          if diff_args is not None:
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-only", *diff_args],
+                  text=True,
+              ).splitlines()
+
+          selected = sorted({
+              parts[2]
+              for path in changed
+              if len(parts := path.split("/")) >= 3
+              and parts[0:2] == ["app", "modules"]
+              and parts[2] in modules
+          })
+          host_prefix_owners = {
+              "app/host/adapters/autonomous_engineering/": {"autonomous_engineering"},
+              "app/host/adapters/learning/": {"learning"},
+              "app/host/adapters/experience": {"experience"},
+              "app/host/adapters/cloud_resource": {"cloud_resources"},
+              "app/host/adapters/factual_verification": {"knowledge"},
+              "app/host/adapters/knowledge": {"knowledge"},
+              "app/host/adapters/learning_task": {"learning", "task_runtime"},
+              "app/host/adapters/ollama": {"llm_runtime"},
+              "app/host/adapters/programming": {"programming"},
+              "app/host/adapters/research": {"research"},
+              "app/host/adapters/sandbox": {"sandbox"},
+              "app/host/adapters/self_improvement": {"self_improvement"},
+              "app/host/adapters/storage": {"storage"},
+              "app/host/adapters/task": {"task_runtime"},
+              "app/host/adapters/backup_scheduler.py": {"storage"},
+              "app/host/adapters/db_backup.py": {"storage"},
+              "app/host/adapters/chat_history.py": {"chat"},
+          }
+          legacy_prefix_owners = {
+              "app/autonomous_engineering": {"autonomous_engineering"},
+              "app/learning_tasks": {"learning", "task_runtime"},
+              "app/learning": {"learning"},
+              "app/spaced_repetition.py": {"learning"},
+              "app/assessment_review.py": {"learning"},
+              "app/curricula.py": {"learning"},
+              "app/experience": {"experience"},
+              "app/cloud_resource": {"cloud_resources"},
+              "app/ollama": {"llm_runtime"},
+              "app/knowledge": {"knowledge"},
+              "app/factual_knowledge": {"knowledge"},
+              "app/claim_review": {"knowledge"},
+              "app/research": {"research"},
+              "app/web_sources": {"research"},
+              "app/sandbox": {"sandbox"},
+              "app/self_improvement": {"self_improvement"},
+              "app/storage": {"storage"},
+              "app/db_backup": {"storage"},
+              "app/backup_scheduler": {"storage"},
+              "app/task": {"task_runtime"},
+              "app/programming": {"programming"},
+              "app/chat": {"chat"},
+              "app/quality": {"quality"},
+              "app/ai_learning": {"ai_learning"},
+              "app/hardware": {"platform_adapters"},
+              "app/platform": {"platform_adapters"},
+              "app/cloud_quota": {"cloud_quota"},
+          }
+          test_prefix_owners = {
+              "tests/test_cloud_quota": {"cloud_quota"},
+              "tests/test_oci_quota": {"cloud_quota"},
+              "tests/test_kaggle_quota": {"cloud_quota"},
+              "tests/test_ai_learning": {"ai_learning"},
+              "tests/test_autonomous_engineering": {"autonomous_engineering"},
+              "tests/test_autonomous_runner": {"autonomous_engineering"},
+              "tests/test_autonomous_state_broker": {"autonomous_engineering"},
+              "tests/test_backup_scheduler": {"storage"},
+              "tests/test_chat": {"chat"},
+              "tests/test_claim_review": {"knowledge"},
+              "tests/test_cloud": {"cloud_resources"},
+              "tests/test_codex": {"autonomous_engineering"},
+              "tests/test_curricula": {"learning"},
+              "tests/test_assessment_review": {"learning"},
+              "tests/test_experience": {"experience"},
+              "tests/test_factual": {"knowledge"},
+              "tests/test_hardware": {"platform_adapters"},
+              "tests/test_knowledge": {"knowledge"},
+              "tests/test_learning": {"learning"},
+              "tests/test_lesson": {"learning"},
+              "tests/test_llm": {"llm_runtime"},
+              "tests/test_ollama": {"llm_runtime"},
+              "tests/test_programming": {"programming"},
+              "tests/test_research": {"research"},
+              "tests/test_retrieval": {"experience"},
+              "tests/test_sandbox": {"sandbox"},
+              "tests/test_self_improvement": {"self_improvement"},
+              "tests/test_spaced_repetition": {"learning"},
+              "tests/test_storage": {"storage"},
+              "tests/test_db_backup": {"storage"},
+              "tests/test_task": {"task_runtime"},
+              "tests/test_web_sources": {"research"},
+              "tests/test_answer_quality": {"quality"},
+              "tests/test_human_adjudication": {"quality"},
+              "tests/test_network_boundary": {"platform_adapters"},
+              "tests/test_target_host": {"platform_adapters"},
+              "tests/test_runtime_bootstrap": {"platform_adapters"},
+              "tests/test_run_cli": {"autonomous_engineering"},
+              "tests/test_run_powershell": {"autonomous_engineering"},
+              "tests/test_browser_learning": {"ai_learning"},
+              "tests/test_browser_runtime": {"platform_adapters"},
+              "tests/test_download_resume": {"cloud_resources"},
+              "tests/test_repair_legacy": {"knowledge"},
+              "tests/test_api_": set(modules),
+              "tests/test_core": set(modules),
+              "tests/test_config": set(modules),
+              "tests/test_main_startup": set(modules),
+              "tests/test_schema": set(modules),
+              "tests/test_browser_e2e": set(modules),
+              "tests/test_ui": set(modules),
+              "tests/test_import_cycle": set(modules),
+              "tests/test_module_migration": set(modules),
+              "tests/test_inspect_sqlite": set(modules),
+              "tests/test_usage_metrics": set(modules),
+              "tests/test_favicon": set(modules),
+          }
+          script_prefix_owners = {
+              "scripts/autonomous_engineering": {"autonomous_engineering"},
+              "scripts/learning": {"learning"},
+              "scripts/experience": {"experience"},
+              "scripts/cloud": {"cloud_resources"},
+              "scripts/ollama": {"llm_runtime"},
+              "scripts/knowledge": {"knowledge"},
+              "scripts/research": {"research"},
+              "scripts/sandbox": {"sandbox"},
+              "scripts/self_improvement": {"self_improvement"},
+              "scripts/storage": {"storage"},
+              "scripts/task": {"task_runtime"},
+              "scripts/programming": {"programming"},
+              "scripts/chat": {"chat"},
+              "scripts/ai_learning": {"ai_learning"},
+              "scripts/platform": {"platform_adapters"},
+              "scripts/backup": {"storage"},
+          }
+          for path in changed:
+              for prefix, owners in host_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+              for prefix, owners in legacy_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+              for prefix, owners in test_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+              for prefix, owners in script_prefix_owners.items():
+                  if path.startswith(prefix):
+                      selected = sorted(set(selected) | (owners & set(modules)))
+
+          global_paths = {
+              "app/main.py", "app/db.py", "app/schema_registry.py",
+              "app/config.py", "app/host/adapters/README.md",
+              "app/host/adapters/__init__.py", "pyproject.toml",
+              "scripts/check_import_cycles.py", "scripts/check_markdown_links.py",
+              "scripts/inspect_sqlite_schema.py", "scripts/generate_learning_artifacts.py",
+          }
+          if any(path in global_paths for path in changed):
+              selected = modules
+
+          unmapped_root_tests = any(
+              path.startswith("tests/") and path.endswith(".py")
+              and not any(path.startswith(prefix) for prefix in test_prefix_owners)
+              for path in changed
+          )
+          unmapped_scripts = any(
+              path.startswith("scripts/") and not any(path.startswith(prefix) for prefix in script_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          unmapped_host_adapter = any(
+              path.startswith("app/host/adapters/") and not any(path.startswith(prefix) for prefix in host_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          unmapped_root_app = any(
+              path.startswith("app/") and path.count("/") == 1 and path.endswith(".py")
+              and not any(path.startswith(prefix) for prefix in legacy_prefix_owners)
+              and path not in global_paths
+              for path in changed
+          )
+          if unmapped_root_tests or unmapped_scripts or unmapped_host_adapter or unmapped_root_app:
+              selected = modules
+
+          if ".github/workflows/independent-module-tests.yml" in changed:
+              selected = modules
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("modules=" + json.dumps(selected) + chr(10))
+          print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
+          PY
+
+  learning-host-adapter:
+    name: Learning Host composition (isolated)
+    needs: discover
+    if: contains(fromJSON(needs.discover.outputs.modules), 'learning')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Test only the Learning Host composition boundary
+        run: python -m pytest -q app/host/adapters/learning/tests/test_service.py
+
+# Each selected module is installed and tested in a separate runner/job.
+  module-tests:
+    name: ${{ matrix.module }} (isolated)
+    needs: discover
+    if: needs.discover.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        module: ${{ fromJSON(needs.discover.outputs.modules) }}
+    defaults:
+      run:
+        working-directory: app/modules/${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/modules/${{ matrix.module }}/requirements.txt
+      - name: Copy only the owning package outside the checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/portable-module"
+          package_dir="$destination/app/modules/${{ matrix.module }}"
+          mkdir -p "$destination/app/modules"
+          cp -a "$GITHUB_WORKSPACE/app/modules/${{ matrix.module }}" "$destination/app/modules/"
+          touch "$destination/app/__init__.py" "$destination/app/modules/__init__.py"
+          test ! -d "$destination/app/host"
+          test "$(find "$destination/app/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install only this module and its declared dependencies
+        run: |
+          cd "$RUNNER_TEMP/portable-module/app/modules/${{ matrix.module }}"
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
+          python -m pip install ".[test]"
+      - name: Run only this module's test suites
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/portable-module"
+          unset PYTHONPATH
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          import sys
+
+          module_root = Path("app/modules/${{ matrix.module }}")
+          excluded = {".venv", "venv", "build", "dist", "__pycache__"}
+          test_dirs = sorted({
+              path.parent
+              for path in module_root.rglob("test_*.py")
+              if not any(part in excluded for part in path.parts)
+          })
+          if not test_dirs:
+              raise SystemExit("This module has no discoverable module-owned tests.")
+          print("Running only this module's test directories:")
+          for directory in test_dirs:
+              print(f" - {directory.as_posix()}")
+          subprocess.run(
+              [
+                  sys.executable,
+                  "-m",
+                  "pytest",
+                  "-vv",
+                  "--durations=20",
+                  *(directory.as_posix() for directory in test_dirs),
+              ],
+              check=True,
+          )
+          PY

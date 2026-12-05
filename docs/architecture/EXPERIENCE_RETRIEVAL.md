@@ -4,7 +4,7 @@
 
 Only records whose current status is `verified` are candidates for reusable guidance. Failed and `needs_review` records are retrieved through the separate warning path and are never promoted by similarity scores. Legacy chat-loop records without successful semantic claim review are excluded from verified retrieval.
 
-The canonical experience and its immutable version snapshots remain authoritative. Embeddings are derived data stored in `learning_experience_embeddings`, keyed by experience ID, experience version, and model name. A changed experience version or model cannot reuse an old vector: stale versions/models for the same experience are pruned when a replacement is stored. The cache is capped at 5,000 rows (oldest rows are pruned first) and may be deleted and rebuilt without losing the source record.
+The canonical experience and its immutable version snapshots remain authoritative. Embeddings are derived data stored in the Experience module's independent `experience_embedding_cache` table, keyed by experience ID, experience version, and model name. The cache uses external experience IDs and has no foreign key into Learning. A changed experience version or model cannot reuse an old vector: stale versions/models for the same experience are pruned when a replacement is stored. The cache is capped at 5,000 rows (oldest rows are pruned first) and may be deleted and rebuilt without losing the source record.
 
 ## Ranking
 

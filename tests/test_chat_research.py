@@ -4,6 +4,8 @@ import platform
 import pytest
 
 from app import chat_research, main, ollama, web_sources
+from app.modules.knowledge import repository as knowledge_repository
+from app.modules.knowledge.domain import factual_knowledge
 
 
 @pytest.fixture(autouse=True)
@@ -15,7 +17,7 @@ def _isolate_chat_research_side_effects(monkeypatch):
 
     # Ollama chat and claim review use separate calls. Stub the reviewer transport
     # so a live model on a self-hosted Runner cannot change these unit tests.
-    monkeypatch.setattr(chat_research.claim_review, "_request", offline_claim_review)
+    monkeypatch.setattr(chat_research, "review_answer_claims", offline_claim_review)
 
 
 def _source():
@@ -112,7 +114,7 @@ def test_technical_query_uses_sources_memory_and_returns_reviewed_answer(monkeyp
 
     monkeypatch.setattr(ollama, "chat", fake_chat)
     monkeypatch.setattr(
-        chat_research.claim_review,
+        chat_research,
         "review_answer_claims",
         lambda question, answer, sources: {
             "passed": True, "overall": "supported", "claims": [], "error": None,
@@ -142,7 +144,7 @@ def test_failed_review_gets_one_repair_then_an_uncertainty_note(monkeypatch):
         {"passed": False, "error": "one_or_more_claims_not_supported_or_cited"},
     ])
     monkeypatch.setattr(ollama, "chat", fake_chat)
-    monkeypatch.setattr(chat_research.claim_review, "review_answer_claims", lambda *_args: next(reviews))
+    monkeypatch.setattr(chat_research, "review_answer_claims", lambda *_args: next(reviews))
     reply = chat_research.answer("How do SQL indexes affect performance?")
     assert reply.startswith("repaired draft")
     assert "Verification note:" in reply
@@ -176,7 +178,7 @@ def test_claim_repair_language_mismatch_is_repaired_before_second_review(monkeyp
         return next(reviews)
 
     monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
-    monkeypatch.setattr(chat_research.claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(chat_research, "review_answer_claims", fake_review)
     reply = chat_research.answer("خطا در SQL Server و نحوه اصلاح آن چیست؟")
 
     assert reply == "این پاسخ اصلاح‌شده به فارسی برگشته و هنوز باید بررسی ادعا شود."
@@ -196,7 +198,7 @@ def test_unavailable_reviewer_does_not_trigger_an_extra_generation(monkeypatch):
     calls = []
     monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: calls.append(True) or "draft")
     monkeypatch.setattr(
-        chat_research.claim_review,
+        chat_research,
         "review_answer_claims",
         lambda *_args: {"passed": False, "error": "review_unavailable:OllamaError"},
     )
@@ -252,7 +254,7 @@ def test_opted_in_source_backed_research_is_captured_as_unverified(monkeypatch):
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source])
     monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "Reviewed answer")
     monkeypatch.setattr(
-        chat_research.claim_review,
+        chat_research,
         "review_answer_claims",
         lambda *_args: {"passed": True, "overall": "supported", "claims": [], "error": None},
     )
@@ -301,7 +303,7 @@ def test_research_answer_reports_cooperative_checkpoint_phases(monkeypatch):
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source])
     monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "Reviewed answer")
     monkeypatch.setattr(
-        chat_research.claim_review,
+        chat_research,
         "review_answer_claims",
         lambda *_args: {"passed": True, "overall": "supported", "claims": [], "error": None},
     )
@@ -348,7 +350,7 @@ def test_material_source_conflict_is_shown_to_user_without_repair_or_verificatio
         "error": "source_conflicts_require_human_review",
         "reviewer": "local_ollama_model_assisted_not_independent",
     }
-    monkeypatch.setattr(chat_research.claim_review, "review_answer_claims", lambda *_args: conflict_review)
+    monkeypatch.setattr(chat_research, "review_answer_claims", lambda *_args: conflict_review)
     audit = {}
     monkeypatch.setattr(
         chat_research.chat_audit,
@@ -440,16 +442,39 @@ def test_answer_quality_cases_use_research_policy(prompt):
 def test_verified_factual_knowledge_is_retrieved_only_for_relevant_python_queries(
     tmp_path, monkeypatch
 ):
-    from app import db, factual_knowledge
+    from app import db
 
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
 
-    with db.learning_connection() as conn:
+    from app.modules.research.infrastructure import knowledge_client
+    from fastapi.testclient import TestClient
+    from urllib.parse import urlsplit
+
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+
+    class _Response:
+        def __init__(self, content): self._content = content
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return self._content
+
+    class _Opener:
+        def open(self, request, timeout):
+            route = urlsplit(request.full_url).path
+            response = TestClient(main.app, client=("127.0.0.1", 12345)).post(
+                route, json=json.loads(request.data.decode("utf-8"))
+            )
+            return _Response(response.content)
+
+    monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: _Opener())
+
+    with knowledge_repository.connection() as conn:
         claim_id = factual_knowledge.create_claim(
             conn,
             "Python lists preserve order and support mutable indexed updates.",
@@ -493,7 +518,7 @@ def test_verified_factual_knowledge_is_retrieved_only_for_relevant_python_querie
     assert context[0]["sources"][0]["url"] == "https://docs.python.org/3/library/stdtypes.html"
     assert context[0]["passing_tests"][0]["name"] == "list-order-regression"
 
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         sql_id = factual_knowledge.create_claim(
             conn,
             "SQL Server query plans expose the chosen operations.",
@@ -645,7 +670,7 @@ def test_research_chat_audits_empty_or_non_text_output_without_claim_review(
     )
     monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: model_output)
     monkeypatch.setattr(
-        chat_research.claim_review,
+        chat_research,
         "review_answer_claims",
         lambda *_args: (_ for _ in ()).throw(AssertionError("empty output must not be reviewed")),
     )

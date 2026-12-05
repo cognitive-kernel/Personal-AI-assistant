@@ -1,0 +1,35 @@
+[module]
+name = "experience"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "experience"
+standalone = false
+package = "portable-experience"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110 (optional HTTP routes)", "pydantic>=2.0 (optional HTTP contracts)"]
+
+[capabilities]
+items = ["Persisted HTTPS source URL validation and normalization", "Module-owned opt-in auto-capture consent and audit history with versioned external export import", "Independent bounded source revalidation history with injected parent and network ports", "Explicit retrieval feedback with injected experience-status lookup and versioned external export import", "Bounded versioned embedding cache with independent persistence and versioned external export/import contract", "Hybrid lexical/vector retrieval with injected settings and embedding provider", "Hypothesis and record lifecycle service with injected LLM, task guard, and retained-knowledge ports", "Controlled sandbox test task handler with injected Task Runtime, consent, and source-fetch ports", "FastAPI routes with injected task queue and sandbox-consent ports", "Module-owned Experience HTML/JavaScript UI assets and task-status API", "Versioned Experience records and snapshots with injected task mutation guard and versioned external export import"]
+
+[database]
+engine = "sqlite"
+environment = "EXPERIENCE_DB_PATH"
+default = "~/.experience/experience.sqlite3"
+owned = true
+migration_table = "experience_schema_migrations"
+schema_version = 7
+tables = ["experience_auto_capture_consent", "experience_auto_capture_consent_events", "experience_feedback", "experience_source_checks", "experience_embedding_cache", "experience_records", "experience_versions"]
+
+[optional_dependencies.learning_retained_knowledge]
+enabled_by_default = true
+transport = "http"
+contract = "learning-retained-knowledge/v1"
+contract_version = 1
+endpoint = "/api/learning/v1/retained-knowledge/{knowledge_id}"
+base_url_env = "EXPERIENCE_LEARNING_API_BASE_URL"
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_retained_knowledge_context"

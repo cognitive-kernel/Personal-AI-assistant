@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import json
 
 import pytest
@@ -72,7 +74,7 @@ def _stale_curriculum_context(topic: str):
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -529,7 +531,7 @@ def test_dashboard_uses_researched_courses_and_hides_preset_catalog_controls():
 
     root = Path(__file__).resolve().parents[1]
     page = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
-    script = (root / "app" / "static" / "learning.js").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(encoding="utf-8")
     assert 'id="learning-form"' in page
     assert "/api/learning/courses" in page
     assert 'id="curriculum-select"' not in page

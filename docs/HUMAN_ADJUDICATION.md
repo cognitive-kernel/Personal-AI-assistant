@@ -17,7 +17,7 @@ The command calls the live research pipeline and can access external sources. It
 ```bash
 python scripts/create_human_adjudication.py \
   --report reports/answer-quality-report.json \
-  --dataset benchmarks/answer_quality/v1/cases.jsonl \
+  --dataset app/modules/quality/benchmarks/v1/cases.jsonl \
   --output reports/human-adjudication.json
 ```
 

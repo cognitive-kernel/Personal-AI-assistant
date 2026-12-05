@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-sandbox-runner"
+version = "0.1.0"
+description = "Portable bounded Docker sandbox runner, consent store and injected HTTP API"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]
+
+[tool.setuptools]
+packages = ["sandbox_runner", "sandbox_runner.api", "sandbox_runner.application", "sandbox_runner.adapters", "sandbox_runner.infrastructure"]
+package-dir = { sandbox_runner = ".", "sandbox_runner.api" = "api", "sandbox_runner.application" = "application", "sandbox_runner.adapters" = "adapters", "sandbox_runner.infrastructure" = "infrastructure" }

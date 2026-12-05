@@ -1,10 +1,13 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
+from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
+from app import db, experience, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
 from app.learning_review_tasks import handle_candidate_review
 from app.main import app
 from app.task_worker import TaskContext
@@ -12,8 +15,12 @@ from app.task_worker import TaskContext
 
 @pytest.fixture
 def review_store(tmp_path, monkeypatch):
+    from tests.module_http_adapters import bridge_learning_experience
+    bridge_learning_experience(monkeypatch)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     db.init_databases()
     return TestClient(app, client=("127.0.0.1", 12345))
 
@@ -44,7 +51,7 @@ def _test_plan_hash(candidate_id: int) -> str:
 
 
 def test_web_research_persists_context_without_promoting_candidate(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     candidate_id, _job_id = _candidate()
     monkeypatch.setattr(
         web_sources,
@@ -58,9 +65,17 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
         ],
     )
 
+    monkeypatch.setattr(
+        review, "review_answer_claims",
+        lambda question, answer, sources, *, model_override=None: {
+            "passed": False, "overall": "insufficient_evidence", "claims": [],
+            "error": "test_review_unavailable",
+        },
+    )
     result = review.research_candidate_online(candidate_id, "Python built-in types", limit=1)
 
     assert result["status"] == "completed"
+    assert result["claim_review"]["error"] == "test_review_unavailable"
     assert result["stored"] == 1
     with db.learning_connection() as connection:
         candidate = connection.execute(
@@ -78,7 +93,7 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
 
 
 def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     from app.learning_review_tasks import LEARNING_REVIEW_TASK_TYPE
 
     task_manager.initialize_task_store()
@@ -102,7 +117,7 @@ def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, 
         )
 
     def reclaim(context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", context.task_id),
@@ -411,9 +426,14 @@ def test_candidate_review_worker_runs_channels_independently_and_never_promotes(
     checkpoints = []
     class Context:
         task_id = 101
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {"status": "unavailable"})
     monkeypatch.setattr(review, "consult_configured_peer_ais", lambda *args, **kwargs: {"status": "unconfigured"})
@@ -465,9 +485,14 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
 
     class Context:
         task_id = 808
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     result = handle_candidate_review(
         {"candidate_id": candidate_id, "query": "Python candidate review", "web_mode": "search"},
@@ -525,9 +550,14 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
         )
     class Context:
         task_id = 205
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
     with pytest.raises(PermanentTaskError, match="test plan changed"):
         handle_candidate_sandbox_review(task["payload"], None, Context())
@@ -559,9 +589,14 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
 
     class Context:
         task_id = 202
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -614,9 +649,14 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
 
     class Context:
         task_id = 203
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -657,9 +697,14 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
 
     class Context:
         task_id = 206
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -696,9 +741,14 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
 
     class Context:
         task_id = 204
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -721,16 +771,13 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
             "SELECT channel, status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experience = connection.execute(
-            "SELECT status, problem, test_results_json FROM learning_experiences WHERE id=?",
-            (result["failure_experience"]["experience_id"],),
-        ).fetchone()
+    experience_record = experience.get_experience(result["failure_experience"]["experience_id"])
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert attempt["status"] == "failed"
     assert tuple(ledger_run) == ("sandbox", "failed")
-    assert experience["status"] == "failed"
-    assert f"Candidate {candidate_id}" in experience["problem"]
-    assert json.loads(experience["test_results_json"])[0]["passed"] is False
+    assert experience_record["status"] == "failed"
+    assert f"Candidate {candidate_id}" in experience_record["problem"]
+    assert experience_record["test_results"][0]["passed"] is False
     from app.experience import search_relevant_failures
     warnings = search_relevant_failures("sandbox test candidate", limit=5)
     assert any(item["id"] == result["failure_experience"]["experience_id"] for item in warnings)
@@ -757,9 +804,14 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 
     class Context:
         task_id = 901
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {
         "status": "failed", "error_type": "SourceFetchError"
@@ -782,10 +834,10 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT id, topic, problem, status FROM learning_experiences WHERE problem LIKE ? ORDER BY id",
-            (f"Candidate {candidate_id} %",),
-        ).fetchall()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert len(experiences) == 2
     assert all(item["status"] == "failed" for item in experiences)
@@ -851,9 +903,14 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
 
     class Context:
         task_id = 902
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     with pytest.raises(PermanentTaskError, match="Curated oracle validation failed closed"):
@@ -939,9 +996,14 @@ def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(rev
 
     class Context:
         task_id = 909
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     payload = {"candidate_id": candidate_id, "query": "Python retry recovery", "web_mode": "search"}
     with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
@@ -1083,9 +1145,14 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
 
     class Context:
         task_id = 991
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
@@ -1181,9 +1248,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
 
     class Context:
         task_id = 992
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
@@ -1214,14 +1286,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
             "SELECT status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT COUNT(*) AS n FROM learning_experiences WHERE problem LIKE ?",
-            (f"Candidate {candidate_id} %",),
-        ).fetchone()
         candidate = connection.execute(
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert ledger["status"] == "failed"
-    assert experiences["n"] == 1
+    assert len(experiences) == 1
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")

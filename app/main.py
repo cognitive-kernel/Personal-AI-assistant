@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_feedback, chat_history, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
+from . import backup_scheduler, assessment_review, browser_learning, chat_history, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
 from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from . import learning_review_tasks, learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
@@ -22,14 +22,20 @@ from .task_runtime import TaskRuntime
 from .config import defaults
 from .hardware import detect_hardware, runtime_limits
 from .task_routes import require_loopback_client, router as task_router
-from .cloud_resource_routes import router as cloud_resource_router
+from .host.adapters.cloud_resource_routes import router as cloud_resource_router
+from .host.adapters.learning_task_routes import router as learning_task_router
+from .host.adapters.learning.task_runtime_http import configure_task_runtime_http_transport
+from .host.adapters.learning.review_api import router as learning_review_api_router
+from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
+from .modules.chat.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
+from .host.adapters.learning.chat_candidates import migrate_legacy_candidates, router as learning_chat_candidate_router
 from .learning_review_routes import router as learning_review_router
 from .learning_source_sync_routes import router as learning_source_sync_router
 from .knowledge_base_routes import router as knowledge_base_router
@@ -38,7 +44,7 @@ from .learning_prerequisites_routes import router as learning_prerequisites_rout
 from .learning_knowledge_graph_routes import router as learning_knowledge_graph_router
 from .knowledge_lifecycle_routes import router as knowledge_lifecycle_router
 from .ai_learning.routes import router as ai_learning_router
-from .ai_learning import config as ai_learning_config, integration as ai_learning_integration
+from .ai_learning import config as ai_learning_config, integration as ai_learning_integration, service as ai_learning_service
 from .ai_learning import browser_automation as ai_learning_browser_automation
 from .ai_learning.ui import router as ai_learning_ui_router
 from .autonomous_engineering import router as autonomous_engineering_router
@@ -62,14 +68,19 @@ app = FastAPI(
 )
 
 app.include_router(task_router)
+configure_task_runtime_http_transport(app)
+app.include_router(learning_task_router)
+app.include_router(learning_review_api_router)
 app.include_router(cloud_resource_router)
 app.include_router(sandbox_router)
 app.include_router(experience_router)
 app.include_router(research_router)
+app.include_router(research_source_api_router)
 app.include_router(programming_router)
 app.include_router(self_improvement_router)
 app.include_router(factual_verification_router)
 app.include_router(learning_candidate_router)
+app.include_router(learning_chat_candidate_router)
 app.include_router(learning_review_router)
 app.include_router(learning_source_sync_router)
 app.include_router(curriculum_evolution_router)
@@ -82,6 +93,7 @@ app.include_router(ai_learning_router)
 app.include_router(ai_learning_ui_router)
 app.include_router(autonomous_engineering_router)
 app.include_router(storage_routes.router)
+app.include_router(chat_router)
 
 logger = logging.getLogger("personal_ai_assistant.http")
 
@@ -303,13 +315,28 @@ async def add_local_security_headers(request, call_next):
 
 
 STATIC_DIR = Path(__file__).parent / "static"
+AUTONOMOUS_ENGINEERING_UI_DIR = Path(__file__).parent / "modules" / "autonomous_engineering" / "assets" / "ui"
+LEARNING_UI_DIR = Path(__file__).parent / "modules" / "learning" / "assets" / "ui"
+
+# Module-owned UI bundles are mounted before the generic Host static directory.
+# A module's browser assets are never loaded from another module's directory.
+app.mount(
+    "/static/autonomous-engineering",
+    StaticFiles(directory=AUTONOMOUS_ENGINEERING_UI_DIR),
+    name="autonomous-engineering-ui",
+)
+app.mount(
+    "/static/learning",
+    StaticFiles(directory=LEARNING_UI_DIR),
+    name="learning-ui",
+)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/autonomous-engineering", include_in_schema=False, dependencies=[Depends(require_loopback_client)])
 def autonomous_engineering_page() -> FileResponse:
-    """Serve the local autonomous engineering operations console."""
-    return FileResponse(STATIC_DIR / "autonomous-engineering.html", media_type="text/html")
+    """Serve the local Autonomous Engineering module-owned UI."""
+    return FileResponse(AUTONOMOUS_ENGINEERING_UI_DIR / "index.html", media_type="text/html")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -366,6 +393,11 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # Learning owns its private candidate store; copy legacy records once and verify them before use.
+        migrate_legacy_candidates()
+        # Task Runtime owns a separate SQLite database; initialize its schema
+        # through the module API before any Host worker can claim queued tasks.
+        task_manager.initialize_task_store()
         browser_learning.recover_interrupted_courses()
         browser_learning.dispatch_next_course()
     except UntrackedSchemaError:
@@ -518,15 +550,6 @@ def shutdown() -> None:
         if not runtime.stop(timeout=10.0):
             logger.warning("Task runtime %s did not stop before the shutdown deadline.", runtime.worker_prefix)
 
-@app.get("/ai-learning", include_in_schema=False)
-def ai_learning_page() -> FileResponse:
-    """Serve the isolated learning console only when its feature flag is enabled."""
-    from .ai_learning.config import is_enabled
-    if not is_enabled():
-        raise HTTPException(status_code=404, detail="AI-learning module is disabled.")
-    return FileResponse(STATIC_DIR / "ai-learning.html")
-
-
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
@@ -560,9 +583,6 @@ def dashboard_section_page(page_id: str) -> FileResponse:
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=30)
-
-class ChatMessageFeedbackRequest(BaseModel):
-    rating: StrictInt
 
 class SettingsPatch(BaseModel):
     values: dict[str, Any]
@@ -720,55 +740,6 @@ def hardware_diagnostics(
         )
     except ollama.OllamaError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-
-@app.get("/api/conversations")
-def list_chat_conversations(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
-    return {"conversations": chat_history.list_conversations(limit=limit)}
-
-
-@app.post("/api/conversations", status_code=201)
-def create_chat_conversation() -> dict[str, Any]:
-    return {"conversation": chat_history.create_conversation()}
-
-
-@app.delete("/api/conversations/{conversation_id}")
-def delete_chat_conversation(conversation_id: int) -> dict[str, Any]:
-    if not chat_history.delete_conversation(conversation_id):
-        raise HTTPException(status_code=404, detail="Chat conversation not found.")
-    return {"deleted": True, "conversation_id": conversation_id}
-
-
-@app.get("/api/conversations/{conversation_id}/messages")
-def list_chat_messages(conversation_id: int) -> dict[str, Any]:
-    try:
-        conversation = chat_history.get_conversation(conversation_id)
-        if conversation is None:
-            raise HTTPException(status_code=404, detail="Chat conversation not found.")
-        return {"conversation": conversation, "messages": chat_history.list_messages(conversation_id)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
-
-
-@app.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback")
-def set_chat_message_feedback(
-    conversation_id: int,
-    message_id: int,
-    request: ChatMessageFeedbackRequest,
-) -> dict[str, Any]:
-    try:
-        return {
-            "feedback": chat_feedback.set_message_feedback(
-                conversation_id, message_id, request.rating
-            )
-        }
-    except KeyError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail="Message not found in this conversation.",
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/chat")

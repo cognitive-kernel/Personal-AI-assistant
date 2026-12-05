@@ -1,0 +1,34 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+def test_package_installs_and_imports_without_host_sources(tmp_path):
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "site"
+    database = tmp_path / "standalone-ai-learning.sqlite3"
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--target", str(target), str(module_root)],
+        check=True, capture_output=True, text=True, env=env,
+    )
+    installed_package = target / "ai_learning"
+    assert (installed_package / "assets" / "dashboard" / "index.html").is_file()
+    assert (installed_package / "assets" / "dashboard" / "app.js").is_file()
+    assert (installed_package / "assets" / "browser_extension" / "manifest.json").is_file()
+    probe = subprocess.run(
+        [
+            sys.executable, "-I", "-c",
+            f"import sys; sys.path.insert(0, {str(target)!r}); "
+            "import ai_learning; from ai_learning import service, browser_automation, routes, ui, integration; "
+            "from ai_learning.infrastructure.database import initialize_store; "
+            "assert callable(service.create_course); assert callable(service.configure_runtime); assert callable(browser_automation.start_outline) and callable(browser_automation.start_lesson_run); assert routes.router is not None; assert callable(ui.learning_dashboard); assert callable(integration.retrieve_context); "
+            "initialize_store(); print(ai_learning.normalize_text('آزمون'))",
+        ],
+        check=True, capture_output=True, text=True,
+        env={**env, "AI_LEARNING_DB_PATH": str(database)},
+    )
+    assert probe.stdout.strip() == "آزمون"
+    assert database.is_file()

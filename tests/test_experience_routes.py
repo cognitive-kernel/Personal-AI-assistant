@@ -1,12 +1,14 @@
 from fastapi.testclient import TestClient
 
-from app import cloud_resources, db, experience, experience_source_checks, web_sources
+from app import cloud_resources, db, experience, experience_source_checks, web_sources, task_manager
+from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.main import app
 
 
 def _isolate_app(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -193,3 +195,96 @@ def test_feedback_api_requires_verified_record_and_can_be_cleared(tmp_path, monk
         cleared = client.delete(f"/api/experiences/{experience_id}/feedback")
         assert cleared.status_code == 200
         assert cleared.json()["deleted"] is True
+
+
+def _failure_warning_payload(claimed, worker_id, *, topic):
+    return {
+        "contract_version": 1,
+        "topic": topic,
+        "problem": "A candidate review channel failed; this is an operational warning only.",
+        "hypothesis": "The review channel was unavailable.",
+        "status": "failed",
+        "test_plan": [{"channel": "peer_ai", "status": "unavailable"}],
+        "test_results": [{"channel": "peer_ai", "status": "unavailable", "usable_evidence": False}],
+        "takeaway": "Do not infer truth or falsity from unavailable review evidence.",
+        "related_knowledge_id": None,
+        "related_consensus_id": None,
+        "failure_sha256": "a" * 64,
+        "task": {
+            "task_id": claimed["id"],
+            "worker_id": worker_id,
+            "lease_epoch": claimed["lease_epoch"],
+            "expected_task_type": "learning.review_candidate",
+            "expected_payload": {"candidate_id": 7, "query": "review", "web_mode": "search"},
+        },
+    }
+
+
+def test_learning_failure_warning_contract_persists_only_failed_records_under_live_lease(
+    tmp_path, monkeypatch
+):
+    _isolate_app(tmp_path, monkeypatch)
+    payload = {"candidate_id": 7, "query": "review", "web_mode": "search"}
+    task = task_manager.create_task("learning.review_candidate", payload, max_attempts=3)
+    worker_id = "experience-warning-worker"
+    claimed = task_manager.claim_next_task(worker_id)
+    assert claimed is not None and claimed["id"] == task["id"]
+
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        response = client.post(
+            "/api/experiences/failure-warnings",
+            json=_failure_warning_payload(claimed, worker_id, topic="Live lease warning"),
+        )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["contract_version"] == 1
+    assert body["created"] is True
+    saved = experience.get_experience(body["experience_id"])
+    assert saved["status"] == "failed"
+    assert saved["test_results"][0]["usable_evidence"] is False
+
+
+def test_learning_failure_warning_contract_rejects_reclaimed_task_lease(
+    tmp_path, monkeypatch
+):
+    _isolate_app(tmp_path, monkeypatch)
+    payload = {"candidate_id": 7, "query": "review", "web_mode": "search"}
+    task = task_manager.create_task("learning.review_candidate", payload, max_attempts=3)
+    worker_id = "experience-warning-stale-worker"
+    original = task_manager.claim_next_task(worker_id)
+    assert original is not None and original["id"] == task["id"]
+    with task_runtime_connection() as connection:
+        connection.execute(
+            "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
+            ("2000-01-01T00:00:00.000000+00:00", task["id"]),
+        )
+    reclaimed = task_manager.claim_next_task(worker_id)
+    assert reclaimed is not None and reclaimed["lease_epoch"] > original["lease_epoch"]
+
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        response = client.post(
+            "/api/experiences/failure-warnings",
+            json=_failure_warning_payload(original, worker_id, topic="Stale lease warning"),
+        )
+    assert response.status_code == 503
+    assert experience.list_experiences(
+        topic="Stale lease warning", status="failed", limit=10
+    ) == []
+
+
+def test_learning_failure_warning_contract_cannot_create_verified_records(tmp_path, monkeypatch):
+    _isolate_app(tmp_path, monkeypatch)
+    payload = {
+        "contract_version": 1,
+        "topic": "Injected verification",
+        "problem": "An untrusted caller attempted to mark a warning verified.",
+        "status": "verified",
+        "test_plan": [{"test": "forged"}],
+        "test_results": [{"test": "forged", "passed": True}],
+        "failure_sha256": "b" * 64,
+    }
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        response = client.post("/api/experiences/failure-warnings", json=payload)
+    assert response.status_code == 422
+    assert experience.list_experiences(topic="Injected verification", limit=10) == []
+

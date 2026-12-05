@@ -2,12 +2,13 @@ import hashlib
 import json
 import re
 
-from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent
+from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent, task_manager
+from app.modules.knowledge import repository as knowledge_repository
 from app.task_worker import TaskWorker
 
 
 def _create_active_sourced_claim(version="3.12.3"):
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim_id = factual_knowledge.create_claim(
             connection,
             "A Python assertion raises AssertionError when its condition is false.",
@@ -31,6 +32,7 @@ def _create_active_sourced_claim(version="3.12.3"):
 def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
     monkeypatch.setattr(
         factual_verification_tasks,
@@ -101,11 +103,8 @@ def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, mo
     )
     assert worker.run_once() is True
 
-    with db.learning_connection() as connection:
-        task = connection.execute(
-            "SELECT status, result_json FROM task_queue WHERE id=?",
-            (task_id,),
-        ).fetchone()
+    task = task_manager.get_task(task_id)
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (claim_id,),
@@ -116,7 +115,7 @@ def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, mo
         ).fetchall()
 
     assert task["status"] == "succeeded"
-    result = json.loads(task["result_json"])
+    result = task["result"]
     assert result["outcome"] == "passed"
     assert result["evidence_level_promoted"] is True
     assert tuple(claim) == ("L2_tested", "active")
@@ -131,7 +130,7 @@ def test_sqlite_factual_claim_is_visible_in_the_manual_test_queue(tmp_path, monk
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim_id = factual_knowledge.create_claim(
             connection,
             "SQLite SELECT statements return rows matching the query result.",

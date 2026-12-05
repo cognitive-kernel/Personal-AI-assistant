@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from app import db, experience, ollama
-from app.db import learning_connection, get_settings
+from app.db import get_settings
 from app.experience_retrieval import (
     embedding_cache_metrics,
     reset_embedding_cache_metrics,
@@ -83,12 +83,10 @@ def main() -> int:
                 identifier=lambda item: id_to_slug.get(int(item["id"]), str(item["id"])),
                 k=5,
             )
-            with learning_connection() as connection:
-                cache_rows = int(connection.execute(
-                    "SELECT COUNT(*) FROM learning_experience_embeddings"
-                ).fetchone()[0])
+            cache_metrics = embedding_cache_metrics()
+            cache_rows = int(cache_metrics["persistent_cache_rows"])
             result.update({
-                "embedding_cache_metrics": embedding_cache_metrics(),
+                "embedding_cache_metrics": cache_metrics,
                 "dataset": str(dataset_path.relative_to(ROOT)),
                 "dataset_type": "synthetic_bilingual",
                 "embedding_model": str(get_settings().get("ollama_embedding_model", "nomic-embed-text")),

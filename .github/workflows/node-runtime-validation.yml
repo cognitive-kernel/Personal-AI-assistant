@@ -1,0 +1,40 @@
+name: Node Runtime Validation
+
+on:
+  pull_request:
+    paths:
+      - ".node-version"
+      - ".github/workflows/node-runtime-validation.yml"
+  push:
+    branches:
+      - refactor/independent-module-layout
+    paths:
+      - ".node-version"
+      - ".github/workflows/node-runtime-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node-runtime:
+    name: Verify repository-pinned Node.js and npm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Verify exact Node.js and npm versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected="$(tr -d '\r\n' < .node-version)"
+          [[ "$expected" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          actual="$(node --version | sed 's/^v//')"
+          test "$actual" = "$expected"
+          expected_npm="$(tr -d '\r\n' < .npm-version)"
+          [[ "$expected_npm" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          actual_npm="$(npm --version)"
+          test "$actual_npm" = "$expected_npm"
+          printf 'Verified Node.js %s and npm %s\n' "$actual" "$actual_npm"

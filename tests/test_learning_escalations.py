@@ -2,6 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, learning, task_manager
+from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.learning_tasks import (
     LEARNING_TASK_TYPE,
     handle_learning_job,
@@ -38,7 +39,7 @@ def test_retry_exhaustion_creates_one_pending_learning_escalation(
 ):
     job = learning.create_job("Transient learning error")
     task, context = _claimed_task(job["id"], max_attempts=2)
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET attempts=2 WHERE id=?", (task["id"],))
 
     def fail(_job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
@@ -109,8 +110,9 @@ def test_quality_rejected_lesson_enters_human_review_queue(
 def test_learning_escalations_can_be_resolved_idempotently(escalation_store):
     job = learning.create_job("Review note persistence")
     task, _context = _claimed_task(job["id"])
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET status='failed' WHERE id=?", (task["id"],))
+    with db.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='failed' WHERE id=?", (job["id"],))
         conn.execute(
             """INSERT INTO learning_escalations(
@@ -183,3 +185,28 @@ def test_learning_escalation_api_lists_and_resolves_items(
             json={"status": "reviewed", "review_note": ""},
         )
         assert missing.status_code == 404
+
+
+def test_learning_escalation_task_reference_is_external_to_learning_database(escalation_store):
+    with db.learning_connection() as conn:
+        foreign_keys = conn.execute(
+            "PRAGMA foreign_key_list(learning_escalations)"
+        ).fetchall()
+    assert all(row["table"] != "task_queue" for row in foreign_keys)
+
+
+def test_learning_escalation_listing_reads_task_metadata_from_task_runtime(escalation_store):
+    job = learning.create_job("External task metadata")
+    task, _context = _claimed_task(job["id"])
+    with db.learning_connection() as conn:
+        conn.execute(
+            """INSERT INTO learning_escalations(
+                   task_id, job_id, reason, attempts, max_attempts, error_summary
+               ) VALUES (?, ?, 'permanent_failure', 1, 3, 'review')""",
+            (task["id"], job["id"]),
+        )
+    items = list_learning_escalations()
+    assert len(items) == 1
+    assert items[0]["task_id"] == task["id"]
+    assert items[0]["priority"] == task["priority"]
+    assert items[0]["task_status"] == "running"

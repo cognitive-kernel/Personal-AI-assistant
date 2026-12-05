@@ -1,0 +1,25 @@
+[module]
+name = "sandbox"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "sandbox_runner"
+standalone = false
+package = "portable-sandbox-runner"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
+
+[capabilities]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler with injected task-control and optional Learning practical ports", "Orphan container cleanup with injected terminal-task ID provider", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with injected task queue, configuration and authentication ports"]
+
+[database]
+engine = "sqlite"
+environment = "SANDBOX_DB_PATH"
+default = "~/.sandbox/sandbox.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["sandbox_execution_consent", "sandbox_execution_consent_events"]

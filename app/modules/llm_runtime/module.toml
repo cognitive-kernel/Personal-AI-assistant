@@ -1,0 +1,32 @@
+[module]
+name = "llm-runtime"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "llm_runtime"
+standalone = false
+package = "portable-llm-runtime"
+
+[dependencies]
+external = []
+services = ["Settings provider (injected)", "Platform hardware/resource guard (injected)", "Usage telemetry provider (optional)"]
+
+[capabilities]
+items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Context-fit policy with injected live RAM/VRAM budget provider", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with injected resource guards", "Portable Ollama and OpenAI-compatible chat/embedding orchestration with injected settings, hardware and telemetry ports", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
+
+[database]
+engine = "sqlite"
+environment = "LLM_RUNTIME_DB_PATH"
+default = "~/.llm-runtime/llm_runtime.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["model_usage_events"]
+
+[contracts.usage_export]
+format = "llm-usage-export"
+version = 1
+transport = "schema_versioned_exchange_file"
+path_env = "LLM_USAGE_EXPORT_PATH"
+default_path = "~/.llm-runtime/usage-export.v1.json"
+atomic_write = true

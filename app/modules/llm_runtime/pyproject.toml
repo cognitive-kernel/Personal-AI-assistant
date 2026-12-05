@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-llm-runtime"
+version = "0.1.0"
+description = "Portable Ollama and OpenAI-compatible LLM Runtime provider orchestration"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["llm_runtime", "llm_runtime.domain", "llm_runtime.application", "llm_runtime.adapters", "llm_runtime.infrastructure", "llm_runtime.scripts"]
+package-dir = { llm_runtime = ".", "llm_runtime.domain" = "domain", "llm_runtime.application" = "application", "llm_runtime.adapters" = "adapters", "llm_runtime.infrastructure" = "infrastructure", "llm_runtime.scripts" = "scripts" }

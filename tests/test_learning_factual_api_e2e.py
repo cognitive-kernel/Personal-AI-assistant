@@ -1,16 +1,25 @@
 import hashlib
 import json
 import time
+from contextlib import contextmanager
 
 from fastapi.testclient import TestClient
 
 from app import claim_review, db, learning, learning_review_channels as review
+from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
+from tests.module_http_adapters import bridge_learning_knowledge, bridge_learning_experience
 
 
 def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path, monkeypatch):
+    bridge_learning_knowledge(monkeypatch, learning)
+    bridge_learning_experience(monkeypatch)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -116,7 +125,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         },
     )
     monkeypatch.setattr(
-        claim_review,
+        learning.knowledge_client,
         "review_answer_claims",
         lambda *_args, **_kwargs: {
             "passed": True,
@@ -218,6 +227,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
                 "SELECT content FROM learning_source_text WHERE job_id=?",
                 (created["id"],),
             ).fetchone()
+        with knowledge_repository.connection() as conn:
             claims = conn.execute(
                 """SELECT id, claim, evidence_level, lifecycle_status
                    FROM factual_knowledge WHERE claim=?""",
@@ -235,7 +245,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         assert claims[0]["lifecycle_status"] == "unverified"
         assert len(evidence) == 1
         assert evidence[0]["source_ref"] == url
-        assert evidence[0]["source_hash"] == source_hash
+        assert evidence[0]["source_hash"] == hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
         assert evidence[0]["source_type"] == "official_docs"
         applicability = json.loads(evidence[0]["applicability_json"])
         assert applicability["model_assisted_review_only"] is True
@@ -266,10 +276,15 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
 
         class ReviewContext:
             task_id = 991
+            worker_id = "test-worker"
+            lease_epoch = 1
             def checkpoint(self, _value): pass
 
             def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
                 return None
+            @contextmanager
+            def mutation_guard(self, *, expected_task_type, expected_payload):
+                yield lambda: None
 
         review_result = handle_candidate_review(
             {"candidate_id": int(candidate["id"]), "query": "Python list behavior", "web_mode": "search"},
@@ -288,6 +303,8 @@ def test_learning_repair_attempt_records_both_prompt_fingerprints(tmp_path, monk
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
+    bridge_learning_knowledge(monkeypatch, learning)
     monkeypatch.setattr(
         learning, "detect_hardware",
         lambda: {"logical_cpu_count": 4, "total_ram_gb": 16, "available_ram_gb": 12},

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import db, factual_knowledge, factual_source_checks, web_sources
+from app.modules.knowledge import repository as knowledge_repository
 
 
 URL = "https://docs.python.org/3/library/stdtypes.html"
@@ -11,8 +12,9 @@ URL = "https://docs.python.org/3/library/stdtypes.html"
 def _active_claim(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
-    with db.learning_connection() as conn:
+    with knowledge_repository.connection() as conn:
         claim_id = factual_knowledge.create_claim(
             conn, "Python lists preserve insertion order", environment_version="3.12"
         )
@@ -107,14 +109,22 @@ def test_refresh_requires_explicit_confirmation(tmp_path, monkeypatch):
 
 def test_revalidation_history_does_not_collide_with_legacy_source_checks(tmp_path, monkeypatch):
     _active_claim(tmp_path, monkeypatch)
-    with db.learning_connection() as conn:
+    from app.modules.knowledge import database as knowledge_database
+    from app.modules.knowledge import schema as knowledge_schema
+    with knowledge_repository.connection() as conn:
         legacy_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(factual_source_checks)")
         }
-        history_columns = {
+        learning_history_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(factual_source_revalidation_history)")
         }
+    knowledge_schema.initialize_store()
+    with knowledge_database.connection() as conn:
+        history_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(knowledge_source_revalidation_history)")
+        }
     assert {"evidence_id", "claim_hash", "expected_source_hash"} <= legacy_columns
+    assert learning_history_columns == set()
     assert {
         "knowledge_id", "source_ref", "outcome",
         "previous_content_sha256", "current_content_sha256",

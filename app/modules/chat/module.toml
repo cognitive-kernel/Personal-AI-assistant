@@ -1,0 +1,36 @@
+[module]
+name = "chat"
+version = "0.1.0"
+api_version = 1
+entrypoint = "chat"
+standalone = false
+package = "portable-chat-module"
+
+[dependencies]
+python = ">=3.11"
+external = []
+optional = ["fastapi>=0.110, pydantic>=2 (only when exposing the optional HTTP router)"]
+
+[database]
+engine = "sqlite"
+owned = true
+status = "independently_installable_private_databases_optional_host_protocols"
+settings_path_env = "CHAT_MODULE_DB_PATH"
+default = "~/.chat-module/chat.sqlite3"
+audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
+audit_default_path = "~/.chat-module/chat-audit.sqlite3"
+audit_schema_migrations = "checksummed"
+settings_schema_migrations = "checksummed"
+settings_legacy_adoption = "exact_schema_and_integrity_check"
+
+[dependencies.learning]
+optional = true
+protocol = "http"
+endpoint = "/api/learning/v1/chat-candidates"
+base_url_env = "CHAT_LEARNING_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+timeout_env = "CHAT_LEARNING_API_TIMEOUT_SECONDS"
+timeout_seconds = 2
+contract_version = 1
+authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
+fallback = "no_op_without_crash_when_disabled_or_unavailable"

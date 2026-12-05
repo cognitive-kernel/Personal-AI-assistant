@@ -1,6 +1,7 @@
 import importlib.util
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,14 +28,9 @@ def test_existing_builtin_learning_default_migrates_but_custom_choice_is_preserv
 
 
 def test_learning_model_selection_never_switches_to_a_cheaper_installed_model(monkeypatch):
-    monkeypatch.setattr(
-        learning.ollama,
-        "list_models",
-        lambda: [
-            {"name": "gpt-oss:20b"},
-            {"name": "qwen3:8b"},
-        ],
-    )
+    monkeypatch.setattr(learning, "ollama", SimpleNamespace(list_models=lambda: [
+        {"name": "gpt-oss:20b"}, {"name": "qwen3:8b"},
+    ]))
     settings = {
         "learning_model_cost_profiles": {
             "gpt-oss:20b": {
@@ -62,11 +58,7 @@ def test_learning_model_selection_never_switches_to_a_cheaper_installed_model(mo
 def test_learning_model_selection_fails_closed_instead_of_substituting_another_model(
     monkeypatch,
 ):
-    monkeypatch.setattr(
-        learning.ollama,
-        "list_models",
-        lambda: [{"name": "qwen3:8b"}],
-    )
+    monkeypatch.setattr(learning, "ollama", SimpleNamespace(list_models=lambda: [{"name": "qwen3:8b"}]))
     settings = {
         "learning_model_minimum_quality_score": 0.8,
         "learning_model_cost_profiles": {
@@ -172,10 +164,9 @@ def test_learning_model_selection_uses_configured_compatible_provider_without_ol
     from app import learning_cost_manager
 
     seen = {}
-    monkeypatch.setattr(
-        learning.ollama, "list_models",
-        lambda: (_ for _ in ()).throw(AssertionError("Ollama discovery must not run")),
-    )
+    monkeypatch.setattr(learning, "ollama", SimpleNamespace(
+        list_models=lambda: (_ for _ in ()).throw(AssertionError("Ollama discovery must not run"))
+    ))
 
     def select(_settings, candidates, **_kwargs):
         seen["candidates"] = candidates

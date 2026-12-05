@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import pytest
 
 from app import db, learning, task_manager
@@ -29,7 +31,7 @@ def test_stale_learning_task_cannot_reserve_durable_budget(learning_store):
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),

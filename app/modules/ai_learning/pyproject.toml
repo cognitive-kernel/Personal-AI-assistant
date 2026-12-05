@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-ai-learning-evaluation"
+version = "0.1.0"
+description = "Standalone deterministic AI-learning evaluation primitives and packaged UI assets"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110,<1",
+    "pydantic>=2,<3",
+]
+
+[tool.setuptools]
+packages = ["ai_learning", "ai_learning.api", "ai_learning.domain", "ai_learning.application", "ai_learning.adapters", "ai_learning.infrastructure", "ai_learning.infrastructure.database", "ai_learning.infrastructure.database.tests"]
+package-dir = { ai_learning = "." }
+include-package-data = true
+
+[tool.setuptools.package-data]
+ai_learning = ["assets/browser_extension/*", "assets/dashboard/*"]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.50,<2.0"]
+web = ["fastapi>=0.110", "pydantic>=2.0"]

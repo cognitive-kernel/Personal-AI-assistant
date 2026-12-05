@@ -170,6 +170,28 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Provision the repository-pinned Node.js runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Verify the exact Node.js runtime before Codex installation
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = (Get-Content -LiteralPath ".node-version" -Raw).Trim()
+          if ($expected -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\z') {
+            throw "The repository .node-version must contain an exact semantic version."
+          }
+          $actual = (& node --version 2>&1 | Out-String).Trim().TrimStart("v")
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) {
+            throw "Node.js version mismatch: expected $expected, found '$actual'."
+          }
+          if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
+            throw "npm is unavailable for the pinned Node.js runtime."
+          }
+          Write-Host "Verified Node.js $actual."
+
       - name: Prepare the same service-account runtime
         shell: powershell
         run: |

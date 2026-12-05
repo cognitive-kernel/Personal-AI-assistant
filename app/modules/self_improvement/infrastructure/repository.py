@@ -1,0 +1,180 @@
+"""Module-owned proposal repository and state-transition persistence."""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Iterable
+
+from .database import connection, initialize_store
+from ..domain.governance import GovernanceError, validate_patch_format
+
+
+class ProposalRepositoryError(RuntimeError):
+    """Raised when proposal persistence cannot complete safely."""
+
+
+def _now() -> str:
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+
+
+def _proposal(row: Any, *, include_patch: bool = False) -> dict[str, Any]:
+    result = {
+        "id": int(row["id"]),
+        "title": row["title"],
+        "rationale": row["rationale"],
+        "patch_sha256": row["patch_sha256"],
+        "status": row["status"],
+        "base_commit_sha": row["base_commit_sha"],
+        "validation_report": json.loads(row["validation_report_json"]) if row["validation_report_json"] else None,
+        "static_check": json.loads(row["static_check_json"]) if row["static_check_json"] else None,
+        "static_checked_at": row["static_checked_at"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "validated_at": row["validated_at"],
+        "approved_at": row["approved_at"],
+        "rejected_at": row["rejected_at"],
+    }
+    if include_patch:
+        result["patch"] = row["patch_text"]
+    return result
+
+
+def _append_event(conn: Any, proposal_id: int, event_type: str, details: dict[str, Any]) -> None:
+    conn.execute(
+        """INSERT INTO self_improvement_events(
+               proposal_id,event_type,actor,details_json,created_at
+           ) VALUES(?,?, 'local_user', ?, ?)""",
+        (proposal_id, event_type, _json(details), _now()),
+    )
+
+
+def create_proposal(*, title: str, rationale: str, patch: str, base_commit_sha: str) -> dict[str, Any]:
+    title = title.strip() if isinstance(title, str) else ""
+    rationale = rationale.strip() if isinstance(rationale, str) else ""
+    if not title or len(title) > 160:
+        raise ValueError("title must contain 1–160 characters.")
+    if not rationale or len(rationale) > 4000:
+        raise ValueError("rationale must contain 1–4000 characters.")
+    if not isinstance(base_commit_sha, str) or not re.fullmatch(r"[0-9a-f]{40,64}", base_commit_sha):
+        raise ValueError("base_commit_sha must be a verified Git commit identifier.")
+    try:
+        patch_meta = validate_patch_format(patch)
+    except GovernanceError as exc:
+        raise ValueError(str(exc)) from exc
+    initialize_store()
+    now = _now()
+    with connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO self_improvement_proposals(
+                   title,rationale,patch_text,patch_sha256,status,base_commit_sha,
+                   validation_report_json,created_at,updated_at
+               ) VALUES(?,?,?,?, 'proposed', ?,NULL,?,?)""",
+            (title, rationale, patch, patch_meta["sha256"], base_commit_sha, now, now),
+        )
+        proposal_id = int(cursor.lastrowid)
+        _append_event(conn, proposal_id, "proposed", {
+            "patch_sha256": patch_meta["sha256"], "file_count": patch_meta["file_count"],
+            "files": patch_meta["files"], "base_commit_sha": base_commit_sha,
+        })
+        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
+    return _proposal(row, include_patch=True)
+
+
+def get_proposal(proposal_id: int) -> dict[str, Any] | None:
+    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
+        raise ValueError("proposal_id must be a positive integer.")
+    initialize_store()
+    with connection() as conn:
+        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
+    return _proposal(row, include_patch=True) if row else None
+
+
+def list_proposals(limit: int = 50) -> list[dict[str, Any]]:
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        raise ValueError("limit must be an integer from 1 to 100.")
+    initialize_store()
+    with connection() as conn:
+        rows = conn.execute(
+            "SELECT * FROM self_improvement_proposals ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return [_proposal(row) for row in rows]
+
+
+_ALLOWED_COLUMNS = {
+    "status", "validation_report_json", "validated_at", "static_check_json",
+    "static_checked_at", "approved_at", "rejected_at", "updated_at",
+}
+
+
+def transition_proposal(
+    proposal_id: int,
+    *,
+    expected_statuses: Iterable[str],
+    values: dict[str, Any],
+    event_type: str,
+    details: dict[str, Any],
+) -> dict[str, Any]:
+    expected = tuple(expected_statuses)
+    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
+        raise ValueError("proposal_id must be a positive integer.")
+    if not expected or any(status not in {"proposed", "validated", "approved_for_pr", "rejected"} for status in expected):
+        raise ValueError("expected_statuses are invalid.")
+    if not values or set(values) - _ALLOWED_COLUMNS:
+        raise ValueError("Proposal transition contains unsupported columns.")
+    if event_type not in {"validated", "static_checked", "approved_for_pr", "rejected"}:
+        raise ValueError("Proposal event type is invalid.")
+    if not isinstance(details, dict):
+        raise ValueError("Proposal event details must be an object.")
+    assignments = ", ".join(f"{column}=?" for column in values)
+    placeholders = ",".join("?" for _ in expected)
+    with connection() as conn:
+        cursor = conn.execute(
+            f"UPDATE self_improvement_proposals SET {assignments} WHERE id=? AND status IN ({placeholders})",
+            (*values.values(), proposal_id, *expected),
+        )
+        if cursor.rowcount != 1:
+            raise ProposalRepositoryError("Proposal state changed; reload it before continuing.")
+        _append_event(conn, proposal_id, event_type, details)
+        row = conn.execute("SELECT * FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone()
+    return _proposal(row, include_patch=True)
+
+
+def append_publication_event(proposal_id: int, details: dict[str, Any]) -> None:
+    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
+        raise ValueError("proposal_id must be a positive integer.")
+    if not isinstance(details, dict):
+        raise ValueError("Publication event details must be an object.")
+    initialize_store()
+    with connection() as conn:
+        if conn.execute("SELECT 1 FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone() is None:
+            raise KeyError(proposal_id)
+        _append_event(conn, proposal_id, "approved_for_pr", details)
+
+
+def proposal_events(proposal_id: int) -> list[dict[str, Any]]:
+    if isinstance(proposal_id, bool) or not isinstance(proposal_id, int) or proposal_id < 1:
+        raise ValueError("proposal_id must be a positive integer.")
+    initialize_store()
+    with connection() as conn:
+        if conn.execute("SELECT 1 FROM self_improvement_proposals WHERE id=?", (proposal_id,)).fetchone() is None:
+            raise KeyError(proposal_id)
+        rows = conn.execute(
+            "SELECT event_type,actor,details_json,created_at FROM self_improvement_events WHERE proposal_id=? ORDER BY id",
+            (proposal_id,),
+        ).fetchall()
+    return [
+        {"event_type": row["event_type"], "actor": row["actor"],
+         "details": json.loads(row["details_json"]), "created_at": row["created_at"]}
+        for row in rows
+    ]
+
+
+__all__ = [
+    "ProposalRepositoryError", "create_proposal", "get_proposal", "list_proposals",
+    "transition_proposal", "append_publication_event", "proposal_events",
+]

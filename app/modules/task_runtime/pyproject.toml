@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-task-runtime-contracts"
+version = "0.1.0"
+description = "Portable Task Runtime contracts, queue, worker and optional HTTP API"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["task_runtime", "task_runtime.api", "task_runtime.application", "task_runtime.domain", "task_runtime.infrastructure", "task_runtime.scripts"]
+package-dir = { task_runtime = ".", "task_runtime.api" = "api", "task_runtime.application" = "application", "task_runtime.domain" = "domain", "task_runtime.infrastructure" = "infrastructure", "task_runtime.scripts" = "scripts" }
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]

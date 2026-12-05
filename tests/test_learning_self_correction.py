@@ -418,7 +418,7 @@ def test_web_claim_review_uses_selected_model_and_is_included_in_task_cost_estim
             "reviewer": "local_ollama_model_assisted_not_independent",
         }
 
-    monkeypatch.setattr(claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", fake_review)
     monkeypatch.setattr(
         learning_evidence_gate, "evaluate_lesson_evidence",
         lambda *_args, **_kwargs: {
@@ -517,7 +517,7 @@ def test_web_claim_review_budget_covers_generation_repair_and_review(
             "provider_usage": {"prompt_eval_count": 900, "eval_count": 150},
         }
 
-    monkeypatch.setattr(claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", fake_review)
     monkeypatch.setattr(
         learning_evidence_gate, "evaluate_lesson_evidence",
         lambda *_args, **_kwargs: {
@@ -593,7 +593,7 @@ def test_web_claim_review_does_not_repeat_an_already_reserved_review_stage(
     )
     review_calls = []
     monkeypatch.setattr(
-        claim_review, "review_answer_claims",
+        learning.knowledge_client, "review_answer_claims",
         lambda *_args, **_kwargs: review_calls.append(True),
     )
     monkeypatch.setattr(

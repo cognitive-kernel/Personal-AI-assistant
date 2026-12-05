@@ -240,7 +240,8 @@ def test_official_kaggle_cli_docs_are_not_blocked_by_kaggle_page_fetch_policy(mo
 
 def test_search_results_fall_back_to_bing_when_duckduckgo_has_no_parseable_results(monkeypatch):
     def fake_open(url, **kwargs):
-        if "duckduckgo.com" in url:
+        hostname = urllib.parse.urlsplit(url).hostname or ""
+        if hostname == "duckduckgo.com" or hostname.endswith(".duckduckgo.com"):
             return "<html><body>Search is unavailable</body></html>", "text/html"
         return (
             '<ol><li class="b_algo"><h2><a href="https://example.org/docs">'

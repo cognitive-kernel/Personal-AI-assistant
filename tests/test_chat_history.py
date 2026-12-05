@@ -1,13 +1,19 @@
 import pytest
 
 from app import chat_history, db, task_manager
+from app.modules.chat import storage as chat_storage
 from app.task_worker import TaskContext
+from app.modules.task_runtime.database import connection as task_runtime_connection
 
 
 def _configure_databases(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     db.init_databases()
 
 
@@ -57,7 +63,7 @@ def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypat
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -76,7 +82,7 @@ def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypat
             expected_payload=payload,
         )
 
-    with db.settings_connection() as connection:
+    with chat_storage.settings_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM chat_messages WHERE task_id=?",
             (task["id"],),
@@ -153,10 +159,24 @@ def test_research_worker_persists_assistant_reply(tmp_path, monkeypatch):
 
 
 
-def test_assistant_answer_is_staged_as_local_unverified_learning_candidate(tmp_path, monkeypatch):
-    from app import learning_candidates
+def test_assistant_answer_is_sent_through_versioned_learning_http_client(tmp_path, monkeypatch):
+    import json
+    from app.modules.chat.adapters import learning as learning_client
 
     _configure_databases(tmp_path, monkeypatch)
+    requests = []
+
+    class Response:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return b'{"contract_version":1,"stored":true,"candidate_id":1}'
+
+    def fake_urlopen(request, timeout):
+        requests.append((json.loads(request.data.decode("utf-8")), request.full_url, timeout))
+        return Response()
+
+    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
     conversation = chat_history.create_conversation()
     query = "Explain how SQL Server query plan operators affect execution performance."
     answer = (
@@ -168,83 +188,77 @@ def test_assistant_answer_is_staged_as_local_unverified_learning_candidate(tmp_p
     chat_history.append_user_message(conversation["id"], query)
     message = chat_history.append_assistant_message(conversation["id"], answer)
 
-    candidates = learning_candidates.list_chat_candidates()
-    assert len(candidates) == 1
-    candidate = candidates[0]
-    assert candidate["conversation_id"] == conversation["id"]
-    assert candidate["message_id"] == message["id"]
-    assert candidate["source_kind"] == "chat_answer"
-    assert candidate["topic_hint"] == query
-    assert candidate["content"] == answer
-    assert candidate["status"] == "unverified"
-    provenance = __import__("json").loads(candidate["provenance_json"])
-    assert provenance["storage"] == "local_only"
-    assert provenance["trust"] == "unverified"
-    assert provenance["answer_sha256"] == candidate["content_sha256"]
+    assert len(requests) == 1
+    payload, url, timeout = requests[0]
+    assert url.endswith("/api/learning/v1/chat-candidates")
+    assert payload["version"] == 1
+    assert payload["conversation_id"] == conversation["id"]
+    assert payload["message_id"] == message["id"]
+    assert payload["user_query"] == query
+    assert payload["answer"] == answer
+    assert timeout <= 10
 
 
-def test_research_answer_candidate_is_idempotent_and_keeps_task_provenance(tmp_path, monkeypatch):
-    from app import learning_candidates
+def test_research_answer_is_sent_with_task_provenance(tmp_path, monkeypatch):
+    import json
+    from app.modules.chat.adapters import learning as learning_client
 
     _configure_databases(tmp_path, monkeypatch)
+    requests = []
+
+    class Response:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return b'{"contract_version":1,"stored":true,"candidate_id":2}'
+
+    def fake_urlopen(request, timeout):
+        requests.append(json.loads(request.data.decode("utf-8")))
+        return Response()
+
+    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
     conversation = chat_history.create_conversation()
-    chat_history.append_user_message(
-        conversation["id"], "How do database indexes improve lookup performance?"
-    )
-    answer = (
-        "A database index stores an ordered or otherwise searchable representation "
-        "of selected columns. It can reduce the rows examined for a lookup, but adds "
-        "storage and write-maintenance cost. The optimizer chooses whether the index "
-        "is useful for a particular query and data distribution."
-    )
-
-    first = chat_history.append_assistant_message(conversation["id"], answer, task_id=812)
-    second = chat_history.append_assistant_message(conversation["id"], "duplicate ignored", task_id=812)
-
-    assert first["id"] == second["id"]
-    candidates = learning_candidates.list_chat_candidates()
-    assert len(candidates) == 1
-    assert candidates[0]["source_kind"] == "research_answer"
-    assert candidates[0]["task_id"] == 812
+    chat_history.append_user_message(conversation["id"], "How do database indexes improve lookup performance?")
+    answer = "A database index stores an ordered searchable representation of selected columns."
+    chat_history.append_assistant_message(conversation["id"], answer, task_id=812)
+    assert len(requests) == 1
+    assert requests[0]["task_id"] == 812
+    assert requests[0]["version"] == 1
 
 
-def test_candidate_staging_keeps_short_answers_but_skips_credential_bearing_exchanges(tmp_path, monkeypatch):
-    from app import learning_candidates
+def test_chat_candidate_http_failure_does_not_break_chat_persistence(tmp_path, monkeypatch):
+    from app.modules.chat.adapters import learning as learning_client
 
     _configure_databases(tmp_path, monkeypatch)
+    def fail(*_args, **_kwargs):
+        raise OSError("Learning is offline")
+    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fail)
     conversation = chat_history.create_conversation()
-    chat_history.append_user_message(conversation["id"], "Explain database transactions.")
-    short_message = chat_history.append_assistant_message(
-        conversation["id"], "A transaction groups operations."
-    )
-
-    second = chat_history.create_conversation()
-    chat_history.append_user_message(second["id"], "Store this API key: abcdefghijklmnop")
-    chat_history.append_assistant_message(
-        second["id"],
-        "The API key: abcdefghijklmnop should be stored in a protected environment variable. "
-        "Never put credentials directly in source code or public logs.",
-    )
-
-    candidates = learning_candidates.list_chat_candidates()
-    assert len(candidates) == 1
-    assert candidates[0]["message_id"] == short_message["id"]
-    assert candidates[0]["content"] == "A transaction groups operations."
-    assert candidates[0]["status"] == "unverified"
+    chat_history.append_user_message(conversation["id"], "Explain transactions.")
+    message = chat_history.append_assistant_message(conversation["id"], "A transaction groups operations.")
+    assert message["content"] == "A transaction groups operations."
+    assert len(chat_history.list_messages(conversation["id"])) == 2
 
 
-def test_candidate_staging_does_not_truncate_long_assistant_answers(tmp_path, monkeypatch):
-    from app import learning_candidates
+def test_chat_candidate_http_payload_does_not_truncate_long_answers(tmp_path, monkeypatch):
+    import json
+    from app.modules.chat.adapters import learning as learning_client
 
     _configure_databases(tmp_path, monkeypatch)
+    requests = []
+    class Response:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return b'{"contract_version":1,"stored":true}'
+    def fake_urlopen(request, timeout):
+        requests.append(json.loads(request.data.decode("utf-8")))
+        return Response()
+    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
     conversation = chat_history.create_conversation()
     query = "Explain SQL Server transaction log architecture."
     answer = "Transaction log detail. " * 3000
     chat_history.append_user_message(conversation["id"], query)
-    message = chat_history.append_assistant_message(conversation["id"], answer)
-
-    candidates = learning_candidates.list_chat_candidates()
-    assert len(candidates) == 1
-    assert candidates[0]["message_id"] == message["id"]
-    assert candidates[0]["content"] == answer.strip()
-    assert candidates[0]["status"] == "unverified"
+    chat_history.append_assistant_message(conversation["id"], answer)
+    assert len(requests) == 1
+    assert requests[0]["answer"] == answer

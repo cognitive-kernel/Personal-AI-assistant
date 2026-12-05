@@ -20,6 +20,7 @@ def _configure(tmp_path, monkeypatch):
         "ensure_daily_discovery_scheduled",
         lambda: {"status": "disabled_for_test"},
     )
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(tmp_path / "cloud_quota.sqlite3"))
 
 
 def test_cloud_resource_api_lists_candidates_and_latest_run(tmp_path, monkeypatch):

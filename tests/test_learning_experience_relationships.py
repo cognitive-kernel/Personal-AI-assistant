@@ -3,13 +3,36 @@ import json
 
 import pytest
 
-from app import db, learning, learning_candidate_experiences
+from app import db, experience, learning, learning_candidate_experiences, task_manager
+from app.task_worker import TaskContext
+from app.modules.experience.application import service as experience_service
+from app.modules.learning.infrastructure import experience_client
 
 
 @pytest.fixture
 def candidate_store(tmp_path, monkeypatch):
+    def persist_locally_for_test(**kwargs):
+        contract = kwargs.pop("task_contract")
+        context = TaskContext(
+            task_id=contract["task_id"], worker_id=contract["worker_id"],
+            lease_epoch=contract["lease_epoch"], queue_api=task_manager,
+        ) if contract else None
+        record, created = experience_service.create_failure_warning_if_missing(
+            kwargs.pop("topic"), kwargs.pop("problem"), kwargs.pop("hypothesis"),
+            test_plan=kwargs.pop("test_plan"), test_results=kwargs.pop("test_results"),
+            takeaway=kwargs.pop("takeaway"),
+            related_knowledge_id=kwargs.pop("related_knowledge_id"),
+            related_consensus_id=kwargs.pop("related_consensus_id"),
+            task_context=context,
+            expected_task_type=contract["expected_task_type"] if contract else None,
+            expected_payload=contract["expected_payload"] if contract else None,
+        )
+        return {"experience_id": int(record["id"]), "created": created,
+                "failure_sha256": kwargs.pop("failure_sha256")}
+    monkeypatch.setattr(experience_client, "record_failure_warning", persist_locally_for_test)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     job = learning.create_job("Relationship test", source_text="Reference text.")
     content = "A staged lesson whose failures remain auditable."
@@ -40,11 +63,7 @@ def test_channel_failure_experience_persists_direct_relationships(candidate_stor
         related_consensus_id=72,
     )
     assert result["created"] is True
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id, related_consensus_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == 41
     assert row["related_consensus_id"] == 72
 
@@ -81,11 +100,7 @@ def test_test_failure_experience_persists_direct_relationships(candidate_store):
         related_consensus_id=456,
     )
     assert result["created"] is True
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id, related_consensus_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == 123
     assert row["related_consensus_id"] == 456
 
@@ -129,9 +144,5 @@ def test_failure_experience_auto_links_to_same_job_lesson(candidate_store):
         channel="peer_ai",
         status="unavailable",
     )
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT related_knowledge_id FROM learning_experiences WHERE id=?",
-            (result["experience_id"],),
-        ).fetchone()
+    row = experience.get_experience(result["experience_id"])
     assert row["related_knowledge_id"] == knowledge_id

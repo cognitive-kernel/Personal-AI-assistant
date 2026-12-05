@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
 from types import SimpleNamespace
@@ -91,7 +93,7 @@ def test_stale_graph_task_cannot_store_review_result(graph_store):
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -126,22 +128,37 @@ def test_graph_edge_requires_two_model_reviews_and_live_source(graph_store, monk
         source_url="https://docs.example.test/cache", source_excerpt=excerpt,
     )
     monkeypatch.setattr(
-        "app.web_sources.fetch_public_document",
+        "app.modules.learning.infrastructure.research_client.fetch_public_document",
         lambda *_args, **_kwargs: SimpleNamespace(text="Official documentation: " + excerpt, title="Source"),
     )
+    reviewers = [
+        {"reviewer_id": "reviewer-one", "model_id": "model-one", "digest": "digest-one",
+         "provider_id": "test", "model": "reviewer-one", "kind": "test"},
+        {"reviewer_id": "reviewer-two", "model_id": "model-two", "digest": "digest-two",
+         "provider_id": "test", "model": "reviewer-two", "kind": "test"},
+    ]
     monkeypatch.setattr(
-        "app.ollama.list_models",
-        lambda: [
-            {"name": "reviewer-one", "digest": "digest-one"},
-            {"name": "reviewer-two", "digest": "digest-two"},
-        ],
+        "app.modules.learning.infrastructure.reviewer_client.list_reviewers",
+        lambda: reviewers,
     )
+
+    def run_reviewer(reviewer_id, *_args, **_kwargs):
+        reviewer = next(item for item in reviewers if item["reviewer_id"] == reviewer_id)
+        return {
+            "content": json.dumps({
+                "verdict": "supports",
+                "rationale": "The excerpt directly supports this causal relationship rather than mere correlation.",
+            }),
+            "model": reviewer["model"],
+            "provider_id": reviewer["provider_id"],
+            "digest": reviewer["digest"],
+            "model_id": reviewer["model_id"],
+            "reviewer_id": reviewer["reviewer_id"],
+        }
+
     monkeypatch.setattr(
-        "app.ollama.chat",
-        lambda *_args, **_kwargs: json.dumps({
-            "verdict": "supports",
-            "rationale": "The excerpt directly supports this causal relationship rather than mere correlation.",
-        }),
+        "app.modules.learning.infrastructure.reviewer_client.run_reviewer",
+        run_reviewer,
     )
 
     result = learning_knowledge_graph.review_edge(
@@ -164,10 +181,16 @@ def test_graph_review_stays_proposed_when_only_one_reviewer_is_available(graph_s
         source_url="https://docs.example.test/cache", source_excerpt=excerpt,
     )
     monkeypatch.setattr(
-        "app.web_sources.fetch_public_document",
+        "app.modules.learning.infrastructure.research_client.fetch_public_document",
         lambda *_args, **_kwargs: SimpleNamespace(text=excerpt, title="Source"),
     )
-    monkeypatch.setattr("app.ollama.list_models", lambda: [{"name": "only-reviewer", "digest": "one-digest"}])
+    monkeypatch.setattr(
+        "app.modules.learning.infrastructure.reviewer_client.list_reviewers",
+        lambda: [{
+            "reviewer_id": "only-reviewer", "model_id": "only-model", "digest": "one-digest",
+            "provider_id": "test", "model": "only-reviewer", "kind": "test",
+        }],
+    )
 
     result = learning_knowledge_graph.review_edge(
         edge["id"], expected_source_sha256=edge["source_sha256"]
@@ -196,22 +219,37 @@ def test_accepted_causal_edges_cannot_form_a_cycle(graph_store, monkeypatch):
         source_url="https://docs.example.test/cache", source_excerpt=excerpt,
     )
     monkeypatch.setattr(
-        "app.web_sources.fetch_public_document",
+        "app.modules.learning.infrastructure.research_client.fetch_public_document",
         lambda *_args, **_kwargs: SimpleNamespace(text=excerpt, title="Source"),
     )
+    reviewers = [
+        {"reviewer_id": "reviewer-one", "model_id": "model-one", "digest": "digest-one",
+         "provider_id": "test", "model": "reviewer-one", "kind": "test"},
+        {"reviewer_id": "reviewer-two", "model_id": "model-two", "digest": "digest-two",
+         "provider_id": "test", "model": "reviewer-two", "kind": "test"},
+    ]
     monkeypatch.setattr(
-        "app.ollama.list_models",
-        lambda: [
-            {"name": "reviewer-one", "digest": "digest-one"},
-            {"name": "reviewer-two", "digest": "digest-two"},
-        ],
+        "app.modules.learning.infrastructure.reviewer_client.list_reviewers",
+        lambda: reviewers,
     )
+
+    def run_reviewer(reviewer_id, *_args, **_kwargs):
+        reviewer = next(item for item in reviewers if item["reviewer_id"] == reviewer_id)
+        return {
+            "content": json.dumps({
+                "verdict": "supports",
+                "rationale": "The source directly supports the causal relationship in the requested scope.",
+            }),
+            "model": reviewer["model"],
+            "provider_id": reviewer["provider_id"],
+            "digest": reviewer["digest"],
+            "model_id": reviewer["model_id"],
+            "reviewer_id": reviewer["reviewer_id"],
+        }
+
     monkeypatch.setattr(
-        "app.ollama.chat",
-        lambda *_args, **_kwargs: json.dumps({
-            "verdict": "supports",
-            "rationale": "The source directly supports the causal relationship in the requested scope.",
-        }),
+        "app.modules.learning.infrastructure.reviewer_client.run_reviewer",
+        run_reviewer,
     )
     reviewed = learning_knowledge_graph.review_edge(
         edge["id"], expected_source_sha256=edge["source_sha256"]
@@ -234,14 +272,13 @@ def test_graph_review_honors_pause_after_source_fetch_before_model_calls(graph_s
         source_url="https://docs.example.test/cache", source_excerpt=excerpt,
     )
     monkeypatch.setattr(
-        "app.web_sources.fetch_public_document",
+        "app.modules.learning.infrastructure.research_client.fetch_public_document",
         lambda *_args, **_kwargs: SimpleNamespace(text=excerpt, title="Source"),
     )
     monkeypatch.setattr(
-        "app.learning_review_adapters.list_reviewers",
-        lambda *_args, **_kwargs: pytest.fail("Reviewers must not be resolved after pause."),
+        "app.modules.learning.infrastructure.reviewer_client.list_reviewers",
+        lambda: pytest.fail("Reviewers must not be resolved after pause."),
     )
-    monkeypatch.setattr("app.ollama.list_models", lambda: pytest.fail("Models must not be listed after pause."))
 
     class InterruptingContext:
         def checkpoint(self, value):
@@ -273,18 +310,23 @@ def test_graph_review_honors_cancel_between_two_reviewer_calls(graph_store, monk
         source_url="https://docs.example.test/cache", source_excerpt=excerpt,
     )
     reviewers = [
-        {"model": "reviewer-one", "provider_id": "test", "digest": "digest-one"},
-        {"model": "reviewer-two", "provider_id": "test", "digest": "digest-two"},
+        {"reviewer_id": "reviewer-one", "model_id": "model-one", "provider_id": "test",
+         "digest": "digest-one", "model": "reviewer-one", "kind": "test"},
+        {"reviewer_id": "reviewer-two", "model_id": "model-two", "provider_id": "test",
+         "digest": "digest-two", "model": "reviewer-two", "kind": "test"},
     ]
     calls = []
     monkeypatch.setattr(
-        "app.web_sources.fetch_public_document",
+        "app.modules.learning.infrastructure.research_client.fetch_public_document",
         lambda *_args, **_kwargs: SimpleNamespace(text=excerpt, title="Source"),
     )
-    monkeypatch.setattr("app.ollama.list_models", lambda: [])
-    monkeypatch.setattr("app.learning_review_adapters.list_reviewers", lambda *_args, **_kwargs: reviewers)
+    monkeypatch.setattr(
+        "app.modules.learning.infrastructure.reviewer_client.list_reviewers",
+        lambda: reviewers,
+    )
 
-    def run_reviewer(reviewer, *_args, **_kwargs):
+    def run_reviewer(reviewer_id, *_args, **_kwargs):
+        reviewer = next(item for item in reviewers if item["reviewer_id"] == reviewer_id)
         calls.append(reviewer["model"])
         return {
             "content": json.dumps({
@@ -294,9 +336,14 @@ def test_graph_review_honors_cancel_between_two_reviewer_calls(graph_store, monk
             "model": reviewer["model"],
             "provider_id": reviewer["provider_id"],
             "digest": reviewer["digest"],
+            "model_id": reviewer["model_id"],
+            "reviewer_id": reviewer["reviewer_id"],
         }
 
-    monkeypatch.setattr("app.learning_review_adapters.run_reviewer", run_reviewer)
+    monkeypatch.setattr(
+        "app.modules.learning.infrastructure.reviewer_client.run_reviewer",
+        run_reviewer,
+    )
 
     class InterruptingContext:
         def checkpoint(self, value):

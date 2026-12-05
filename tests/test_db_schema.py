@@ -6,6 +6,8 @@ from app import db, task_manager
 def _init_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     task_manager.initialize_task_store()
 
@@ -42,15 +44,13 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
 
     assert settings_tables == {
         "settings",
-        "sandbox_execution_consent",
-        "sandbox_execution_consent_events",
-        "experience_auto_capture_consent",
-        "experience_auto_capture_consent_events",
         "chat_conversations",
         "chat_messages",
         "chat_message_feedback",
     }
     assert {"key", "value_json", "updated_at"} <= settings_columns
+    assert "chat_research_runs" not in learning_tables
+    assert not {"learning_experience_source_checks", "learning_experience_feedback", "learning_experience_embeddings", "learning_experiences", "learning_experience_versions", "factual_source_revalidation_history"} & learning_tables
     assert {
         "learning_jobs",
         "learning_evidence",
@@ -58,8 +58,6 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "knowledge_items",
         "assessment_attempts",
         "assessment_semantic_reviews",
-        "self_improvement_proposals",
-        "self_improvement_events",
         "learning_review_schedule",
         "learning_review_events",
         "lesson_reviews",
@@ -68,7 +66,7 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "task_queue",
     } <= learning_tables
     assert {"quality_json", "path_topic_id"} <= columns["learning_jobs"]
-    assert {"static_check_json", "static_checked_at"} <= columns["self_improvement_proposals"]
+    assert not {"self_improvement_proposals", "self_improvement_events"} & learning_tables
     assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= columns["task_queue"]
     assert {
         "idx_task_queue_ready",

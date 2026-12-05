@@ -1,0 +1,40 @@
+[module]
+name = "research"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "research"
+standalone = false
+package = "portable-research"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[optional_dependencies.knowledge]
+enabled_by_default = false
+transport = "http"
+contracts = ["factual-claim-review/v1", "factual-knowledge-retrieval/v1"]
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "empty_context_and_insufficient_evidence"
+
+[capabilities]
+items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with injected inference port", "Portable research task contract with injected checkpoint, answer, and persistence ports", "Resumable multi-step research-plan execution with injected inference, answer, checkpoint, and interruption ports", "FastAPI route factory with injected task, conversation, validation and authentication ports"]
+
+[database]
+engine = "sqlite"
+environment = "RESEARCH_DB_PATH"
+default = "~/.research/research.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["research_plan_runs"]
+
+[api]
+base_path = "/api/research/v1"
+contract_version = 1
+endpoints = ["/sources/discover", "/sources/fetch"]
+auth = "loopback_client_and_optional_bearer_token"
+token_env = "RESEARCH_API_TOKEN"

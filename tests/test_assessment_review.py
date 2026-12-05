@@ -13,6 +13,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.db"))
     db.init_databases()
     evaluator_settings = {
         "factual_review_ollama_model": "independent-reviewer:1",
@@ -107,7 +108,7 @@ def test_semantic_review_rejects_attempt_from_another_job(tmp_path, monkeypatch)
 def test_learning_ui_exposes_opt_in_advisory_semantic_review():
     from pathlib import Path
 
-    page = (Path(__file__).parents[1] / "app" / "static" / "learning.js").read_text(
+    page = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(
         encoding="utf-8"
     )
     assert "مشاهده/اجرای بازبینی معنایی کمکی" in page

@@ -87,7 +87,7 @@ def test_spaced_repetition_requires_topic_to_belong_to_path(tmp_path, monkeypatc
 def test_learning_ui_exposes_spaced_repetition_controls():
     from pathlib import Path
 
-    page = (Path(__file__).parents[1] / "app" / "static" / "learning.js").read_text(
+    page = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(
         encoding="utf-8"
     )
     index = (Path(__file__).parents[1] / "app" / "static" / "index.html").read_text(
@@ -102,7 +102,7 @@ def test_learning_ui_exposes_spaced_repetition_controls():
 def test_learning_task_audit_history_formats_each_event_kind():
     from pathlib import Path
 
-    page = (Path(__file__).parents[1] / "app" / "static" / "learning.js").read_text(
+    page = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(
         encoding="utf-8"
     )
     assert "function formatTaskAuditEventChange(event)" in page

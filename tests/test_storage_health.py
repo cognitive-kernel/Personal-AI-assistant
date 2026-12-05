@@ -90,3 +90,35 @@ def test_local_dashboard_exposes_read_only_storage_health_panel():
     assert 'id="storage-health-output"' in page
     assert 'api("/api/health/storage")' in page
     assert "فقط‌خواندنی است" in page
+
+
+def test_storage_health_validates_cloud_module_owned_migration_history(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    db.init_databases()
+    cloud_resources.initialize_store()
+
+    result = storage_health.check_storage_health()
+    cloud = next(item for item in result["databases"] if item["name"] == "cloud_resources")
+    assert cloud["status"] == "ok"
+    assert cloud["schema_version"] == 10
+    assert cloud["expected_schema_version"] == 10
+    assert cloud["migration_history_valid"] is True
+    assert cloud["schema_fingerprint_matches"] is True
+
+
+def test_storage_health_detects_cloud_module_schema_drift_without_repairing(tmp_path, monkeypatch):
+    _configure(tmp_path, monkeypatch)
+    db.init_databases()
+    cloud_resources.initialize_store()
+    with sqlite3.connect(db.defaults.cloud_resources_db_path) as connection:
+        connection.execute("CREATE TABLE unexpected_cloud_table (id INTEGER PRIMARY KEY)")
+
+    result = storage_health.check_storage_health()
+    cloud = next(item for item in result["databases"] if item["name"] == "cloud_resources")
+    assert cloud["status"] == "schema_drift"
+    assert cloud["migration_history_valid"] is True
+    assert cloud["schema_fingerprint_matches"] is False
+    with sqlite3.connect(db.defaults.cloud_resources_db_path) as connection:
+        assert connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE name='unexpected_cloud_table'"
+        ).fetchone() is not None

@@ -1,0 +1,22 @@
+[module]
+name = "storage"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "schema_migrations"
+standalone = false
+package = "portable-storage-primitives"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[capabilities]
+items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Verified atomic SQLite backup and restore engine with injected database paths", "Local backup/restore API factory with injected filesystem, database and authentication ports"]
+
+[database]
+engine = "sqlite"
+environment = "STORAGE_DB_PATH"
+default = "~/.storage-module/storage.sqlite3"
+owned = true
+migration_table = "storage_module_migrations"

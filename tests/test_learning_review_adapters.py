@@ -205,3 +205,67 @@ def test_external_reviewer_response_is_bounded_before_json_parsing(monkeypatch):
     assert captured["read_limit"] == 65537
 
 
+
+
+def test_local_ollama_reviewer_uses_loopback_http_contract_without_host_runtime(monkeypatch):
+    reviewer = {
+        "kind": "ollama", "provider_id": "ollama", "model": "local-reviewer",
+        "digest": "a" * 64, "model_id": "local-reviewer@" + "a" * 64,
+        "reviewer_id": "ollama:local-reviewer@" + "a" * 64,
+        "base_url": "http://127.0.0.1:11434", "timeout_seconds": 45,
+    }
+    captured = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, limit):
+            captured["read_limit"] = limit
+            return json.dumps({"message": {"content": "evidence reviewed"}}).encode()
+
+    class Opener:
+        def open(self, request, *, timeout):
+            captured["request"] = request
+            captured["timeout"] = timeout
+            return Response()
+
+    def build_opener(*handlers):
+        captured["handlers"] = handlers
+        return Opener()
+
+    monkeypatch.setattr("app.learning_review_adapters.urllib.request.build_opener", build_opener)
+    result = learning_review_adapters.run_reviewer(
+        reviewer, "Review this claim.", system_prompt="Be conservative."
+    )
+    assert result["content"] == "evidence reviewed"
+    assert captured["request"].full_url == "http://127.0.0.1:11434/api/chat"
+    assert captured["timeout"] == 45
+    assert captured["read_limit"] == 65537
+    payload = json.loads(captured["request"].data.decode())
+    assert payload["model"] == "local-reviewer"
+    assert payload["stream"] is False
+    assert payload["options"]["num_predict"] == 500
+    assert any(
+        isinstance(handler, urllib.request.ProxyHandler) and handler.proxies == {}
+        for handler in captured["handlers"]
+    )
+
+
+@pytest.mark.parametrize("base_url", [
+    "http://192.168.1.5:11434",
+    "https://127.0.0.1:11434",
+    "http://127.0.0.1:8080",
+    "http://localhost",
+    "http://127.0.0.1:11434/path",
+])
+def test_local_ollama_reviewer_rejects_non_contract_endpoints(base_url):
+    reviewer = {
+        "kind": "ollama", "model": "local-reviewer", "digest": "a" * 64,
+        "model_id": "local-reviewer@" + "a" * 64,
+        "reviewer_id": "ollama:local-reviewer@" + "a" * 64,
+        "base_url": base_url,
+    }
+    with pytest.raises(learning_review_adapters.ReviewProviderUnavailable, match="loopback origin"):
+        learning_review_adapters.run_reviewer(
+            reviewer, "Review this claim.", system_prompt="Be conservative."
+        )

@@ -1,0 +1,25 @@
+[module]
+name = "self-improvement"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "self_improvement"
+standalone = false
+package = "portable-self-improvement-ledger"
+
+[dependencies]
+external = []
+services = ["Git CLI >=2.30 (repository validation and worktree operations)", "GitHub REST API (optional; requires explicit token and repository configuration)", "Sandbox execution provider (optional; injected by Host or embedding application)"]
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[database]
+engine = "sqlite"
+environment = "SELF_IMPROVEMENT_DB_PATH"
+default = "~/.self-improvement-module/self_improvement.sqlite3"
+owned = true
+migration_table = "self_improvement_migrations"
+schema_version = 1
+tables = ["self_improvement_proposals", "self_improvement_events"]
+
+[capabilities]
+items = ["Private proposal ledger", "Portable Git/GitHub proposal orchestration with injected Sandbox execution ports", "Module-owned repository with compare-and-swap lifecycle transitions and immutable event history", "Checksummed schema migration", "Fail-closed schema validation", "Exact SQLite schema-drift, integrity and foreign-key validation", "Deterministic unified-diff validation with strict path and patch limits", "Portable proposal HTTP route factory with injected service and authentication ports"]

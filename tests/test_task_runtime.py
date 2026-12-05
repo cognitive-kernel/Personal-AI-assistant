@@ -3,7 +3,8 @@ import time
 
 import pytest
 
-from app import db, task_manager
+from app import task_manager
+from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.task_runtime import TaskRuntime, reject_unregistered_task
 from app.task_worker import PermanentTaskError
 
@@ -15,9 +16,8 @@ def test_unregistered_task_handler_fails_closed():
 
 @pytest.fixture
 def runtime_store(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
 
 
@@ -97,7 +97,7 @@ def test_new_runtime_reclaims_expired_lease_and_resumes_from_checkpoint(runtime_
         task["id"], "previous-process", {"phase": "before_restart", "cursor": 17},
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -233,7 +233,7 @@ def test_expired_sandbox_lease_is_reconciled_before_cleanup_callback(runtime_sto
         {"phase": "sandbox_started", "source_sha256": "a" * 64},
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET lease_expires_at=?, updated_at=? WHERE id=?",
             (

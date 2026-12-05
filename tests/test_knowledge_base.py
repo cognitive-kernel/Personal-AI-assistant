@@ -2,7 +2,6 @@ from __future__ import annotations
 import email.message
 import urllib.request
 import pytest
-from app import db
 from app import knowledge_base
 
 @pytest.mark.parametrize("url", [
@@ -96,9 +95,8 @@ def test_pinned_resolver_returns_only_validated_public_ip(monkeypatch):
 
 
 def test_ingest_and_search_are_idempotent_and_source_attributed(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
+    knowledge_base.initialize_store()
     monkeypatch.setattr(
         knowledge_base.socket, "getaddrinfo",
         lambda *a, **k: [(None, None, None, None, ("8.8.8.8", 443))],
