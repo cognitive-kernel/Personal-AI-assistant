@@ -11,6 +11,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .... import experience
+from ....modules.learning.domain import candidate_failures as failure_rules
 from ....db import init_databases, learning_connection
 
 if TYPE_CHECKING:
@@ -18,11 +19,7 @@ if TYPE_CHECKING:
 
 
 def _validate_relationship_id(value: Any, field: str) -> int | None:
-    if value is None:
-        return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        raise ValueError(f"{field} must be a positive integer or None.")
-    return value
+    return failure_rules.validate_relationship_id(value, field)
 
 
 def _resolve_related_knowledge_id(candidate_id: int, supplied_id: int | None) -> int | None:
@@ -76,36 +73,17 @@ def record_candidate_test_failure(
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
-        raise ValueError("candidate_id must be a positive integer.")
+    failure_rules.validate_candidate_id(candidate_id)
     if not isinstance(topic, str) or not topic.strip():
         raise ValueError("topic is required.")
     related_knowledge_id = _validate_relationship_id(related_knowledge_id, "related_knowledge_id")
     related_consensus_id = _validate_relationship_id(related_consensus_id, "related_consensus_id")
-    for digest in (content_sha256, test_plan_sha256):
-        if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
-            raise ValueError("Content and plan hashes must be lowercase SHA-256 digests.")
-    if not isinstance(outcomes, list) or not outcomes or len(outcomes) > 3:
-        raise ValueError("One to three test outcomes are required.")
-    bounded: list[dict[str, Any]] = []
-    for item in outcomes:
-        if not isinstance(item, dict) or not isinstance(item.get("test"), str) or not item["test"].strip():
-            raise ValueError("Every outcome must name its test.")
-        if type(item.get("passed")) is not bool:
-            raise ValueError("Every outcome must have a boolean passed field.")
-        bounded.append({
-            "test": item["test"][:120],
-            "passed": item["passed"],
-            "status": str(item.get("status", "unknown"))[:40],
-            "expected_stdout_sha256": str(item.get("expected_stdout_sha256", ""))[:64],
-            "actual_stdout_sha256": str(item.get("actual_stdout_sha256", ""))[:64],
-            "stderr_sha256": str(item.get("stderr_sha256", ""))[:64],
-            "reason": str(item.get("reason", ""))[:160],
-        })
+    failure_rules.validate_sha256(content_sha256, "content_sha256")
+    failure_rules.validate_sha256(test_plan_sha256, "test_plan_sha256")
+    bounded = failure_rules.normalize_test_outcomes(outcomes)
     init_databases()
     related_knowledge_id = _resolve_related_knowledge_id(candidate_id, related_knowledge_id)
-    canonical = json.dumps(bounded, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    failure_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    failure_sha256 = failure_rules.test_failure_sha256(bounded)
     title = ("Test failure: " + topic.strip())[:300]
     problem = (
         f"Candidate {candidate_id} failed a human-reviewed sandbox test. "
@@ -159,25 +137,17 @@ def record_candidate_channel_failure(
     expected_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Persist an idempotent web/peer channel failure as a cautionary, searchable experience."""
-    if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
-        raise ValueError("candidate_id must be a positive integer.")
+    failure_rules.validate_candidate_id(candidate_id)
     if not isinstance(topic, str) or not topic.strip():
         raise ValueError("topic is required.")
     related_knowledge_id = _validate_relationship_id(related_knowledge_id, "related_knowledge_id")
     related_consensus_id = _validate_relationship_id(related_consensus_id, "related_consensus_id")
-    if not isinstance(content_sha256, str) or len(content_sha256) != 64 or any(
-        char not in "0123456789abcdef" for char in content_sha256
-    ):
-        raise ValueError("content_sha256 must be a lowercase SHA-256 digest.")
+    failure_rules.validate_sha256(content_sha256, "content_sha256")
     if channel not in {"research_web", "peer_ai"}:
         raise ValueError("Only web and peer-AI review failures are supported.")
     if status not in {"failed", "unavailable"}:
         raise ValueError("Only failed or unavailable channel outcomes may be recorded.")
-    safe_error_type = (
-        (re.sub(r"[^A-Za-z0-9_.-]", "_", error_type)[:80] or "unknown")
-        if isinstance(error_type, str)
-        else "unknown"
-    )
+    safe_error_type = failure_rules.normalize_error_type(error_type)
     init_databases()
     related_knowledge_id = _resolve_related_knowledge_id(candidate_id, related_knowledge_id)
     identity = {
@@ -189,9 +159,15 @@ def record_candidate_channel_failure(
         "related_knowledge_id": related_knowledge_id,
         "related_consensus_id": related_consensus_id,
     }
-    failure_sha256 = hashlib.sha256(
-        json.dumps(identity, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
-    ).hexdigest()
+    failure_sha256 = failure_rules.channel_failure_sha256(
+        candidate_id=candidate_id,
+        content_sha256=content_sha256,
+        channel=channel,
+        status=status,
+        error_type=safe_error_type,
+        related_knowledge_id=related_knowledge_id,
+        related_consensus_id=related_consensus_id,
+    )
     channel_label = "web research" if channel == "research_web" else "peer-AI review"
     title = (f"{channel_label} failure: {topic.strip()}")[:300]
     problem = (
