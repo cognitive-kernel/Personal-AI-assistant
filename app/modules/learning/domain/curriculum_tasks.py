@@ -516,3 +516,12 @@ def _source_evidence_batch(
     ordered = _ordered_source_evidence(sources)
     start = batch_index * MAX_PROMPT_SOURCE_EXCERPTS
     return ordered[start:start + MAX_PROMPT_SOURCE_EXCERPTS]
+
+# Public names for the pure policy functions are part of the module API.
+version_order_key = _version_order_key
+validate_chronological_topics = _validate_chronological_topics
+merge_release_ledger = _merge_release_ledger
+parse_outline = _parse_outline
+ordered_source_evidence = _ordered_source_evidence
+source_evidence_batch_count = _source_evidence_batch_count
+source_evidence_batch = _source_evidence_batch
