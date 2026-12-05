@@ -273,8 +273,8 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
 
         class ReviewContext:
             task_id = 991
-        worker_id = "test-worker"
-        lease_epoch = 1
+            worker_id = "test-worker"
+            lease_epoch = 1
             def checkpoint(self, _value): pass
 
             def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
