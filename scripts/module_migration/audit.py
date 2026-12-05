@@ -199,7 +199,6 @@ HOST_DOMAIN_LOGIC_CANDIDATES = {
     "app/host/adapters/learning/candidate_channels.py": ("learning", "candidate channel reservation and result persistence"),
     "app/host/adapters/learning/candidate_experiences.py": ("learning", "candidate test/channel failure relationship logic"),
     "app/host/adapters/learning/candidate_routes.py": ("learning", "candidate lifecycle API orchestration and validation"),
-    "app/host/adapters/learning/durable_budget.py": ("learning", "learning budget reservation and accounting"),
     "app/host/adapters/learning/review_adapters.py": ("learning", "review provider policy and execution"),
     "app/host/adapters/learning/review_routes.py": ("learning", "review API behavior and lifecycle transitions"),
     "app/host/adapters/knowledge/lifecycle.py": ("knowledge", "candidate review, readiness and promotion policy"),
