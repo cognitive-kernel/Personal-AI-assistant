@@ -56,3 +56,8 @@ This is not yet a standalone database boundary: the path/topic/job tables are st
 The browser-learning course lifecycle, retry policy, lease heartbeat, recovery, and CDP interaction now live in `application/browser_learning.py`. The Host adapter only configures the current database port and exposes the module implementation for existing application entry points.
 
 The worker still persists its course/lesson/lease tables through the Host DB port. This is an ownership extraction, not a standalone-storage claim; the database transport and schema ownership must still be replaced before enabling standalone mode.
+
+
+## Spaced-repetition service ownership
+
+The persistence service for review events and due schedules now lives in `application/spaced_repetition.py`; the deterministic scheduling policy remains in `domain/spaced_repetition.py`. The Host adapter only configures the database port and exposes the module API. The current review/path tables are still in the legacy Host database, so this is not a standalone-storage claim.
