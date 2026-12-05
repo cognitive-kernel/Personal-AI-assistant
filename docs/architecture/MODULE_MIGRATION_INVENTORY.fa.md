@@ -1746,3 +1746,13 @@ app/
 - این مرحله هنوز پورت DB و task-dispatch تزریق‌شده از Host دارد؛ بنابراین حذف وابستگی Host-port هنوز انجام نشده و Learning همچنان standalone نیست.
 - commitها: انتقال سرویس `5846b6c`، تبدیل adapter به composition `05eb660`، ثبت مالکیت `4f7afae`، تکمیل wiring مربوط به source-sync `4e7d959`.
 - اجرای CI برای تأیید تست‌ها و ممیزی exact-head باید روی commit نهایی این مرحله بررسی شود.
+
+
+## مرحلهٔ انتقال Recommendations در Learning — ۲۰۲۶-۱۲-۰۵
+
+- منطق رتبه‌بندی پیشنهادها از Host به `app/modules/learning/application/recommendations.py` منتقل شد.
+- مصرف بازبینی معنایی اکنون مستقیماً از سرویس assessment-review متعلق به Learning است؛ import به facade میزبان حذف شد.
+- Host adapter فقط پورت DB را composition می‌کند و تابع عمومی را بازصادر می‌کند.
+- مالکیت فایل و capability manifest و README به‌روز شد؛ گیت ممیزی نیز با تست صریح composition-only بودن adapter اصلاح شد.
+- commitها: انتقال `34f31f8`، adapter `55814fd`، مالکیت `9ffbf87` و ثبت قابلیت/ممیزی در commitهای بعدی.
+- وابستگی DB هنوز Host-port است؛ این انتقال منطق دامنه را از Host خارج می‌کند اما استقلال standalone را اثبات نمی‌کند.
