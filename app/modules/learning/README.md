@@ -42,3 +42,10 @@ The module's package tests run in an isolated environment with only Learning dep
 سرویس تولید/بازبینی پیشنهادهای تقویت سرفصل و بازبینی منبع به `application/curriculum_evolution.py` منتقل شده است. این سرویس فقط پیشنهاد می‌سازد؛ تغییر مسیر یا صف‌گذاری بازتولید درس فقط پس از تصمیم صریح کاربر انجام می‌شود. منطق اصلی دیگر در Host نیست و فایل Host صرفاً پورت‌های DB و source-sync را در زمان composition متصل و API قدیمی را بازصادر می‌کند.
 
 **محدودیت فعلی استقلال:** سرویس هنوز برای DB و task-dispatch از پورت‌های تزریق‌شده در Host استفاده می‌کند. این استخراج، انتقال مالکیت منطق است نه اعلام استقلال کامل؛ تا جایگزینی این دو اتصال با قراردادهای مستقل و اجرای تست بستهٔ تمیز، `standalone=false` باقی می‌ماند.
+
+
+## Recommendation service ownership
+
+The deterministic, non-autonomous recommendation policy now lives in `application/recommendations.py`. Semantic review evidence is read through the Learning-owned assessment-review service. The Host adapter only injects the current database port and re-exports the API.
+
+This is not yet a standalone database boundary: the path/topic/job tables are still supplied through the Host DB port. Keep `standalone=false` until those records are owned by Learning and the DB port is replaced with an approved external contract.
