@@ -268,7 +268,13 @@ def _discover_and_store_sources(
     return combined, "web_retrieved"
 
 def _claim_review_sources(source_text: str) -> list[dict[str, str]]:
-    """Extract bounded source excerpts from the structured text stored by web discovery."""
+    """Extract bounded source excerpts from structured web-discovery text.
+
+    Older persisted jobs may contain separators as escaped ``\\n`` text
+    rather than physical line breaks. Normalize that transport encoding
+    before parsing while preserving all other source content.
+    """
+    source_text = source_text[:12000].replace("\\r\\n", "\n").replace("\\n", "\n")
     pattern = re.compile(
         r"Source title:\s*(?P<title>[^\n]{1,300})\n"
         r"Source URL:\s*(?P<url>https://[^\s]+)\n"
