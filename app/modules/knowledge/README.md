@@ -19,6 +19,7 @@ Import the public package as `knowledge`.
 - `knowledge.factual_knowledge`: create/search claims, attach evidence and tests, enforce lifecycle/evidence transitions, read immutable revisions and review history, and perform the copy-only legacy factual transfer.
 - `knowledge.repository.connection()`: open a transaction against the module-owned database and initialize checksummed migrations.
 - `knowledge.source_checks`: maintain bounded source-revalidation history through injected claim lookup, lifecycle-transition, URL-validation, and document-fetch ports.
+- `knowledge.services.verification`: execute the factual-claim verification workflow through injected Host ports for sandbox execution, consent, live-source fetching, and Task Runtime lease fencing.
 - `knowledge.source_index`: index and retrieve source-attributed HTML chunks using the module-owned FTS5 index and DNS-pinned HTTPS transport.
 - `knowledge.semantic_review`: deterministic factual-review rubric, documentation-version matching, strict response validation, and fail-closed adjudication. Model inference and settings are injected callables.
 - `knowledge.evaluate_claim_test_coverage`, `knowledge.recall_at_k`, `knowledge.precision_at_k`, and `knowledge.reciprocal_rank`: deterministic policy and retrieval metrics.
