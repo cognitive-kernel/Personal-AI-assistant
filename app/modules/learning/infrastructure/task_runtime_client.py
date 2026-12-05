@@ -62,13 +62,12 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
     """Return bounded task records; unavailable Task Runtime degrades to no usage metrics."""
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 2000:
         return []
-    base = _origin()
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
     if base is None:
         return []
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     tasks: list[dict[str, Any]] = []
     cursor: str | None = None
-    opener = build_opener(_NoRedirect())
     try:
         for _page in range(_MAX_PAGES):
             params = {"limit": str(_PAGE_SIZE)}
@@ -170,7 +169,7 @@ def create_managed_task(
             "lease_epoch": lease_epoch,
         }
 
-    base = _origin()
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -221,7 +220,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
     """Cancel the active Task Runtime record for a Learning job, if available."""
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         raise ValueError("job_id must be a positive integer.")
-    base = _origin()
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -232,7 +231,6 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
     }
     keys = (f"learning-job:{job_id}", f"learning-job:{job_id}:recovery:1")
     candidates: list[dict[str, Any] | None] = []
-    opener = build_opener(_NoRedirect())
     try:
         for key in keys:
             request = Request(
