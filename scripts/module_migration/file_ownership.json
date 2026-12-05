@@ -644,6 +644,8 @@
     "tests/test_autonomous_engineering_host_runner_provisioning.py": "host",
     "tests/test_autonomous_engineering_host_state_broker_bootstrap.py": "host",
     "tests/test_autonomous_engineering_host_recovery_policy.py": "host",
-    "app/modules/learning/infrastructure/review_adapters.py": "learning"
+    "app/modules/learning/infrastructure/review_adapters.py": "learning",
+    "app/host/adapters/learning/curriculum_evolution.py": "host",
+    "app/modules/learning/application/curriculum_evolution.py": "learning"
   }
 }
