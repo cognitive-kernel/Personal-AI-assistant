@@ -83,6 +83,7 @@ def test_host_domain_implementations_are_reported_even_when_path_owner_is_host()
     assert "app/host/adapters/learning/browser_learning.py" not in by_path
     assert "app/host/adapters/learning/spaced_repetition.py" not in by_path
     assert "app/host/adapters/learning/durable_budget.py" not in by_path
+    assert "app/host/adapters/learning/candidate_channels.py" not in by_path
 
 
 def test_legacy_module_implementations_are_not_hidden_by_host_manifest_entries():
