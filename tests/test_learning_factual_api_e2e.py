@@ -240,7 +240,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         assert claims[0]["lifecycle_status"] == "unverified"
         assert len(evidence) == 1
         assert evidence[0]["source_ref"] == url
-        assert evidence[0]["source_hash"] == source_hash
+        assert evidence[0]["source_hash"] == hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
         assert evidence[0]["source_type"] == "official_docs"
         applicability = json.loads(evidence[0]["applicability_json"])
         assert applicability["model_assisted_review_only"] is True
@@ -296,6 +296,7 @@ def test_learning_repair_attempt_records_both_prompt_fingerprints(tmp_path, monk
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
     bridge_learning_knowledge(monkeypatch, learning)
     monkeypatch.setattr(
         learning, "detect_hardware",
