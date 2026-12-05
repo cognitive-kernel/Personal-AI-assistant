@@ -105,3 +105,70 @@ def list_experiences(*, status: str, limit: int = 200) -> list[dict[str, Any]]:
         ):
             return []
     return [dict(item) for item in items]
+
+
+class ExperienceWriteUnavailable(RuntimeError):
+    """The optional Experience API could not durably accept a Learning warning."""
+
+
+def record_failure_warning(
+    *, topic: str, problem: str, hypothesis: str, status: str,
+    test_plan: list[dict[str, Any]], test_results: list[dict[str, Any]],
+    takeaway: str, related_knowledge_id: int | None,
+    related_consensus_id: int | None, failure_sha256: str,
+    task_contract: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Persist an immutable failed/review warning through Experience contract v1."""
+    if status != "failed":
+        raise ValueError("Learning may create only failed warning records.")
+    base = _origin()
+    if base is None:
+        raise ExperienceWriteUnavailable("Experience API is not configured on a loopback origin.")
+    payload = {
+        "contract_version": 1,
+        "topic": topic,
+        "problem": problem,
+        "hypothesis": hypothesis,
+        "status": status,
+        "test_plan": test_plan,
+        "test_results": test_results,
+        "takeaway": takeaway,
+        "related_knowledge_id": related_knowledge_id,
+        "related_consensus_id": related_consensus_id,
+        "failure_sha256": failure_sha256,
+        "task": task_contract,
+    }
+    token = os.environ.get("EXPERIENCE_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}{_PATH}/failure-warnings",
+        data=json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers={
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            raise ExperienceWriteUnavailable("Experience API response exceeded the size limit.")
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError) as exc:
+        raise ExperienceWriteUnavailable("Experience API could not persist the Learning warning.") from exc
+    if (
+        not isinstance(envelope, dict)
+        or envelope.get("contract_version") != 1
+        or isinstance(envelope.get("experience_id"), bool)
+        or not isinstance(envelope.get("experience_id"), int)
+        or envelope["experience_id"] < 1
+        or type(envelope.get("created")) is not bool
+        or envelope.get("failure_sha256") != failure_sha256
+    ):
+        raise ExperienceWriteUnavailable("Experience API returned an invalid warning response.")
+    return {
+        "experience_id": envelope["experience_id"],
+        "created": envelope["created"],
+        "failure_sha256": failure_sha256,
+    }
