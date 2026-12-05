@@ -10,24 +10,23 @@ import json
 import re
 from datetime import datetime, timezone
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
 
 from .... import learning, ollama, task_manager, web_sources
 from ....db import get_settings, learning_connection
 from ....task_worker import PermanentTaskError, RetryableTaskError, TaskContext
 
 from ....modules.learning.domain.curriculum_tasks import (
-    validate_curriculum_payload,
+    DEFAULT_TOPICS_PER_BATCH,
+    MAX_SOURCE_EXCERPT_CHARS,
+    MAX_TOPICS_PER_BATCH,
+    MIN_TOPICS_PER_BATCH,
     normalized_source_url as _normalized_source_url,
     valid_checkpoint as _valid_checkpoint,
+    validate_curriculum_payload,
 )
 
 CURRICULUM_TASK_TYPE = "learning.plan_curriculum"
-MIN_TOPICS_PER_BATCH = 8
-DEFAULT_TOPICS_PER_BATCH = 24
-MAX_TOPICS_PER_BATCH = 40
 MAX_PROMPT_SOURCE_EXCERPTS = 8
-MAX_SOURCE_EXCERPT_CHARS = 1000
 MAX_PROMPT_CHARS = 20000
 CURRICULUM_CONTEXT_TOKENS = 8192
 
