@@ -426,6 +426,8 @@ def test_candidate_review_worker_runs_channels_independently_and_never_promotes(
     checkpoints = []
     class Context:
         task_id = 101
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -483,6 +485,8 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
 
     class Context:
         task_id = 808
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -546,6 +550,8 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
         )
     class Context:
         task_id = 205
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -583,6 +589,8 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
 
     class Context:
         task_id = 202
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -641,6 +649,8 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
 
     class Context:
         task_id = 203
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -687,6 +697,8 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
 
     class Context:
         task_id = 206
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -729,6 +741,8 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
 
     class Context:
         task_id = 204
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -790,6 +804,8 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 
     class Context:
         task_id = 901
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -887,6 +903,8 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
 
     class Context:
         task_id = 902
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -978,6 +996,8 @@ def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(rev
 
     class Context:
         task_id = 909
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -1125,6 +1145,8 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
 
     class Context:
         task_id = 991
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
@@ -1226,6 +1248,8 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
 
     class Context:
         task_id = 992
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
