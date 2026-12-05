@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from typing import Any, Callable
 from urllib.parse import urlparse
 
@@ -109,6 +110,7 @@ def build_handler(
     sandbox_consent_enabled: Callable[[], bool],
     fetch_public_document: Callable[..., Any],
     verify_live_source_excerpt: Callable[[str, str], str] | None = None,
+    review_claim_against_source: Callable[..., Any],
 ) -> Callable[[dict[str, Any], dict[str, Any] | None, Any], dict[str, Any]]:
     verify_source = verify_live_source_excerpt or (
         lambda url, excerpt: _verify_live_source_excerpt(url, excerpt, fetch_public_document)
@@ -247,7 +249,7 @@ def build_handler(
         )
         evidence = source_items[0]
         try:
-            semantic_decision = factual_semantic_review.review_claim_against_source(
+            semantic_decision = review_claim_against_source(
                 claim=candidate["claim"],
                 claim_hash=candidate["claim_hash"],
                 source_excerpt=excerpt,
@@ -279,7 +281,7 @@ def build_handler(
         }, checkpoint, context)
         if context.control_status() != "running":
             raise RuntimeError("Factual claim test stopped before evidence could be recorded.")
-        if not sandbox_consent.is_enabled():
+        if not sandbox_consent_enabled():
             raise RuntimeError("Factual claim test stopped because sandbox consent was revoked.")
 
         stdout = str(result.get("stdout", ""))
