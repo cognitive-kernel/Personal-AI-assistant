@@ -74,7 +74,8 @@ def test_host_adapters_are_classified_as_host_composition_not_module_code():
 def test_host_domain_implementations_are_reported_even_when_path_owner_is_host():
     candidates = host_domain_logic_candidates()
     by_path = {item["path"]: item for item in candidates}
-    assert by_path["app/host/adapters/learning/curriculum_tasks.py"]["module"] == "learning"
+    assert "app/host/adapters/learning/curriculum_tasks.py" not in by_path
+    assert owner_for_path(Path("app/modules/learning/application/curriculum_tasks.py")) == "learning"
     assert by_path["app/host/adapters/knowledge/lifecycle.py"]["module"] == "learning"
     assert "app/host/adapters/knowledge/verification_tasks.py" not in by_path
     assert by_path["app/host/adapters/research/chat.py"]["module"] == "research"
