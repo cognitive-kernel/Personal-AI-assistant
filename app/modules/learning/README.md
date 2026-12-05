@@ -49,3 +49,10 @@ The module's package tests run in an isolated environment with only Learning dep
 The deterministic, non-autonomous recommendation policy now lives in `application/recommendations.py`. Semantic review evidence is read through the Learning-owned assessment-review service. The Host adapter only injects the current database port and re-exports the API.
 
 This is not yet a standalone database boundary: the path/topic/job tables are still supplied through the Host DB port. Keep `standalone=false` until those records are owned by Learning and the DB port is replaced with an approved external contract.
+
+
+## Browser learning worker ownership
+
+The browser-learning course lifecycle, retry policy, lease heartbeat, recovery, and CDP interaction now live in `application/browser_learning.py`. The Host adapter only configures the current database port and exposes the module implementation for existing application entry points.
+
+The worker still persists its course/lesson/lease tables through the Host DB port. This is an ownership extraction, not a standalone-storage claim; the database transport and schema ownership must still be replaced before enabling standalone mode.
