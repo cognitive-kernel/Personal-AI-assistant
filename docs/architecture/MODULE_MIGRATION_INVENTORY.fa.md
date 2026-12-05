@@ -1718,3 +1718,21 @@ app/
 ### وضعیت CI پس از اصلاحات
 
 در زمان ثبت این بخش، اجرای کامل تست و Independent Module Tests هنوز در حال اجرا/صف است؛ نتیجهٔ نهایی آن‌ها باید جداگانه از Actions تأیید شود. گیت Module Isolation Audit همچنان به‌درستی به علت ۱۷ مورد Host domain logic قرمز است. این snapshot به معنی پذیرش استقلال هیچ ماژولی نیست.
+
+
+## مرحلهٔ انتقال Reviewer در Learning — ۲۰۲۶-۱۲-۰۵
+
+- SHA مرجع این snapshot: `e85185d8f90e1791e2097983f1b92e8353da977a`.
+- پیاده‌سازی `review_adapters.py` از `app/host/adapters/learning/` به `app/modules/learning/infrastructure/review_adapters.py` منتقل شد.
+- فایل Host قدیمی حذف شد؛ facade ریشهٔ `app/learning_review_adapters.py` اکنون فقط API ماژول Learning را بازصادرات می‌کند.
+- وابستگی اجرای reviewer محلی به `app.ollama` حذف شد. ماژول از قرارداد HTTP خود Ollama یعنی `POST /api/chat` استفاده می‌کند؛ مقصد فقط loopback با پورت صریح ۱۱۴۳۴ است، proxy محیطی و redirect غیرفعال‌اند، زمان انتظار و اندازهٔ پاسخ محدود است.
+- قرارداد `ollama_reviewer` در `app/modules/learning/module.toml` ثبت شد؛ نسخهٔ قرارداد ۱، endpoint برابر `/api/chat` و fallback برابر `reviewer_unavailable` است.
+- تست‌های انتخاب reviewer و امنیت provider خارجی حفظ شدند و تست‌های جدید برای درخواست HTTP محلی، بستن proxy، محدودیت پاسخ و رد مقصدهای غیرمجاز افزوده شدند.
+- commitهای این مرحله: انتقال `5d744f6`، facade `634ba14`، حذف Host `0d3d129`، مالکیت فایل `969bb6a`، قرارداد manifest `6df8431`، تست HTTP `6609e17` و سخت‌سازی پورت `8973d61` و `e85185d`.
+- ممیزی exact-head برای SHA فوق: [Module Isolation Audit — run 47500037145](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47500037145). نتیجه: ۱٬۴۹۱ فایل tracked، صفر فایل بی‌مالک، صفر فایل ماژولی بیرون از پوشهٔ مالک، ۶٬۰۹۸ یال import، صفر وابستگی کاندید بین‌ماژولی، صفر یال Legacy ماژول به Host، صفر نقض مرز import، صفر خطای parse و صفر خطای قرارداد DB. تعداد Host domain logic candidates از ۱۷ به **۱۶** کاهش یافت؛ شکست audit فقط به‌دلیل همین ۱۶ مورد باقی‌مانده است.
+- تست مستقل Learning در run [47499925310](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47499925310) برای SHA قبلی `6609e17` موفق شد؛ job مستقل Learning و تست Host composition هر دو موفق بودند. تست‌های کامل روی SHAهای جدیدتر هنگام ثبت این گزارش هنوز در حال اجرا هستند و تا پایان آن‌ها نتیجهٔ سبز اعلام نمی‌شود.
+- `standalone = false` برای Learning حفظ شد؛ انتقال یک adapter به‌تنهایی اثبات‌کنندهٔ استقلال کامل ماژول نیست.
+
+### مانع مرحلهٔ بعد
+
+فایل‌های `candidate_channels.py` و `candidate_experiences.py` مستقیماً از جداول و connection متعلق به پایگاه‌دادهٔ قدیمی Host استفاده می‌کنند؛ دومی علاوه بر آن به ثبت Experience وابسته است. پایگاه‌دادهٔ مستقل Learning در حال حاضر فقط migrationهای ثبت semantic review و chat candidates را دارد و هنوز schema لازم برای ledger کانال و candidateهای قدیمی را مالک نیست. انتقال این دو فایل بدون انتقال schema و داده یا ایجاد قرارداد نسخه‌دار بین‌ماژولی، صرفاً جابه‌جایی ظاهری خواهد بود؛ بنابراین آن‌ها در فهرست ۱۶ مورد باز باقی می‌مانند.
