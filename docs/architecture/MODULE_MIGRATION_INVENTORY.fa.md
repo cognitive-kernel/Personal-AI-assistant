@@ -1791,3 +1791,60 @@ app/
 - تست‌های موجود `tests/test_learning_candidate_channels.py` حفظ شده‌اند.
 - commitها: انتقال `dbd29e1`، composition `fa66dbc`، مالکیت `391ca4a` و ثبت ممیزی/مستندات در commitهای بعدی.
 - ledger هنوز از DB قدیمی استفاده می‌کند و fencing به قرارداد HTTP مستقل Task Runtime منتقل نشده است.
+
+
+## ممیزی مجدد روی SHA فعلی شاخه — ۲۰۲۶-۱۲-۰۵
+
+### مبنای اجرا
+
+- SHA دقیق: `654844ff30ba841fcc308203713da7f0e2770434` (شاخه `refactor/independent-module-layout`).
+- گزارش ممیزی: [run 47525521066](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521066).
+- artifact: [module-isolation-audit.zip](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521066/artifacts/15934023931).
+- تست کامل پروژه: [run 47525521030](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521030)؛ jobهای Linux و Windows موفق‌اند.
+- تست‌های خود audit موفق‌اند؛ مرحله تولید گزارش نیز موفق بوده است. گیت نهایی audit با exit code 1 متوقف شده، چون هفت مورد منطق دامنه در Host باقی است.
+
+### شمارنده‌های exact-head
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل tracked | ۱٬۵۱۰ |
+| فایل Python | ۱٬۲۱۱ |
+| فایل غیر Python | ۲۹۸ |
+| ورودی مالکیت صریح | ۶۵۲ |
+| فایل بی‌مالک | ۰ |
+| فایل ماژولی خارج از پوشه مالک | ۰ |
+| خطای manifest مالکیت | ۰ |
+| یال import ایستا/پویا | ۶٬۱۹۵ |
+| محل dynamic import / تعداد فراخوانی | ۹۶ / ۱۱۶ |
+| فراخوانی dynamic با هدف غیرثابت/حل‌نشده | ۲۹ |
+| محل `spec_from_file_location` | ۸ |
+| فایل حساس به مسیر/runtime / تعداد marker | ۵۲۲ / ۵٬۹۸۶ |
+| وابستگی کاندید بین‌ماژولی | ۰ |
+| یال Legacy ماژول به Host | ۰ |
+| نقض مرز import | ۰ |
+| یال composition در Host | ۲۵۴ |
+| فایل UI ماژولی / نقض مرز UI | ۲۱ / ۰ |
+| خطای parse | ۰ |
+| قرارداد ساختاری DB / خطا | ۱۷ / ۰ |
+| ادعای standalone فعال | ۰ |
+| منطق دامنه Host | ۷ |
+
+### فهرست دقیق موارد باز Host
+
+1. `app/host/adapters/autonomous_engineering/router.py` — مالک: `autonomous_engineering`.
+2. `app/host/adapters/knowledge/lifecycle.py` — مالک: `learning`.
+3. `app/host/adapters/learning/candidate_routes.py` — مالک: `learning`.
+4. `app/host/adapters/learning/learning_tasks.py` — مالک: `learning`.
+5. `app/host/adapters/learning/review_routes.py` — مالک: `learning`.
+6. `app/host/adapters/learning/review_tasks.py` — مالک: `learning`.
+7. `app/host/adapters/research/chat.py` — مالک: `research`.
+
+هر هفت مورد باید با حفظ API عمومی لازم، انتقال کامل منطق دامنه، تست‌ها و مالکیت به بسته مقصد و تبدیل فایل Host به wiring صرف اصلاح شوند. انتقال سطحی یا facade که همچنان منطق را در Host نگه دارد قابل قبول نیست.
+
+### وضعیت runtime و داده
+
+۲۹ فراخوانی dynamic با هدف غیرثابت، ۸ محل بارگذاری فایل و ۵۲۲ فایل حساس به مسیر/runtime هنوز نیازمند بررسی معنایی‌اند. صفر بودن نقض‌های کشف‌شده در static audit به‌تنهایی اثبات نمی‌کند که مسیر state، lock، checkpoint، cache، تنظیمات و دیتابیس در اجرای واقعی به Host یا ماژول دیگری وابسته نیستند. قراردادهای ساختاری DB سبز هستند، اما migration/rollback/restore و حفظ داده باید جداگانه با fixture واقعی و تست‌های قابل بازتولید اثبات شوند.
+
+### تصمیم پذیرش
+
+تمام ۱۷ ماژول همچنان `standalone = false` هستند. تست کامل Linux و Windows روی این SHA سبز است، اما گیت معماری به دلیل هفت مورد Host قرمز است. هیچ تغییری به `main` منتقل نمی‌شود.

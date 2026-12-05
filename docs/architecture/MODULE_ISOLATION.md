@@ -212,3 +212,66 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 ## وضعیت ممیزی ۲۰۲۶-۱۲-۰۴
 
 ممیزی schema v5 در SHA `68fe439f26cb2c0a7609f42a14afcab73cc95b7b`، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، صفر وابستگی کاندید بین‌ماژولی، صفر نقض مرز import و صفر خطای قرارداد دیتابیس را گزارش کرد. این نتایج به‌تنهایی استقلال اجرایی را اثبات نمی‌کنند. تمام ۱۷ ماژول تا عبور از تست مستقل، بسته‌بندی مستقل، اجرای بدون Host، قرارداد ارتباط بیرونی و آزمون migration باید `standalone = false` باقی بمانند.
+
+
+## ممیزی exact-head شاخه — ۲۰۲۶-۱۲-۰۵
+
+- SHA دقیق بررسی‌شده: `654844ff30ba841fcc308203713da7f0e2770434`.
+- اجرای ممیزی: [Module Isolation Audit — run 47525521066](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521066).
+- اجرای کامل تست پروژه روی همین SHA: [Tests — run 47525521030](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521030)؛ job لینوکس و Windows هر دو موفق شدند.
+- گزارش JSON ممیزی تولید و با artifact ID `15934023931` ذخیره شد. exit code گیت ممیزی ۱ است، چون ۷ مورد منطق دامنه در Host باقی مانده‌اند؛ تولید گزارش و تست‌های خود ممیزی موفق بوده‌اند.
+
+نتایج ممیزی:
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۵۱۰ |
+| فایل‌های Python اسکن‌شده | ۱٬۲۱۱ |
+| فایل‌های غیر Python | ۲۹۸ |
+| ورودی‌های صریح مالکیت | ۶۵۲ |
+| فایل‌های بی‌مالک | ۰ |
+| فایل‌های ماژولی خارج از پوشه مالک | ۰ |
+| خطاهای manifest مالکیت | ۰ |
+| یال‌های import ایستا/پویا | ۶٬۱۹۵ |
+| محل‌های dynamic import | ۹۶ |
+| فراخوانی‌های dynamic import | ۱۱۶ |
+| فراخوانی‌های dynamic با هدف غیرثابت/حل‌نشده | ۲۹ |
+| محل‌های بارگذاری فایل با `spec_from_file_location` | ۸ |
+| محل‌های حساس به مسیر/runtime | ۵۲۲ |
+| رخداد markerهای مسیر/state | ۵٬۹۸۶ |
+| یال کاندید بین‌ماژولی | ۰ |
+| یال Legacy ماژول به Host | ۰ |
+| نقض مرز import ماژول | ۰ |
+| یال‌های composition در Host | ۲۵۴ |
+| فایل‌های UI ماژولی | ۲۱ |
+| نقض مرز UI | ۰ |
+| خطای parse | ۰ |
+| قراردادهای ساختاری دیتابیس بررسی‌شده | ۱۷ |
+| خطای قرارداد ساختاری دیتابیس | ۰ |
+| ادعای standalone فعال | ۰ |
+| موارد منطق دامنه باقی‌مانده در Host | ۷ |
+
+### موارد منطق دامنهٔ باقی‌مانده در Host
+
+این هفت مورد مانع پذیرش معماری هستند و باید منطق دامنه‌شان به پوشه ماژول مالک منتقل و Host به composition adapter محدود شود:
+
+- Autonomous Engineering: `app/host/adapters/autonomous_engineering/router.py` — dispatch گردش‌کار، policy وضعیت و orchestration کنترل خودکار.
+- Learning: `app/host/adapters/knowledge/lifecycle.py` — review/readiness/promotion کاندیداهای موقت روی رکوردهای Learning.
+- Learning: `app/host/adapters/learning/candidate_routes.py` — orchestration و validation چرخه عمر candidate API.
+- Learning: `app/host/adapters/learning/learning_tasks.py` — چرخه عمر task یادگیری، escalation و cancellation.
+- Learning: `app/host/adapters/learning/review_routes.py` — رفتار API بازبینی و انتقال وضعیت چرخه عمر.
+- Learning: `app/host/adapters/learning/review_tasks.py` — بازبینی candidate، sandbox و چرخه عمر review.
+- Research: `app/host/adapters/research/chat.py` — policy تصمیم پژوهش، retrieval، synthesis و بررسی شواهد.
+
+### موارد runtime که هنوز نیازمند بررسی معنایی هستند
+
+- ۲۹ فراخوانی dynamic با هدف غیرثابت/حل‌نشده، ۹۶ محل dynamic import و ۸ محل بارگذاری فایل پویا باید با مسیرهای واقعی و شرایط اجرا بررسی شوند. صفر بودن نقض boundary در resolver فعلی، اثبات نبود دسترسی runtime نیست.
+- ۵۲۲ فایل دارای marker مسیر/runtime و ۵٬۹۸۶ رخداد marker شامل مسیرهای state، lock، checkpoint، cache و فایل هستند؛ این اعداد شمارنده نقاط بررسی‌اند، نه تعداد خطاهای اثبات‌شده.
+- هشت محل `spec_from_file_location` در تست‌ها شناسایی شده‌اند؛ ممیزی آن‌ها باید مسیر هدف و ریشه مجاز را جداگانه اثبات کند.
+- قرارداد ساختاری دیتابیس هر ۱۷ ماژول معتبر است؛ این نتیجه آزمون واقعی migration، rollback، حفظ داده، restore و fail-closed روی schema ناشناخته را جایگزین نمی‌کند.
+
+### وضعیت standalone
+
+تمام ۱۷ ماژول زیر در artifact این SHA مقدار `standalone = false` دارند: `ai_learning`، `autonomous_engineering`، `chat`، `cloud_quota`، `cloud_resources`، `experience`، `knowledge`، `learning`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `research`، `sandbox`، `self_improvement`، `storage` و `task_runtime`.
+
+**تصمیم:** این ممیزی مالکیت و مرزهای import را در سطح static تأیید می‌کند، نه استقلال اجرایی کامل را. هیچ ماژولی پذیرفته یا standalone اعلام نشده است. انتقال هفت مورد Host، بررسی runtime، اثبات transport بیرونی و fallback، migration/rollback و تست clean-project برای هر ماژول همچنان باز است. ادغام در `main` ممنوع می‌ماند.
