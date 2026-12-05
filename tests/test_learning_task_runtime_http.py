@@ -9,6 +9,7 @@ from app.modules.learning.infrastructure import task_runtime_client
 def test_learning_task_runtime_asgi_bridge_returns_managed_task(monkeypatch, tmp_path):
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     assert callable(task_runtime_client._HTTP_TRANSPORT)
     assert task_runtime_client._origin() is None
 
