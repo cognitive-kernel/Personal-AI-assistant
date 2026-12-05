@@ -11,6 +11,7 @@ from typing import Any
 
 from .ports import port_proxy
 
+# Budget tables remain in the legacy Host DB until the Learning storage cutover.
 _db = port_proxy("db")
 
 DEFAULT_MAX_CALLS = 7
