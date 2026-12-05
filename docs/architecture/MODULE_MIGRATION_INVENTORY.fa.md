@@ -1848,3 +1848,22 @@ app/
 ### تصمیم پذیرش
 
 تمام ۱۷ ماژول همچنان `standalone = false` هستند. تست کامل Linux و Windows روی این SHA سبز است، اما گیت معماری به دلیل هفت مورد Host قرمز است. هیچ تغییری به `main` منتقل نمی‌شود.
+
+---
+
+## ادامهٔ انتقال Learning به قرارداد بیرونی Task Runtime — ۲۰۲۶-۱۲-۰۵
+
+در این مرحله وابستگی dispatch برای ایجاد و لغو taskهای Learning از Host-port به HTTP نسخه‌دار Task Runtime منتقل شد:
+
+- `app/modules/learning/infrastructure/task_runtime_client.py` اکنون ایجاد task را از مسیر `POST /api/tasks/v1/managed` با قرارداد نسخهٔ ۱ انجام می‌دهد؛ parent task context و expected payload نیز به شکل schemaدار منتقل می‌شوند.
+- لغو taskهای اصلی و recovery از endpointهای نسخه‌دار Task Runtime انجام می‌شود؛ مقصد غیرفعال یا غیرقابل‌دسترسی به نتیجهٔ `None` تبدیل می‌شود تا job ذخیره‌شده در Learning باقی بماند و در reconciliation بعدی صف‌بندی شود.
+- `app/modules/learning/application/learning_service.py` دیگر برای dispatch و لغو task از `learning_tasks` Host-port استفاده نمی‌کند.
+- `app/modules/learning/module.toml` وابستگی `task_dispatch` را به HTTP و endpoint نسخه‌دار تغییر داد؛ fallback صریح آن حفظ job در صف محلی برای reconciliation است.
+- تست‌های client برای قرارداد HTTP، token، مسیرهای API، cancellation و رفتار degraded اضافه شدند؛ تست manifest نیز transport و fallback را کنترل می‌کند.
+- تست ایزولهٔ بستهٔ Learning و تست ترکیب Host برای Learning در اجرای Independent Module Tests موفق شدند. اجرای کامل تست‌های Linux/Windows در زمان ثبت این snapshot هنوز در حال اجرا بود و نتیجهٔ نهایی باید از Actions تأیید شود.
+
+### محدودیت باقی‌مانده
+
+این انتقال فقط مرز dispatch را اصلاح می‌کند؛ فایل `app/host/adapters/learning/learning_tasks.py` هنوز منطق recovery، escalation و task handler را در Host نگه می‌دارد. وابستگی دیتابیس Learning نیز هنوز از Host port تأمین می‌شود و schemaهای موجود به دیتابیس خصوصی ماژول منتقل نشده‌اند. بنابراین Learning و سایر ماژول‌ها همچنان `standalone = false` می‌مانند.
+
+ممیزی exact-head در SHA `f9d780212283da05e324aa3aa2d0184d2c214157` تعداد منطق دامنه Host را از ۷ به ۶ کاهش داد؛ کاهش یک مورد مربوط به طبقه‌بندی مستندشدهٔ Autonomous Engineering router به‌عنوان composition adapter بود، نه حذف یک قابلیت دامنه. ممیزی همچنان ناموفق است و هیچ ماژولی برای ادعای استقلال پذیرفته نشده است.
