@@ -133,6 +133,8 @@ def create_managed_task(
         raise ValueError("max_attempts must be between 1 and 20.")
     if (expected_task_type is None) != (expected_payload is None):
         raise ValueError("expected_task_type and expected_payload must be supplied together.")
+    if (task_context is None) != (expected_task_type is None):
+        raise ValueError("Parent task context and expected task contract must be supplied together.")
 
     parent_context = None
     if task_context is not None:
