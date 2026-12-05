@@ -1867,3 +1867,47 @@ app/
 این انتقال فقط مرز dispatch را اصلاح می‌کند؛ فایل `app/host/adapters/learning/learning_tasks.py` هنوز منطق recovery، escalation و task handler را در Host نگه می‌دارد. وابستگی دیتابیس Learning نیز هنوز از Host port تأمین می‌شود و schemaهای موجود به دیتابیس خصوصی ماژول منتقل نشده‌اند. بنابراین Learning و سایر ماژول‌ها همچنان `standalone = false` می‌مانند.
 
 ممیزی exact-head در SHA `f9d780212283da05e324aa3aa2d0184d2c214157` تعداد منطق دامنه Host را از ۷ به ۶ کاهش داد؛ کاهش یک مورد مربوط به طبقه‌بندی مستندشدهٔ Autonomous Engineering router به‌عنوان composition adapter بود، نه حذف یک قابلیت دامنه. ممیزی همچنان ناموفق است و هیچ ماژولی برای ادعای استقلال پذیرفته نشده است.
+
+---
+
+## ممیزی و اصلاحات پس از انتقال Task Runtime — ۲۰۲۶-۱۲-۰۵
+
+### مبنای snapshot
+
+- SHA شاخه هنگام ثبت: b30e1e8750cc1f81d899bba9f507b67863d63fa4.
+- PR شمارهٔ ۹۰۵ هنوز باز و ادغام‌نشده است.
+- این snapshot گزارش تکمیل مهاجرت نیست و هیچ ماژولی را مستقل اعلام نمی‌کند.
+
+### اصلاحات واقعی انجام‌شده
+
+- dispatch و cancellation در Learning از طریق HTTP نسخه‌دار Task Runtime انجام می‌شود؛ client در خود Learning ساخته و اعتبارسنجی می‌شود.
+- برای اجرای monolith، Host فقط transport پروتکل HTTP را با ASGI به API داخلی Task Runtime متصل می‌کند؛ request construction، contract validation و fallback متعلق به Learning است. در deployment جداگانه، client از TASK_RUNTIME_API_BASE_URL و transport شبکه استفاده می‌کند.
+- وابستگی learning_value_metrics از Host-port حذف شد؛ قابلیت اکنون مستقیماً از تابع pure و متعلق به learning/domain/cost_policy.py استفاده می‌کند.
+- وابستگی runtime به HTTPX در pyproject.toml اعلام شد.
+- در learning/module.toml فقط یک transport=host-port باقی است: capability_database.
+
+### شواهد ممیزی exact-head
+
+- [Module Isolation Audit — run 47556848100](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47556848100): ناموفق؛ ۶ مورد Host domain logic باقی است.
+- شمارنده‌های گزارش همین SHA: ۱٬۲۱۴ فایل، ۶٬۲۱۴ import edge، ۹۶ فایل دارای dynamic import، ۵۲۴ فایل حساس به path/runtime، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، صفر نقض import boundary، ۲۵۶ Host composition edge، ۱۷ قرارداد ساختاری DB با صفر خطا.
+- آخرین اجرای موفق Independent Module Tests روی SHA 28eefa1ce9a7c0515210bcb34bbcbbb004fec79 هر ۱۷ ماژول را در تست ایزوله و Learning Host composition را با موفقیت گذراند؛ این نتیجه جایگزین پذیرش standalone نیست.
+- اجرای کامل تست روی SHA 86c69fb1 به‌جز تست تشخیصی transport که به‌علت باقی‌ماندن TASK_RUNTIME_API_BASE_URL در محیط تست شکست خورد، دو مسیر integration مربوط به Learning را با موفقیت اجرا کرد. تست transport اصلاح شد تا URL شبکه را پاک و مسیر ASGI را مستقیماً آزمایش کند؛ اجرای مجدد روی SHA این snapshot هنوز باید تأیید شود.
+
+### موارد باز و مسدودکنندهٔ پذیرش
+
+۱. منطق دامنهٔ باقی‌مانده در Host باید واقعاً به مالک منتقل شود:
+
+- app/host/adapters/knowledge/lifecycle.py → Learning
+- app/host/adapters/learning/candidate_routes.py → Learning
+- app/host/adapters/learning/learning_tasks.py → Learning
+- app/host/adapters/learning/review_routes.py → Learning
+- app/host/adapters/learning/review_tasks.py → Learning
+- app/host/adapters/research/chat.py → Research
+
+۲. capability_database هنوز Host-port است. schema و repository کامل Learning، migration دادهٔ موجود، cutover اتمیک، حفظ ID/sequence، backup/restore، rollback و سازگاری مصرف‌کنندگان هنوز باید منتقل و اثبات شوند. حذف port بدون این انتقال مجاز نیست.
+
+۳. مسیرهای dynamic import، file loading، state، lock، checkpoint، cache و تنظیمات باید از نظر runtime بررسی شوند؛ صفر بودن نقض static import به‌تنهایی کافی نیست.
+
+۴. همهٔ ۱۷ ماژول همچنان standalone=false می‌مانند. هیچ‌کدام تا اجرای تست نصب/اجرا بدون Host، migration/rollback و CI سبز روی exact head پذیرفته نیستند.
+
+**تصمیم:** PR شمارهٔ ۹۰۵ ادغام نشود و هیچ ادعای استقلال/تکمیل ثبت نشود تا تمام موارد بالا و آزمون‌های Linux و Windows روی SHA نهایی سبز شوند.
