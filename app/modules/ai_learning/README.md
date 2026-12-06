@@ -11,10 +11,11 @@ This package owns the portable AI Learning service, configuration, evaluation, p
 - Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
 - Private SQLite store, checksummed migrations, and fail-closed schema validation.
 - Environment-based feature gates and configurable database path.
+- Module-owned Ollama embedding client using `AI_LEARNING_OLLAMA_BASE_URL`, `AI_LEARNING_OLLAMA_EMBEDDING_MODEL`, and `AI_LEARNING_OLLAMA_TIMEOUT_SECONDS`; defaults target loopback Ollama and fail closed when unavailable.
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The package owns its FastAPI routes and dashboard UI; the Host adapter adds only loopback security. The visible-browser worker and managed Chromium provisioning are included in this package. Settings and embedding providers are injected through service.configure_runtime; the module itself does not import Host database, Ollama, or network code.
+The package owns its FastAPI routes and dashboard UI; the Host adapter adds only loopback security. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Ollama, or network code.
 
 ## Database
 
