@@ -92,7 +92,7 @@ def test_mutable_singletons_have_exactly_one_declared_owner():
     trees = _backend_trees()
     expected_owners = {
         "CONTROL_LOCK": ("app.modules.autonomous_engineering.application.control", "lock"),
-        "_SETUP_LOCK": ("app.host.adapters.autonomous_engineering.broker_setup", "lock"),
+        "_SETUP_LOCK": ("app.modules.autonomous_engineering.infrastructure.broker_setup", "lock"),
         "_STATUS_PROBE_CONTEXT": ("app.modules.autonomous_engineering.application.status_service", "local"),
         "_STATUS_EXECUTOR": ("app.modules.autonomous_engineering.application.status_service", "executor"),
         "_STATUS_EXECUTOR_SLOTS": ("app.modules.autonomous_engineering.application.status_service", "semaphore"),
