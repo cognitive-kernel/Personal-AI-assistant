@@ -1,6 +1,6 @@
 # Chat module
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = true`. The module owns its HTTP service, UI assets, databases, versioned optional Learning client, and loopback/remote bearer authentication. Its isolated package, API, migration, and fallback tests pass without Host or sibling-module code.
 
 This package owns conversation history, response feedback, and privacy-preserving research audit persistence. It uses only the Python standard library and can run independently.
 

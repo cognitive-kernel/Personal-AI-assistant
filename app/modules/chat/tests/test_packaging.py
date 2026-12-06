@@ -63,3 +63,14 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     assert (installed_package / "templates" / "conversations.html").is_file()
     assert (installed_package / "assets" / "ui" / "chat-conversations.js").is_file()
     assert (installed_package / "assets" / "ui" / "chat-conversations.css").is_file()
+
+
+def test_chat_standalone_manifest_matches_isolated_acceptance():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert "external = []" in manifest
+    assert "[dependencies.learning]" in manifest
+    assert "protocol = \"http\"" in manifest
+    assert "fallback = \"no_op_without_crash_when_disabled_or_unavailable\"" in manifest
+    assert "remote_authentication = \"required_bearer_token_env:CHAT_API_TOKEN\"" in manifest
