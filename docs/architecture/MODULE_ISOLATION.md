@@ -291,3 +291,33 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 - تمام ۱۷ ماژول همچنان standalone=false هستند.
 
 هیچ ماژولی صرفاً با موفقیت import یا تست ایزوله، مستقل محسوب نمی‌شود. پذیرش فقط پس از حذف واقعی Host/Platform dependency، ارتباط صرفاً از قرارداد بیرونی نسخه‌دار، حفظ داده و migration قابل‌بازگشت، و عبور کامل تست‌ها و ممیزی روی SHA نهایی ممکن است.
+
+
+## Exact-head audit superseding earlier snapshots — 2026-12-06
+
+Audited branch SHA: 93e38efd4e3afe346bc70183e746aae3d246948b (PR #905). The read-only audit workflow completed successfully: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47604466780. Its artifact reports:
+
+| Metric | Result |
+|---|---:|
+| Tracked files inventoried | 1,227 |
+| Explicit ownership entries | 658 |
+| Unassigned files | 0 |
+| Module files outside their owner directory | 0 |
+| Ownership manifest errors | 0 |
+| Candidate cross-module import edges | 0 |
+| Legacy module-to-Host import edges | 0 |
+| Module boundary violations | 0 |
+| Module UI files / UI boundary violations | 21 / 0 |
+| Dynamic import call sites / calls | 8 / 115 |
+| Unresolved dynamic import calls | 29 |
+| Unapproved unresolved module dynamic imports | 0 |
+| Path/runtime marker occurrences | 6,015 |
+| Database contracts / failures | 17 / 0 |
+| Host domain-logic candidates | 0 |
+| Standalone-enabled modules | 0 |
+
+This result supersedes the earlier seven- and six-candidate Host-domain lists above: those identified implementations have since moved into their owning module packages and their Host files now act as composition facades. The static audit result is **not** an independence acceptance. It does not prove that injected Host objects are external protocols, that legacy databases have been partitioned, or that state has been migrated. In particular, Learning and Research still have transitional Host-injected ports documented in the migration inventory. All 17 module manifests remain standalone = false.
+
+The 29 unresolved dynamic-import calls and 6,015 path/runtime markers remain explicit review inventory. The audit reports zero unapproved unresolved module imports, not zero dynamic imports or zero runtime path accesses. Each marker still requires semantic validation and each database migration still requires backup, copy, verification, rollback and data-preservation tests.
+
+The independent-module CI workflow completed successfully for all 17 modules on this SHA. The full repository Linux/Windows integration suite was still running when this snapshot was written. No merge to main is authorized by this audit alone.
