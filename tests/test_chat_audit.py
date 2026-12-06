@@ -194,7 +194,7 @@ def test_research_chat_persists_audit_without_raw_question_or_answer(tmp_path, m
             },
         ),
     )
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: "The database answer is model-generated.")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "The database answer is model-generated.")
 
     question = "How does a database query plan work?"
     answer = chat_research.answer(question)
@@ -263,7 +263,7 @@ def test_research_chat_retains_provider_diagnostics_when_search_fails(tmp_path, 
         raise failure
 
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", fail_discovery)
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: "A cautious answer without external sources.")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "A cautious answer without external sources.")
 
     answer = chat_research.answer("How does a database query plan work?")
     assert "No usable external source was found" in answer
