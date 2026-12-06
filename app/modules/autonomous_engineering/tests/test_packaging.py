@@ -76,6 +76,10 @@ def test_windows_state_scripts_are_included_in_the_package():
     windows_scripts = files("engineering_module.scripts.windows")
     assert windows_scripts.joinpath("AutonomousEngineeringTaskState.psm1").is_file()
     assert windows_scripts.joinpath("persist_autonomous_manual_task.ps1").is_file()
+    assert windows_scripts.joinpath("bin", "AutonomousStateBrokerService.exe").is_file()
+    assert windows_scripts.joinpath("bin", "AutonomousStateBrokerService.exe.sha256").is_file()
+    assert windows_scripts.joinpath("bin", "PersonalAIAssistant.StateBroker.exe").is_file()
+    assert windows_scripts.joinpath("bin", "PersonalAIAssistant.StateBroker.exe.sha256").is_file()
 
 
 def test_posix_broker_archive_builds_from_installed_package():

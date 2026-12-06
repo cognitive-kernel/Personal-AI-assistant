@@ -17,5 +17,5 @@ package-dir = { engineering_module = ".", "engineering_module.api" = "api", "eng
 http = ["fastapi>=0.110,<1"]
 
 [tool.setuptools.package-data]
-"engineering_module.scripts.windows" = ["*.ps1", "*.psm1", "*.cs"]
+"engineering_module.scripts.windows" = ["*.ps1", "*.psm1", "*.cs", "bin/*.exe", "bin/*.sha256"]
 engineering_module = ["assets/ui/*"]
