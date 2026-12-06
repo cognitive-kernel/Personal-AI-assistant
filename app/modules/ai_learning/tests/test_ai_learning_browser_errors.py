@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.ai_learning import browser_automation
-from app.ai_learning.browser_automation import BrowserAutomationError, _provider_gate_error
+from ai_learning import browser_automation
+from ai_learning.browser_automation import BrowserAutomationError, _provider_gate_error
 
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ class _FailingCloseContext:
 def test_browser_context_cleanup_does_not_mask_primary_failure(monkeypatch):
     events = []
     monkeypatch.setattr(
-        "app.ai_learning.browser_automation._log_event",
+        "ai_learning.browser_automation._log_event",
         lambda event, **fields: events.append((event, fields)),
     )
 
@@ -59,7 +59,7 @@ def test_browser_context_cleanup_does_not_mask_primary_failure(monkeypatch):
 
 def test_browser_context_cleanup_failure_is_visible_after_success(monkeypatch):
     monkeypatch.setattr(
-        "app.ai_learning.browser_automation._log_event",
+        "ai_learning.browser_automation._log_event",
         lambda *args, **kwargs: None,
     )
     with pytest.raises(BrowserAutomationError) as raised:

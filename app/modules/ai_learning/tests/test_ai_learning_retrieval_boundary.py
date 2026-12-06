@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from app.ai_learning import integration, service
-from app.ai_learning.db import connection, initialize_store
+from ai_learning import integration, service
+from ai_learning.db import connection, initialize_store
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_published_knowledge_is_retrievable_after_a_new_process(
 
     script = (
         "import json; "
-        "from app.ai_learning.integration import retrieve_context; "
+        "from ai_learning.integration import retrieve_context; "
         "print(json.dumps(retrieve_context('durable retrieval marker'), ensure_ascii=False))"
     )
     env = os.environ.copy()

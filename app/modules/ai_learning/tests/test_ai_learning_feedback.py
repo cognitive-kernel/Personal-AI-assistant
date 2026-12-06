@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from app.ai_learning import service
-from app.ai_learning.db import connection, initialize_store
+from ai_learning import service
+from ai_learning.db import connection, initialize_store
 
 
 @pytest.fixture

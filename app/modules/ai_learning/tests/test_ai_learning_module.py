@@ -2,9 +2,9 @@ from __future__ import annotations
 import hashlib
 import sqlite3
 import pytest
-from app.ai_learning import service
-from app.ai_learning import browser_automation
-from app.ai_learning.db import initialize_store, connection, StoreSchemaError
+from ai_learning import service
+from ai_learning import browser_automation
+from ai_learning.db import initialize_store, connection, StoreSchemaError
 
 @pytest.fixture
 def isolated_store(tmp_path, monkeypatch):
@@ -161,8 +161,8 @@ def test_bulk_lesson_actions_never_delete_lessons_and_accept_textual_sources():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[1]
-    script = (root / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
-    html = (root / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html").read_text(encoding="utf-8")
+    script = (root / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
+    html = (root / "assets" / "dashboard" / "index.html").read_text(encoding="utf-8")
 
     assert "function hasTrailingSourceSection(markdown)" in script
     assert "کتابنامه" in script
@@ -316,7 +316,7 @@ def test_rejected_topic_is_removed_from_retrieval(isolated_store):
 
 
 def test_feature_flags_enable_capture_by_default_but_keep_retrieval_off(monkeypatch):
-    from app.ai_learning import config
+    from ai_learning import config
     monkeypatch.delenv("AI_LEARNING_ENABLED", raising=False)
     monkeypatch.delenv("AI_LEARNING_RETRIEVAL_ENABLED", raising=False)
     assert config.is_enabled() is True
@@ -691,11 +691,11 @@ def test_playwright_capture_uses_visible_ui_and_keeps_extension_permissions_narr
     import json
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
-    extension = root / "app" / "modules" / "ai_learning" / "assets" / "browser_extension"
+    extension = root / "assets" / "browser_extension"
     manifest = json.loads((extension / "manifest.json").read_text(encoding="utf-8"))
     assert "<all_urls>" not in manifest.get("host_permissions", [])
     assert not any("cookies" in permission for permission in manifest.get("permissions", []))
-    automation = (root / "app" / "modules" / "ai_learning" / "adapters" / "browser_automation.py").read_text(encoding="utf-8")
+    automation = (root / "adapters" / "browser_automation.py").read_text(encoding="utf-8")
     assert 'page.goto("https://chatgpt.com/"' in automation
     assert 'data-message-author-role="assistant"' in automation
     assert "launch_persistent_context" in automation
@@ -732,7 +732,7 @@ def test_playwright_capture_uses_visible_ui_and_keeps_extension_permissions_narr
     assert '"browser_request_failed"' in automation
 
 def test_opt_in_retrieval_adapter_returns_traceable_published_context(isolated_store, monkeypatch):
-    from app.ai_learning import integration
+    from ai_learning import integration
     monkeypatch.setenv("AI_LEARNING_ENABLED", "1")
     monkeypatch.setenv("AI_LEARNING_RETRIEVAL_ENABLED", "1")
     course = service.create_course(title="SQL Server")
@@ -756,7 +756,7 @@ def test_opt_in_retrieval_adapter_returns_traceable_published_context(isolated_s
 
 
 def test_opt_in_retrieval_adapter_is_off_when_flag_is_disabled(isolated_store, monkeypatch):
-    from app.ai_learning import integration
+    from ai_learning import integration
     monkeypatch.setenv("AI_LEARNING_ENABLED", "0")
     monkeypatch.setenv("AI_LEARNING_RETRIEVAL_ENABLED", "1")
     assert integration.retrieve_context("anything") == []
@@ -1490,14 +1490,14 @@ def test_provider_network_error_is_actionable():
 
 def test_selected_lesson_request_key_does_not_embed_all_topic_ids():
     from pathlib import Path
-    script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parents[1] / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
     assert 'request_key:"playwright-selected-lessons-"+courseId+"-"+Date.now()' in script
     assert 'ids.join("-") + "-" + Date.now()' not in script
 
 def test_topic_cards_keep_inline_lesson_context_and_restore_focus():
     from pathlib import Path
 
-    script = (Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
+    script = (Path(__file__).resolve().parents[1] / "assets" / "dashboard" / "app.js").read_text(encoding="utf-8")
     assert 'function returnToTopic(topicId)' in script
     assert 'item.dataset.id)===Number(topicId)' in script
     assert 'card.scrollIntoView({behavior:"smooth",block:"start"})' in script
@@ -1613,7 +1613,7 @@ def test_cancel_run_is_idempotent_after_it_is_already_cancelled(isolated_store):
 def test_active_learning_topic_tree_shows_percentage_and_manual_parent_selector():
     from pathlib import Path
 
-    root = Path(__file__).resolve().parents[1] / "app" / "modules" / "ai_learning" / "assets" / "dashboard"
+    root = Path(__file__).resolve().parents[1] / "assets" / "dashboard"
     script = (root / "app.js").read_text(encoding="utf-8")
     html = (root / "index.html").read_text(encoding="utf-8")
     assert 'status+" · "+percent+"٪"' in script
@@ -1641,7 +1641,7 @@ def test_existing_topic_can_be_reparented_and_cycles_are_rejected(isolated_store
 
 
 def test_topic_edit_api_accepts_explicit_parent_clear_but_omission_preserves_parent():
-    from app.ai_learning.routes import TopicEdit
+    from ai_learning.routes import TopicEdit
 
     omitted = TopicEdit(title="Rename only")
     assert "parent_topic_id" not in omitted.model_fields_set

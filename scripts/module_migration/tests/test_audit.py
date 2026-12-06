@@ -307,13 +307,13 @@ def test_owner_for_import_prefers_explicit_legacy_facade_ownership(monkeypatch):
 
 
 def test_root_tests_and_scripts_respect_explicit_module_ownership():
-    assert owner_for_path(Path("tests/test_learning_escalations.py")) == "learning"
+    assert owner_for_path(Path("tests/test_learning_escalations.py")) == "host"
     assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "learning"
-    assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "llm_runtime"
+    assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "host"
     assert owner_for_path(Path("scripts/evaluate_learning_acceptance.py")) == "host"
     assert owner_for_path(Path("scripts/check_markdown_links.py")) == "host"
-    assert owner_for_path(Path("scripts/autonomous_engineering_cycle.py")) == "autonomous_engineering"
-    assert owner_for_path(Path("tests/test_autonomous_engineering_native_runner.py")) == "autonomous_engineering"
+    assert owner_for_path(Path("scripts/autonomous_engineering_cycle.py")) == "host"
+    assert owner_for_path(Path("tests/test_autonomous_engineering_native_runner.py")) == "host"
     assert owner_for_path(Path("tests/test_core.py")) == "host"
     assert owner_for_path(Path("app/modules/learning/tests/test_learning_escalations.py")) == "learning"
     assert owner_for_path(Path("app/modules/autonomous_engineering/tests/test_autonomous_runner_provisioning.py")) == "autonomous_engineering"

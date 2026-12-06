@@ -1,7 +1,7 @@
 from __future__ import annotations
 import pytest
-from app.ai_learning import service, browser_automation
-from app.ai_learning.db import initialize_store
+from ai_learning import service, browser_automation
+from ai_learning.db import initialize_store
 
 @pytest.fixture
 def isolated_store(tmp_path, monkeypatch):

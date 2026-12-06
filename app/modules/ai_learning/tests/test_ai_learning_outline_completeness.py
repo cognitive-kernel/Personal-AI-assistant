@@ -5,9 +5,9 @@ separate user-review phase.
 """
 import pytest
 
-from app.ai_learning import service
-from app.ai_learning.db import initialize_store
-from app.ai_learning.service import _outline_completion_error
+from ai_learning import service
+from ai_learning.db import initialize_store
+from ai_learning.service import _outline_completion_error
 
 
 def _outline(numbers=(1, 2, 3), audit_status="COMPLETE", total=3, missing="none"):

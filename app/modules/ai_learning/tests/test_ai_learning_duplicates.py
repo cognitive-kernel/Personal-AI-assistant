@@ -1,6 +1,6 @@
 import pytest
 
-from app.ai_learning import db, service
+from ai_learning import db, service
 
 
 @pytest.fixture

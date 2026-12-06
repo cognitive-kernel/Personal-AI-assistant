@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-from app.ai_learning import browser_automation
+from ai_learning import browser_automation
 
 
 class FakeContext:

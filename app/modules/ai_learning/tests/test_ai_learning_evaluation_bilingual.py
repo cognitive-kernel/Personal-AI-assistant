@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.ai_learning.evaluation import evaluate_dataset, normalize_text
+from ai_learning.evaluation import evaluate_dataset, normalize_text
 
 
 def test_bilingual_quality_benchmark_is_deterministic_and_rejects_forbidden_claims():
@@ -92,7 +92,7 @@ def test_bilingual_evaluator_rejects_answers_in_the_wrong_language():
 
 
 def test_language_adherence_requires_a_clear_expected_script_majority():
-    from app.ai_learning.evaluation import evaluate_language_adherence
+    from ai_learning.evaluation import evaluate_language_adherence
 
     english = evaluate_language_adherence("a" * 12 + "ا" * 8, "en", min_letters=1)
     persian = evaluate_language_adherence("ا" * 12 + "a" * 8, "fa", min_letters=1)
@@ -109,7 +109,7 @@ def test_language_adherence_requires_a_clear_expected_script_majority():
 
 
 def test_language_adherence_accepts_the_declared_dominant_script_threshold():
-    from app.ai_learning.evaluation import evaluate_language_adherence
+    from ai_learning.evaluation import evaluate_language_adherence
 
     english = evaluate_language_adherence("a" * 13 + "ا" * 7, "en", min_letters=1)
     persian = evaluate_language_adherence("ا" * 13 + "a" * 7, "fa", min_letters=1)
@@ -124,7 +124,7 @@ def test_language_adherence_accepts_the_declared_dominant_script_threshold():
 
 
 def test_language_adherence_ignores_urls_and_code_blocks():
-    from app.ai_learning.evaluation import evaluate_language_adherence
+    from ai_learning.evaluation import evaluate_language_adherence
 
     result = evaluate_language_adherence(
         "در SQL Server ایندکس به جست‌وجوی داده کمک می‌کند. "
@@ -138,7 +138,7 @@ def test_language_adherence_ignores_urls_and_code_blocks():
 
 
 def test_language_adherence_fails_closed_when_there_is_not_enough_prose():
-    from app.ai_learning.evaluation import evaluate_language_adherence
+    from ai_learning.evaluation import evaluate_language_adherence
 
     result = evaluate_language_adherence("SQL `SELECT * FROM t` https://example.com", "fa")
     assert result["passed"] is False
@@ -149,7 +149,7 @@ def test_language_adherence_fails_closed_when_there_is_not_enough_prose():
 def test_language_adherence_rejects_unsupported_expected_language():
     import pytest
 
-    from app.ai_learning.evaluation import evaluate_language_adherence
+    from ai_learning.evaluation import evaluate_language_adherence
 
     with pytest.raises(ValueError, match="Persian.*English"):
         evaluate_language_adherence("Bonjour tout le monde", "fr")

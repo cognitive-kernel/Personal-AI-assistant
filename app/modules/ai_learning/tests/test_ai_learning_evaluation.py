@@ -1,4 +1,4 @@
-from app.ai_learning.evaluation import (
+from ai_learning.evaluation import (
     evaluate_answer,
     evaluate_dataset,
     evaluate_retrieval_case,
