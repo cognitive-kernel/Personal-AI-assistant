@@ -48,3 +48,12 @@ def test_standalone_storage_app_owns_backup_configuration_and_restore(tmp_path, 
         assert set(staged.json()["database_roles"]) == set(databases)
 
     assert all(path.is_file() for path in databases.values())
+
+
+def test_standalone_database_file_contract_is_versioned():
+    from pathlib import Path
+    manifest = (Path(__file__).resolve().parents[1] / "module.toml").read_text(encoding="utf-8")
+    assert "[optional_dependencies.application_databases]" in manifest
+    assert "contract_version = 3" in manifest
+    assert "STORAGE_TASK_RUNTIME_DB_PATH" in manifest
+    assert "without_mutating_source_or_destination" in manifest

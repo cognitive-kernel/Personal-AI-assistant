@@ -27,3 +27,17 @@ requires_extra = "server"
 default_host = "127.0.0.1"
 default_port = 8013
 remote_bind = false
+
+[api]
+base_path = "/api/storage"
+contract_version = 1
+authentication = "module_owned_loopback_peer_check"
+
+[optional_dependencies.application_databases]
+enabled_by_default = false
+transport = "sqlite-file"
+path_envs = ["STORAGE_SETTINGS_DB_PATH", "STORAGE_LEARNING_DB_PATH", "STORAGE_CLOUD_RESOURCES_DB_PATH", "STORAGE_TASK_RUNTIME_DB_PATH"]
+timeout_seconds = 10
+contract = "storage-backup-manifest"
+contract_version = 3
+fallback = "return_bounded_error_without_mutating_source_or_destination"
