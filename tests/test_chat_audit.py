@@ -9,6 +9,8 @@ from app.modules.chat import database as chat_audit_database
 
 
 def _setup(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHAT_API_BASE_URL", raising=False)
+    from app.main import app as _host_app  # configures the module-owned HTTP contract over ASGI
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
