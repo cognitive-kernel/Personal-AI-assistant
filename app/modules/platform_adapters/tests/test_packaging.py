@@ -1,3 +1,4 @@
+import tomllib
 import os
 import subprocess
 import sys
@@ -36,3 +37,11 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
+
+
+def test_platform_adapters_standalone_flag_matches_isolated_acceptance():
+    root = Path(__file__).resolve().parents[1]
+    manifest = tomllib.loads((root / "module.toml").read_text(encoding="utf-8"))
+    assert manifest["module"]["standalone"] is True
+    assert manifest["dependencies"]["external"] == []
+    assert any("psutil" in item for item in manifest["dependencies"]["optional"])

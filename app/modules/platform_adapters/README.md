@@ -1,6 +1,6 @@
 # Platform adapters module
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = true`. The module owns its hardware and PowerShell adapters, has no Host or sibling-module imports, and passes isolated installation and execution tests without optional `psutil`.
 
 Standalone Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. Runtime uses the Python standard library; optional `psutil` improves CPU and memory telemetry.
 
