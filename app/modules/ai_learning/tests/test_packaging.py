@@ -42,3 +42,13 @@ def test_optional_browser_runtime_contract_is_declared():
     assert "timeout_seconds = 1800" in manifest
     assert "contract_version = 1" in manifest
     assert "keep_run_recoverable" in manifest
+
+
+def test_ai_learning_standalone_manifest_matches_acceptance():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert "entrypoint = \"ai_learning.api.app:create_app\"" in manifest
+    assert "authentication = \"module_owned_loopback_peer_check\"" in manifest
+    assert "[optional_dependencies.ollama_embeddings]" in manifest
+    assert "[optional_dependencies.playwright_browser]" in manifest

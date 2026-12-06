@@ -1,5 +1,7 @@
 # AI Learning module
 
+> **Release status:** `standalone = true`. The module owns its ASGI application, loopback security, UI, SQLite store, Ollama HTTP client, and optional browser runtime. Host settings/providers are optional adapters, not required dependencies.
+
 This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
 
 ## Owned resources
