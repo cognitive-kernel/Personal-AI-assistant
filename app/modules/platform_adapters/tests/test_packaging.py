@@ -22,15 +22,19 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
         "import platform_module; "
-        "assert callable(platform_module.detect_hardware); "
-        "assert callable(platform_module.windows_powershell_candidates); "
+        "hardware = platform_module.detect_hardware(); "
+        "assert isinstance(hardware, dict) and hardware['logical_cpu_count'] >= 1; "
+        "assert isinstance(platform_module.windows_powershell_candidates(), list); "
+        "try: platform_module.ensure_resource_headroom(); "
+        "except RuntimeError: pass; "
+        "else: raise AssertionError('resource guard must fail closed without psutil telemetry'); "
         "from platform_module.database import initialize_store, connect; "
         "initialize_store(); db = connect(); "
         "assert db.execute('SELECT COUNT(*) FROM module_schema_migrations').fetchone()[0] == 0; "
         "db.close()"
     ) % target
     subprocess.run(
-        [sys.executable, "-I", "-c", probe],
+        [sys.executable, "-I", "-S", "-c", probe],
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
