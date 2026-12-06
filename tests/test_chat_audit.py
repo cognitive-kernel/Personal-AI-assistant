@@ -1,8 +1,6 @@
 import hashlib
 import json
 import sqlite3
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import threading
 
 import pytest
 
@@ -10,56 +8,18 @@ from app import chat_audit, chat_research, db, ollama
 from app.modules.chat import database as chat_audit_database
 
 
-def _setup(tmp_path, monkeypatch, request):
+def _setup(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHAT_API_BASE_URL", raising=False)
+    from app.main import app as _host_app  # configures the module-owned HTTP contract over ASGI
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.db"))
     db.init_databases()
 
-    class AuditHandler(BaseHTTPRequestHandler):
-        def do_POST(self):
-            if self.path != "/api/chat/v1/research-audit" or self.headers.get("X-Contract-Version") != "1":
-                self.send_error(404)
-                return
-            try:
-                payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
-                record_id = chat_audit.record_research_run(
-                    question=payload["question"],
-                    answer=payload["answer"],
-                    sources=payload.get("sources", []),
-                    review_status=payload["review_status"],
-                    review=payload.get("review"),
-                    memory=payload.get("memory"),
-                    duration_ms=payload.get("duration_ms", 0),
-                )
-                body = json.dumps({"contract_version": 1, "id": record_id}).encode("utf-8")
-                self.send_response(201)
-                self.send_header("Content-Type", "application/json")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-            except Exception:
-                self.send_error(500)
 
-        def log_message(self, *_args):
-            return
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), AuditHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    monkeypatch.setenv("CHAT_API_BASE_URL", f"http://127.0.0.1:{server.server_port}")
-
-    def close_server():
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=2)
-
-    request.addfinalizer(close_server)
-
-
-def test_research_audit_stores_hashes_and_provenance_without_raw_content(tmp_path, monkeypatch, request):
-    _setup(tmp_path, monkeypatch, request)
+def test_research_audit_stores_hashes_and_provenance_without_raw_content(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
     question = "private question: database credential rotation"
     answer = "private answer: rotate the credential with this exact command"
     excerpt = "Official source excerpt with enough content to verify a technical claim safely."
@@ -186,8 +146,8 @@ def test_review_summary_rejects_malformed_provenance_identifiers():
     assert "provider_usage" not in summary
 
 
-def test_research_audit_bounds_duration_and_rejects_unknown_status(tmp_path, monkeypatch, request):
-    _setup(tmp_path, monkeypatch, request)
+def test_research_audit_bounds_duration_and_rejects_unknown_status(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
     run_id = chat_audit.record_research_run(
         question="query",
         answer="answer",
@@ -212,8 +172,8 @@ def test_research_audit_bounds_duration_and_rejects_unknown_status(tmp_path, mon
 
 
 
-def test_research_chat_persists_audit_without_raw_question_or_answer(tmp_path, monkeypatch, request):
-    _setup(tmp_path, monkeypatch, request)
+def test_research_chat_persists_audit_without_raw_question_or_answer(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(chat_research.experience, "search_relevant_experiences", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(chat_research.experience, "search_relevant_failures", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(
@@ -285,8 +245,8 @@ def test_review_summary_preserves_conflict_url_pairs_without_raw_conflict_text()
     assert "private topic text" not in json.dumps(summary)
     assert "private explanatory text" not in json.dumps(summary)
 
-def test_research_chat_retains_provider_diagnostics_when_search_fails(tmp_path, monkeypatch, request):
-    _setup(tmp_path, monkeypatch, request)
+def test_research_chat_retains_provider_diagnostics_when_search_fails(tmp_path, monkeypatch):
+    _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(chat_research.experience, "search_relevant_experiences", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(chat_research.experience, "search_relevant_failures", lambda *_args, **_kwargs: [])
     failure = chat_research.web_sources.SourceFetchError("provider failure with private response details")
