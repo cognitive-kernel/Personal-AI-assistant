@@ -18,7 +18,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Host integration
 
-The package is independently installable and owns both its conversation and audit databases. The repository's legacy adapters use those private databases by default. Optional connection-factory injection remains available as an explicit integration port for external hosts, but the application adapters no longer inject the general Host Settings or Learning databases. Task-fencing is an injected protocol: Chat does not import Task Runtime or attach its database. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 contract; the Host translates that event into its Learning integration without Chat importing Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
+The package is independently installable and owns both its conversation and audit databases. The repository's legacy adapters use those private databases by default. Optional connection-factory injection remains available as an explicit integration port for external hosts, but the application adapters no longer inject the general Host Settings or Learning databases. Task-fencing is an injected protocol: Chat does not import Task Runtime or attach its database. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 contract and a Chat-owned HTTP client. It is disabled by default in standalone installations; the Host explicitly enables it through `CHAT_LEARNING_API_ENABLED` and configures the versioned endpoint, timeout, and optional bearer token. An unavailable or disabled Learning service is a safe no-op. Chat never imports Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
 
 ## Data ownership
 
@@ -39,4 +39,4 @@ The default conversation database now uses its own checksummed migration history
 - Root-level modules remain compatibility facades for existing imports.
 
 
-The Chat module exposes a versioned Research audit endpoint at POST /api/chat/v1/research-audit. It stores only privacy-preserving hashes and bounded source/review metadata through the Chat-owned audit repository.
+The Chat module exposes a versioned Research audit endpoint at `POST /api/chat/v1/research-audit`. It stores only privacy-preserving hashes and bounded source/review metadata through the Chat-owned audit repository. The optional Learning candidate endpoint is `POST /api/learning/v1/chat-candidates` with contract version 1.
