@@ -1960,3 +1960,11 @@ app/
 - وابستگی‌های اختیاری LLM Runtime، Learning، Experience، رضایت ثبت تجربه و audit با portهای صریح پیکربندی می‌شوند؛ Research برای جست‌وجوی وب و Knowledge از کلاینت‌ها و adapterهای متعلق به خود ماژول استفاده می‌کند.
 - در نبود portهای اختیاری، import و اجرای ماژول crash نمی‌کند؛ پاسخ fallback محلی برمی‌گردد و دادهٔ حساس یا ساختگی ثبت نمی‌شود.
 - Host adapter فقط portها را تزریق می‌کند و هیچ منطق دامنه‌ای در آن باقی نمانده است. استقلال کامل همچنان منوط به جایگزینی portهای موقت با کلاینت‌های HTTP نسخه‌دار و تست فعال/غیرفعال است.
+
+
+## انتقال چرخهٔ اعتبارسنجی و ارتقای candidate به Learning — ۲۰۲۶-۱۲-۰۶
+
+- ثبت شواهد، کنترل hash محتوا، readiness، اعتبارسنجی چندمنبعی/چندمدلی، رد امن و promotion از Host به `app/modules/learning/application/candidate_lifecycle.py` منتقل شدند.
+- policyهای دامنه از `domain/candidate_review_policy.py` خود Learning مصرف می‌شوند. دسترسی DB قدیمی، دریافت منبع، usage metrics، مدل محلی و reviewerهای خارجی از portهای قابل‌تزریق عبور می‌کند؛ ماژول هیچ import از Host یا Knowledge ندارد.
+- Host adapter صرفاً portها را متصل می‌کند. هنوز migration داده‌های `temporary_knowledge_candidates`، `knowledge_candidate_reviews` و جدول‌های وابسته به DB خصوصی Learning تکمیل نشده است؛ اتصال فعلی به DB قدیمی حفظ شده تا هیچ داده‌ای حذف یا پنهان نشود.
+- جایگزینی reviewer client و providerها با HTTP clientهای نسخه‌دار متعلق به Learning و مهاجرت قابل‌بازگشت DB، شروط بازماندهٔ standalone هستند.

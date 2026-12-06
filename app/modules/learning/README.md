@@ -71,3 +71,6 @@ Per-job and global daily request/token reservations now live in `application/dur
 ## Candidate-channel ledger ownership
 
 The idempotent channel reservation, attempt-generation fencing, immutable completion, and bounded result validation now live in `application/candidate_channels.py`. The Host adapter only configures the legacy database port. Worker lease context remains a structural input for stale-worker fencing; the database and lease contract are not yet standalone.
+
+
+Temporary candidate review evidence, readiness checks, model/source validation and promotion policy live in `application/candidate_lifecycle.py`. The current Host composition still supplies legacy database and reviewer/provider adapters; this is a migration bridge, not standalone approval.

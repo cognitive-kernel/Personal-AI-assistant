@@ -658,6 +658,7 @@
     "app/modules/learning/api/candidate_review_routes.py": "learning",
     "app/modules/learning/application/task_lifecycle.py": "learning",
     "app/modules/learning/application/review_tasks.py": "learning",
-    "app/modules/research/application/chat.py": "research"
+    "app/modules/research/application/chat.py": "research",
+    "app/modules/learning/application/candidate_lifecycle.py": "learning"
   }
 }
