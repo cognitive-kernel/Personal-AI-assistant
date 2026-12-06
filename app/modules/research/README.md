@@ -51,3 +51,6 @@ The module owns a checksummed `research_plan_runs` table. The Host injects `repo
 - `infrastructure/`: private database, schema and plan-run repository.
 - `api/`: optional HTTP transport with injected Host ports.
 - Root-level modules remain compatibility facades.
+
+
+Research chat orchestration is owned by `application/chat.py`. Optional Host capabilities (LLM runtime, Learning, Experience and audit) are injected at the composition boundary; missing optional ports degrade to a localized model-unavailable response rather than import-time failure.

@@ -1952,3 +1952,11 @@ app/
 - task dispatch از کلاینت HTTP نسخه‌دار Task Runtime متعلق به Learning استفاده می‌کند؛ عدم دسترسی به Task Runtime با وضعیت `unavailable` بازمی‌گردد و دادهٔ candidate حذف نمی‌شود.
 - ماژول از import مستقیم Host یا ماژول Sandbox/Experience استفاده نمی‌کند؛ Host adapter فقط پورت‌های موقت Sandbox، consent، ledger و تجربه را تزریق و خطاهای دامنه‌ای را به قرارداد Task Worker تبدیل می‌کند.
 - محدودیت باقی‌مانده: Sandbox و برخی ledger/experience ports هنوز از composition میزبان تأمین می‌شوند و باید با قراردادهای مستقل نسخه‌دار جایگزین شوند؛ standalone همچنان false است.
+
+
+## انتقال orchestration چت پژوهشی به Research — ۲۰۲۶-۱۲-۰۶
+
+- تشخیص درخواست پژوهشی، بازیابی حافظه، کشف منبع، تولید/اصلاح پاسخ، کنترل زبان، بررسی ادعا و سیاست عدم‌قطعیت از Host به `app/modules/research/application/chat.py` منتقل شدند.
+- وابستگی‌های اختیاری LLM Runtime، Learning، Experience، رضایت ثبت تجربه و audit با portهای صریح پیکربندی می‌شوند؛ Research برای جست‌وجوی وب و Knowledge از کلاینت‌ها و adapterهای متعلق به خود ماژول استفاده می‌کند.
+- در نبود portهای اختیاری، import و اجرای ماژول crash نمی‌کند؛ پاسخ fallback محلی برمی‌گردد و دادهٔ حساس یا ساختگی ثبت نمی‌شود.
+- Host adapter فقط portها را تزریق می‌کند و هیچ منطق دامنه‌ای در آن باقی نمانده است. استقلال کامل همچنان منوط به جایگزینی portهای موقت با کلاینت‌های HTTP نسخه‌دار و تست فعال/غیرفعال است.
