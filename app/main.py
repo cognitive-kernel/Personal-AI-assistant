@@ -396,6 +396,8 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # Pass plain settings data; LLM Runtime owns its hardware and telemetry adapters.
+        ollama.configure_runtime(settings=db.get_settings())
         # Learning owns its private candidate store; copy legacy records once and verify them before use.
         migrate_legacy_candidates()
         # Task Runtime owns a separate SQLite database; initialize its schema
@@ -985,11 +987,11 @@ def patch_settings(request: SettingsPatch) -> dict[str, Any]:
                 detail="learning_task_budget_microusd must be null or a non-negative safe integer.",
             )
     try:
-        return (
-            db.update_runtime_settings(values)
-            if request.temporary
-            else db.update_settings(values)
-        )
+        if request.temporary:
+            return db.update_runtime_settings(values)
+        updated = db.update_settings(values)
+        ollama.configure_runtime(settings=updated)
+        return updated
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

@@ -6,11 +6,11 @@ This package contains portable LLM Runtime primitives and the Ollama/OpenAI-comp
 
 ## Install
 
-Copy this directory to another project and run `python -m pip install .`. Import from `llm_runtime`.
+Copy this directory to another project and run `python -m pip install .`. Import from `llm_runtime`. Install `.[hardware]` to enable optional `psutil` resource metrics; inference fails closed when safe resource telemetry cannot be established.
 
 ## Scope
 
-The package's portable APIs are isolated, but the manifest remains `standalone = false` until all module-independence acceptance gates pass: Ollama/OpenAI-compatible health, model inventory/metadata, chat, embeddings, provider selection, runtime diagnostics, context policy, secure transport and usage telemetry are module-owned and import no Host code. Configure it with `llm_runtime.ollama.configure_runtime(settings_provider=..., hardware_provider=..., usage_recorder=...)`; settings and hardware/resource guards are explicit ports, while telemetry is optional. Without required ports, inference fails closed. The Host adapter wires the application's settings, Platform Adapters hardware provider and usage telemetry. Model lifecycle orchestration belongs to Autonomous Engineering; process supervision, application routes and UI are embedding-application concerns rather than LLM Runtime domain dependencies.
+The module owns its Ollama/OpenAI-compatible transport, resource guard, hardware discovery, and numeric usage telemetry. Configure it with `llm_runtime.ollama.configure_runtime(settings={...})` using plain data, or use the module's environment defaults (`LLM_RUNTIME_*`). The Host may pass a settings snapshot at startup and after settings changes; it does not inject callbacks, Platform Adapters code, or Host telemetry. If optional `psutil` metrics are unavailable, health and model inventory remain available while inference fails closed with a bounded error. Model lifecycle orchestration belongs to Autonomous Engineering; process supervision and application UI remain embedding-application concerns.
 
 ## Tests
 

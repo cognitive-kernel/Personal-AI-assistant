@@ -9,10 +9,10 @@ package = "portable-llm-runtime"
 
 [dependencies]
 external = []
-services = ["Settings provider (injected)", "Platform hardware/resource guard (injected)", "Usage telemetry provider (optional)"]
+services = ["Ollama HTTP API (module-owned bounded client)", "OpenAI-compatible HTTPS API (optional, module-owned client)", "Local resource telemetry (module-owned adapter; optional psutil)"]
 
 [capabilities]
-items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Context-fit policy with injected live RAM/VRAM budget provider", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with injected resource guards", "Portable Ollama and OpenAI-compatible chat/embedding orchestration with injected settings, hardware and telemetry ports", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
+items = ["Model architecture metadata validation", "Hardware-aware context-window selection", "Context-fit policy with module-owned live RAM/VRAM budget adapter", "Explicit tool-calling capability detection", "JSON CLI input/output bridge", "Bounded provider HTTP transport with module-owned resource guards", "Portable Ollama and OpenAI-compatible chat/embedding orchestration with environment or plain-data settings and module-owned hardware/telemetry adapters", "Module-owned numeric model usage telemetry with external task correlation", "Explicit-profile model cost and energy estimation", "Exact private schema and migration-history validation with verified pre-upgrade backup"]
 
 [database]
 engine = "sqlite"
@@ -30,3 +30,33 @@ transport = "schema_versioned_exchange_file"
 path_env = "LLM_USAGE_EXPORT_PATH"
 default_path = "~/.llm-runtime/usage-export.v1.json"
 atomic_write = true
+
+[optional_dependencies.ollama]
+enabled_by_default = true
+transport = "http"
+endpoint_env = "LLM_RUNTIME_OLLAMA_BASE_URL"
+default_endpoint = "http://127.0.0.1:11434"
+timeout_env = "LLM_RUNTIME_OLLAMA_TIMEOUT_SECONDS"
+timeout_seconds = 120
+contract = "ollama-native-api"
+contract_version = 1
+fallback = "return_bounded_retryable_provider_error_without_crash_or_partial_usage_write"
+
+[optional_dependencies.openai_compatible]
+enabled_by_default = false
+transport = "https"
+endpoint_env = "LLM_RUNTIME_OPENAI_BASE_URL"
+api_key_env = "LLM_RUNTIME_OPENAI_API_KEY"
+timeout_seconds = 120
+contract = "openai-chat-completions-compatible"
+contract_version = 1
+fallback = "fail_closed_without_valid_https_endpoint_or_credentials_and_keep_ollama_available"
+
+[optional_dependencies.psutil]
+enabled_by_default = true
+transport = "python-package"
+package = "psutil>=5.9,<8.0"
+timeout_ms = 100
+contract = "llm-runtime-resource-telemetry"
+contract_version = 1
+fallback = "health_and_inventory_remain_available; inference_fails_closed_without_resource_metrics"

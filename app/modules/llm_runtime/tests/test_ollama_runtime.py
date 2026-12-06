@@ -22,24 +22,25 @@ class FakeHardware:
 
 @pytest.fixture(autouse=True)
 def reset_runtime_ports(monkeypatch):
-    monkeypatch.setattr(ollama, "_SETTINGS_PROVIDER", None)
-    monkeypatch.setattr(ollama, "_HARDWARE_PROVIDER", None)
+    monkeypatch.setattr(ollama, "_SETTINGS", None)
+    monkeypatch.setattr(ollama, "_HARDWARE_PROVIDER", ollama._module_hardware)
     monkeypatch.setattr(ollama, "_USAGE_RECORDER", None)
 
 
-def test_provider_service_fails_closed_without_host_settings():
-    with pytest.raises(ollama.OllamaError, match="settings provider is not configured"):
-        ollama._base_url()
+def test_provider_service_has_module_owned_environment_defaults(monkeypatch):
+    monkeypatch.setenv("LLM_RUNTIME_OLLAMA_BASE_URL", "http://localhost:11434")
+    ollama.configure_runtime()
+
+    assert ollama._base_url() == "http://127.0.0.1:11434"
+    assert ollama._HARDWARE_PROVIDER is ollama._module_hardware
 
 
-def test_provider_service_uses_only_injected_settings_and_hardware_ports():
-    ollama.configure_runtime(
-        settings_provider=lambda: {
-            "ollama_base_url": "http://localhost:11434",
-            "ollama_timeout_seconds": 30,
-        },
-        hardware_provider=FakeHardware(),
-    )
+def test_provider_service_uses_plain_settings_data_and_module_hardware(monkeypatch):
+    ollama.configure_runtime(settings={
+        "ollama_base_url": "http://localhost:11434",
+        "ollama_timeout_seconds": 30,
+    })
+    monkeypatch.setattr(ollama, "_HARDWARE_PROVIDER", FakeHardware())
 
     assert ollama._base_url() == "http://127.0.0.1:11434"
     assert ollama.detect_hardware()["cpu_count"] == 4
@@ -47,12 +48,9 @@ def test_provider_service_uses_only_injected_settings_and_hardware_ports():
     assert ollama.dynamic_ram_budget_gb() == 4.0
 
 
-def test_provider_service_rejects_incomplete_hardware_adapter():
-    with pytest.raises(TypeError, match="hardware_provider is incomplete"):
-        ollama.configure_runtime(
-            settings_provider=lambda: {},
-            hardware_provider=object(),
-        )
+def test_provider_service_rejects_non_data_configuration():
+    with pytest.raises(TypeError, match="settings must be a dictionary"):
+        ollama.configure_runtime(settings=object())
 
 def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
     recorded = []
@@ -66,10 +64,8 @@ def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
         "ram_safety_reserve_gb": 4,
         "gpu_enabled": False,
     }
-    ollama.configure_runtime(
-        settings_provider=lambda: settings,
-        hardware_provider=FakeHardware(),
-    )
+    ollama.configure_runtime(settings=settings)
+    monkeypatch.setattr(ollama, "_HARDWARE_PROVIDER", FakeHardware())
     monkeypatch.setattr(ollama, "detect_hardware", lambda: {
         "logical_cpu_count": 8,
         "total_ram_gb": 32,

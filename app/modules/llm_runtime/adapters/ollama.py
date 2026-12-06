@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Callable
+from . import hardware as _module_hardware
 from ..domain.ollama_context import OllamaModelMetadataError, maximum_context_tokens, resolve_model_architecture
 from ..domain.urls import (
     ProviderURLValidationError,
@@ -34,50 +35,81 @@ class OllamaError(RuntimeError):
         self.retryable = bool(retryable)
 
 
-_SETTINGS_PROVIDER: Callable[[], dict[str, Any]] | None = None
-_HARDWARE_PROVIDER: Any | None = None
+_SETTINGS: dict[str, Any] | None = None
+_HARDWARE_PROVIDER: Any = _module_hardware
 _USAGE_RECORDER: Callable[..., Any] | None = None
 
 
-def configure_runtime(
-    *,
-    settings_provider: Callable[[], dict[str, Any]],
-    hardware_provider: Any,
-    usage_recorder: Callable[..., Any] | None = None,
-) -> None:
-    """Inject settings, hardware/resource guards and optional Host telemetry."""
-    if not callable(settings_provider):
-        raise TypeError("settings_provider must be callable.")
-    required_hardware_ports = (
-        "detect_hardware", "ensure_resource_headroom", "model_keep_alive",
-        "runtime_limits", "dynamic_ram_budget_gb",
-    )
-    if any(not callable(getattr(hardware_provider, name, None)) for name in required_hardware_ports):
-        raise TypeError("hardware_provider is incomplete.")
-    if usage_recorder is not None and not callable(usage_recorder):
-        raise TypeError("usage_recorder must be callable or None.")
-    global _SETTINGS_PROVIDER, _HARDWARE_PROVIDER, _USAGE_RECORDER
-    _SETTINGS_PROVIDER = settings_provider
-    _HARDWARE_PROVIDER = hardware_provider
-    _USAGE_RECORDER = usage_recorder
+def _env_int(name: str, default: int) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+    return value if value > 0 else default
 
 
-def get_settings() -> dict[str, Any]:
-    """Read settings through the embedding application's injected provider."""
-    if _SETTINGS_PROVIDER is None:
-        raise OllamaError("LLM Runtime settings provider is not configured.")
-    settings = _SETTINGS_PROVIDER()
-    if not isinstance(settings, dict):
-        raise OllamaError("LLM Runtime settings provider returned an invalid value.")
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().casefold() in {"1", "true", "yes", "on"}
+
+
+def _environment_settings() -> dict[str, Any]:
+    """Load standalone settings without importing the application Host."""
+    timeout = _env_int("LLM_RUNTIME_OLLAMA_TIMEOUT_SECONDS", 120)
+    context = _env_int("LLM_RUNTIME_OLLAMA_NUM_CTX", 4096)
+    threads = _env_int("LLM_RUNTIME_OLLAMA_NUM_THREAD", 0)
+    settings: dict[str, Any] = {
+        "ollama_base_url": os.getenv("LLM_RUNTIME_OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
+        "ollama_timeout_seconds": timeout,
+        "ollama_model": os.getenv("LLM_RUNTIME_OLLAMA_MODEL", "qwen2.5:7b"),
+        "ollama_embedding_model": os.getenv("LLM_RUNTIME_OLLAMA_EMBEDDING_MODEL", "nomic-embed-text"),
+        "ollama_num_ctx": context,
+        "ollama_num_thread": threads,
+        "gpu_enabled": _env_bool("LLM_RUNTIME_GPU_ENABLED", False),
+        "cpu_resource_limit_percent": _env_int("LLM_RUNTIME_CPU_RESOURCE_LIMIT_PERCENT", 90),
+        "ram_budget_max_gb": _env_int("LLM_RUNTIME_RAM_BUDGET_MAX_GB", 25),
+        "ram_safety_reserve_gb": _env_int("LLM_RUNTIME_RAM_SAFETY_RESERVE_GB", 4),
+        "programming_source_max_chars": _env_int("LLM_RUNTIME_PROGRAMMING_SOURCE_MAX_CHARS", 12000),
+    }
+    for profile in ("chat", "learning", "programming", "factual_review", "research_plan"):
+        prefix = f"LLM_RUNTIME_{profile.upper()}_"
+        settings[f"{profile}_llm_provider"] = os.getenv(prefix + "PROVIDER", "ollama").strip().casefold()
+        settings[f"{profile}_ollama_model"] = os.getenv(prefix + "MODEL", str(settings["ollama_model"]))
+        settings[f"{profile}_ollama_timeout_seconds"] = _env_int(prefix + "TIMEOUT_SECONDS", timeout)
+        settings[f"{profile}_ollama_num_ctx"] = _env_int(prefix + "NUM_CTX", context)
+        settings[f"{profile}_ollama_num_thread"] = _env_int(prefix + "NUM_THREAD", threads)
+        settings[f"{profile}_llm_base_url"] = os.getenv(prefix + "BASE_URL", os.getenv("LLM_RUNTIME_OPENAI_BASE_URL", ""))
+        settings[f"{profile}_llm_api_key_env"] = os.getenv(prefix + "API_KEY_ENV", "LLM_RUNTIME_OPENAI_API_KEY")
+    settings["embedding_llm_provider"] = os.getenv("LLM_RUNTIME_EMBEDDING_PROVIDER", "ollama").strip().casefold()
+    settings["embedding_llm_base_url"] = os.getenv("LLM_RUNTIME_EMBEDDING_BASE_URL", os.getenv("LLM_RUNTIME_OPENAI_BASE_URL", ""))
+    settings["embedding_llm_api_key_env"] = os.getenv("LLM_RUNTIME_EMBEDDING_API_KEY_ENV", "LLM_RUNTIME_OPENAI_API_KEY")
     return settings
 
 
+def configure_runtime(*, settings: dict[str, Any] | None = None) -> None:
+    """Configure with plain settings data; hardware and telemetry stay module-owned."""
+    if settings is not None and not isinstance(settings, dict):
+        raise TypeError("settings must be a dictionary or None.")
+    global _SETTINGS, _HARDWARE_PROVIDER, _USAGE_RECORDER
+    _SETTINGS = dict(settings) if settings is not None else None
+    _HARDWARE_PROVIDER = _module_hardware
+    _USAGE_RECORDER = None
+
+
+def get_settings() -> dict[str, Any]:
+    """Return a defensive settings snapshot from Host-supplied data or module environment."""
+    settings = _SETTINGS if _SETTINGS is not None else _environment_settings()
+    if not isinstance(settings, dict):
+        raise OllamaError("LLM Runtime settings are invalid.")
+    return dict(settings)
+
+
 def _hardware_call(name: str, *args: Any, **kwargs: Any) -> Any:
-    if _HARDWARE_PROVIDER is None:
-        raise OllamaError("LLM Runtime hardware provider is not configured.")
     function = getattr(_HARDWARE_PROVIDER, name, None)
     if not callable(function):
-        raise OllamaError(f"LLM Runtime hardware port '{name}' is not configured.")
+        raise OllamaError(f"LLM Runtime module hardware adapter '{name}' is unavailable.")
     return function(*args, **kwargs)
 
 
