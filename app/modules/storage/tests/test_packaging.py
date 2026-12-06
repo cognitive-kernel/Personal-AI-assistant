@@ -33,6 +33,7 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
     env["STORAGE_DB_PATH"] = str(database)
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
+        "import importlib.util; assert importlib.util.find_spec('fastapi') is None; assert importlib.util.find_spec('pydantic') is None; "
         "from storage import Migration, MigrationRunner; "
         "from storage.database import Migration as DbMigration, initialize_store, connection; "
         "from storage.backup import backup_databases, restore_databases; "
@@ -52,7 +53,7 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
         "assert set(restored)=={'settings','learning','cloud_resources'}"
     ) % (target, settings, learning, backup, cloud, backup, tmp_path / "restored")
     subprocess.run(
-        [sys.executable, "-I", "-c", probe],
+        [sys.executable, "-I", "-S", "-c", probe],
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
