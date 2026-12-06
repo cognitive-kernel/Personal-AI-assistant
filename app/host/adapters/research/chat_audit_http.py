@@ -1,0 +1,52 @@
+"""Host-owned ASGI HTTP transport for Research-to-Chat audit requests."""
+from __future__ import annotations
+
+import asyncio
+from io import BytesIO
+from typing import Any
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
+
+
+def configure_chat_audit_http_transport(app: Any) -> None:
+    """Bridge the Research-owned versioned HTTP client to Chat's mounted API."""
+    if app is None or not callable(getattr(app, "__call__", None)):
+        raise TypeError("app must be an ASGI application.")
+    import httpx
+
+    from ....modules.research.infrastructure import chat_audit_client
+
+    def send(request: Any, timeout: float):
+        parsed = urlsplit(request.full_url)
+        path = parsed.path or "/"
+        if parsed.query:
+            path += "?" + parsed.query
+
+        async def dispatch():
+            transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 12345))
+            async with httpx.AsyncClient(
+                transport=transport,
+                base_url="http://127.0.0.1",
+                follow_redirects=False,
+                timeout=timeout,
+            ) as client:
+                response = await client.request(
+                    request.get_method(),
+                    path,
+                    headers=dict(request.header_items()),
+                    content=request.data,
+                )
+                return response.status_code, dict(response.headers), response.content
+
+        status, headers, body = asyncio.run(dispatch())
+        if status >= 300:
+            raise HTTPError(
+                request.full_url,
+                status,
+                "Chat audit ASGI HTTP request failed",
+                headers,
+                BytesIO(body),
+            )
+        return BytesIO(body)
+
+    chat_audit_client.configure_http_transport(send)
