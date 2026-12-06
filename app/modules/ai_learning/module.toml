@@ -27,3 +27,17 @@ entrypoint = "assets/dashboard/index.html"
 integration = "host_menu_route"
 host_route = "/ai-learning"
 asset_route = "/ai-learning-assets/{asset_name}"
+
+
+[optional_dependencies.ollama_embeddings]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-embed-api"
+contract_version = 1
+base_url_env = "AI_LEARNING_OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+endpoint = "/api/embed"
+model_env = "AI_LEARNING_OLLAMA_EMBEDDING_MODEL"
+timeout_env = "AI_LEARNING_OLLAMA_TIMEOUT_SECONDS"
+timeout_ms = 8000
+fallback = "raise_bounded_embedding_unavailable_and_do_not_commit_partial_semantic_updates"
