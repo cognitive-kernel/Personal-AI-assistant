@@ -19,3 +19,11 @@ def test_research_chat_uses_its_own_ollama_and_experience_clients(monkeypatch):
 def test_research_factual_domain_mapping_is_local_and_conservative():
     assert chat.learning._factual_domain_for_topic("Python 3.12 documentation") == ("python", "3.12", "explicit_topic_version")
     assert chat.learning._factual_domain_for_topic("Python and SQL Server") is None
+
+
+def test_research_direct_chat_degrades_on_unexpected_client_failure(monkeypatch):
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("transport failure")
+    monkeypatch.setattr(chat.ollama, "chat", fail)
+    result = chat.answer("Hello")
+    assert result == chat._generation_fallback("Hello")
