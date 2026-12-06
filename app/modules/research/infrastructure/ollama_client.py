@@ -55,7 +55,11 @@ def chat(message: str, history: list[dict[str, str]] | None = None, *, system_pr
         headers={"Accept": "application/json", "Content-Type": "application/json"},
         method="POST",
     )
-    timeout = min(max(float(os.environ.get("RESEARCH_OLLAMA_TIMEOUT_SECONDS", "45")), 1.0), 120.0)
+    try:
+        configured_timeout = float(os.environ.get("RESEARCH_OLLAMA_TIMEOUT_SECONDS", "45"))
+    except (TypeError, ValueError):
+        configured_timeout = 45.0
+    timeout = min(max(configured_timeout, 1.0), 120.0)
     try:
         with build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
             raw = response.read(_MAX_BYTES + 1)
