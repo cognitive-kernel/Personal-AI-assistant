@@ -989,9 +989,7 @@ def patch_settings(request: SettingsPatch) -> dict[str, Any]:
     try:
         if request.temporary:
             return db.update_runtime_settings(values)
-        updated = db.update_settings(values)
-        ollama.configure_runtime(settings=updated)
-        return updated
+        return db.update_settings(values)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

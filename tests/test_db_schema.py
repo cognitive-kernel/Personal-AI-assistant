@@ -228,3 +228,16 @@ def test_ephemeral_chat_model_is_normalized_even_when_environment_model_is_set(
     db.init_databases()
 
     assert db.get_settings()["chat_ollama_model"] == "qwen2.5:7b"
+
+
+def test_settings_updates_publish_plain_data_to_llm_runtime(tmp_path, monkeypatch):
+    _init_stores(tmp_path, monkeypatch)
+    from app.modules.llm_runtime import ollama as llm_runtime
+    try:
+        db.update_settings({"ollama_base_url": "http://127.0.0.1:11435"})
+        assert llm_runtime.get_settings()["ollama_base_url"] == "http://127.0.0.1:11435"
+
+        db.update_runtime_settings({"ollama_base_url": "http://127.0.0.1:11436"})
+        assert llm_runtime.get_settings()["ollama_base_url"] == "http://127.0.0.1:11436"
+    finally:
+        llm_runtime.configure_runtime()

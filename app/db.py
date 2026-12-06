@@ -154,7 +154,10 @@ def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Unsupported settings: " + ", ".join(sorted(unknown)))
     with _RUNTIME_SETTINGS_LOCK:
         _RUNTIME_SETTINGS_OVERRIDES.update(values)
-    return get_settings()
+    settings = get_settings()
+    from .modules.llm_runtime import ollama as llm_runtime
+    llm_runtime.configure_runtime(settings=settings)
+    return settings
 
 
 def update_settings(values: dict[str, Any]) -> dict[str, Any]:
@@ -169,4 +172,7 @@ def update_settings(values: dict[str, Any]) -> dict[str, Any]:
     with _RUNTIME_SETTINGS_LOCK:
         for key in values:
             _RUNTIME_SETTINGS_OVERRIDES.pop(key, None)
-    return get_settings()
+    settings = get_settings()
+    from .modules.llm_runtime import ollama as llm_runtime
+    llm_runtime.configure_runtime(settings=settings)
+    return settings
