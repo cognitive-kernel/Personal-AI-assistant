@@ -20,6 +20,13 @@ _API_PATH = "/api/learning/v1/chat-candidates"
 _BASE_URL: str | None = None
 _TIMEOUT_SECONDS = 2.0
 _TOKEN: str | None = None
+_ENABLED = False
+_MAX_RESPONSE_BYTES = 8192
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
 
 
 def configure_learning_client(
@@ -27,9 +34,12 @@ def configure_learning_client(
     base_url: str | None = None,
     timeout_seconds: float = 2.0,
     token: str | None = None,
+    enabled: bool = True,
 ) -> None:
     """Configure the optional remote Learning endpoint; an empty URL disables it."""
-    global _BASE_URL, _TIMEOUT_SECONDS, _TOKEN
+    if not isinstance(enabled, bool):
+        raise ValueError("enabled must be a boolean.")
+    global _BASE_URL, _TIMEOUT_SECONDS, _TOKEN, _ENABLED
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
         raise ValueError("timeout_seconds must be numeric.")
     if not 0.1 <= float(timeout_seconds) <= 10:
@@ -37,21 +47,30 @@ def configure_learning_client(
     value = (base_url or "").strip()
     if value:
         parsed = urlsplit(value)
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ValueError("Learning base URL contains an invalid port.") from exc
+        hostname = (parsed.hostname or "").casefold()
+        loopback = hostname in {"127.0.0.1", "localhost", "::1"}
         if (
             parsed.scheme not in {"http", "https"}
-            or not parsed.hostname
+            or not hostname
             or parsed.username is not None
             or parsed.password is not None
             or parsed.query
             or parsed.fragment
             or parsed.path not in {"", "/"}
+            or port == 0
+            or (port is not None and not 1 <= port <= 65535)
         ):
-            raise ValueError("Learning base URL must be an HTTP(S) origin without credentials or path.")
-        if parsed.scheme != "https" and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+            raise ValueError("Learning base URL must be a valid HTTP(S) origin without credentials or path.")
+        if parsed.scheme != "https" and not loopback:
             raise ValueError("Non-loopback Learning endpoints require HTTPS.")
     _BASE_URL = value or None
     _TIMEOUT_SECONDS = float(timeout_seconds)
     _TOKEN = token.strip() if isinstance(token, str) and token.strip() else None
+    _ENABLED = enabled
 
 
 def _configured_base_url() -> str | None:
@@ -60,6 +79,8 @@ def _configured_base_url() -> str | None:
 
 def stage_candidate(event: CandidateStagingEvent) -> bool:
     """Send one candidate event; unavailable/disabled Learning is a safe no-op."""
+    if not _ENABLED:
+        return False
     if not isinstance(event, CandidateStagingEvent) or event.version != 1:
         return False
     if _SENSITIVE_VALUE.search(event.user_query) or _SENSITIVE_VALUE.search(event.answer):
@@ -97,10 +118,14 @@ def stage_candidate(event: CandidateStagingEvent) -> bool:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        opener = urllib.request.build_opener(_NoRedirect())
+        with opener.open(request, timeout=timeout) as response:
             if response.status not in {200, 201, 202}:
                 return False
-            result = json.loads(response.read(8192).decode("utf-8"))
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+            if len(raw) > _MAX_RESPONSE_BYTES:
+                return False
+            result = json.loads(raw.decode("utf-8"))
         return (
             isinstance(result, dict)
             and result.get("contract_version") == 1
