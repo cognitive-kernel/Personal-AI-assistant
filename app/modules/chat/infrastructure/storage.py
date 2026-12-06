@@ -1,9 +1,4 @@
-"""Module-owned SQLite persistence and host adapter ports for Chat.
-
-The default conversation store is private to Chat and uses checksummed,
-transactional migrations. Hosts may inject an external connection factory;
-in that mode the host owns the injected database schema lifecycle.
-"""
+"""Module-owned SQLite persistence for Chat with checksummed transactional migrations."""
 from __future__ import annotations
 
 import hashlib
@@ -12,9 +7,7 @@ import os
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Callable, Iterator
-
-ConnectionFactory = Callable[[], object]
+from typing import Iterator
 
 _SETTINGS_MIGRATION_TABLE = "chat_module_migrations"
 _SETTINGS_MIGRATION_NAME = "chat-conversation-history"
@@ -51,8 +44,6 @@ class ChatStorageError(RuntimeError):
 class UntrackedConversationSchemaError(ChatStorageError):
     """Raised when an existing database has an unknown, untracked schema."""
 
-
-_settings_factory: ConnectionFactory | None = None
 
 
 def _default_path(env_name: str, filename: str) -> Path:
@@ -229,11 +220,10 @@ def _default_settings_connection():
         yield connection
 
 
-def configure(*, settings_connection_factory: ConnectionFactory | None = None) -> None:
-    """Optionally inject this module's conversation-store connection factory."""
-    global _settings_factory
-    _settings_factory = settings_connection_factory
+def configure() -> None:
+    """Initialize Chat's private conversation database; no Host connection injection."""
+    initialize_conversation_store()
 
 
 def settings_connection():
-    return (_settings_factory or _default_settings_connection)()
+    return _default_settings_connection()

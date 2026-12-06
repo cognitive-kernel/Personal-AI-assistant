@@ -1,13 +1,8 @@
-"""Versioned, optional integration events for Chat.
-
-The Chat package exposes stable event contracts and never imports sibling
-modules. Hosts may subscribe to these events and translate them into their
-own integrations.
-"""
+"""Versioned event data contracts emitted by Chat's own optional HTTP adapters."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 CANDIDATE_EVENT_VERSION = 1
 
@@ -51,18 +46,3 @@ class CandidateStagingEvent:
             raise ValueError("Candidate staging event query and answer must not be empty.")
         return cls(version=CANDIDATE_EVENT_VERSION, **payload)
 
-
-_candidate_sink: Callable[[CandidateStagingEvent], Any] | None = None
-
-
-def configure_candidate_sink(
-    callback: Callable[[CandidateStagingEvent], Any] | None,
-) -> None:
-    global _candidate_sink
-    _candidate_sink = callback
-
-
-def capture_candidate(**payload: Any) -> None:
-    callback = _candidate_sink
-    if callback is not None:
-        callback(CandidateStagingEvent.from_payload(payload))

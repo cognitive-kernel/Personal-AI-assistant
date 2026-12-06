@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from ..adapters.learning import stage_candidate
+from ..domain.hooks import CandidateStagingEvent
 from ..infrastructure import storage
 
 
@@ -129,28 +131,11 @@ def append_assistant_message(
     content: str,
     *,
     task_id: int | None = None,
-    task_context: Any | None = None,
-    expected_task_type: str | None = None,
-    expected_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     if not isinstance(content, str) or not content.strip():
         raise ValueError("Assistant response must not be empty.")
     with storage.settings_connection() as conn:
-        if task_context is not None and (
-            expected_task_type is not None or expected_payload is not None
-        ):
-            if expected_task_type is None or expected_payload is None:
-                raise ValueError("Research chat task ownership contract is incomplete.")
         conn.execute("BEGIN IMMEDIATE")
-        if task_context is not None and (
-            expected_task_type is not None or expected_payload is not None
-        ):
-            # Validate through the injected task-context protocol. Never ATTACH
-            # or query the Task Runtime database from Chat's private database.
-            task_context.assert_current(
-                expected_task_type=expected_task_type,
-                expected_payload=expected_payload,
-            )
         if conn.execute(
             "SELECT 1 FROM chat_conversations WHERE id = ?", (conversation_id,)
         ).fetchone() is None:
@@ -192,16 +177,17 @@ def append_assistant_message(
                     (conversation_id, result["id"]),
                 ).fetchone()
             if user_row is not None:
-                from ..domain import hooks
-                hooks.capture_candidate(
-                    conversation_id=conversation_id,
-                    message_id=int(result["id"]),
-                    user_message_id=int(user_row["id"]),
-                    task_id=task_id,
-                    user_query=str(user_row["content"]),
-                    answer=str(result["content"]),
-                    created_at=str(result["created_at"]),
-                )
+                event = CandidateStagingEvent.from_payload({
+                    "conversation_id": conversation_id,
+                    "message_id": int(result["id"]),
+                    "user_message_id": int(user_row["id"]),
+                    "task_id": task_id,
+                    "user_query": str(user_row["content"]),
+                    "answer": str(result["content"]),
+                    "created_at": str(result["created_at"]),
+                })
+                # Learning is optional; its module-owned HTTP client degrades to a no-op.
+                stage_candidate(event)
         except Exception as exc:
             # Chat persistence is primary; candidate staging is a recoverable side path.
             logging.getLogger(__name__).warning(
