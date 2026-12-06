@@ -1944,3 +1944,11 @@ app/
 - ماژول خطاهای دامنه‌ای retryable/permanent مستقل تعریف می‌کند؛ Host adapter فقط پورت‌های موقت DB/Task Manager و نوع خطای worker را متصل و خطاها را به قرارداد Task Worker تبدیل می‌کند.
 - ماژول مستقیماً `app.*` یا کد Task Runtime را import نمی‌کند. این مرحله هنوز به پورت‌های Host متکی است؛ جایگزینی آن‌ها با کلاینت HTTP نسخه‌دار Task Runtime و پایگاه‌دادهٔ مستقل Learning برای standalone الزامی است.
 - wrapper سازگاری `reconcile_queued_learning_tasks` تابع enqueue را از composition دریافت می‌کند تا مسیر آزمون و retry مستقل باقی بماند.
+
+
+## انتقال orchestration بازبینی کاندیدهای Learning — ۲۰۲۶-۱۲-۰۶
+
+- صف‌گذاری و اجرای بازبینی وب/Peer-AI، ثبت نتیجهٔ کانال، مدیریت بودجهٔ مشترک، اجرای Sandbox و ثبت شکست‌ها به `application/review_tasks.py` منتقل شدند.
+- task dispatch از کلاینت HTTP نسخه‌دار Task Runtime متعلق به Learning استفاده می‌کند؛ عدم دسترسی به Task Runtime با وضعیت `unavailable` بازمی‌گردد و دادهٔ candidate حذف نمی‌شود.
+- ماژول از import مستقیم Host یا ماژول Sandbox/Experience استفاده نمی‌کند؛ Host adapter فقط پورت‌های موقت Sandbox، consent، ledger و تجربه را تزریق و خطاهای دامنه‌ای را به قرارداد Task Worker تبدیل می‌کند.
+- محدودیت باقی‌مانده: Sandbox و برخی ledger/experience ports هنوز از composition میزبان تأمین می‌شوند و باید با قراردادهای مستقل نسخه‌دار جایگزین شوند؛ standalone همچنان false است.
