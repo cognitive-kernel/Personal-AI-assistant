@@ -667,6 +667,15 @@
     "app/modules/knowledge/benchmarks/v1/factual_semantic_review_golden.json": "knowledge",
     "app/modules/learning/scripts/evaluate_learning_oracles.py": "learning",
     "app/modules/learning/scripts/evaluate_learning_rubric.py": "learning",
-    "app/modules/knowledge/scripts/evaluate_factual_review_golden.py": "knowledge"
+    "app/modules/knowledge/scripts/evaluate_factual_review_golden.py": "knowledge",
+    "tests/test_autonomous_engineering_cycle.py": "host",
+    "tests/test_autonomous_engineering_windows_portability.py": "host",
+    "tests/test_chat_feedback_ui.py": "host",
+    "tests/test_cloud_resource_planner_ui.py": "host",
+    "tests/test_cloud_resource_ui.py": "host",
+    "tests/test_experience_ui.py": "host",
+    "tests/test_learning_task_runtime_http.py": "host",
+    "tests/test_research_ui.py": "host",
+    "tests/test_sandbox_ui.py": "host"
   }
 }

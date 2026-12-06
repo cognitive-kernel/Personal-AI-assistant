@@ -308,6 +308,15 @@ def test_owner_for_import_prefers_explicit_legacy_facade_ownership(monkeypatch):
 
 def test_root_tests_and_scripts_respect_explicit_module_ownership():
     assert owner_for_path(Path("tests/test_learning_escalations.py")) == "host"
+    assert owner_for_path(Path("tests/test_autonomous_engineering_cycle.py")) == "host"
+    assert owner_for_path(Path("tests/test_autonomous_engineering_windows_portability.py")) == "host"
+    assert owner_for_path(Path("tests/test_chat_feedback_ui.py")) == "host"
+    assert owner_for_path(Path("tests/test_cloud_resource_planner_ui.py")) == "host"
+    assert owner_for_path(Path("tests/test_cloud_resource_ui.py")) == "host"
+    assert owner_for_path(Path("tests/test_experience_ui.py")) == "host"
+    assert owner_for_path(Path("tests/test_learning_task_runtime_http.py")) == "host"
+    assert owner_for_path(Path("tests/test_research_ui.py")) == "host"
+    assert owner_for_path(Path("tests/test_sandbox_ui.py")) == "host"
     assert owner_for_path(Path("tests/fixtures/learning_oracles_golden_v1.json")) == "learning"
     assert owner_for_path(Path("scripts/benchmark_ollama_runtime.py")) == "host"
     assert owner_for_path(Path("scripts/evaluate_learning_acceptance.py")) == "host"
