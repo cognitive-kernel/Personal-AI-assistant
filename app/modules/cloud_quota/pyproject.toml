@@ -9,6 +9,12 @@ description = "Standalone read-only OCI and Kaggle quota adapters"
 requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110,<1", "pydantic>=2"]
 
+[project.scripts]
+portable-cloud-quota = "cloud_quota.api.app:main"
+
+[project.optional-dependencies]
+server = ["uvicorn[standard]>=0.27,<1"]
+
 [tool.setuptools]
 packages = ["cloud_quota", "cloud_quota.api", "cloud_quota.domain", "cloud_quota.adapters", "cloud_quota.infrastructure"]
 package-dir = { cloud_quota = "." }

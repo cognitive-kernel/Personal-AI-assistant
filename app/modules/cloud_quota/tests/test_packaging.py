@@ -19,7 +19,7 @@ def test_package_installs_and_imports_without_host_repository(tmp_path: Path) ->
     isolated_env = os.environ.copy()
     isolated_env.pop("PYTHONPATH", None)
     subprocess.run(
-        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, r'%s'); import cloud_quota; from cloud_quota.api.routes import create_router; assert callable(create_router); import cloud_quota.oci_quota_client; import cloud_quota.kaggle_quota_client; assert callable(cloud_quota.fetch_service_limits); assert callable(cloud_quota.fetch_quota_snapshot); assert callable(cloud_quota.get_provider_consent); assert callable(cloud_quota.save_oci_limit_snapshot)" % target],
+        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, r'%s'); import cloud_quota; from cloud_quota.api.routes import create_router; from cloud_quota.api.app import create_app; assert callable(create_router) and callable(create_app); import cloud_quota.oci_quota_client; import cloud_quota.kaggle_quota_client; assert callable(cloud_quota.fetch_service_limits); assert callable(cloud_quota.fetch_quota_snapshot); assert callable(cloud_quota.get_provider_consent); assert callable(cloud_quota.save_oci_limit_snapshot)" % target],
         check=True,
         capture_output=True,
         text=True,

@@ -4,7 +4,7 @@ version = "1.0.0"
 api_version = 1
 description = "Portable read-only OCI and Kaggle account quota parsers and opt-in CLI adapters"
 python = ">=3.10"
-entrypoint = "cloud_quota:__init__"
+entrypoint = "cloud_quota.api.app:create_app"
 standalone = false
 package = "portable-cloud-quota-module"
 
@@ -22,3 +22,10 @@ default = "~/.cloud-quota/cloud_quota.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
 schema_version = 2
+
+[runtime]
+command = "portable-cloud-quota"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8012
+remote_bind = false

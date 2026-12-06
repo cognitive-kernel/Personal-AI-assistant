@@ -22,7 +22,7 @@ Copy this directory into a project, then run `python -m pip install .` from this
 
 ## HTTP API
 
-`cloud_quota.api.routes.create_router` builds the Kaggle and OCI quota endpoints using injected authentication, CLI and persistence ports. The module owns request models, consent enforcement, error mapping and route behavior; the Host only injects loopback authentication and mounts the router. Both providers remain read-only and the OCI response always reports `execution_authorized: false`.
+`cloud_quota.api.routes.create_router` builds the Kaggle and OCI quota endpoints using injected authentication, CLI and persistence ports. The module owns request models, consent enforcement, error mapping and route behavior; the Host only injects loopback authentication and mounts the router. Both providers remain read-only and the OCI response always reports `execution_authorized: false`. The module also exposes a Host-free loopback ASGI application through `cloud_quota.api.app:create_app`; the optional `server` extra installs the `portable-cloud-quota` command.
 
 ## Test
 
