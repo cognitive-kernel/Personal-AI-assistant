@@ -37,6 +37,93 @@ class CandidateTestPlanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+
+def _decode_json(value: str, *, field: str) -> Any:
+    try:
+        return json.loads(value)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=503, detail=f"Stored candidate {field} is invalid.") from exc
+
+
+def _candidate(
+    row: sqlite3.Row, *, include_content: bool = False, require_integrity: bool = True
+) -> dict[str, Any]:
+    result = dict(row)
+    content = result.pop("content")
+    expected_hash = result.get("content_sha256")
+    actual_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    result["integrity_valid"] = (
+        isinstance(expected_hash, str) and actual_hash == expected_hash
+    )
+    result["source_urls"] = _decode_json(result.pop("source_urls_json"), field="source URLs")
+    result["quality_report"] = _decode_json(
+        result.pop("quality_report_json"), field="quality report"
+    )
+    result["test_plan"] = _decode_json(result.pop("test_plan_json"), field="test plan")
+    result["test_results"] = _decode_json(
+        result.pop("test_results_json"), field="test results"
+    )
+    if include_content:
+        if require_integrity and not result["integrity_valid"]:
+            raise HTTPException(status_code=409, detail="Candidate content hash mismatch; review is blocked.")
+        result["content"] = content
+    else:
+        result["content_preview"] = content[:600]
+    return result
+
+
+_COLUMNS = """
+    id, job_id, topic, content, source_kind, source_urls_json, content_sha256,
+    quality_report_json, status, test_plan_json, test_results_json, failure_reason,
+    promoted_knowledge_id, created_at, updated_at
+"""
+
+
+
+
+def _get_learning_candidate(connection_provider: Callable[[], Any], candidate_id: int) -> dict[str, Any]:
+    try:
+        with connection_provider() as connection:
+            row = connection.execute(
+                f"SELECT {_COLUMNS} FROM temporary_knowledge_candidates WHERE id=?",
+                (candidate_id,),
+            ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Learning candidate not found.")
+        return {"candidate": _candidate(row, include_content=True, require_integrity=False)}
+    except HTTPException:
+        raise
+    except (OSError, sqlite3.Error) as exc:
+        raise HTTPException(status_code=503, detail="Learning candidate is unavailable.") from exc
+
+
+def _get_learning_candidate_claims(
+    connection_provider: Callable[[], Any],
+    candidate_id: int,
+    extract_claims: Callable[[str, int], list[dict[str, str]]],
+) -> dict[str, Any]:
+    try:
+        with connection_provider() as connection:
+            row = connection.execute(
+                f"SELECT {_COLUMNS} FROM temporary_knowledge_candidates WHERE id=?",
+                (candidate_id,),
+            ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Learning candidate not found.")
+        candidate = _candidate(row, include_content=True)
+        claims = extract_claims(candidate["content"], candidate_id)
+        return {
+            "candidate_id": candidate_id,
+            "content_sha256": candidate["content_sha256"],
+            "coverage_version": "claim-test-coverage-v1",
+            "claims": claims,
+            "complete": bool(claims),
+        }
+    except HTTPException:
+        raise
+    except (OSError, sqlite3.Error) as exc:
+        raise HTTPException(status_code=503, detail="Candidate claims are unavailable.") from exc
+
 def create_candidate_router(
     *,
     learning_connection: Callable[[], Any],
@@ -66,47 +153,6 @@ def create_candidate_router(
         tags=["learning-candidates"],
         dependencies=[Depends(require_client)],
     )
-    def _decode_json(value: str, *, field: str) -> Any:
-        try:
-            return json.loads(value)
-        except (TypeError, json.JSONDecodeError) as exc:
-            raise HTTPException(status_code=503, detail=f"Stored candidate {field} is invalid.") from exc
-    
-    
-    def _candidate(
-        row: sqlite3.Row, *, include_content: bool = False, require_integrity: bool = True
-    ) -> dict[str, Any]:
-        result = dict(row)
-        content = result.pop("content")
-        expected_hash = result.get("content_sha256")
-        actual_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
-        result["integrity_valid"] = (
-            isinstance(expected_hash, str) and actual_hash == expected_hash
-        )
-        result["source_urls"] = _decode_json(result.pop("source_urls_json"), field="source URLs")
-        result["quality_report"] = _decode_json(
-            result.pop("quality_report_json"), field="quality report"
-        )
-        result["test_plan"] = _decode_json(result.pop("test_plan_json"), field="test plan")
-        result["test_results"] = _decode_json(
-            result.pop("test_results_json"), field="test results"
-        )
-        if include_content:
-            if require_integrity and not result["integrity_valid"]:
-                raise HTTPException(status_code=409, detail="Candidate content hash mismatch; review is blocked.")
-            result["content"] = content
-        else:
-            result["content_preview"] = content[:600]
-        return result
-    
-    
-    _COLUMNS = """
-        id, job_id, topic, content, source_kind, source_urls_json, content_sha256,
-        quality_report_json, status, test_plan_json, test_results_json, failure_reason,
-        promoted_knowledge_id, created_at, updated_at
-    """
-    
-    
     @router.get("")
     def list_learning_candidates(
         status: Literal["awaiting_test", "passed", "failed"] | None = None,
@@ -145,47 +191,14 @@ def create_candidate_router(
     @router.get("/{candidate_id}/claims")
     def get_learning_candidate_claims(candidate_id: int) -> dict[str, Any]:
         """Return stable, positional claim IDs for explicit test-plan coverage mapping."""
-    
-        try:
-            with learning_connection() as connection:
-                row = connection.execute(
-                    f"SELECT {_COLUMNS} FROM temporary_knowledge_candidates WHERE id=?",
-                    (candidate_id,),
-                ).fetchone()
-            if row is None:
-                raise HTTPException(status_code=404, detail="Learning candidate not found.")
-            candidate = _candidate(row, include_content=True)
-            claims = extract_candidate_claims(candidate["content"], candidate_id)
-            return {
-                "candidate_id": candidate_id,
-                "content_sha256": candidate["content_sha256"],
-                "coverage_version": "claim-test-coverage-v1",
-                "claims": claims,
-                "complete": bool(claims),
-            }
-        except HTTPException:
-            raise
-        except (OSError, sqlite3.Error) as exc:
-            raise HTTPException(status_code=503, detail="Candidate claims are unavailable.") from exc
-    
-    
+        return _get_learning_candidate_claims(learning_connection, candidate_id, extract_candidate_claims)
+
+
     @router.get("/{candidate_id}")
     def get_learning_candidate(candidate_id: int) -> dict[str, Any]:
-        try:
-            with learning_connection() as connection:
-                row = connection.execute(
-                    f"SELECT {_COLUMNS} FROM temporary_knowledge_candidates WHERE id=?",
-                    (candidate_id,),
-                ).fetchone()
-            if row is None:
-                raise HTTPException(status_code=404, detail="Learning candidate not found.")
-            return {"candidate": _candidate(row, include_content=True, require_integrity=False)}
-        except HTTPException:
-            raise
-        except (OSError, sqlite3.Error) as exc:
-            raise HTTPException(status_code=503, detail="Learning candidate is unavailable.") from exc
-    
-    
+        return _get_learning_candidate(learning_connection, candidate_id)
+
+
     @router.post("/{candidate_id}/test-plan", status_code=201)
     def save_candidate_test_plan(
         candidate_id: int,
