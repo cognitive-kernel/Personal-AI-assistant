@@ -29,3 +29,31 @@ requires_extra = "server"
 default_host = "127.0.0.1"
 default_port = 8012
 remote_bind = false
+
+[api]
+base_path = "/api/cloud-resources"
+contract_version = 1
+authentication = "module_owned_loopback_peer_check"
+
+[optional_dependencies.kaggle_cli]
+enabled_by_default = false
+transport = "subprocess"
+executable_path = "user_confirmed_absolute_path"
+timeout_seconds = 10
+max_timeout_seconds = 30
+requires_user_consent = true
+contract = "kaggle-quota-csv"
+contract_version = 1
+fallback = "return_bounded_error_and_preserve_last_valid_snapshot"
+
+[optional_dependencies.oci_cli]
+enabled_by_default = false
+transport = "subprocess"
+executable_path = "user_confirmed_absolute_path"
+config_file = "user_confirmed_absolute_path"
+timeout_seconds = 15
+max_timeout_seconds = 30
+requires_user_consent = true
+contract = "oci-compute-service-limits-json"
+contract_version = 1
+fallback = "return_bounded_error_and_preserve_last_valid_snapshot"

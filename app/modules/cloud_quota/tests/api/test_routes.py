@@ -92,3 +92,19 @@ def test_request_models_reject_non_boolean_consent_values():
         ProviderQuotaConsentRequest(enabled="yes", user_consent=True)
     with pytest.raises(ValidationError):
         OciLimitConsentRequest(enabled=True, user_consent=1)
+
+
+def test_optional_cli_dependencies_have_versioned_fail_safe_contracts():
+    from pathlib import Path
+    manifest = (Path(__file__).resolve().parents[2] / "module.toml").read_text(encoding="utf-8")
+    for value in (
+        "[optional_dependencies.kaggle_cli]",
+        "[optional_dependencies.oci_cli]",
+        "enabled_by_default = false",
+        "timeout_seconds = 10",
+        "timeout_seconds = 15",
+        "contract_version = 1",
+        "requires_user_consent = true",
+        "preserve_last_valid_snapshot",
+    ):
+        assert value in manifest
