@@ -54,12 +54,32 @@ class _PortProxy:
             raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
         return getattr(target, name)
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in {"_name", "_target"}:
+            object.__setattr__(self, name, value)
+            return
+        target = object.__getattribute__(self, "_target")
+        if target is None:
+            raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
+        setattr(target, name, value)
+
+    def __delattr__(self, name: str) -> None:
+        target = object.__getattribute__(self, "_target")
+        if target is None:
+            raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
+        delattr(target, name)
+
 
 chat_audit = _PortProxy("chat_audit")
 experience = _PortProxy("experience")
 experience_capture_consent = _PortProxy("experience_capture_consent")
 learning = _PortProxy("learning")
 ollama = _PortProxy("ollama")
+
+
+def reset_ports() -> None:
+    for proxy in (chat_audit, experience, experience_capture_consent, learning, ollama):
+        object.__setattr__(proxy, "_target", None)
 
 
 def configure_ports(**ports: Any) -> None:
