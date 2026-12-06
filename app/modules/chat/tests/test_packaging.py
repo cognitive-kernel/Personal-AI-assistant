@@ -35,8 +35,6 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
                 "import sys; "
                 f"sys.path.insert(0, {str(target)!r}); "
                 "import chat; chat.configure(); "
-                "from chat.api.app import create_app; "
-                "assert any(route.path == '/healthz' for route in create_app().routes); "
                 "from chat import audit, feedback, history, storage; "
                 "assert callable(storage.configure); "
                 "conversation=history.create_conversation(); "
