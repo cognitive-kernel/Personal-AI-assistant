@@ -15,6 +15,20 @@
  }
  const status = message => { const node = el("chat-history-output"); if (node) node.textContent = message || ""; };
 
+ function formatChatTimestamp(value) {
+  if (!value) return "";
+  const timestamp = String(value).trim();
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(timestamp)
+   ? timestamp.replace(" ", "T") + "Z"
+   : timestamp;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) return value;
+  const pad = number => String(number).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" +
+   pad(date.getDate()) + " " + pad(date.getHours()) + ":" +
+   pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+ }
+
  function renderMessages(messages) {
   const container = el("chat-messages");
   container.replaceChildren();
@@ -36,7 +50,7 @@
    body.textContent = message.content;
    const time = document.createElement("small");
    time.className = "muted";
-   time.textContent = message.created_at || "";
+   time.textContent = formatChatTimestamp(message.created_at);
    card.append(heading, body, time);
    if (message.role === "assistant" && Number(message.id) > 0) {
     const feedback = document.createElement("div");
@@ -157,7 +171,9 @@
    el("chat-refresh-conversations").addEventListener("click", () => refresh());
    await refresh();
    setInterval(() => {
-    if (document.visibilityState === "visible" && currentId) refresh({createIfEmpty: false});
+    if (document.visibilityState !== "visible") return;
+    if (currentId) loadMessages(currentId).catch(error => status("گفتگو به‌روزرسانی نشد: " + error.message));
+    else refresh({createIfEmpty: false});
    }, 2500);
   } catch(error) { root.textContent = "رابط تاریخچهٔ گفتگو بارگذاری نشد: " + error.message; }
  }
