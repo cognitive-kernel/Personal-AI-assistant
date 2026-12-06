@@ -52,3 +52,14 @@ def test_ollama_client_uses_its_own_configured_endpoint(monkeypatch):
     payload = json.loads(request.data)
     assert payload["model"] == "test-model"
     assert payload["messages"][0] == {"role": "system", "content": "system"}
+
+
+def test_ollama_client_invalid_timeout_uses_safe_default(monkeypatch):
+    monkeypatch.setenv("RESEARCH_OLLAMA_MODEL", "test-model")
+    monkeypatch.setenv("RESEARCH_OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+    monkeypatch.setenv("RESEARCH_OLLAMA_TIMEOUT_SECONDS", "not-a-number")
+    opener = _Opener({"message": {"content": "generated"}})
+    monkeypatch.setattr(ollama_client, "build_opener", lambda *_args: opener)
+    assert ollama_client.chat("hello") == "generated"
+    _request, timeout = opener.requests[0]
+    assert timeout == 45.0
