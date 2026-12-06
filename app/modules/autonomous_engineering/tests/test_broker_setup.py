@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import autonomous_engineering_broker_setup as setup
+from app.modules.autonomous_engineering.infrastructure import broker_setup as setup
 
 
 
@@ -328,3 +328,16 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
         if parent.stderr:
             parent.stderr.close()
 
+
+
+def test_broker_setup_uses_only_module_owned_scripts():
+    root = setup._repository_root()
+    assert (root / "scripts" / "windows" / "ensure_autonomous_state_broker.ps1").is_file()
+    assert (root / "scripts" / "ensure_autonomous_state_broker_posix.py").is_file()
+
+
+def test_broker_setup_health_check_uses_module_owned_broker(monkeypatch):
+    calls = []
+    monkeypatch.setattr(setup, "health", lambda **kwargs: calls.append(kwargs) or True)
+    assert setup._broker_is_healthy() is True
+    assert calls == [{"timeout_ms": setup._HEALTH_TIMEOUT_MS, "verify": True}]

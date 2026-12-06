@@ -1,6 +1,6 @@
-"""Compatibility alias for the host Autonomous Engineering broker_setup adapter."""
+"""Compatibility alias for the module-owned Autonomous Engineering broker setup."""
 from importlib import import_module as _import_module
 import sys as _sys
 
-_implementation = _import_module("app.host.adapters.autonomous_engineering.broker_setup")
-_sys.modules[__name__] = _implementation
+_target = _import_module("app.modules.autonomous_engineering.infrastructure.broker_setup")
+_sys.modules[__name__] = _target

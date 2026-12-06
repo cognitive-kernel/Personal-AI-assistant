@@ -459,7 +459,6 @@
     "tests/test_assessment_review.py": "host",
     "tests/test_autonomous_engineering_architecture_fitness.py": "autonomous_engineering",
     "tests/test_autonomous_engineering_broker_setup_route.py": "autonomous_engineering",
-    "tests/test_autonomous_engineering_broker_setup.py": "autonomous_engineering",
     "tests/test_autonomous_engineering_checkpoint_recovery.py": "autonomous_engineering",
     "tests/test_autonomous_engineering_contracts.py": "autonomous_engineering",
     "tests/test_autonomous_engineering_cycle_checkpoints_portability.py": "autonomous_engineering",
@@ -659,6 +658,10 @@
     "app/modules/learning/application/task_lifecycle.py": "learning",
     "app/modules/learning/application/review_tasks.py": "learning",
     "app/modules/research/application/chat.py": "research",
-    "app/modules/learning/application/candidate_lifecycle.py": "learning"
+    "app/modules/learning/application/candidate_lifecycle.py": "learning",
+    "app/modules/autonomous_engineering/infrastructure/broker_setup.py": "autonomous_engineering",
+    "app/modules/autonomous_engineering/adapters/windows_powershell.py": "autonomous_engineering",
+    "app/modules/autonomous_engineering/tests/test_broker_setup.py": "autonomous_engineering",
+    "app/host/adapters/autonomous_engineering/broker_setup.py": "host"
   }
 }

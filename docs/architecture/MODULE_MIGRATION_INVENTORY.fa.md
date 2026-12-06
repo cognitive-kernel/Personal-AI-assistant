@@ -18,7 +18,7 @@
 
 | بستهٔ مقصد | فایل‌های فعلی با پیشوند/دامنهٔ مربوط |
 |---|---|
-| `modules/autonomous_engineering` | تمام `app/autonomous_engineering*.py`؛ رابط کاربری `app/static/autonomous-engineering.*` و فایل‌های JS هم‌نام؛ ابزارها و آزمون‌های مختص Autonomous Engineering (برش contracts و log-safety منتقل شده؛ هستهٔ اجرا باقی است) |
+| `modules/autonomous_engineering` | تمام منطق دامنه، orchestration، state/broker، provisioning، locks، runner و API باید در بسته باشد؛ فایل‌های `app/autonomous_engineering*.py` فقط compatibility facade یا اتصال Host باقی می‌مانند. رابط کاربری، اسکریپت‌های Windows/POSIX، workflowهای اختصاصی و تست‌های ماژول نیز باید به مالکیت بسته منتقل شوند. در ممیزی فعلی، broker setup هنوز در Host بود؛ در commit مهاجرت broker setup به `infrastructure/broker_setup.py` منتقل و تست آن به `modules/autonomous_engineering/tests/` منتقل شد. هستهٔ orchestration و اتصال سرویس‌های GitHub/Codex هنوز نیازمند ممیزی و تفکیک بیشتر است. |
 | `modules/ai_learning` | `service.py`، `evaluation.py`، `config.py`، `network.py`، دیتابیس مستقل، assetها و تست‌های بسته؛ routeها و UI نیز به بسته منتقل شده‌اند؛ Host shimهای `app/ai_learning/` فقط loopback security را تزریق می‌کنند |
 | `modules/learning` | `learning*.py`، `curricula*.py`، `curriculum_evolution*.py`، `spaced_repetition.py`، `browser_learning.py` (برش rubric/scoring مستقل منتقل شده؛ بقیهٔ دامنه باقی است) |
 | `modules/knowledge` | `knowledge_base*.py`، `knowledge_lifecycle*.py`، `factual_*.py`، `claim_*.py`، `retrieval_evaluation.py` |
