@@ -46,7 +46,7 @@ def test_server_extra_packages_standalone_api_entrypoint(tmp_path):
     module_root = Path(__file__).resolve().parents[1]
     target = tmp_path / "server-install"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), ".[server]"],
+        [sys.executable, "-m", "pip", "install", "--target", str(target), ".[server]"],
         cwd=module_root,
         check=True,
         capture_output=True,
@@ -58,5 +58,5 @@ def test_server_extra_packages_standalone_api_entrypoint(tmp_path):
         "from llm_runtime.api.app import create_app; "
         "assert callable(create_app)"
     )
-    result = subprocess.run([sys.executable, "-I", "-c", probe], check=True, capture_output=True, text=True)
+    result = subprocess.run([sys.executable, "-I", "-S", "-c", probe], check=True, capture_output=True, text=True)
     assert result.returncode == 0
