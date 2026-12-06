@@ -1,10 +1,12 @@
 # Cloud Quota module
 
+> **Release status:** `standalone = true`. The module owns its parsers, read-only CLI clients, consent store, versioned HTTP API, and loopback server; it imports no Host or sibling-module code.
+
 Portable, host-independent parsers and opt-in read-only CLI clients for Oracle Cloud Infrastructure service limits and Kaggle account quotas.
 
 ## Install and transfer
 
-Copy this directory into a project, then run `python -m pip install .` from this directory. Import the `cloud_quota` package. It uses only the Python standard library; OCI CLI and Kaggle CLI are optional external executables used only by their respective clients.
+Copy this directory into a project, then run `python -m pip install .` from this directory. Import the `cloud_quota` package. Parsers and provider CLI clients use the Python standard library; the optional HTTP server uses FastAPI/Pydantic and `uvicorn` from the `server` extra. OCI CLI and Kaggle CLI are optional external executables used only by their respective clients.
 
 ## Safety and behavior
 
@@ -22,7 +24,7 @@ Copy this directory into a project, then run `python -m pip install .` from this
 
 ## HTTP API
 
-`cloud_quota.api.routes.create_router` builds the Kaggle and OCI quota endpoints using injected authentication, CLI and persistence ports. The module owns request models, consent enforcement, error mapping and route behavior; the Host only injects loopback authentication and mounts the router. Both providers remain read-only and the OCI response always reports `execution_authorized: false`. The module also exposes a Host-free loopback ASGI application through `cloud_quota.api.app:create_app`; the optional `server` extra installs the `portable-cloud-quota` command.
+`cloud_quota.api.app:create_app` builds the Host-free API using module-owned loopback authentication, CLI clients, and persistence. The lower-level `create_router` remains available for embedding with an externally supplied authentication port. Both providers remain read-only and the OCI response always reports `execution_authorized: false`. Install `.[server]` and run `portable-cloud-quota` to start the loopback service.
 
 ## Test
 
@@ -33,7 +35,7 @@ Run `python -m pytest tests` from this directory. Packaging/import isolation is 
 
 This module owns its SQLite database path through `CLOUD_QUOTA_DB_PATH` (default: `~/.cloud-quota/cloud_quota.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
 
-The module-owned database now stores Kaggle consent/audit/quota snapshots and OCI consent/audit/service-limit snapshots through checksummed migrations. The persistence boundary for these two provider domains is module-owned; other Cloud Quota capabilities must still be reviewed independently.
+The module-owned database now stores Kaggle consent/audit/quota snapshots and OCI consent/audit/service-limit snapshots through checksummed migrations. Both provider domains implemented by this module (Kaggle and OCI) are fully module-owned; other Cloud Resources features remain in their separate module.
 
 
 ## Persisted Kaggle quota state
@@ -51,6 +53,6 @@ The module-owned database now stores Kaggle consent/audit/quota snapshots and OC
 - `domain/`: pure Kaggle and OCI quota models and parsers.
 - `adapters/`: opt-in, read-only provider CLI clients.
 - `infrastructure/`: this module's private SQLite connection and persistence implementation.
-- `api/`: optional HTTP router; the Host injects authentication and mounts it.
+- `api/`: standalone loopback HTTP application plus an optional embeddable router factory.
 - Root-level import modules remain compatibility facades for the public package API.
 - `tests/domain/`, `tests/adapters/`, `tests/infrastructure/`, and `tests/api/` contain layer-specific tests.

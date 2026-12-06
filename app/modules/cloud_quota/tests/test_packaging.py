@@ -25,3 +25,13 @@ def test_package_installs_and_imports_without_host_repository(tmp_path: Path) ->
         text=True,
         env=isolated_env,
     )
+
+
+def test_cloud_quota_standalone_manifest_matches_acceptance():
+    from pathlib import Path
+    manifest = (Path(__file__).resolve().parents[1] / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert "external = [\"fastapi>=0.110,<1\", \"pydantic>=2\"]" in manifest
+    assert "[optional_dependencies.kaggle_cli]" in manifest
+    assert "[optional_dependencies.oci_cli]" in manifest
+    assert 'authentication = "module_owned_loopback_peer_check"' in manifest
