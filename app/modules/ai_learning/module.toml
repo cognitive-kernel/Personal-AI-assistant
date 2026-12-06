@@ -41,3 +41,9 @@ model_env = "AI_LEARNING_OLLAMA_EMBEDDING_MODEL"
 timeout_env = "AI_LEARNING_OLLAMA_TIMEOUT_SECONDS"
 timeout_ms = 8000
 fallback = "raise_bounded_embedding_unavailable_and_do_not_commit_partial_semantic_updates"
+
+
+[api]
+base_path = "/api/ai-learning"
+contract_version = 1
+authentication = "module_owned_loopback_peer_check"
