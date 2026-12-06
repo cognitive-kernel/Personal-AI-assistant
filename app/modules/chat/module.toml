@@ -38,6 +38,12 @@ authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
 fallback = "no_op_without_crash_when_disabled_or_unavailable"
 
 
+[api]
+base_path = "/api/chat/v1"
+contract_version = 1
+endpoints = ["/conversations", "/conversations/{conversation_id}", "/conversations/{conversation_id}/messages", "/conversations/{conversation_id}/messages/{message_id}/feedback", "/research-audit", "/ui", "/ui.js", "/ui.css"]
+legacy_aliases = ["/api/conversations", "/api/conversations/{conversation_id}"]
+
 [api.research_audit]
 enabled = true
 method = "POST"

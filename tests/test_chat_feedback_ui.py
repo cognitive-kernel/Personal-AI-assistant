@@ -12,7 +12,7 @@ def test_chat_feedback_ui_is_owned_and_served_by_the_chat_module():
 
     assert 'id="chat-conversation-select"' in template
     assert 'id="chat-messages"' in template
-    assert '"/api/conversations/"' in script
+    assert '"/api/chat/v1/conversations/"' in script
     assert '"/api/chat/v1/ui"' in script
     assert "dashboardCore" not in script
     assert "innerHTML" not in script

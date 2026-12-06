@@ -823,7 +823,7 @@ el("chat-form").addEventListener("submit", async event => {
    const conversationSelect=document.getElementById("chat-conversation-select");
    let conversationId=conversationSelect?Number(conversationSelect.value):NaN;
    if(!Number.isInteger(conversationId)||conversationId<1) {
-    const created=await api("/api/conversations",{method:"POST"});
+    const created=await api("/api/chat/v1/conversations",{method:"POST",headers:{"Content-Type":"application/json","X-Contract-Version":"1"}});
     conversationId=Number(created.conversation.id);
     if(conversationSelect) conversationSelect.value=String(conversationId);
    }

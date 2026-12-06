@@ -24,5 +24,6 @@ def test_chat_ui_routes_are_versioned_and_module_owned():
 def test_chat_browser_client_does_not_depend_on_host_dashboard_primitives():
     source = (MODULE_ROOT / "assets" / "ui" / "chat-conversations.js").read_text(encoding="utf-8")
     assert "dashboardCore" not in source
+    assert "X-Contract-Version" in source
     assert "innerHTML" not in source
     assert "fetch(" in source

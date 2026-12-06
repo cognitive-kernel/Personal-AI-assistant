@@ -19,6 +19,11 @@ from ..application import audit, feedback, history
 
 router = APIRouter()
 
+
+def _require_chat_contract_version(version: str) -> None:
+    if version != "1":
+        raise HTTPException(status_code=426, detail="Unsupported Chat API contract.")
+
 _CHAT_PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 _CHAT_UI_TEMPLATE = _CHAT_PACKAGE_ROOT / "templates" / "conversations.html"
 _CHAT_UI_SCRIPT = _CHAT_PACKAGE_ROOT / "assets" / "ui" / "chat-conversations.js"
@@ -44,32 +49,50 @@ class ChatMessageFeedbackRequest(BaseModel):
     rating: StrictInt
 
 
-@router.get("/api/conversations")
+@router.get("/api/chat/v1/conversations")
+@router.get("/api/conversations", include_in_schema=False)
 def list_chat_conversations(
     limit: int = Query(default=100, ge=1, le=500),
+    x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:
-    return {"conversations": history.list_conversations(limit=limit)}
+    _require_chat_contract_version(x_contract_version)
+    return {"contract_version": 1, "conversations": history.list_conversations(limit=limit)}
 
 
-@router.post("/api/conversations", status_code=201)
-def create_chat_conversation() -> dict[str, Any]:
-    return {"conversation": history.create_conversation()}
+@router.post("/api/chat/v1/conversations", status_code=201)
+@router.post("/api/conversations", status_code=201, include_in_schema=False)
+def create_chat_conversation(
+    x_contract_version: str = Header(default="1"),
+) -> dict[str, Any]:
+    _require_chat_contract_version(x_contract_version)
+    return {"contract_version": 1, "conversation": history.create_conversation()}
 
 
-@router.delete("/api/conversations/{conversation_id}")
-def delete_chat_conversation(conversation_id: int) -> dict[str, Any]:
+@router.delete("/api/chat/v1/conversations/{conversation_id}")
+@router.delete("/api/conversations/{conversation_id}", include_in_schema=False)
+def delete_chat_conversation(
+    conversation_id: int,
+    x_contract_version: str = Header(default="1"),
+) -> dict[str, Any]:
+    _require_chat_contract_version(x_contract_version)
     if not history.delete_conversation(conversation_id):
         raise HTTPException(status_code=404, detail="Chat conversation not found.")
-    return {"deleted": True, "conversation_id": conversation_id}
+    return {"contract_version": 1, "deleted": True, "conversation_id": conversation_id}
 
 
-@router.get("/api/conversations/{conversation_id}/messages")
-def list_chat_messages(conversation_id: int) -> dict[str, Any]:
+@router.get("/api/chat/v1/conversations/{conversation_id}/messages")
+@router.get("/api/conversations/{conversation_id}/messages", include_in_schema=False)
+def list_chat_messages(
+    conversation_id: int,
+    x_contract_version: str = Header(default="1"),
+) -> dict[str, Any]:
+    _require_chat_contract_version(x_contract_version)
     try:
         conversation = history.get_conversation(conversation_id)
         if conversation is None:
             raise HTTPException(status_code=404, detail="Chat conversation not found.")
         return {
+            "contract_version": 1,
             "conversation": conversation,
             "messages": history.list_messages(conversation_id),
         }
@@ -77,14 +100,18 @@ def list_chat_messages(conversation_id: int) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
 
 
-@router.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback")
+@router.post("/api/chat/v1/conversations/{conversation_id}/messages/{message_id}/feedback")
+@router.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback", include_in_schema=False)
 def set_chat_message_feedback(
     conversation_id: int,
     message_id: int,
     request: ChatMessageFeedbackRequest,
+    x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:
+    _require_chat_contract_version(x_contract_version)
     try:
         return {
+            "contract_version": 1,
             "feedback": feedback.set_message_feedback(
                 conversation_id, message_id, request.rating
             )

@@ -7,6 +7,7 @@
 
  async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
+  headers.set("X-Contract-Version", "1");
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(path, {credentials: "same-origin", ...options, headers});
   const data = await response.json().catch(() => ({}));
@@ -67,7 +68,7 @@
      button.addEventListener("click", async () => {
       buttons.forEach(item => item.disabled = true);
       try {
-       await api("/api/conversations/" + message.conversation_id + "/messages/" + message.id + "/feedback",
+       await api("/api/chat/v1/conversations/" + message.conversation_id + "/messages/" + message.id + "/feedback",
         {method: "POST", body: JSON.stringify({rating})});
        message.feedback_rating = rating;
        buttons.forEach(item => item.setAttribute("aria-pressed", String(Number(item.dataset.rating) === rating)));
@@ -88,7 +89,7 @@
   const request = ++sequence;
   if (!id) { currentId = null; renderMessages([]); return; }
   currentId = Number(id);
-  const result = await api("/api/conversations/" + currentId + "/messages");
+  const result = await api("/api/chat/v1/conversations/" + currentId + "/messages");
   if (request !== sequence || Number(el("chat-conversation-select").value) !== currentId) return;
   if (Number(result.conversation?.id) !== currentId) throw new Error("پاسخ سرویس با گفتگوی انتخاب‌شده مطابقت ندارد.");
   renderMessages(result.messages || []);
@@ -100,9 +101,9 @@
   const select = el("chat-conversation-select");
   const selected = select.value ? Number(select.value) : currentId;
   try {
-   let conversations = (await api("/api/conversations?limit=200")).conversations || [];
+   let conversations = (await api("/api/chat/v1/conversations?limit=200")).conversations || [];
    if (!conversations.length && options.createIfEmpty !== false) {
-    conversations = [(await api("/api/conversations", {method: "POST"})).conversation];
+    conversations = [(await api("/api/chat/v1/conversations", {method: "POST"})).conversation];
    }
    select.replaceChildren();
    if (!conversations.length) {
@@ -133,7 +134,7 @@
 
  async function mount() {
   try {
-   const response = await fetch("/api/chat/v1/ui", {credentials: "same-origin", headers: {"Accept": "text/html"}});
+   const response = await fetch("/api/chat/v1/ui", {credentials: "same-origin", headers: {"Accept": "text/html", "X-Contract-Version": "1"}});
    if (!response.ok) throw new Error("HTTP " + response.status);
    const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
    root.replaceChildren(...Array.from(parsed.body.childNodes));
@@ -147,7 +148,7 @@
     const button = el("chat-new-conversation");
     button.disabled = true;
     try {
-     const created = await api("/api/conversations", {method: "POST"});
+     const created = await api("/api/chat/v1/conversations", {method: "POST"});
      status("");
      await refresh({selectId: Number(created.conversation.id), createIfEmpty: false});
      el("chat-conversation-select").focus();
@@ -161,7 +162,7 @@
     const button = el("chat-delete-conversation");
     button.disabled = true;
     try {
-     await api("/api/conversations/" + currentId, {method: "DELETE"});
+     await api("/api/chat/v1/conversations/" + currentId, {method: "DELETE"});
      currentId = null;
      status("گفتگو حذف شد.");
      await refresh({selectId: null, createIfEmpty: true});

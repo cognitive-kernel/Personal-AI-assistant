@@ -30,3 +30,9 @@ def test_task_manager_ui_exposes_confirmed_deletion_for_inactive_tasks():
     assert '["queued","paused","cancelled","succeeded","failed"].includes(task.status)' in page
     assert 'window.confirm("وظیفهٔ #"+task.id' in page
 
+
+
+def test_research_form_uses_versioned_chat_conversation_contract():
+    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    assert 'api("/api/chat/v1/conversations"' in page
+    assert "X-Contract-Version" in page
