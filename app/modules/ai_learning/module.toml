@@ -3,7 +3,7 @@ name = "ai-learning"
 version = "0.1.0"
 api_version = 1
 python = ">=3.10"
-entrypoint = "ai_learning"
+entrypoint = "ai_learning.api.app:create_app"
 standalone = false
 package = "portable-ai-learning"
 
@@ -47,3 +47,10 @@ fallback = "raise_bounded_embedding_unavailable_and_do_not_commit_partial_semant
 base_path = "/api/ai-learning"
 contract_version = 1
 authentication = "module_owned_loopback_peer_check"
+
+[runtime]
+command = "portable-ai-learning"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8010
+remote_bind = false
