@@ -9,7 +9,7 @@ package = "portable-ai-learning"
 
 [dependencies]
 external = []
-optional = ["playwright>=1.50,<2.0 (visible browser automation; installed on demand)", "fastapi>=0.110 (optional HTTP routes)", "pydantic>=2.0 (optional HTTP contracts)"]
+optional = ["playwright>=1.50,<2.0 (visible browser automation; installed on demand)", "fastapi>=0.110 (optional HTTP routes)", "pydantic>=2.0 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
 
 [database]
 engine = "sqlite"
@@ -54,3 +54,14 @@ requires_extra = "server"
 default_host = "127.0.0.1"
 default_port = 8010
 remote_bind = false
+
+[optional_dependencies.playwright_browser]
+enabled_by_default = false
+transport = "python-package+managed-browser-subprocess"
+package = "playwright>=1.50,<2.0"
+browser = "chromium"
+install_command = "python -m playwright install chromium"
+timeout_seconds = 1800
+contract = "ai-learning-visible-browser-automation"
+contract_version = 1
+fallback = "return_structured_browser_unavailable_error_and_keep_run_recoverable"

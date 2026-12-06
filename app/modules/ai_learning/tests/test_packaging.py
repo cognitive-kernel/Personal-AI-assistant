@@ -32,3 +32,13 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     )
     assert probe.stdout.strip() == "آزمون"
     assert database.is_file()
+
+
+def test_optional_browser_runtime_contract_is_declared():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert "[optional_dependencies.playwright_browser]" in manifest
+    assert "enabled_by_default = false" in manifest
+    assert "timeout_seconds = 1800" in manifest
+    assert "contract_version = 1" in manifest
+    assert "keep_run_recoverable" in manifest
