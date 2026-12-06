@@ -63,12 +63,12 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-app.include_router(llm_runtime_api_router)
     title="Personal AI Assistant",
     version="0.1.0",
     description="Local-first personal assistant; learning storage is isolated from settings.",
     lifespan=lifespan,
 )
+app.include_router(llm_runtime_api_router)
 
 app.include_router(task_router)
 configure_task_runtime_http_transport(app)
