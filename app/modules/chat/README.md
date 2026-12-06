@@ -32,7 +32,7 @@ The default conversation database now uses its own checksummed migration history
 
 ## UI ownership
 
-The Host dashboard contains only a mount point for Chat history. The package serves its transcript template, JavaScript and stylesheet through the versioned `/api/chat/v1/ui*` endpoints. The browser client uses Chat's HTTP API directly and does not import Host dashboard helpers. The Research submission form remains a Host-integrated Research UI and communicates with Chat through its public HTTP API.
+The Host dashboard contains only a mount point for Chat history. The package serves its transcript template, JavaScript and stylesheet through versioned HTTP endpoints. The browser client owns its fetch logic, styles, transcript rendering and feedback controls; it does not import Host dashboard helpers or access the Host Research form. The Research submission form remains a separate Host-integrated Research UI and communicates with Chat through the public conversation HTTP API.
 
 ## Internal layout
 

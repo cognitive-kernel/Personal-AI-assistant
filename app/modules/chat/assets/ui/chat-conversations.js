@@ -34,7 +34,7 @@
   container.replaceChildren();
   if (!messages.length) {
    const empty = document.createElement("p");
-   empty.className = "muted";
+   empty.className = "chat-muted";
    empty.textContent = "هنوز پیامی در این گفتگو ثبت نشده است.";
    container.append(empty);
    return;
@@ -49,7 +49,7 @@
    body.style.whiteSpace = "pre-wrap";
    body.textContent = message.content;
    const time = document.createElement("small");
-   time.className = "muted";
+   time.className = "chat-muted";
    time.textContent = formatChatTimestamp(message.created_at);
    card.append(heading, body, time);
    if (message.role === "assistant" && Number(message.id) > 0) {
@@ -150,7 +150,7 @@
      const created = await api("/api/conversations", {method: "POST"});
      status("");
      await refresh({selectId: Number(created.conversation.id), createIfEmpty: false});
-     document.getElementById("message")?.focus();
+     el("chat-conversation-select").focus();
     } catch(error) { status("ایجاد گفتگوی جدید ناموفق بود: " + error.message); }
     finally { button.disabled = false; }
    });
