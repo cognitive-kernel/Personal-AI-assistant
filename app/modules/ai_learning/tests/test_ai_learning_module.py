@@ -1511,7 +1511,7 @@ def test_active_learning_ui_publish_returns_to_parent_topic():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
+        / "assets" / "dashboard" / "app.js
     ).read_text(encoding="utf-8")
 
     assert 'function returnToTopic(topicId)' in script

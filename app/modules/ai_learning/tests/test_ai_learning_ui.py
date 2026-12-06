@@ -108,7 +108,7 @@ def test_scheduled_transient_retry_is_visible_in_run_history():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
+        / "assets" / "dashboard" / "app.js
     ).read_text(encoding="utf-8")
     assert 'run.next_retry_at?"تلاش مجدد زمان‌بندی‌شده"' in script
     assert 'run.next_retry_at+" — تلاش خودکار "+Number(run.automatic_retry_count||0)+" از ۲"' in script
@@ -118,7 +118,7 @@ def test_dashboard_explains_global_transient_retry_cooldown():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
+        / "assets" / "dashboard" / "app.js
     ).read_text(encoding="utf-8")
     assert 'state.retry_pending' in script
     assert 'state.retry_after' in script
@@ -130,7 +130,7 @@ def test_dashboard_exposes_cross_process_worker_and_recovery_state():
 
     script = (
         Path(__file__).resolve().parents[1]
-        / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "app.js"
+        / "assets" / "dashboard" / "app.js
     ).read_text(encoding="utf-8")
     assert "state.worker_active" in script
     assert "state.worker_recovery_pending" in script
