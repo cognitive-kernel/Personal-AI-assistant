@@ -11,7 +11,7 @@ import threading
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Callable
+from typing import Any
 from . import hardware as _module_hardware
 from ..domain.ollama_context import OllamaModelMetadataError, maximum_context_tokens, resolve_model_architecture
 from ..domain.urls import (
