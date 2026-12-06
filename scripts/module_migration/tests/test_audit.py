@@ -74,6 +74,10 @@ def test_host_adapters_are_classified_as_host_composition_not_module_code():
 def test_host_domain_implementations_are_reported_even_when_path_owner_is_host():
     candidates = host_domain_logic_candidates()
     by_path = {item["path"]: item for item in candidates}
+    for legacy_path, (_, destination, _) in audit_module.HOST_DOMAIN_LOGIC_MIGRATIONS.items():
+        assert not (audit_module.ROOT / legacy_path).is_file()
+        assert (audit_module.ROOT / destination).is_file()
+        assert legacy_path not in by_path
     assert "app/host/adapters/learning/curriculum_tasks.py" not in by_path
     assert owner_for_path(Path("app/modules/learning/application/curriculum_tasks.py")) == "learning"
     assert "app/host/adapters/knowledge/lifecycle.py" not in by_path

@@ -188,13 +188,21 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
     "app/windows_powershell.py",
 })
 
-# Host adapters are not automatically composition-only. These reviewed files
-# still contain domain/application behavior and must move into their owning
-# module before that module can claim standalone status. Keep this list explicit
-# so the path-based ownership classifier cannot hide the remaining work.
-HOST_DOMAIN_LOGIC_CANDIDATES = {
-    "app/host/adapters/learning/candidate_experiences.py": ("learning", "candidate test/channel failure relationship logic"),
-    "app/host/adapters/learning/review_adapters.py": ("learning", "review provider policy and execution"),
+# Track completed moves as well as their former Host locations. A migration is
+# considered complete only when the legacy implementation is absent AND the
+# module-owned destination exists. This prevents stale paths from silently
+# disappearing from the audit while their replacement is accidentally deleted.
+HOST_DOMAIN_LOGIC_MIGRATIONS = {
+    "app/host/adapters/learning/candidate_experiences.py": (
+        "learning",
+        "app/modules/learning/application/candidate_failures.py",
+        "candidate test/channel failure relationship logic",
+    ),
+    "app/host/adapters/learning/review_adapters.py": (
+        "learning",
+        "app/modules/learning/infrastructure/review_adapters.py",
+        "review provider policy and execution",
+    ),
 }
 
 
@@ -211,12 +219,21 @@ HOST_COMPOSITION_ADAPTERS = frozenset({
 })
 
 def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
-    """Return reviewed domain implementations still physically owned by Host."""
-    return [
-        {"path": path, "module": module, "reason": reason}
-        for path, (module, reason) in sorted(HOST_DOMAIN_LOGIC_CANDIDATES.items())
-        if (root / path).is_file()
-    ]
+    """Return incomplete Host-to-module domain moves, including missing destinations."""
+    candidates: list[dict[str, str]] = []
+    for legacy_path, (module, destination, reason) in sorted(HOST_DOMAIN_LOGIC_MIGRATIONS.items()):
+        legacy_exists = (root / legacy_path).is_file()
+        destination_exists = (root / destination).is_file()
+        if legacy_exists or not destination_exists:
+            candidates.append({
+                "path": legacy_path,
+                "module": module,
+                "reason": reason,
+                "migrated_to": destination,
+                "legacy_exists": str(legacy_exists).lower(),
+                "destination_exists": str(destination_exists).lower(),
+            })
+    return candidates
 
 
 # These files are Host composition adapters despite their domain-oriented names.
