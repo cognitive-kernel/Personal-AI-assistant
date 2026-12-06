@@ -654,6 +654,7 @@
     "app/modules/learning/application/candidate_channels.py": "learning",
     "app/modules/learning/domain/candidate_failures.py": "learning",
     "app/modules/learning/tests/test_candidate_failures.py": "learning",
-    "app/modules/learning/api/candidate_routes.py": "learning"
+    "app/modules/learning/api/candidate_routes.py": "learning",
+    "app/modules/learning/api/candidate_review_routes.py": "learning"
   }
 }

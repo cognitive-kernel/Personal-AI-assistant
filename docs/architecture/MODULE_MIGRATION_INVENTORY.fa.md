@@ -1921,3 +1921,11 @@ app/
 - Host adapter اکنون فقط اتصال DB قدیمی، احراز هویت و policyهای متعلق به Learning را به factory تزریق می‌کند و دیگر مالک orchestration یا validation مسیرها نیست.
 - محدودیت باقی‌مانده: اتصال داده هنوز از `learning_connection` میزبان تأمین می‌شود و جدول‌های temporary candidates هنوز به پایگاه‌دادهٔ خصوصی Learning منتقل نشده‌اند؛ بنابراین این مرحله انتقال مالکیت API است و به‌هیچ‌وجه استقلال standalone را اثبات نمی‌کند.
 - تست‌های integration فعلی باید بدون تغییر رفتار HTTP حفظ شوند؛ تست بستهٔ Learning نیز برای factory و portهای تزریق‌شده افزوده شده است.
+
+
+## انتقال API بازبینی کاندیدهای Learning — ۲۰۲۶-۱۲-۰۶
+
+- endpointهای صف‌گذاری بازبینی شواهد، تاریخچهٔ کانال‌ها و اجرای sandbox از Host به `app/modules/learning/api/candidate_review_routes.py` منتقل شدند.
+- router فقط از طریق factory و portهای صریح ساخته می‌شود: اتصال داده، احراز هویت، رضایت Sandbox، runtime صف Sandbox، ledger کانال‌ها و دو تابع enqueue.
+- Host adapter اکنون فقط portهای Host/Runtime را ترکیب می‌کند؛ اعتبارسنجی درخواست، کنترل hash محتوا، سیاست وضعیت candidate، محدودیت test-plan و شکل پاسخ در Learning قرار دارند.
+- محدودیت باقی‌مانده: task handlers و ledger هنوز از مسیر adapterهای موجود و دیتابیس قدیمی استفاده می‌کنند. این commit انتقال API است و standalone را فعال نمی‌کند.
