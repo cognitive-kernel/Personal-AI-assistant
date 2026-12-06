@@ -11,6 +11,7 @@ dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>
 
 [project.scripts]
 knowledge-acceptance-eval = "knowledge.scripts.run_acceptance_eval:main"
+factual-review-golden-eval = "knowledge.scripts.evaluate_factual_review_golden:main"
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
@@ -20,4 +21,4 @@ packages = ["knowledge", "knowledge.scripts", "knowledge.api", "knowledge.domain
 package-dir = { knowledge = ".", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure", "knowledge.services" = "services" }
 
 [tool.setuptools.package-data]
-knowledge = ["benchmarks/v1/cases.jsonl"]
+knowledge = ["benchmarks/v1/cases.jsonl", "benchmarks/v1/factual_review_model_golden.json", "benchmarks/v1/factual_semantic_review_golden.json"]
