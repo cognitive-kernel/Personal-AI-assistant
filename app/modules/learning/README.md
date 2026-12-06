@@ -7,7 +7,7 @@ A portable Learning package containing its built-in curriculum catalog and deter
 - `domain/`: deterministic rubric/scoring rules, fail-closed evidence gate, versioned prompt registry, curated Oracle catalog and human-adjudicated Oracle evaluation, cost estimation, per-job generation budgets, quality diagnostics, adaptive difficulty guidance, cycle-safe prerequisite graph policy, and spaced-repetition policy.
 - `application/`: semantic assessment-review use case and provenance-preserving chat-candidate staging, both backed by the module-owned database.
 - `infrastructure/`: private database lifecycle, checksummed schema migrations, retained-knowledge persistence, and an idempotent legacy chat-candidate data importer.
-- `api/`: versioned HTTP endpoint for candidate staging at `/api/learning/v1/chat-candidates`; it accepts schema version 1 and uses loopback authentication plus an optional bearer token.
+- `api/`: versioned HTTP endpoints for chat-candidate staging and the staged-candidate review-plan API. Candidate routes are created through explicit database, authentication and policy ports; the module contains the API validation and lifecycle orchestration.
 - `fixtures/`: versioned rubric calibration data.
 - `tests/`: tests owned exclusively by this module.
 

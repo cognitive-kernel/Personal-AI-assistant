@@ -1911,3 +1911,13 @@ app/
 ۴. همهٔ ۱۷ ماژول همچنان standalone=false می‌مانند. هیچ‌کدام تا اجرای تست نصب/اجرا بدون Host، migration/rollback و CI سبز روی exact head پذیرفته نیستند.
 
 **تصمیم:** PR شمارهٔ ۹۰۵ ادغام نشود و هیچ ادعای استقلال/تکمیل ثبت نشود تا تمام موارد بالا و آزمون‌های Linux و Windows روی SHA نهایی سبز شوند.
+
+
+## انتقال API کاندیدهای Learning به مالک ماژول — ۲۰۲۶-۱۲-۰۶
+
+- پیاده‌سازی API فهرست/جزئیات کاندید، استخراج claim و ثبت test-plan از Host به `app/modules/learning/api/candidate_routes.py` منتقل شد.
+- router ماژول فقط از طریق factory و portهای صریح ساخته می‌شود؛ هیچ import از `app.db`، `app.task_routes` یا کد Knowledge ندارد.
+- منطق claim-test coverage به پیاده‌سازی مستقل Learning در `domain/claim_test_coverage.py` تکثیر شد؛ Learning دیگر کد داخلی ماژول Knowledge را مصرف نمی‌کند.
+- Host adapter اکنون فقط اتصال DB قدیمی، احراز هویت و policyهای متعلق به Learning را به factory تزریق می‌کند و دیگر مالک orchestration یا validation مسیرها نیست.
+- محدودیت باقی‌مانده: اتصال داده هنوز از `learning_connection` میزبان تأمین می‌شود و جدول‌های temporary candidates هنوز به پایگاه‌دادهٔ خصوصی Learning منتقل نشده‌اند؛ بنابراین این مرحله انتقال مالکیت API است و به‌هیچ‌وجه استقلال standalone را اثبات نمی‌کند.
+- تست‌های integration فعلی باید بدون تغییر رفتار HTTP حفظ شوند؛ تست بستهٔ Learning نیز برای factory و portهای تزریق‌شده افزوده شده است.

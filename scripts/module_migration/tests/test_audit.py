@@ -77,6 +77,8 @@ def test_host_domain_implementations_are_reported_even_when_path_owner_is_host()
     assert "app/host/adapters/learning/curriculum_tasks.py" not in by_path
     assert owner_for_path(Path("app/modules/learning/application/curriculum_tasks.py")) == "learning"
     assert by_path["app/host/adapters/knowledge/lifecycle.py"]["module"] == "learning"
+    assert "app/host/adapters/learning/candidate_routes.py" not in by_path
+    assert "app/host/adapters/learning/candidate_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
     assert "app/host/adapters/knowledge/verification_tasks.py" not in by_path
     assert by_path["app/host/adapters/research/chat.py"]["module"] == "research"
     assert "app/host/adapters/autonomous_engineering/router.py" not in by_path
