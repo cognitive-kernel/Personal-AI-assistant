@@ -2,19 +2,19 @@
 name = "chat"
 version = "0.1.0"
 api_version = 1
-entrypoint = "chat"
+entrypoint = "chat.api.app:create_app"
 standalone = false
 package = "portable-chat-module"
 
 [dependencies]
 python = ">=3.11"
 external = []
-optional = ["fastapi>=0.110, pydantic>=2 (only when exposing the optional HTTP router)"]
+optional = ["fastapi>=0.110,<1", "pydantic>=2", "uvicorn[standard]>=0.27,<1 (standalone HTTP service)"]
 
 [database]
 engine = "sqlite"
 owned = true
-status = "independently_installable_private_databases_optional_host_protocols"
+status = "module_owned_private_databases_with_optional_external_protocols"
 settings_path_env = "CHAT_MODULE_DB_PATH"
 default = "~/.chat-module/chat.sqlite3"
 audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
@@ -53,8 +53,15 @@ contract_version = 1
 authentication_env = "CHAT_API_TOKEN"
 
 
+[runtime]
+command = "portable-chat"
+default_host = "127.0.0.1"
+default_port = 8001
+remote_bind_opt_in_env = "CHAT_ALLOW_REMOTE_BIND"
+
 [ui]
 contract_version = 1
+standalone_entrypoint = "/"
 transport = "http"
 template_endpoint = "/api/chat/v1/ui"
 script_endpoint = "/api/chat/v1/ui.js"

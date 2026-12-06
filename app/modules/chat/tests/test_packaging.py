@@ -35,6 +35,8 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
                 "import sys; "
                 f"sys.path.insert(0, {str(target)!r}); "
                 "import chat; chat.configure(); "
+                "from chat.api.app import create_app; "
+                "assert any(route.path == '/healthz' for route in create_app().routes); "
                 "from chat import audit, feedback, history, storage; "
                 "assert callable(storage.configure); "
                 "conversation=history.create_conversation(); "
@@ -58,6 +60,8 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     assert conversation_db.is_file()
     assert audit_db.is_file()
     installed_package = target / "chat"
+    assert (installed_package / "api" / "app.py").is_file()
+    assert (installed_package / "templates" / "index.html").is_file()
     assert (installed_package / "templates" / "conversations.html").is_file()
     assert (installed_package / "assets" / "ui" / "chat-conversations.js").is_file()
     assert (installed_package / "assets" / "ui" / "chat-conversations.css").is_file()

@@ -6,7 +6,7 @@ This package owns conversation history, response feedback, and privacy-preservin
 
 ## Standalone installation
 
-From a clean project, copy this folder and run `python -m pip install .` inside it. The installed import package is `chat` and has no third-party Python dependencies. The source-tree import remains `app.modules.chat` for integration with this repository.
+From a clean project, copy this folder and run `python -m pip install '.[http]'` inside it. The installed import package is `chat`. The standalone HTTP service is started with `portable-chat` (loopback-only by default; remote binding requires `CHAT_ALLOW_REMOTE_BIND=1`). The source-tree import remains `app.modules.chat` for integration with this repository.
 
 ## Standalone use
 
@@ -14,7 +14,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Optional HTTP API
 
-`routes.py` provides the conversation CRUD and feedback endpoints as a module-owned FastAPI router. Install the optional HTTP dependencies with `python -m pip install '.[http]'`; importing the core `chat` package does not require FastAPI. The Host mounts this router without reimplementing Chat persistence or endpoint behavior.
+`routes.py` provides the versioned conversation CRUD, feedback and UI endpoints as a module-owned FastAPI router. `api/app.py` exposes `create_app()` and the `portable-chat` command, so the module can serve its own UI and API without Host. Install the optional HTTP dependencies with `python -m pip install '.[http]'`; importing the core `chat` package does not require FastAPI. The Host may mount the same router without reimplementing Chat persistence or endpoint behavior.
 
 ## Host integration
 
@@ -32,7 +32,7 @@ The default conversation database now uses its own checksummed migration history
 
 ## UI ownership
 
-The Host dashboard contains only a mount point for Chat history. The package serves its transcript template, JavaScript and stylesheet through versioned HTTP endpoints. The browser client owns its fetch logic, styles, transcript rendering and feedback controls; it does not import Host dashboard helpers or access the Host Research form. The Research submission form remains a separate Host-integrated Research UI and communicates with Chat through the public conversation HTTP API.
+The Host dashboard contains only a mount point for Chat history. The standalone service serves the same module-owned transcript UI at `/`. The package serves its transcript template, JavaScript and stylesheet through versioned HTTP endpoints. The browser client owns its fetch logic, styles, transcript rendering and feedback controls; it does not import Host dashboard helpers or access the Host Research form. The Research submission form remains a separate Host-integrated Research UI and communicates with Chat through the public conversation HTTP API.
 
 ## Internal layout
 
