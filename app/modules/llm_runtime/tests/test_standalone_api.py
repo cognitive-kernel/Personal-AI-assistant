@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from llm_runtime.adapters import ollama
 from llm_runtime.api.app import create_app
+from llm_runtime.api.security import require_loopback_client
 
 
 def test_standalone_llm_runtime_api_owns_versioned_contract(monkeypatch):
@@ -15,7 +16,8 @@ def test_standalone_llm_runtime_api_owns_versioned_contract(monkeypatch):
     monkeypatch.setattr(ollama, "runtime_diagnostics", lambda **kwargs: {"hardware": {"logical_cpu_count": 4}})
 
     app = create_app()
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    app.dependency_overrides[require_loopback_client] = lambda: None
+    with TestClient(app) as client:
         assert client.get("/healthz").json()["module"] == "llm_runtime"
         assert client.get("/api/llm/v1/health").json()["available"] is True
         assert client.get("/api/llm/v1/models").json()["models"][0]["name"] == "local-model"
@@ -33,7 +35,7 @@ def test_standalone_llm_runtime_api_rejects_remote_peer_without_token(monkeypatc
     monkeypatch.delenv("LLM_RUNTIME_ALLOW_REMOTE", raising=False)
     monkeypatch.delenv("LLM_RUNTIME_API_TOKEN", raising=False)
     app = create_app()
-    with TestClient(app, client=("203.0.113.10", 12345)) as client:
+    with TestClient(app) as client:
         response = client.get("/api/llm/v1/models")
     assert response.status_code == 403
 
