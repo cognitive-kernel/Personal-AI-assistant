@@ -146,8 +146,6 @@ def _record_learning_escalation(
     *,
     task_runtime: Any,
     learning_connection: Callable[[], Any],
-task_runtime=task_runtime,
-learning_connection=learning_connection,
 ) -> dict[str, Any]:
     """Create one durable human-review record per terminal learning task."""
     task = task_runtime.get_task(task_id)
