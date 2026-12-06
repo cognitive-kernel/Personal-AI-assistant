@@ -5,12 +5,15 @@ remain owned by this package; no Host or other module internals are imported.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
+import hmac
+import os
+import sqlite3
 
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, StrictInt
+from fastapi import APIRouter, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
-from ..application import feedback, history
+from ..application import audit, feedback, history
 
 router = APIRouter()
 
@@ -71,3 +74,49 @@ def set_chat_message_feedback(
         ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+class ChatResearchAuditRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    contract_version: StrictInt = Field(ge=1, le=1)
+    question: StrictStr = Field(min_length=1, max_length=12000)
+    answer: StrictStr = Field(max_length=12000)
+    sources: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+    review_status: Literal[
+        "verified", "partially_verified", "unverified", "rejected",
+        "generation_failed", "review_failed",
+    ]
+    review: dict[str, Any] | None = None
+    memory: dict[str, Any] | None = None
+    duration_ms: StrictInt = Field(default=0, ge=0, le=86_400_000)
+
+
+@router.post("/api/chat/v1/research-audit", status_code=201)
+def record_research_audit(
+    request: ChatResearchAuditRequest,
+    x_contract_version: str = Header(default=""),
+    authorization: str | None = Header(default=None),
+) -> dict[str, Any]:
+    if x_contract_version != "1" or request.contract_version != 1:
+        raise HTTPException(status_code=426, detail="Unsupported Chat research-audit contract.")
+    expected_token = os.environ.get("CHAT_API_TOKEN", "").strip()
+    if expected_token:
+        supplied_token = (authorization or "").removeprefix("Bearer ").strip()
+        if not hmac.compare_digest(supplied_token, expected_token):
+            raise HTTPException(status_code=401, detail="Invalid Chat API token.")
+    try:
+        audit_id = audit.record_research_run(
+            question=request.question,
+            answer=request.answer,
+            sources=request.sources,
+            review_status=request.review_status,
+            review=request.review,
+            memory=request.memory,
+            duration_ms=request.duration_ms,
+        )
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (OSError, sqlite3.Error) as exc:
+        raise HTTPException(status_code=503, detail="Chat audit storage is unavailable.") from exc
+    return {"contract_version": 1, "id": audit_id}

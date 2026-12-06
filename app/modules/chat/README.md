@@ -37,3 +37,6 @@ The default conversation database now uses its own checksummed migration history
 - `infrastructure/`: private SQLite database and storage adapters.
 - `api/`: optional FastAPI transport; it depends only on Chat application services.
 - Root-level modules remain compatibility facades for existing imports.
+
+
+The Chat module exposes a versioned Research audit endpoint at POST /api/chat/v1/research-audit. It stores only privacy-preserving hashes and bounded source/review metadata through the Chat-owned audit repository.

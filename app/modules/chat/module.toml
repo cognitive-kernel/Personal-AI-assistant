@@ -34,3 +34,12 @@ timeout_seconds = 2
 contract_version = 1
 authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
 fallback = "no_op_without_crash_when_disabled_or_unavailable"
+
+
+[api.research_audit]
+enabled = true
+method = "POST"
+path = "/api/chat/v1/research-audit"
+contract = "chat-research-audit"
+contract_version = 1
+authentication_env = "CHAT_API_TOKEN"
