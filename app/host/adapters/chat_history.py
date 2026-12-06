@@ -15,18 +15,22 @@ from ...modules.chat.history import (
 # Chat communicates with Learning only through its versioned loopback HTTP client.
 configure()
 try:
-    _learning_timeout = float(os.getenv("CHAT_LEARNING_API_TIMEOUT_SECONDS", "2"))
+    _learning_timeout = min(10.0, max(0.1, float(os.getenv("CHAT_LEARNING_API_TIMEOUT_SECONDS", "2"))))
 except (TypeError, ValueError):
     _learning_timeout = 2.0
 _learning_enabled = os.getenv("CHAT_LEARNING_API_ENABLED", "1").strip().casefold() not in {
     "0", "false", "no", "off", "disabled",
 }
-configure_learning_client(
-    base_url=os.getenv("CHAT_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"),
-    timeout_seconds=_learning_timeout,
-    token=os.getenv("LEARNING_API_TOKEN"),
-    enabled=_learning_enabled,
-)
+try:
+    configure_learning_client(
+        base_url=os.getenv("CHAT_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"),
+        timeout_seconds=_learning_timeout,
+        token=os.getenv("LEARNING_API_TOKEN"),
+        enabled=_learning_enabled,
+    )
+except ValueError:
+    # Invalid optional integration settings disable the feature, not Chat startup.
+    configure_learning_client(base_url=None, timeout_seconds=2.0, enabled=False)
 hooks.configure_candidate_sink(stage_candidate)
 
 __all__ = [
