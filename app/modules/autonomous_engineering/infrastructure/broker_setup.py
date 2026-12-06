@@ -18,6 +18,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from .state_broker import health
+
 _SETUP_LOCK = threading.Lock()
 _SETUP_TIMEOUT_SECONDS = 240
 _HEALTH_TIMEOUT_MS = 30_000
@@ -123,8 +125,6 @@ def _repository_root() -> Path:
 
 
 def _broker_is_healthy() -> bool:
-    from .state_broker import health
-
     return health(timeout_ms=_HEALTH_TIMEOUT_MS, verify=True)
 
 
