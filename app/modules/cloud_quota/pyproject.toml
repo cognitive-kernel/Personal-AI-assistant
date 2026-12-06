@@ -13,6 +13,7 @@ dependencies = ["fastapi>=0.110,<1", "pydantic>=2"]
 portable-cloud-quota = "cloud_quota.api.app:main"
 
 [project.optional-dependencies]
+test = ["pytest>=8", "httpx2>=2.0,<3.0"]
 server = ["uvicorn[standard]>=0.27,<1"]
 
 [tool.setuptools]
