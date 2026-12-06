@@ -1,4 +1,3 @@
-import tomllib
 import os
 import subprocess
 import sys
@@ -41,7 +40,7 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
 
 def test_platform_adapters_standalone_flag_matches_isolated_acceptance():
     root = Path(__file__).resolve().parents[1]
-    manifest = tomllib.loads((root / "module.toml").read_text(encoding="utf-8"))
-    assert manifest["module"]["standalone"] is True
-    assert manifest["dependencies"]["external"] == []
-    assert any("psutil" in item for item in manifest["dependencies"]["optional"])
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert "external = []" in manifest
+    assert 'psutil>=5.9 (enhanced CPU/memory information)' in manifest
