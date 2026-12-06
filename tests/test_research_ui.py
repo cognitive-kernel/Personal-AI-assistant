@@ -33,6 +33,6 @@ def test_task_manager_ui_exposes_confirmed_deletion_for_inactive_tasks():
 
 
 def test_research_form_uses_versioned_chat_conversation_contract():
-    page = (ROOT / "app" / "static" / "index.html").read_text(encoding="utf-8")
+    page = (Path(__file__).resolve().parents[1] / "app" / "static" / "index.html").read_text(encoding="utf-8")
     assert 'api("/api/chat/v1/conversations"' in page
     assert "X-Contract-Version" in page

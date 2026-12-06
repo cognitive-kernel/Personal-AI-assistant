@@ -59,7 +59,7 @@ def test_chat_conversation_delete_api_removes_messages_and_returns_404_afterward
 
         deleted = client.delete(f"/api/conversations/{conversation_id}")
         assert deleted.status_code == 200
-        assert deleted.json() == {"deleted": True, "conversation_id": conversation_id}
+        assert deleted.json() == {"contract_version": 1, "deleted": True, "conversation_id": conversation_id}
         assert client.get(f"/api/conversations/{conversation_id}/messages").status_code == 404
         assert client.delete(f"/api/conversations/{conversation_id}").status_code == 404
 
