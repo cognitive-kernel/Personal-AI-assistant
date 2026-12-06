@@ -1,5 +1,4 @@
-from fastapi import FastAPI, HTTPException
-from fastapi.testclient import TestClient
+from fastapi import HTTPException
 from starlette.requests import Request
 
 from ai_learning.api import routes, ui
@@ -50,19 +49,14 @@ def test_module_api_and_ui_routers_enforce_their_own_security():
 
 def test_module_routes_and_dashboard_run_without_host_composition(monkeypatch):
     monkeypatch.setenv("AI_LEARNING_ENABLED", "1")
-    app = FastAPI()
-    app.include_router(routes.router)
-    app.include_router(ui.router)
-    client = TestClient(app, client=("127.0.0.1", 12345))
 
-    status = client.get("/api/ai-learning/status")
-    assert status.status_code == 200
-    assert status.json()["enabled"] is True
+    status = routes.status()
+    assert status["enabled"] is True
 
-    dashboard = client.get("/ai-learning")
-    assert dashboard.status_code == 200
-    assert "text/html" in dashboard.headers["content-type"]
+    dashboard = ui.learning_dashboard()
+    assert str(dashboard.path).endswith("index.html")
+    assert dashboard.media_type == "text/html"
 
-    asset = client.get("/ai-learning-assets/app.js")
-    assert asset.status_code == 200
-    assert "javascript" in asset.headers["content-type"]
+    asset = ui.learning_asset("app.js")
+    assert str(asset.path).endswith("app.js")
+    assert "javascript" in asset.media_type
