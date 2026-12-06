@@ -28,7 +28,7 @@ def _connection_factory(path: Path):
     return connect
 
 
-def _client(tmp_path: Path) -> TestClient:
+def _client(tmp_path: Path, *, task_result=None) -> TestClient:
     path = tmp_path / "candidate-review.sqlite3"
     content = "Candidate content whose exact hash must be checked before review."
     with sqlite3.connect(path) as connection:
@@ -52,8 +52,8 @@ def _client(tmp_path: Path) -> TestClient:
         sandbox_consent=consent,
         sandbox_tasks=sandbox,
         learning_candidate_channels=channels,
-        enqueue_candidate_review=lambda *args, **kwargs: {"id": "review-task", "status": "queued"},
-        enqueue_candidate_sandbox_review=lambda *args, **kwargs: {"id": "sandbox-task", "status": "queued"},
+        enqueue_candidate_review=lambda *args, **kwargs: task_result or {"id": 101, "status": "queued"},
+        enqueue_candidate_sandbox_review=lambda *args, **kwargs: task_result or {"id": 102, "status": "queued"},
     ))
     return TestClient(app)
 
@@ -65,7 +65,7 @@ def test_review_api_uses_injected_ports_and_preserves_candidate_hash_gate(tmp_pa
         json={"confirm": True, "request_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479", "web_mode": "disabled"},
     )
     assert response.status_code == 202
-    assert response.json()["task_id"] == "review-task"
+    assert response.json()["task_id"] == 101
     assert response.json()["task_status"] == "queued"
     assert response.json()["candidate_id"] == 1
 
@@ -92,3 +92,13 @@ def test_candidate_review_api_has_no_host_or_cross_module_imports():
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.append(node.module)
     assert not [name for name in imported if name == "app" or name.startswith("app.")]
+
+
+def test_review_api_returns_service_unavailable_when_task_runtime_cannot_queue(tmp_path):
+    client = _client(tmp_path, task_result={"id": None, "status": "unavailable"})
+    response = client.post(
+        "/api/learning/candidates/1/review",
+        json={"confirm": True, "request_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479", "web_mode": "disabled"},
+    )
+    assert response.status_code == 503
+    assert "was not queued" in response.json()["detail"]
