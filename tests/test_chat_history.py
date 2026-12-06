@@ -15,6 +15,8 @@ def _configure_databases(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     db.init_databases()
+    from app.modules.chat.adapters import learning as learning_client
+    learning_client.configure_learning_client(base_url=None, enabled=False)
 
 
 def test_conversations_and_messages_persist_independently(tmp_path, monkeypatch):
@@ -172,11 +174,13 @@ def test_assistant_answer_is_sent_through_versioned_learning_http_client(tmp_pat
         def __exit__(self, *_args): return False
         def read(self, _limit): return b'{"contract_version":1,"stored":true,"candidate_id":1}'
 
-    def fake_urlopen(request, timeout):
-        requests.append((json.loads(request.data.decode("utf-8")), request.full_url, timeout))
-        return Response()
+    class Opener:
+        def open(self, request, timeout):
+            requests.append((json.loads(request.data.decode("utf-8")), request.full_url, timeout))
+            return Response()
 
-    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
+    learning_client.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    monkeypatch.setattr(learning_client.urllib.request, "build_opener", lambda *_args: Opener())
     conversation = chat_history.create_conversation()
     query = "Explain how SQL Server query plan operators affect execution performance."
     answer = (
@@ -212,11 +216,13 @@ def test_research_answer_is_sent_with_task_provenance(tmp_path, monkeypatch):
         def __exit__(self, *_args): return False
         def read(self, _limit): return b'{"contract_version":1,"stored":true,"candidate_id":2}'
 
-    def fake_urlopen(request, timeout):
-        requests.append(json.loads(request.data.decode("utf-8")))
-        return Response()
+    class Opener:
+        def open(self, request, timeout):
+            requests.append(json.loads(request.data.decode("utf-8")))
+            return Response()
 
-    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
+    learning_client.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    monkeypatch.setattr(learning_client.urllib.request, "build_opener", lambda *_args: Opener())
     conversation = chat_history.create_conversation()
     chat_history.append_user_message(conversation["id"], "How do database indexes improve lookup performance?")
     answer = "A database index stores an ordered searchable representation of selected columns."
@@ -230,9 +236,11 @@ def test_chat_candidate_http_failure_does_not_break_chat_persistence(tmp_path, m
     from app.modules.chat.adapters import learning as learning_client
 
     _configure_databases(tmp_path, monkeypatch)
-    def fail(*_args, **_kwargs):
-        raise OSError("Learning is offline")
-    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fail)
+    class OfflineOpener:
+        def open(self, *_args, **_kwargs):
+            raise OSError("Learning is offline")
+    learning_client.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    monkeypatch.setattr(learning_client.urllib.request, "build_opener", lambda *_args: OfflineOpener())
     conversation = chat_history.create_conversation()
     chat_history.append_user_message(conversation["id"], "Explain transactions.")
     message = chat_history.append_assistant_message(conversation["id"], "A transaction groups operations.")
@@ -251,10 +259,12 @@ def test_chat_candidate_http_payload_does_not_truncate_long_answers(tmp_path, mo
         def __enter__(self): return self
         def __exit__(self, *_args): return False
         def read(self, _limit): return b'{"contract_version":1,"stored":true}'
-    def fake_urlopen(request, timeout):
-        requests.append(json.loads(request.data.decode("utf-8")))
-        return Response()
-    monkeypatch.setattr(learning_client.urllib.request, "urlopen", fake_urlopen)
+    class Opener:
+        def open(self, request, timeout):
+            requests.append(json.loads(request.data.decode("utf-8")))
+            return Response()
+    learning_client.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    monkeypatch.setattr(learning_client.urllib.request, "build_opener", lambda *_args: Opener())
     conversation = chat_history.create_conversation()
     query = "Explain SQL Server transaction log architecture."
     answer = "Transaction log detail. " * 3000
