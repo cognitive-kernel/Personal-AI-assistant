@@ -74,15 +74,10 @@ def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypat
     assert reclaimed is not None and reclaimed["id"] == task["id"]
     assert reclaimed["lease_epoch"] > context.lease_epoch
 
+    from app import chat_research, research_tasks
+    monkeypatch.setattr(chat_research, "answer", lambda *_args, **_kwargs: "A stale response must not be appended.")
     with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
-        chat_history.append_assistant_message(
-            conversation["id"],
-            "A stale response must not be appended.",
-            task_id=task["id"],
-            task_context=context,
-            expected_task_type="research.answer",
-            expected_payload=payload,
-        )
+        research_tasks.handle_research_task(payload, None, context)
 
     with chat_storage.settings_connection() as connection:
         count = connection.execute(

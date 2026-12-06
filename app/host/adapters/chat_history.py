@@ -4,8 +4,8 @@ from __future__ import annotations
 import os
 
 from ...config import defaults
-from ...modules.chat import configure, hooks
-from ...modules.chat.adapters.learning import configure_learning_client, stage_candidate
+from ...modules.chat import configure
+from ...modules.chat.adapters.learning import configure_learning_client
 from ...modules.chat.history import (
     append_assistant_message, append_user_message, create_conversation,
     delete_conversation, get_conversation, get_recent_history,
@@ -34,7 +34,6 @@ try:
 except ValueError:
     # Invalid optional integration settings disable the feature, not Chat startup.
     configure_learning_client(base_url=None, timeout_seconds=2.0, enabled=False)
-hooks.configure_candidate_sink(stage_candidate)
 
 __all__ = [
     "append_assistant_message", "append_user_message", "create_conversation",
