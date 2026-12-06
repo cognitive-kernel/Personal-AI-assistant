@@ -1,0 +1,165 @@
+(() => {
+ "use strict";
+ const root = document.getElementById("chat-module-root");
+ if (!root) return;
+ const el = id => root.querySelector("#" + id);
+ let currentId = null, refreshing = false, sequence = 0;
+
+ async function api(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const response = await fetch(path, {credentials: "same-origin", ...options, headers});
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || ("HTTP " + response.status));
+  return data;
+ }
+ const status = message => { const node = el("chat-history-output"); if (node) node.textContent = message || ""; };
+
+ function renderMessages(messages) {
+  const container = el("chat-messages");
+  container.replaceChildren();
+  if (!messages.length) {
+   const empty = document.createElement("p");
+   empty.className = "muted";
+   empty.textContent = "هنوز پیامی در این گفتگو ثبت نشده است.";
+   container.append(empty);
+   return;
+  }
+  for (const message of messages) {
+   const card = document.createElement("article");
+   card.className = "chat-message chat-message-" + message.role;
+   const heading = document.createElement("h3");
+   heading.textContent = message.role === "user" ? "شما" : "دستیار";
+   const body = document.createElement("p");
+   body.dir = "auto";
+   body.style.whiteSpace = "pre-wrap";
+   body.textContent = message.content;
+   const time = document.createElement("small");
+   time.className = "muted";
+   time.textContent = message.created_at || "";
+   card.append(heading, body, time);
+   if (message.role === "assistant" && Number(message.id) > 0) {
+    const feedback = document.createElement("div");
+    feedback.className = "chat-feedback";
+    feedback.setAttribute("aria-label", "بازخورد پاسخ");
+    const buttons = [];
+    for (const [rating, label] of [[1, "مفید بود"], [-1, "مفید نبود"]]) {
+     const button = document.createElement("button");
+     button.type = "button";
+     button.textContent = label;
+     button.setAttribute("aria-label", label);
+     button.setAttribute("aria-pressed", String(Number(message.feedback_rating) === rating));
+     button.dataset.rating = String(rating);
+     button.addEventListener("click", async () => {
+      buttons.forEach(item => item.disabled = true);
+      try {
+       await api("/api/conversations/" + message.conversation_id + "/messages/" + message.id + "/feedback",
+        {method: "POST", body: JSON.stringify({rating})});
+       message.feedback_rating = rating;
+       buttons.forEach(item => item.setAttribute("aria-pressed", String(Number(item.dataset.rating) === rating)));
+       status("بازخورد ثبت شد؛ این امتیاز به‌تنهایی صحت دانش را تأیید نمی‌کند.");
+      } catch(error) { status("ثبت بازخورد ناموفق بود: " + error.message); }
+      finally { buttons.forEach(item => item.disabled = false); }
+     });
+     buttons.push(button);
+     feedback.append(button);
+    }
+    card.append(feedback);
+   }
+   container.append(card);
+  }
+ }
+
+ async function loadMessages(id) {
+  const request = ++sequence;
+  if (!id) { currentId = null; renderMessages([]); return; }
+  currentId = Number(id);
+  const result = await api("/api/conversations/" + currentId + "/messages");
+  if (request !== sequence || Number(el("chat-conversation-select").value) !== currentId) return;
+  if (Number(result.conversation?.id) !== currentId) throw new Error("پاسخ سرویس با گفتگوی انتخاب‌شده مطابقت ندارد.");
+  renderMessages(result.messages || []);
+ }
+
+ async function refresh(options = {}) {
+  if (refreshing) return;
+  refreshing = true;
+  const select = el("chat-conversation-select");
+  const selected = select.value ? Number(select.value) : currentId;
+  try {
+   let conversations = (await api("/api/conversations?limit=200")).conversations || [];
+   if (!conversations.length && options.createIfEmpty !== false) {
+    conversations = [(await api("/api/conversations", {method: "POST"})).conversation];
+   }
+   select.replaceChildren();
+   if (!conversations.length) {
+    const option = document.createElement("option");
+    option.value = "";
+    option.textContent = "گفتگویی وجود ندارد";
+    select.append(option);
+    currentId = null;
+    el("chat-delete-conversation").disabled = true;
+    renderMessages([]);
+    return;
+   }
+   for (const item of conversations) {
+    const option = document.createElement("option");
+    option.value = String(item.id);
+    option.textContent = (item.title || "گفتگوی جدید") + " (" + item.message_count + ")";
+    select.append(option);
+   }
+   const preferred = Object.prototype.hasOwnProperty.call(options, "selectId") ? options.selectId : selected;
+   const target = conversations.some(item => Number(item.id) === Number(preferred)) ? Number(preferred) : Number(conversations[0].id);
+   select.value = String(target);
+   currentId = target;
+   el("chat-delete-conversation").disabled = false;
+   await loadMessages(target);
+  } catch(error) { status("بارگذاری تاریخچهٔ گفتگو ناموفق بود: " + error.message); }
+  finally { refreshing = false; }
+ }
+
+ async function mount() {
+  try {
+   const response = await fetch("/api/chat/v1/ui", {credentials: "same-origin", headers: {"Accept": "text/html"}});
+   if (!response.ok) throw new Error("HTTP " + response.status);
+   const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
+   root.replaceChildren(...Array.from(parsed.body.childNodes));
+   el("chat-conversation-select").addEventListener("change", async () => {
+    const id = Number(el("chat-conversation-select").value);
+    if (!Number.isInteger(id) || id < 1) return;
+    status("");
+    try { await loadMessages(id); } catch(error) { status("گفتگو بارگذاری نشد: " + error.message); }
+   });
+   el("chat-new-conversation").addEventListener("click", async () => {
+    const button = el("chat-new-conversation");
+    button.disabled = true;
+    try {
+     const created = await api("/api/conversations", {method: "POST"});
+     status("");
+     await refresh({selectId: Number(created.conversation.id), createIfEmpty: false});
+     document.getElementById("message")?.focus();
+    } catch(error) { status("ایجاد گفتگوی جدید ناموفق بود: " + error.message); }
+    finally { button.disabled = false; }
+   });
+   el("chat-delete-conversation").addEventListener("click", async () => {
+    if (!Number.isInteger(currentId) || currentId < 1) return;
+    const title = el("chat-conversation-select").selectedOptions[0]?.textContent || "گفتگوی انتخاب‌شده";
+    if (!window.confirm("گفتگوی «" + title + "» و تمام پیام‌های آن برای همیشه حذف شود؟ این کار قابل بازگشت نیست.")) return;
+    const button = el("chat-delete-conversation");
+    button.disabled = true;
+    try {
+     await api("/api/conversations/" + currentId, {method: "DELETE"});
+     currentId = null;
+     status("گفتگو حذف شد.");
+     await refresh({selectId: null, createIfEmpty: true});
+    } catch(error) { status("حذف گفتگو ناموفق بود: " + error.message); }
+    finally { button.disabled = !currentId; }
+   });
+   el("chat-refresh-conversations").addEventListener("click", () => refresh());
+   await refresh();
+   setInterval(() => {
+    if (document.visibilityState === "visible" && currentId) refresh({createIfEmpty: false});
+   }, 2500);
+  } catch(error) { root.textContent = "رابط تاریخچهٔ گفتگو بارگذاری نشد: " + error.message; }
+ }
+ mount();
+})();

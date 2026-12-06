@@ -45,3 +45,12 @@ path = "/api/chat/v1/research-audit"
 contract = "chat-research-audit"
 contract_version = 1
 authentication_env = "CHAT_API_TOKEN"
+
+
+[ui]
+contract_version = 1
+transport = "http"
+template_endpoint = "/api/chat/v1/ui"
+script_endpoint = "/api/chat/v1/ui.js"
+stylesheet_endpoint = "/api/chat/v1/ui.css"
+ownership = "chat"

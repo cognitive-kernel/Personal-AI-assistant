@@ -57,3 +57,7 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     )
     assert conversation_db.is_file()
     assert audit_db.is_file()
+    installed_package = target / "chat"
+    assert (installed_package / "templates" / "conversations.html").is_file()
+    assert (installed_package / "assets" / "ui" / "chat-conversations.js").is_file()
+    assert (installed_package / "assets" / "ui" / "chat-conversations.css").is_file()

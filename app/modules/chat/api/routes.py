@@ -6,16 +6,38 @@ remain owned by this package; no Host or other module internals are imported.
 from __future__ import annotations
 
 from typing import Any, Literal
+from pathlib import Path
 import hmac
 import os
 import sqlite3
 
 from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from ..application import audit, feedback, history
 
 router = APIRouter()
+
+_CHAT_PACKAGE_ROOT = Path(__file__).resolve().parents[1]
+_CHAT_UI_TEMPLATE = _CHAT_PACKAGE_ROOT / "templates" / "conversations.html"
+_CHAT_UI_SCRIPT = _CHAT_PACKAGE_ROOT / "assets" / "ui" / "chat-conversations.js"
+_CHAT_UI_STYLESHEET = _CHAT_PACKAGE_ROOT / "assets" / "ui" / "chat-conversations.css"
+
+
+@router.get("/api/chat/v1/ui", response_class=HTMLResponse, include_in_schema=False)
+def chat_module_ui() -> HTMLResponse:
+    return HTMLResponse(_CHAT_UI_TEMPLATE.read_text(encoding="utf-8"))
+
+
+@router.get("/api/chat/v1/ui.js", include_in_schema=False)
+def chat_module_ui_script() -> FileResponse:
+    return FileResponse(_CHAT_UI_SCRIPT, media_type="application/javascript")
+
+
+@router.get("/api/chat/v1/ui.css", include_in_schema=False)
+def chat_module_ui_stylesheet() -> FileResponse:
+    return FileResponse(_CHAT_UI_STYLESHEET, media_type="text/css")
 
 
 class ChatMessageFeedbackRequest(BaseModel):

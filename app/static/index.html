@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/favicon.ico" sizes="32x32" type="image/x-icon">
 <title>دستیار هوش مصنوعی شخصی</title>
-<link rel="stylesheet" href="/static/dashboard.css"></head>
+<link rel="stylesheet" href="/static/dashboard.css">  <link rel="stylesheet" href="/api/chat/v1/ui.css">
+</head>
 <body>
 <div class="dashboard-shell">
 <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
@@ -48,7 +49,10 @@
 <pre id="storage-backup-output">پشتیبان‌گیری هنوز اجرا نشده است.</pre>
 <div id="storage-backups-list">فهرست پشتیبان‌ها هنوز بارگذاری نشده است.</div></section>
 <div class="row">
-<section id="chat-section"><h2>گفتگو و پژوهش</h2><p class="muted">گفتگوها در پایگاه دادهٔ محلی ذخیره می‌شوند و با رفتن به صفحه‌های دیگر یا تازه‌سازی حذف نمی‌شوند. ایجاد گفتگوی جدید، گفتگوهای قبلی را نگه می‌دارد.</p><div class="cloud-actions"><label for="chat-conversation-select">تاریخچهٔ گفتگو<select id="chat-conversation-select"><option value="">در حال بارگذاری…</option></select></label><button id="chat-new-conversation" type="button">گفتگوی جدید</button><button id="chat-delete-conversation" type="button" class="danger" disabled>حذف گفتگوی انتخاب‌شده</button><button id="chat-refresh-conversations" type="button">به‌روزرسانی تاریخچه</button></div><div id="chat-messages" aria-live="polite" aria-label="پیام‌های گفتگو"></div><form id="chat-form"><textarea id="message" dir="auto" rows="4" required maxlength="12000" placeholder="پیام خود را بنویسید" aria-label="پیام خود را بنویسید"></textarea><button type="submit">ارسال به Ollama</button></form><pre id="chat-output" role="status" aria-live="polite"></pre></section>
+<section id="chat-section"><h2>گفتگو و پژوهش</h2>
+<div id="chat-module-root" aria-live="polite"><p class="muted">در حال بارگذاری رابط گفت‌وگو…</p></div>
+<form id="chat-form"><textarea id="message" dir="auto" rows="4" required maxlength="12000" placeholder="پیام خود را بنویسید" aria-label="پیام خود را بنویسید"></textarea><button type="submit">ارسال به Ollama</button></form>
+<pre id="chat-output" role="status" aria-live="polite"></pre></section>
 <section id="learning-section"><h2>یادگیری</h2>
 <div id="browser-learning-panel" class="panel">
 <h3>مسیر جداگانه و اختیاری: یادگیری با ChatGPT در Chrome</h3>
@@ -231,194 +235,10 @@
 <fieldset><legend>بازبینی مستقل دانش factual</legend><label>موتور بازبینی<select id="factual-review-provider"><option value="ollama">Ollama</option><option value="openai_compatible">OpenAI-compatible API</option></select></label><label>Base URL بازبینی<input id="factual-review-base-url" type="url" maxlength="2048" placeholder="https://api.openai.com/v1" aria-label="Base URL بازبینی factual"></label><label>نام متغیر محیطی کلید API بازبینی<input id="factual-review-api-key-env" maxlength="128" placeholder="OPENAI_API_KEY" aria-label="نام متغیر محیطی کلید API بازبینی factual"></label><label>نام مدل مستقل<input id="factual-review-model" list="ollama-model-options" autocomplete="off"></label><p>مدل بازبینی باید از مدل تولید مستقل باشد. بازبینی با سقف ۴۵ ثانیه و حداکثر ۵۰۰ توکن خروجی اجرا می‌شود.</p></fieldset>
 <fieldset><legend>مدل embedding و جست‌وجوی معنایی</legend><label>موتور embedding<select id="embedding-provider"><option value="ollama">Ollama</option><option value="openai_compatible">OpenAI-compatible API</option></select></label><label>Base URL embedding<input id="embedding-base-url" type="url" maxlength="2048" placeholder="https://api.openai.com/v1" aria-label="Base URL embedding"></label><label>نام متغیر محیطی کلید API embedding<input id="embedding-api-key-env" maxlength="128" placeholder="OPENAI_API_KEY" aria-label="نام متغیر محیطی کلید API embedding"></label><label>نام مدل embedding<input id="embedding-model" maxlength="200" required value="nomic-embed-text"></label><p>برای خاموش‌کردن کامل وابستگی به Ollama، موتور embedding را نیز به provider سازگار تغییر دهید. تغییر مدل embedding بین نسخه‌های داده‌شده ممکن است بُعد بردار را عوض کند؛ داده‌های برداری قبلی حذف نمی‌شوند و باید ایندکس جداگانه بازسازی شود.</p></fieldset>
 <fieldset><legend>سقف مستقل استفاده از منابع سخت‌افزاری</legend><label><input id="gpu-enabled" type="checkbox"> فعال‌سازی استفاده از GPU</label><p class="muted">GPU به‌صورت پیش‌فرض غیرفعال است. در حالت غیرفعال، به Ollama درخواست استفاده از CPU به‌جای GPU داده می‌شود. این گزینه به‌تنهایی سخت‌افزار را خاموش نمی‌کند.</p><p class="muted">هر سقف مستقل است و از ۱۰ تا ۹۵ درصد قابل تنظیم است. CPU علاوه بر پایش، تعداد thread را هم محدود می‌کند. RAM و GPU هنگام شروع درخواست پایش می‌شوند؛ این برنامه نمی‌تواند مصرف پردازش خارجی Ollama را به‌صورت سخت در سطح سیستم‌عامل محدود کند. تشخیص GPU چندسازنده‌ای است و از ابزارهای درایور و شمارنده‌های عمومی سیستم‌عامل استفاده می‌کند؛ اگر فقط نام کارت شناسایی شود اما معیار مصرف/حافظه در دسترس نباشد، آن معیار «نامشخص» نمایش داده می‌شود. وضعیت واقعی استفادهٔ Ollama از GPU از اندازهٔ حافظهٔ VRAM تخصیص‌یافته در /api/ps گزارش می‌شود.</p><label>حداکثر استفاده از CPU (%)<input id="cpu-resource-limit" type="number" min="10" max="95" step="1" required></label><label>حداکثر استفاده از RAM (%)<input id="ram-resource-limit" type="number" min="10" max="95" step="1" required></label><label>حداکثر استفاده از GPU و حافظهٔ گرافیکی (%)<input id="gpu-resource-limit" type="number" min="10" max="95" step="1" required></label><label>حداکثر سقف RAM برای مدل و حاشیهٔ امن (گیگابایت، حداکثر ۲۵)<input id="ram-budget-max" type="number" min="1" max="25" step="1" required></label><label>حاشیهٔ امن RAM برای سیستم‌عامل (گیگابایت)<input id="ram-safety-reserve" type="number" min="1" max="8" step="1" required></label><p class="muted">بودجهٔ مؤثر از RAM واقعاً در دسترس پس از کسر حاشیهٔ امن محاسبه می‌شود و از سقف بالا بیشتر نمی‌شود؛ این مقدار رزرو اجباری RAM یا محدودیت سخت سیستم‌عامل نیست.</p></fieldset><section class="panel"><h3>تحلیل زندهٔ سخت‌افزار و مدل انتخابی</h3><p id="hardware-diagnostics" class="muted" aria-live="polite">در حال جمع‌آوری اطلاعات سخت‌افزار…</p><p class="muted">حافظه اشتراکی GPU بخشی از RAM سیستم است و ظرفیت مستقل از RAM محسوب نمی‌شود؛ مقادیر اختصاصی و اشتراکی جداگانه نمایش داده می‌شوند.</p></section><label><input id="settings-temporary" type="checkbox"> اعمال موقت تا زمان بسته‌شدن برنامه (بدون ذخیره در پایگاه تنظیمات)</label><p class="muted">در حالت موقت، تغییرات فوراً برای درخواست‌های بعدی فعال می‌شوند و پس از راه‌اندازی مجدد به تنظیمات دائمی برمی‌گردند. با برداشتن تیک و ذخیره، مقادیر به‌صورت دائمی ثبت می‌شوند.</p><button type="submit">اعمال / ذخیره تنظیمات</button></form><pre id="settings-output" role="status" aria-live="polite"></pre></section>
-<script src="/static/dashboard-core.js"></script>
+<script src="/static/dashboard-core.js"></script><script src="/api/chat/v1/ui.js" defer></script>
 <script>
 const { el, api, appendText } = window.dashboardCore;
-let currentConversationId = null;
-let conversationRefreshInProgress = false;
-let conversationLoadSequence = 0;
-function formatChatTimestamp(value) {
- if (!value) return "";
- const timestamp = String(value).trim();
- // SQLite CURRENT_TIMESTAMP is UTC but has no timezone suffix. Explicitly
- // interpret that legacy format as UTC before converting to the browser's local zone.
- const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(timestamp)
-  ? timestamp.replace(" ", "T") + "Z"
-  : timestamp;
- const date = new Date(normalized);
- if (Number.isNaN(date.getTime())) return value;
- const pad = number => String(number).padStart(2, "0");
- return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" +
-  pad(date.getDate()) + " " + pad(date.getHours()) + ":" +
-  pad(date.getMinutes()) + ":" + pad(date.getSeconds());
-}
-function renderChatMessages(messages) {
- const container = el("chat-messages");
- container.replaceChildren();
- if (!messages.length) {
-  const empty = document.createElement("p");
-  empty.className = "muted";
-  empty.textContent = "هنوز پیامی در این گفتگو ثبت نشده است.";
-  container.append(empty);
-  return;
- }
- for (const message of messages) {
-  const card = document.createElement("article");
-  card.className = "chat-message chat-message-" + message.role;
-  const heading = document.createElement("h3");
-  heading.textContent = message.role === "user" ? "شما" : "دستیار";
-  const body = document.createElement("p");
-  body.dir = "auto";
-  body.style.whiteSpace = "pre-wrap";
-  body.textContent = message.content;
-  const time = document.createElement("small");
-  time.className = "muted";
-  time.textContent = formatChatTimestamp(message.created_at);
-  card.append(heading, body, time);
-  if (message.role === "assistant" && Number.isInteger(Number(message.id)) && Number(message.id) > 0) {
-   const feedback = document.createElement("div");
-   feedback.className = "chat-feedback";
-   feedback.setAttribute("aria-label", "بازخورد پاسخ");
-   const options = [[1, "مفید بود"], [-1, "مفید نبود"]];
-   const buttons = [];
-   for (const [rating, label] of options) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.setAttribute("aria-label", label);
-    button.setAttribute("aria-pressed", String(Number(message.feedback_rating) === rating));
-    button.addEventListener("click", async () => {
-     for (const item of buttons) item.disabled = true;
-     try {
-      await api(
-       "/api/conversations/" + encodeURIComponent(message.conversation_id) +
-       "/messages/" + encodeURIComponent(message.id) + "/feedback",
-       {method: "POST", body: JSON.stringify({rating})}
-      );
-      message.feedback_rating = rating;
-      for (const item of buttons) {
-       const selected = Number(item.dataset.rating) === rating;
-       item.setAttribute("aria-pressed", String(selected));
-      }
-      el("chat-output").textContent = "بازخورد ثبت شد؛ این امتیاز به‌تنهایی صحت دانش را تأیید نمی‌کند.";
-     } catch(error) {
-      el("chat-output").textContent = "ثبت بازخورد ناموفق بود: " + error.message;
-     } finally {
-      for (const item of buttons) item.disabled = false;
-     }
-    });
-    button.dataset.rating = String(rating);
-    buttons.push(button);
-    feedback.append(button);
-   }
-   card.append(feedback);
-  }
-  container.append(card);
- }
-}
-async function loadConversationMessages(conversationId) {
- const requestSequence = ++conversationLoadSequence;
- if (!conversationId) { currentConversationId = null; renderChatMessages([]); return; }
- const requestedId = Number(conversationId);
- currentConversationId = requestedId;
- let result;
- try {
-  result = await api("/api/conversations/" + encodeURIComponent(requestedId) + "/messages");
- } catch(error) {
-  if (requestSequence !== conversationLoadSequence ||
-      Number(el("chat-conversation-select").value) !== requestedId) return;
-  throw error;
- }
- if (requestSequence !== conversationLoadSequence ||
-     Number(el("chat-conversation-select").value) !== requestedId) return;
- if (Number(result.conversation && result.conversation.id) !== requestedId) {
-  throw new Error("پاسخ سرویس با گفتگوی انتخاب‌شده مطابقت ندارد.");
- }
- renderChatMessages(result.messages || []);
-}
-async function refreshConversations(options={}) {
- const hasExplicitSelect=Object.prototype.hasOwnProperty.call(options,"selectId");
- const selectId=hasExplicitSelect?options.selectId:currentConversationId;
- const createIfEmpty=options.createIfEmpty!==false;
- if (conversationRefreshInProgress) return;
- conversationRefreshInProgress = true;
- const select = el("chat-conversation-select");
- try {
-  let result = await api("/api/conversations?limit=200");
-  let conversations = result.conversations || [];
-  if (!conversations.length && createIfEmpty) {
-   const created = await api("/api/conversations", {method:"POST"});
-   conversations = [created.conversation];
-  }
-  const currentSelection=select.value?Number(select.value):null;
-  select.replaceChildren();
-  if (!conversations.length) {
-   const option = document.createElement("option");
-   option.value = "";
-   option.textContent = "گفتگویی وجود ندارد";
-   select.append(option);
-   currentConversationId = null;
-   el("chat-delete-conversation").disabled = true;
-   renderChatMessages([]);
-   return;
-  }
-  for (const conversation of conversations) {
-   const option = document.createElement("option");
-   option.value = String(conversation.id);
-   option.textContent = (conversation.title || "گفتگوی جدید") + " (" + conversation.message_count + ")";
-   select.append(option);
-  }
-  const preferredId=!hasExplicitSelect&&currentSelection?currentSelection:selectId;
-  const target = conversations.some(item => Number(item.id) === Number(preferredId))
-   ? Number(preferredId) : Number(conversations[0].id);
-  select.value = String(target);
-  currentConversationId = target;
-  el("chat-delete-conversation").disabled = false;
-  await loadConversationMessages(target);
- } catch(error) {
-  el("chat-output").textContent = "بارگذاری تاریخچهٔ گفتگو ناموفق بود: " + error.message;
- } finally {
-  conversationRefreshInProgress = false;
- }
-}
-el("chat-conversation-select").addEventListener("change", async () => {
- const selected = Number(el("chat-conversation-select").value);
- if (!Number.isInteger(selected) || selected < 1) return;
- el("chat-output").textContent = "";
- try { await loadConversationMessages(selected); }
- catch(error) { el("chat-output").textContent = "گفتگو بارگذاری نشد: " + error.message; }
-});
-el("chat-new-conversation").addEventListener("click", async () => {
- const button = el("chat-new-conversation");
- button.disabled = true;
- try {
-  const result = await api("/api/conversations", {method:"POST"});
-  currentConversationId = Number(result.conversation.id);
-  el("chat-output").textContent = "";
-  await refreshConversations({selectId:currentConversationId, createIfEmpty:false});
-  el("message").focus();
- } catch(error) {
-  el("chat-output").textContent = "ایجاد گفتگوی جدید ناموفق بود: " + error.message;
- } finally { button.disabled = false; }
-});
-el("chat-delete-conversation").addEventListener("click", async () => {
- const conversationId = currentConversationId;
- if (!Number.isInteger(conversationId) || conversationId < 1) return;
- const title = el("chat-conversation-select").selectedOptions[0]?.textContent || "گفتگوی انتخاب‌شده";
- if (!window.confirm("گفتگوی «" + title + "» و تمام پیام‌های آن برای همیشه حذف شود؟ این کار قابل بازگشت نیست.")) return;
- const button = el("chat-delete-conversation");
- button.disabled = true;
- try {
-  await api("/api/conversations/" + encodeURIComponent(conversationId), {method:"DELETE"});
-  currentConversationId = null;
-  el("chat-output").textContent = "گفتگو حذف شد.";
-  await refreshConversations({selectId:null, createIfEmpty:true});
- } catch(error) {
-  el("chat-output").textContent = "حذف گفتگو ناموفق بود: " + error.message;
-  button.disabled = !currentConversationId;
- }
-});
-el("chat-refresh-conversations").addEventListener("click", () => refreshConversations());
+
 async function refresh() {
  try {
   const health = await api("/api/health");
@@ -993,49 +813,47 @@ el("knowledge-source-search-form").addEventListener("submit",async event=>{
  }
 });
 el("chat-form").addEventListener("submit", async event => {
- event.preventDefault();
- const button=el("chat-form").querySelector('button[type="submit"]');
- const message=el("message").value.trim();
- if(!message) return;
- if(button) button.disabled=true;
- el("chat-output").textContent="در حال ثبت پیام و صف‌بندی پاسخ…";
- try {
-  if(!currentConversationId) {
-   const created=await api("/api/conversations",{method:"POST"});
-   currentConversationId=Number(created.conversation.id);
-  }
-  const queued=await api("/api/research/tasks",{method:"POST",body:JSON.stringify({message,conversation_id:currentConversationId})});
-  const taskId=queued.task.id;
-  el("message").value="";
-  await refreshConversations({selectId:currentConversationId,createIfEmpty:false});
-  el("chat-output").textContent="پاسخ در صف قرار گرفت: #"+taskId+" ("+queued.task.status+").";
-  const poll=async()=>{
-   try {
-    const current=await api("/api/tasks/"+taskId);
-    if(["queued","running","pause_requested","paused","cancel_requested"].includes(current.status)) {
-     el("chat-output").textContent="وضعیت پاسخ #"+taskId+": "+current.status;
-     setTimeout(poll,1000);
-     return;
-    }
-    if(current.status==="succeeded") {
-     await refreshConversations({selectId:currentConversationId,createIfEmpty:false});
-     el("chat-output").textContent="پاسخ ذخیره شد.";
-    } else {
-     await refreshConversations({selectId:currentConversationId,createIfEmpty:false});
-     el("chat-output").textContent="پاسخ تکمیل نشد: "+(current.error||current.status);
-    }
-    if(button) button.disabled=false;
-   } catch(error) {
-    el("chat-output").textContent="وضعیت پاسخ قابل دریافت نیست: "+error.message;
-    if(button) button.disabled=false;
+  event.preventDefault();
+  const button=el("chat-form").querySelector('button[type="submit"]');
+  const message=el("message").value.trim();
+  if(!message) return;
+  if(button) button.disabled=true;
+  el("chat-output").textContent="در حال ثبت پیام و صف‌بندی پاسخ…";
+  try {
+   const conversationSelect=document.getElementById("chat-conversation-select");
+   let conversationId=conversationSelect?Number(conversationSelect.value):NaN;
+   if(!Number.isInteger(conversationId)||conversationId<1) {
+    const created=await api("/api/conversations",{method:"POST"});
+    conversationId=Number(created.conversation.id);
+    if(conversationSelect) conversationSelect.value=String(conversationId);
    }
-  };
-  setTimeout(poll,500);
- } catch(error) {
-  el("chat-output").textContent=error.message;
-  if(button) button.disabled=false;
- }
-});
+   const queued=await api("/api/research/tasks",{method:"POST",body:JSON.stringify({message,conversation_id:conversationId})});
+   const taskId=queued.task.id;
+   el("message").value="";
+   el("chat-output").textContent="پاسخ در صف قرار گرفت: #"+taskId+" ("+queued.task.status+").";
+   const poll=async()=>{
+    try {
+     const current=await api("/api/tasks/"+taskId);
+     if(["queued","running","pause_requested","paused","cancel_requested"].includes(current.status)) {
+      el("chat-output").textContent="وضعیت پاسخ #"+taskId+": "+current.status;
+      setTimeout(poll,1000);
+      return;
+     }
+     el("chat-output").textContent=current.status==="succeeded"
+      ?"پاسخ ذخیره شد."
+      :"پاسخ تکمیل نشد: "+(current.error||current.status);
+     if(button) button.disabled=false;
+    } catch(error) {
+     el("chat-output").textContent="وضعیت پاسخ قابل دریافت نیست: "+error.message;
+     if(button) button.disabled=false;
+    }
+   };
+   setTimeout(poll,500);
+  } catch(error) {
+   el("chat-output").textContent=error.message;
+   if(button) button.disabled=false;
+  }
+ });
 function showLearningJob(result) {
  el("learning-output").textContent=JSON.stringify(result,null,2);
  const container=el("assessment-form-container");
@@ -2792,6 +2610,5 @@ el("self-improvement-refresh").addEventListener("click",refreshSelfImprovement);
  updateCurrentSection();
 })();
 refreshTasks();
-refreshConversations();
 </script><script src="/static/page-navigation.js"></script><script src="/static/learning/learning.js"></script><script src="/static/learning/learning-candidates.js"></script></main></div><script src="/api/experiences/ui.js" defer></script>
 </body></html>
