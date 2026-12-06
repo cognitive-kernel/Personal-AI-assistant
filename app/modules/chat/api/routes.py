@@ -84,8 +84,8 @@ class ChatResearchAuditRequest(BaseModel):
     answer: StrictStr = Field(max_length=12000)
     sources: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
     review_status: Literal[
-        "verified", "partially_verified", "unverified", "rejected",
-        "generation_failed", "review_failed",
+        "no_sources", "passed_model_assisted", "passed_model_assisted_after_repair",
+        "needs_review", "review_unavailable", "generation_failed",
     ]
     review: dict[str, Any] | None = None
     memory: dict[str, Any] | None = None

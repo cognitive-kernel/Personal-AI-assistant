@@ -18,7 +18,7 @@ def _payload():
         "question": "How does a transaction commit work?",
         "answer": "A transaction commit makes the changes durable.",
         "sources": [{"url": "https://docs.python.org/", "title": "Python docs"}],
-        "review_status": "verified",
+        "review_status": "passed_model_assisted",
         "review": {"status": "verified", "reviewed_count": 1},
         "memory": {"used": False},
         "duration_ms": 125,

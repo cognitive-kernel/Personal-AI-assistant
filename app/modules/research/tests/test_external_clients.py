@@ -21,7 +21,7 @@ def test_chat_audit_client_sends_versioned_contract_and_validates_id(monkeypatch
     opener = _Opener({"contract_version": 1, "id": 12})
     monkeypatch.setattr(chat_audit_client, "build_opener", lambda *_args: opener)
     result = chat_audit_client.record_research_run(
-        question="question", answer="answer", sources=[], review_status="verified"
+        question="question", answer="answer", sources=[], review_status="passed_model_assisted"
     )
     assert result == 12
     request, timeout = opener.requests[0]

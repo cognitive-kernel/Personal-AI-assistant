@@ -28,7 +28,7 @@ from .host.adapters.learning.task_runtime_http import configure_task_runtime_htt
 from .host.adapters.learning.review_api import router as learning_review_api_router
 from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
-from .experience_routes import router as experience_router
+from .experience_routes import router as experience_router, experience_v1_router
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
