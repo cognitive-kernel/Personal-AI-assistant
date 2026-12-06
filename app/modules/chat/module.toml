@@ -25,6 +25,8 @@ settings_legacy_adoption = "exact_schema_and_integrity_check"
 
 [dependencies.learning]
 optional = true
+enabled_by_default = false
+enabled_env = "CHAT_LEARNING_API_ENABLED"
 protocol = "http"
 endpoint = "/api/learning/v1/chat-candidates"
 base_url_env = "CHAT_LEARNING_API_BASE_URL"
