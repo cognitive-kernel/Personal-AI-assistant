@@ -29,14 +29,15 @@ def test_learning_client_sends_versioned_http_contract(monkeypatch):
         def __exit__(self, *_args): return False
         def read(self, _limit): return b'{"contract_version":1,"stored":true,"candidate_id":9}'
 
-    def fake_urlopen(request, timeout):
-        captured["url"] = request.full_url
-        captured["headers"] = request.headers
-        captured["payload"] = json.loads(request.data.decode("utf-8"))
-        captured["timeout"] = timeout
-        return Response()
+    class Opener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["headers"] = request.headers
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            captured["timeout"] = timeout
+            return Response()
 
-    monkeypatch.setattr(learning.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: Opener())
     learning.configure_learning_client(
         base_url="http://127.0.0.1:8000", timeout_seconds=1.5, token="test-token"
     )
@@ -50,18 +51,20 @@ def test_learning_client_sends_versioned_http_contract(monkeypatch):
 
 
 def test_learning_client_unavailable_falls_back_without_exception(monkeypatch):
-    def fail(*_args, **_kwargs):
-        raise OSError("offline")
-    monkeypatch.setattr(learning.urllib.request, "urlopen", fail)
+    class OfflineOpener:
+        def open(self, *_args, **_kwargs):
+            raise OSError("offline")
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: OfflineOpener())
     learning.configure_learning_client(base_url="http://127.0.0.1:8000")
     assert learning.stage_candidate(_event()) is False
 
 
 
 def test_learning_client_does_not_transmit_credential_bearing_exchange(monkeypatch):
-    def should_not_send(*_args, **_kwargs):
-        raise AssertionError("credential-bearing content must be filtered before HTTP")
-    monkeypatch.setattr(learning.urllib.request, "urlopen", should_not_send)
+    class ForbiddenOpener:
+        def open(self, *_args, **_kwargs):
+            raise AssertionError("credential-bearing content must be filtered before HTTP")
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: ForbiddenOpener())
     learning.configure_learning_client(base_url="http://127.0.0.1:8000")
     event = CandidateStagingEvent(
         version=1, conversation_id=1, message_id=3, user_message_id=2,
@@ -69,3 +72,28 @@ def test_learning_client_does_not_transmit_credential_bearing_exchange(monkeypat
         answer="This is a credential-bearing exchange.", created_at="2026-12-03T10:00:00Z",
     )
     assert learning.stage_candidate(event) is False
+
+
+def test_learning_client_explicitly_disabled_even_with_endpoint(monkeypatch):
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=False)
+    assert learning.stage_candidate(_event()) is False
+
+
+def test_learning_client_rejects_oversized_response(monkeypatch):
+    class Response:
+        status = 201
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, limit): return b"x" * limit
+
+    class Opener:
+        def open(self, *_args, **_kwargs): return Response()
+
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: Opener())
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    assert learning.stage_candidate(_event()) is False
+
+
+def test_learning_client_does_not_follow_redirects():
+    handler = learning._NoRedirect()
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.invalid/") is None
