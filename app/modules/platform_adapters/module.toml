@@ -20,3 +20,12 @@ environment = "PLATFORM_ADAPTERS_DB_PATH"
 default = "~/.platform-adapters/platform_adapters.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+
+[optional_dependencies.psutil]
+enabled_by_default = true
+transport = "python-package"
+package = "psutil>=5.9,<8.0"
+timeout_ms = 100
+contract = "platform-resource-telemetry"
+contract_version = 1
+fallback = "continue_core_hardware_discovery_without_memory_telemetry; resource_guard_fails_closed"

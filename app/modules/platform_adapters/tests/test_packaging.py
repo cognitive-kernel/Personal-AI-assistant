@@ -45,3 +45,6 @@ def test_platform_adapters_standalone_flag_matches_isolated_acceptance():
     assert "standalone = true" in manifest
     assert "external = []" in manifest
     assert 'psutil>=5.9 (enhanced CPU/memory information)' in manifest
+    assert "[optional_dependencies.psutil]" in manifest
+    assert "resource_guard_fails_closed" in manifest
+    assert "contract_version = 1" in manifest
