@@ -216,6 +216,57 @@ def create_managed_task(
 
 
 
+
+def _get_task(url: str) -> dict[str, Any] | None:
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}{url}",
+        headers={
+            "Accept": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="GET",
+    )
+    try:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        if (
+            not isinstance(result, dict)
+            or isinstance(result.get("id"), bool) or not isinstance(result.get("id"), int)
+            or result["id"] < 1
+            or not isinstance(result.get("status"), str)
+        ):
+            return None
+        return result
+    except HTTPError as exc:
+        if exc.code == 404:
+            return None
+        return None
+    except (URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def get_task_by_dedupe_key(dedupe_key: str) -> dict[str, Any] | None:
+    """Read one Task Runtime record through the versioned dedupe-key endpoint."""
+    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
+        return None
+    return _get_task(f"/api/tasks/v1/by-dedupe-key/{quote(dedupe_key.strip(), safe='')}")
+
+
+def get_task(task_id: int) -> dict[str, Any] | None:
+    """Read one Task Runtime record through its public task resource endpoint."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+        return None
+    return _get_task(f"/api/tasks/{task_id}")
+
+
 def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
     """Cancel the active Task Runtime record for a Learning job, if available."""
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:

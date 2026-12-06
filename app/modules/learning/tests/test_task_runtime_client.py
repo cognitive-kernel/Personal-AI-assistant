@@ -95,3 +95,33 @@ def test_learning_service_keeps_job_queued_when_task_runtime_is_unavailable(monk
     result = learning_service._enqueue_learning_job(9)
 
     assert result == {"id": None, "status": "unavailable"}
+
+
+def test_task_lookup_uses_versioned_dedupe_key_endpoint(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "test-token")
+    opener = _Opener([{"id": 23, "status": "running", "task_type": "learning.run_job", "payload": {"job_id": 9}}])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    result = client.get_task_by_dedupe_key("learning-job:9")
+
+    assert result["id"] == 23
+    request, timeout = opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/by-dedupe-key/learning-job%3A9"
+    assert request.get_method() == "GET"
+    assert request.get_header("X-contract-version") == "1"
+    assert request.get_header("Authorization") == "Bearer test-token"
+    assert timeout == client._TIMEOUT_SECONDS
+
+
+def test_task_lookup_by_id_uses_public_task_resource_endpoint(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    opener = _Opener([{"id": 23, "status": "running"}])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    result = client.get_task(23)
+
+    assert result["id"] == 23
+    assert opener.requests[0][0].full_url == "http://127.0.0.1:8080/api/tasks/23"
+    assert client.get_task(True) is None
+

@@ -1929,3 +1929,10 @@ app/
 - router فقط از طریق factory و portهای صریح ساخته می‌شود: اتصال داده، احراز هویت، رضایت Sandbox، runtime صف Sandbox، ledger کانال‌ها و دو تابع enqueue.
 - Host adapter اکنون فقط portهای Host/Runtime را ترکیب می‌کند؛ اعتبارسنجی درخواست، کنترل hash محتوا، سیاست وضعیت candidate، محدودیت test-plan و شکل پاسخ در Learning قرار دارند.
 - محدودیت باقی‌مانده: task handlers و ledger هنوز از مسیر adapterهای موجود و دیتابیس قدیمی استفاده می‌کنند. این commit انتقال API است و standalone را فعال نمی‌کند.
+
+
+## تکمیل کلاینت مستقل Task Runtime برای Learning — ۲۰۲۶-۱۲-۰۶
+
+- کلاینت HTTP متعلق به Learning اکنون lookup وظایف را از endpointهای نسخه‌دار `GET /api/tasks/v1/by-dedupe-key/{key}` و `GET /api/tasks/{id}` انجام می‌دهد.
+- احراز هویت اختیاری، timeout، اعتبارسنجی پاسخ و fallback در صورت عدم دسترسی در خود کلاینت حفظ شده‌اند.
+- این قابلیت پیش‌نیاز انتقال کامل queue recovery و escalation از Host به Learning است؛ تا انتقال task lifecycle و آزمون‌های یکپارچه، استقلال Learning پذیرفته نمی‌شود.
