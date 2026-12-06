@@ -153,6 +153,7 @@ jobs:
               "tests/test_autonomous_runner": {"autonomous_engineering"},
               "tests/test_autonomous_state_broker": {"autonomous_engineering"},
               "tests/test_backup_scheduler": {"storage"},
+              "tests/test_chat_learning": {"chat", "learning"},
               "tests/test_chat": {"chat"},
               "tests/test_claim_review": {"knowledge"},
               "tests/test_cloud": {"cloud_resources"},

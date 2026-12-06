@@ -536,6 +536,7 @@
     "tests/test_chat_feedback.py": "host",
     "tests/test_chat_feedback_ui.py": "host",
     "tests/test_chat_history.py": "host",
+    "tests/test_chat_learning_http_contract.py": "host",
     "tests/test_chat_research.py": "host",
     "tests/test_check_import_cycles.py": "host",
     "tests/test_check_markdown_links.py": "host",

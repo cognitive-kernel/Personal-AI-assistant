@@ -30,6 +30,10 @@ The default conversation database now uses its own checksummed migration history
 `audit.py` stores privacy-preserving hashes, source provenance, bounded review metadata, and memory references in the Chat module's checksummed audit database. It never stores raw questions, answers, or source excerpts. Learning migration 51 transfers existing audit rows through separate SQLite connections and then removes the old Learning-owned table. Conversation/message persistence now uses the Chat-owned conversation database. The Chat module validates task ownership through the injected task-context protocol. It never attaches, joins, or opens the Task Runtime database from its private database transaction.
 
 
+## UI ownership
+
+The Host dashboard contains only a mount point for Chat history. The package serves its transcript template, JavaScript and stylesheet through the versioned `/api/chat/v1/ui*` endpoints. The browser client uses Chat's HTTP API directly and does not import Host dashboard helpers. The Research submission form remains a Host-integrated Research UI and communicates with Chat through its public HTTP API.
+
 ## Internal layout
 
 - `domain/`: versioned integration-event contracts.
