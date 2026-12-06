@@ -33,3 +33,11 @@ base_url_env = "EXPERIENCE_LEARNING_API_BASE_URL"
 token_env = "LEARNING_API_TOKEN"
 timeout_ms = 4000
 fallback = "no_retained_knowledge_context"
+
+
+[api.research_client_v1]
+enabled = true
+base_path = "/api/experience/v1"
+contract = "experience-api"
+contract_version = 1
+authentication_env = "EXPERIENCE_API_TOKEN"

@@ -71,3 +71,6 @@ The Experience UI markup and JavaScript live under assets/ui and are served by t
 - `api/`: optional HTTP routes and their UI asset serving.
 - `assets/`: module-owned browser UI assets.
 - Root-level Python modules remain compatibility facades.
+
+
+The module exposes a versioned external API at /api/experience/v1 for experience search, failure search, list/get/create/update and auto-capture consent. All v1 routes require X-Contract-Version: 1 and optionally enforce EXPERIENCE_API_TOKEN.

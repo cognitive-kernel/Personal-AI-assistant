@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from typing import Any, Callable, Literal
 from pathlib import Path
+import hmac
+import os
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field, StrictBool, StrictInt, ConfigDict, field_validator
 
@@ -551,3 +553,70 @@ def update_experience(
     except ValueError as exc:
         raise HTTPException(status_code=409 if "controlled experience runner" in str(exc) else 422, detail=str(exc)) from exc
     return {"experience": item}
+
+
+def require_experience_v1(
+    x_contract_version: str = Header(default=""),
+    authorization: str | None = Header(default=None),
+) -> None:
+    if x_contract_version != "1":
+        raise HTTPException(status_code=426, detail="Unsupported Experience API contract.")
+    expected_token = os.environ.get("EXPERIENCE_API_TOKEN", "").strip()
+    if expected_token:
+        supplied_token = (authorization or "").removeprefix("Bearer ").strip()
+        if not hmac.compare_digest(supplied_token, expected_token):
+            raise HTTPException(status_code=401, detail="Invalid Experience API token.")
+
+
+experience_v1_router = APIRouter(
+    prefix="/api/experience/v1",
+    tags=["experience-v1"],
+    dependencies=[Depends(require_experience_v1)],
+)
+
+
+@experience_v1_router.get("/experiences/search")
+def v1_search_experiences(
+    query: str = Query(min_length=1, max_length=4000),
+    limit: int = Query(default=3, ge=1, le=20),
+) -> dict[str, Any]:
+    return search_experiences(query, limit)
+
+
+@experience_v1_router.get("/failures/search")
+def v1_search_experience_failures(
+    query: str = Query(min_length=1, max_length=4000),
+    limit: int = Query(default=3, ge=1, le=20),
+) -> dict[str, Any]:
+    return search_relevant_experience_failures(query, limit)
+
+
+@experience_v1_router.get("/experiences")
+def v1_list_experiences(
+    topic: str | None = Query(default=None, max_length=300),
+    limit: int = Query(default=100, ge=1, le=500),
+) -> dict[str, Any]:
+    return list_experiences(topic, limit)
+
+
+@experience_v1_router.post("/experiences", status_code=status.HTTP_201_CREATED)
+def v1_create_experience(request: ExperienceCreateRequest) -> dict[str, Any]:
+    return create_experience(request)
+
+
+@experience_v1_router.get("/experiences/{experience_id}")
+def v1_get_experience(experience_id: int) -> dict[str, Any]:
+    return get_experience(experience_id)
+
+
+@experience_v1_router.patch("/experiences/{experience_id}")
+def v1_update_experience(
+    experience_id: int,
+    request: ExperienceUpdateRequest,
+) -> dict[str, Any]:
+    return update_experience(experience_id, request)
+
+
+@experience_v1_router.get("/consent")
+def v1_get_auto_capture_consent() -> dict[str, Any]:
+    return get_auto_capture_consent()
