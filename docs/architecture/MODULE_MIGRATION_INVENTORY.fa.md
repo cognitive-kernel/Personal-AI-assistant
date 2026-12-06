@@ -1936,3 +1936,11 @@ app/
 - کلاینت HTTP متعلق به Learning اکنون lookup وظایف را از endpointهای نسخه‌دار `GET /api/tasks/v1/by-dedupe-key/{key}` و `GET /api/tasks/{id}` انجام می‌دهد.
 - احراز هویت اختیاری، timeout، اعتبارسنجی پاسخ و fallback در صورت عدم دسترسی در خود کلاینت حفظ شده‌اند.
 - این قابلیت پیش‌نیاز انتقال کامل queue recovery و escalation از Host به Learning است؛ تا انتقال task lifecycle و آزمون‌های یکپارچه، استقلال Learning پذیرفته نمی‌شود.
+
+
+## انتقال چرخهٔ وظایف Learning به مالک ماژول — ۲۰۲۶-۱۲-۰۶
+
+- منطق enqueue/dedupe/recovery، reconciliation، escalation، cancellation و اجرای job از Host به `application/task_lifecycle.py` منتقل شد.
+- ماژول خطاهای دامنه‌ای retryable/permanent مستقل تعریف می‌کند؛ Host adapter فقط پورت‌های موقت DB/Task Manager و نوع خطای worker را متصل و خطاها را به قرارداد Task Worker تبدیل می‌کند.
+- ماژول مستقیماً `app.*` یا کد Task Runtime را import نمی‌کند. این مرحله هنوز به پورت‌های Host متکی است؛ جایگزینی آن‌ها با کلاینت HTTP نسخه‌دار Task Runtime و پایگاه‌دادهٔ مستقل Learning برای standalone الزامی است.
+- wrapper سازگاری `reconcile_queued_learning_tasks` تابع enqueue را از composition دریافت می‌کند تا مسیر آزمون و retry مستقل باقی بماند.

@@ -194,7 +194,6 @@ HOST_INFRASTRUCTURE_PATHS = frozenset({
 # so the path-based ownership classifier cannot hide the remaining work.
 HOST_DOMAIN_LOGIC_CANDIDATES = {
     "app/host/adapters/learning/review_tasks.py": ("learning", "candidate review, sandbox review and review lifecycle"),
-    "app/host/adapters/learning/learning_tasks.py": ("learning", "learning task lifecycle, escalation and cancellation"),
     "app/host/adapters/learning/candidate_experiences.py": ("learning", "candidate test/channel failure relationship logic"),
     "app/host/adapters/learning/review_adapters.py": ("learning", "review provider policy and execution"),
     "app/host/adapters/knowledge/lifecycle.py": ("learning", "temporary-candidate review, readiness and promotion over Learning-owned records"),
@@ -208,6 +207,7 @@ HOST_COMPOSITION_ADAPTERS = frozenset({
     "app/host/adapters/autonomous_engineering/router.py",
     "app/host/adapters/learning/candidate_routes.py",
     "app/host/adapters/learning/review_routes.py",
+    "app/host/adapters/learning/learning_tasks.py",
 })
 
 def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
