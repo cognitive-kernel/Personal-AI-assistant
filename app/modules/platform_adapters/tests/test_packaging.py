@@ -22,6 +22,7 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
         "import platform_module; "
+        "platform_module.hardware.detect_gpu = lambda: {'gpu_available': False}; "
         "hardware = platform_module.detect_hardware(); "
         "assert isinstance(hardware, dict) and hardware['logical_cpu_count'] >= 1; "
         "assert isinstance(platform_module.windows_powershell_candidates(), list); "
