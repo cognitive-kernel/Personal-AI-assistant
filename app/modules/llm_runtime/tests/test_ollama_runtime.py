@@ -84,7 +84,7 @@ def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
         "list_models",
         lambda: [{"name": "llama:8b", "size": 5_000_000_000}],
     )
-    from llm_runtime.application import cost_estimation, usage_metrics
+    from llm_runtime import cost_estimation, usage_metrics
     monkeypatch.setattr(usage_metrics, "token_counts", lambda _response: (12, 3))
     monkeypatch.setattr(
         cost_estimation,

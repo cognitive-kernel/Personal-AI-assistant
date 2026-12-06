@@ -691,7 +691,7 @@ def chat(
     result = response.get("message", {}).get("content")
     if not isinstance(result, str) or not result.strip():
         raise OllamaError("Ollama returned an empty or unexpected chat response.", retryable=True)
-    from ..application import cost_estimation, usage_metrics
+    from .. import cost_estimation, usage_metrics
     prompt_tokens, completion_tokens = usage_metrics.token_counts(response)
     try:
         estimate = cost_estimation.estimate_model_usage(
