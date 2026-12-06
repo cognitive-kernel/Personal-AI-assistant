@@ -647,7 +647,7 @@ def test_direct_chat_fails_closed_if_language_repair_raises(monkeypatch):
 def test_direct_chat_returns_safe_fallback_for_empty_or_non_text_output(monkeypatch, model_output):
     calls = []
     monkeypatch.setattr(
-        ollama,
+        chat_research.ollama,
         "chat",
         lambda *args, **kwargs: calls.append((args, kwargs)) or model_output,
     )
