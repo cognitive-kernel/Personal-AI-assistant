@@ -9,8 +9,13 @@ description = "Portable Ollama and OpenAI-compatible LLM Runtime provider orches
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+portable-llm-runtime = "llm_runtime.api.app:main"
+
 [project.optional-dependencies]
 hardware = ["psutil>=5.9,<8.0"]
+server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+test = ["pytest>=8", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2.0,<3.0"]
 
 [tool.setuptools]
 packages = ["llm_runtime", "llm_runtime.domain", "llm_runtime.application", "llm_runtime.adapters", "llm_runtime.infrastructure", "llm_runtime.scripts"]

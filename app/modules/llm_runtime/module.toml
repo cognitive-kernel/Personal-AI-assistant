@@ -9,6 +9,7 @@ package = "portable-llm-runtime"
 
 [dependencies]
 external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
 services = ["Ollama HTTP API (module-owned bounded client)", "OpenAI-compatible HTTPS API (optional, module-owned client)", "Local resource telemetry (module-owned adapter; optional psutil)"]
 
 [capabilities]
@@ -60,3 +61,15 @@ timeout_ms = 100
 contract = "llm-runtime-resource-telemetry"
 contract_version = 1
 fallback = "health_and_inventory_remain_available; inference_fails_closed_without_resource_metrics"
+
+[api]
+base_path = "/api/llm/v1"
+contract_version = 1
+authentication = "module_owned_loopback_or_optional_bearer"
+
+[runtime]
+command = "portable-llm-runtime"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8014
+remote_bind_requires = ["LLM_RUNTIME_ALLOW_REMOTE=1", "LLM_RUNTIME_API_TOKEN>=32_chars"]

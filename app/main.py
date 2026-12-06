@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
 from . import backup_scheduler, assessment_review, browser_learning, chat_history, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
+from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from . import learning_review_tasks, learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
@@ -62,6 +63,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
+app.include_router(llm_runtime_api_router)
     title="Personal AI Assistant",
     version="0.1.0",
     description="Local-first personal assistant; learning storage is isolated from settings.",

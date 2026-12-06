@@ -42,3 +42,8 @@ Model usage telemetry has a module-owned repository and checksummed schema migra
 - `infrastructure/`: the module-owned SQLite persistence adapter.
 - `scripts/`: module-owned Ollama maintenance tools for legacy cleanup and temporary context.
 - Root-level Python modules remain compatibility facades for existing imports.
+
+
+## Standalone HTTP service
+
+Install `python -m pip install '.[server]'` and run `portable-llm-runtime`. The service binds to `127.0.0.1:8014` by default and exposes the versioned contract at `/api/llm/v1` (health, models, model details, chat, embeddings, and runtime diagnostics). Remote binding requires `LLM_RUNTIME_ALLOW_REMOTE=1` and a bearer token of at least 32 characters in `LLM_RUNTIME_API_TOKEN`; remote API requests are checked by the module-owned security boundary. The Host may mount the same router or launch the standalone process; other modules should use this HTTP contract rather than importing LLM Runtime internals.
