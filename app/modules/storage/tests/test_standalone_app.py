@@ -57,3 +57,13 @@ def test_standalone_database_file_contract_is_versioned():
     assert "contract_version = 3" in manifest
     assert "STORAGE_TASK_RUNTIME_DB_PATH" in manifest
     assert "without_mutating_source_or_destination" in manifest
+
+
+def test_storage_standalone_manifest_matches_acceptance():
+    from pathlib import Path
+    manifest = (Path(__file__).resolve().parents[1] / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert 'entrypoint = "storage.api.app:create_app"' in manifest
+    assert 'authentication = "module_owned_loopback_peer_check"' in manifest
+    assert "[optional_dependencies.application_databases]" in manifest
+    assert "contract_version = 3" in manifest

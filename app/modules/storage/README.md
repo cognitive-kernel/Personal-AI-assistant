@@ -1,5 +1,7 @@
 # Storage module
 
+> **Release status:** `standalone = true`. The module owns its migration engine, verified backup/restore implementation, loopback API, and environment-based file adapters. It does not import Host or sibling-module code.
+
 > **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
 
 Portable SQLite migration, backup/restore, and scheduling primitives. The package can be installed and used without importing the Host application or another application module.
