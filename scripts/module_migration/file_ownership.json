@@ -662,6 +662,7 @@
     "app/modules/autonomous_engineering/infrastructure/broker_setup.py": "autonomous_engineering",
     "app/modules/autonomous_engineering/adapters/windows_powershell.py": "autonomous_engineering",
     "app/modules/autonomous_engineering/tests/test_broker_setup.py": "autonomous_engineering",
-    "app/host/adapters/autonomous_engineering/broker_setup.py": "host"
+    "app/host/adapters/autonomous_engineering/broker_setup.py": "host",
+    "tests/test_optional_learning_integration.py": "host"
   }
 }

@@ -34,7 +34,7 @@ def configure_learning_client(
     base_url: str | None = None,
     timeout_seconds: float = 2.0,
     token: str | None = None,
-    enabled: bool = True,
+    enabled: bool = False,
 ) -> None:
     """Configure the optional remote Learning endpoint; an empty URL disables it."""
     if not isinstance(enabled, bool):

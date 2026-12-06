@@ -13,11 +13,22 @@ from ...modules.programming.adapters.learning import configure_learning_client
 from ...modules.programming.orchestration import execute_assistance
 from ...modules.programming.repository import record_run
 
-configure_learning_client(
-    base_url=os.getenv("PROGRAMMING_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"),
-    timeout_seconds=float(os.getenv("PROGRAMMING_LEARNING_API_TIMEOUT_SECONDS", "2")),
-    token=os.getenv("LEARNING_API_TOKEN"),
-)
+def _learning_enabled_from_environment() -> bool:
+    value = os.getenv("PROGRAMMING_LEARNING_API_ENABLED", "0").strip().casefold()
+    return value in {"1", "true", "yes", "on"}
+
+
+try:
+    configure_learning_client(
+        base_url=os.getenv("PROGRAMMING_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}"),
+        timeout_seconds=float(os.getenv("PROGRAMMING_LEARNING_API_TIMEOUT_SECONDS", "2")),
+        token=os.getenv("LEARNING_API_TOKEN"),
+        enabled=_learning_enabled_from_environment(),
+    )
+except (TypeError, ValueError):
+    # Invalid optional Learning configuration must not prevent Host startup.
+    configure_learning_client(base_url=None, enabled=False)
+
 
 __all__ = ["PROGRAMMING_TASK_TYPE", "validate_payload", "handle_programming_task"]
 

@@ -13,6 +13,8 @@ optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [dependencies.learning]
 optional = true
+enabled_by_default = false
+enabled_env = "PROGRAMMING_LEARNING_API_ENABLED"
 protocol = "http"
 endpoint = "/api/learning/v1/chat-candidate-context"
 base_url_env = "PROGRAMMING_LEARNING_API_BASE_URL"

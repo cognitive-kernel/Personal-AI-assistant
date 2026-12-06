@@ -39,8 +39,8 @@ def test_learning_client_accepts_only_unverified_integrity_checked_context(monke
         captured["payload"] = json.loads(request.data.decode("utf-8"))
         return Response()
 
-    monkeypatch.setattr(learning.urllib.request, "urlopen", fake_urlopen)
-    learning.configure_learning_client(base_url="http://127.0.0.1:8000", timeout_seconds=1.25)
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: type("Opener", (), {"open": staticmethod(fake_urlopen)})())
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", timeout_seconds=1.25, enabled=True)
     result = learning.retrieve_candidate_context("SQL Server", max_candidates=3, max_chars=2000)
     assert len(result) == 1
     assert result[0]["content"] == content
@@ -52,8 +52,8 @@ def test_learning_client_accepts_only_unverified_integrity_checked_context(monke
 def test_learning_client_unavailable_returns_empty(monkeypatch):
     def fail(*_args, **_kwargs):
         raise OSError("Learning unavailable")
-    monkeypatch.setattr(learning.urllib.request, "urlopen", fail)
-    learning.configure_learning_client(base_url="http://127.0.0.1:8000")
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: type("Opener", (), {"open": staticmethod(fail)})())
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
     assert learning.retrieve_candidate_context("SQL Server") == []
 
 
@@ -61,6 +61,32 @@ def test_learning_client_unavailable_returns_empty(monkeypatch):
 def test_learning_client_does_not_send_secret_bearing_topic(monkeypatch):
     def should_not_send(*_args, **_kwargs):
         raise AssertionError("secret-bearing topics must not cross the HTTP boundary")
-    monkeypatch.setattr(learning.urllib.request, "urlopen", should_not_send)
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: type("Opener", (), {"open": staticmethod(should_not_send)})())
     learning.configure_learning_client(base_url="http://127.0.0.1:8000")
     assert learning.retrieve_candidate_context("API_KEY=sk_test_1234567890") == []
+
+
+def test_learning_client_explicitly_disabled_even_with_endpoint(monkeypatch):
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("disabled Learning client must not make a request")
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: type("Opener", (), {"open": staticmethod(forbidden)})())
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=False)
+    assert learning.retrieve_candidate_context("SQL Server") == []
+
+
+def test_learning_client_rejects_oversized_response(monkeypatch):
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, size): return b"x" * size
+    class Opener:
+        def open(self, *_args, **_kwargs): return Response()
+    monkeypatch.setattr(learning.urllib.request, "build_opener", lambda *_args: Opener())
+    learning.configure_learning_client(base_url="http://127.0.0.1:8000", enabled=True)
+    assert learning.retrieve_candidate_context("SQL Server") == []
+
+
+def test_learning_client_does_not_follow_redirects():
+    handler = learning._NoRedirect()
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://attacker.invalid/") is None
