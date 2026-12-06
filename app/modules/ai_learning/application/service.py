@@ -22,30 +22,42 @@ _EMBEDDING_PROVIDER: Callable[..., list[list[float]]] | None = None
 
 def configure_runtime(
     *,
-    settings_provider: Callable[[], dict[str, Any]],
-    embedding_provider: Callable[..., list[list[float]]],
+    settings_provider: Callable[[], dict[str, Any]] | None = None,
+    embedding_provider: Callable[..., list[list[float]]] | None = None,
 ) -> None:
-    """Inject Host settings and embedding ports without importing the Host."""
-    if not callable(settings_provider) or not callable(embedding_provider):
-        raise TypeError("AI Learning runtime providers must be callable.")
+    """Optionally inject Host ports; standalone mode uses module-owned environment and HTTP adapters."""
+    if settings_provider is not None and not callable(settings_provider):
+        raise TypeError("settings_provider must be callable or None.")
+    if embedding_provider is not None and not callable(embedding_provider):
+        raise TypeError("embedding_provider must be callable or None.")
     global _SETTINGS_PROVIDER, _EMBEDDING_PROVIDER
     _SETTINGS_PROVIDER = settings_provider
     _EMBEDDING_PROVIDER = embedding_provider
 
 
 def get_settings() -> dict[str, Any]:
-    """Return configured settings; standalone consumers may use environment defaults."""
-    if _SETTINGS_PROVIDER is None:
-        return {}
-    settings = _SETTINGS_PROVIDER()
-    return settings if isinstance(settings, dict) else {}
+    """Return injected settings or portable environment-based defaults."""
+    if _SETTINGS_PROVIDER is not None:
+        settings = _SETTINGS_PROVIDER()
+        if not isinstance(settings, dict):
+            raise RuntimeError("AI Learning settings provider returned an invalid value.")
+        return settings
+    return {
+        "ollama_embedding_model": (
+            os.getenv("AI_LEARNING_OLLAMA_EMBEDDING_MODEL")
+            or os.getenv("OLLAMA_EMBEDDING_MODEL")
+            or "nomic-embed-text"
+        ).strip(),
+        "ollama_timeout_seconds": os.getenv("AI_LEARNING_OLLAMA_TIMEOUT_SECONDS", "8"),
+    }
 
 
 def ollama_embed(texts: list[str], *, model: str) -> list[list[float]]:
-    """Call the injected embedding provider without coupling this module to Ollama."""
-    if _EMBEDDING_PROVIDER is None:
-        raise RuntimeError("AI Learning embedding provider is not configured.")
-    return _EMBEDDING_PROVIDER(texts, model=model)
+    """Use an injected provider when hosted, otherwise call AI Learning's own HTTP adapter."""
+    if _EMBEDDING_PROVIDER is not None:
+        return _EMBEDDING_PROVIDER(texts, model=model)
+    from ..adapters.ollama import embed
+    return embed(texts, model=model)
 
 
 CHUNK_TARGET_CHARS = 1_800
