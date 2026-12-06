@@ -1,11 +1,17 @@
-/* Learning-candidate UI: isolated from the dashboard shell. */
+/* Learning-candidate UI: module-owned DOM and HTTP adapters. */
 (() => {
- const shared = window.dashboardCore;
- if (!shared || shared.version !== 1 || typeof shared.api !== "function" || typeof shared.el !== "function") {
-  console.error("Learning-candidate UI contract is unavailable; panel remains inactive.");
-  return;
+ "use strict";
+ const el = id => document.getElementById(id);
+ async function api(path, options = {}) {
+  const response = await fetch(path, {
+   headers: {"Content-Type":"application/json"},
+   credentials: "same-origin",
+   ...options
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.detail || ("HTTP " + response.status));
+  return data;
  }
- const { api, el } = shared;
 async function refreshLearningCandidates() {
  const container=el("learning-candidates");
  container.textContent="در حال بارگذاری نامزدهای موقت…";

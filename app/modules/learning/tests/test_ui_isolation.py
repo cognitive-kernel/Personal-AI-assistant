@@ -25,3 +25,12 @@ def test_learning_browser_assets_are_owned_by_the_module():
     assets = module_root / "assets" / "ui"
     assert (assets / "learning.js").is_file()
     assert (assets / "learning-candidates.js").is_file()
+
+
+def test_learning_candidate_ui_owns_its_browser_adapters():
+    module_root = Path(__file__).resolve().parents[1]
+    script = (module_root / "assets" / "ui" / "learning-candidates.js").read_text(encoding="utf-8")
+    assert "window.dashboardCore" not in script
+    assert "const el = id => document.getElementById(id)" in script
+    assert "await fetch(path" in script
+    assert 'credentials: "same-origin"' in script

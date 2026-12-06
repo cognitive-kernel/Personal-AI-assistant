@@ -53,7 +53,6 @@ token_env = "LEARNING_API_TOKEN"
 entrypoint = "assets/ui/learning.js"
 integration = "host_menu_section"
 asset_mount = "/static/learning"
-host_port = "dashboardCore"
 
 [optional_dependencies.capability_database]
 enabled_by_default = true
