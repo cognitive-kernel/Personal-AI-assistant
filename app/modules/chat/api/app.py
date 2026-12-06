@@ -23,12 +23,16 @@ def _configure_optional_learning() -> None:
         timeout = float(os.getenv("CHAT_LEARNING_API_TIMEOUT_SECONDS", "2"))
     except ValueError:
         timeout = 2.0
-    configure_learning_client(
-        base_url=os.getenv("CHAT_LEARNING_API_BASE_URL"),
-        timeout_seconds=timeout,
-        token=os.getenv("LEARNING_API_TOKEN"),
-        enabled=enabled,
-    )
+    try:
+        configure_learning_client(
+            base_url=os.getenv("CHAT_LEARNING_API_BASE_URL"),
+            timeout_seconds=timeout,
+            token=os.getenv("LEARNING_API_TOKEN"),
+            enabled=enabled,
+        )
+    except (TypeError, ValueError):
+        # A malformed optional endpoint must disable Learning, not prevent Chat startup.
+        configure_learning_client(enabled=False)
 
 
 @asynccontextmanager

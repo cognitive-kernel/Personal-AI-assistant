@@ -221,8 +221,8 @@ def _default_settings_connection():
 
 
 def configure() -> None:
-    """Initialize Chat's private conversation database; no Host connection injection."""
-    initialize_conversation_store()
+    """Select Chat's private database adapter; initialization remains lazy until first use."""
+    return None
 
 
 def settings_connection():

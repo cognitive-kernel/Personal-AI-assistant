@@ -53,6 +53,7 @@ def test_chat_module_uses_only_its_private_database(tmp_path, monkeypatch):
 
     monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "module-owned.sqlite3"))
     configure()
+    assert not (tmp_path / "module-owned.sqlite3").exists()
     conversation = history.create_conversation()
     assert conversation["id"] == 1
     assert (tmp_path / "module-owned.sqlite3").is_file()

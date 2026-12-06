@@ -14,7 +14,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Optional HTTP API
 
-`routes.py` provides the versioned conversation CRUD, feedback and UI endpoints as a module-owned FastAPI router. `api/app.py` exposes `create_app()` and the `portable-chat` command, so the module can serve its own UI and API without Host. Install the optional HTTP dependencies with `python -m pip install '.[http]'`; importing the core `chat` package does not require FastAPI. The Host may mount the same router without reimplementing Chat persistence or endpoint behavior.
+`routes.py` provides the versioned conversation CRUD, message append, feedback and UI endpoints as a module-owned FastAPI router. `api/app.py` exposes `create_app()` and the `portable-chat` command, so the module can serve its own UI and API without Host. Install the optional HTTP dependencies with `python -m pip install '.[http]'`; importing the core `chat` package does not require FastAPI. The Host may mount the same router without reimplementing Chat persistence or endpoint behavior.
 
 ## Host integration
 
@@ -32,7 +32,7 @@ The default conversation database now uses its own checksummed migration history
 
 ## UI ownership
 
-The Host dashboard contains only a mount point for Chat history. The standalone service serves the same module-owned transcript UI at `/`. The package serves its transcript template, JavaScript and stylesheet through versioned HTTP endpoints. The browser client owns its fetch logic, styles, transcript rendering and feedback controls; it does not import Host dashboard helpers or access the Host Research form. The Research submission form remains a separate Host-integrated Research UI and communicates with Chat through the public conversation HTTP API.
+The Host dashboard contains only a mount point for Chat history. The standalone service serves the same module-owned transcript UI at `/`. The package serves its transcript template, JavaScript and stylesheet through versioned HTTP endpoints. The browser client owns its fetch logic, styles, transcript rendering and feedback controls; it does not import Host dashboard helpers or access the Host Research form. The Research submission form remains a separate Host-integrated Research UI; Host composition connects it to Chat without placing Research logic inside the Chat package.
 
 ## Internal layout
 

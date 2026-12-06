@@ -45,6 +45,14 @@ def chat_module_ui_stylesheet() -> FileResponse:
     return FileResponse(_CHAT_UI_STYLESHEET, media_type="text/css")
 
 
+class ChatMessageCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Literal["user", "assistant"]
+    content: StrictStr = Field(min_length=1, max_length=200000)
+    task_id: StrictInt | None = Field(default=None, ge=1)
+
+
 class ChatMessageFeedbackRequest(BaseModel):
     rating: StrictInt
 
@@ -78,6 +86,32 @@ def delete_chat_conversation(
     if not history.delete_conversation(conversation_id):
         raise HTTPException(status_code=404, detail="Chat conversation not found.")
     return {"contract_version": 1, "deleted": True, "conversation_id": conversation_id}
+
+
+@router.post("/api/chat/v1/conversations/{conversation_id}/messages", status_code=201)
+@router.post("/api/conversations/{conversation_id}/messages", status_code=201, include_in_schema=False)
+def append_chat_message(
+    conversation_id: int,
+    request: ChatMessageCreateRequest,
+    x_contract_version: str = Header(default="1"),
+) -> dict[str, Any]:
+    _require_chat_contract_version(x_contract_version)
+    try:
+        if request.role == "user":
+            if request.task_id is not None:
+                raise HTTPException(status_code=422, detail="User messages cannot carry a task ID.")
+            message = history.append_user_message(conversation_id, request.content)
+        else:
+            message = history.append_assistant_message(
+                conversation_id,
+                request.content,
+                task_id=request.task_id,
+            )
+        return {"contract_version": 1, "message": message}
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/api/chat/v1/conversations/{conversation_id}/messages")

@@ -38,6 +38,37 @@ def test_standalone_chat_app_serves_its_owned_ui_and_versioned_api(tmp_path, mon
         )
         assert created.status_code == 201
         assert created.json()["contract_version"] == 1
-        assert created.json()["conversation"]["id"] > 0
+        conversation_id = created.json()["conversation"]["id"]
+        assert conversation_id > 0
+
+        user_message = client.post(
+            f"/api/chat/v1/conversations/{conversation_id}/messages",
+            json={"role": "user", "content": "standalone user message"},
+            headers={"X-Contract-Version": "1"},
+        )
+        assert user_message.status_code == 201
+        assert user_message.json()["message"]["role"] == "user"
+
+        assistant_message = client.post(
+            f"/api/chat/v1/conversations/{conversation_id}/messages",
+            json={"role": "assistant", "content": "standalone assistant message", "task_id": 91},
+            headers={"X-Contract-Version": "1"},
+        )
+        assert assistant_message.status_code == 201
+        assert assistant_message.json()["message"]["task_id"] == 91
+
+        transcript = client.get(
+            f"/api/chat/v1/conversations/{conversation_id}/messages",
+            headers={"X-Contract-Version": "1"},
+        )
+        assert [item["role"] for item in transcript.json()["messages"]] == ["user", "assistant"]
 
     assert (tmp_path / "chat.sqlite3").is_file()
+
+
+def test_invalid_optional_learning_configuration_does_not_break_standalone_startup(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "invalid-learning.sqlite3"))
+    monkeypatch.setenv("CHAT_LEARNING_API_ENABLED", "true")
+    monkeypatch.setenv("CHAT_LEARNING_API_BASE_URL", "http://example.invalid")
+    with TestClient(create_app()) as client:
+        assert client.get("/healthz").status_code == 200
