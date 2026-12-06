@@ -1,11 +1,13 @@
 """Host adapter for Autonomous Engineering's portable route factory."""
 from typing import Any, Callable
 
-from app.modules.autonomous_engineering.infrastructure.broker_setup import BrokerSetupError, setup_state_broker
+from app.modules.autonomous_engineering.infrastructure.broker_setup import BrokerSetupError
 
 
 def _setup_state_broker():
-    return setup_state_broker()
+    from app.modules.autonomous_engineering.infrastructure import broker_setup
+
+    return broker_setup.setup_state_broker()
 from app.modules.autonomous_engineering.api.routes import (
     build_autonomous_engineering_router as _build_autonomous_engineering_router,
 )
