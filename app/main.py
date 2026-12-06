@@ -25,6 +25,7 @@ from .task_routes import require_loopback_client, router as task_router
 from .host.adapters.cloud_resource_routes import router as cloud_resource_router
 from .host.adapters.learning_task_routes import router as learning_task_router
 from .host.adapters.learning.task_runtime_http import configure_task_runtime_http_transport
+from .host.adapters.research.chat_audit_http import configure_chat_audit_http_transport
 from .host.adapters.learning.review_api import router as learning_review_api_router
 from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
@@ -95,6 +96,7 @@ app.include_router(ai_learning_ui_router)
 app.include_router(autonomous_engineering_router)
 app.include_router(storage_routes.router)
 app.include_router(chat_router)
+configure_chat_audit_http_transport(app)
 
 logger = logging.getLogger("personal_ai_assistant.http")
 
