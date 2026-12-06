@@ -1,27 +1,21 @@
-from types import SimpleNamespace
-
 from app.modules.research.application import chat
 
 
-def test_research_chat_imports_and_degrades_without_host_ports():
-    chat.reset_ports()
+def test_research_chat_degrades_without_host_or_model_configuration(monkeypatch):
+    monkeypatch.delenv("RESEARCH_OLLAMA_MODEL", raising=False)
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
     assert chat.should_use_research("How do SQL query plans work?") is True
     assert chat.answer("Hello") == chat._generation_fallback("Hello")
 
 
-def test_research_chat_uses_explicit_runtime_ports_when_available():
-    chat.reset_ports()
+def test_research_chat_uses_its_own_ollama_and_experience_clients(monkeypatch):
     calls = []
-    chat.configure_ports(
-        chat_audit=SimpleNamespace(record_research_run=lambda **kwargs: 1),
-        experience=SimpleNamespace(
-            search_relevant_experiences=lambda *_args, **_kwargs: [],
-            search_relevant_failures=lambda *_args, **_kwargs: [],
-        ),
-        experience_capture_consent=SimpleNamespace(is_enabled=lambda: False),
-        learning=SimpleNamespace(_factual_domain_for_topic=lambda _message: None),
-        ollama=SimpleNamespace(chat=lambda message, history=None, system_prompt=None: calls.append(message) or "direct reply"),
-    )
+    monkeypatch.setattr(chat.ollama, "chat", lambda message, history=None, system_prompt=None: calls.append(message) or "direct reply")
+    monkeypatch.setattr(chat.experience_capture_consent, "is_enabled", lambda: False)
     assert chat.answer("Hello") == "direct reply"
     assert calls == ["Hello"]
-    chat.reset_ports()
+
+
+def test_research_factual_domain_mapping_is_local_and_conservative():
+    assert chat.learning._factual_domain_for_topic("Python 3.12 documentation") == ("python", "3.12", "explicit_topic_version")
+    assert chat.learning._factual_domain_for_topic("Python and SQL Server") is None

@@ -53,4 +53,4 @@ The module owns a checksummed `research_plan_runs` table. The Host injects `repo
 - Root-level modules remain compatibility facades.
 
 
-Research chat orchestration is owned by `application/chat.py`. Optional Host capabilities (LLM runtime, Learning, Experience and audit) are injected at the composition boundary; missing optional ports degrade to a localized model-unavailable response rather than import-time failure.
+Research chat orchestration is owned by `application/chat.py`. It uses module-owned HTTP clients for Chat audit, Experience memory/consent and local Ollama inference, plus a Research-owned copy of conservative factual-domain classification. Missing optional endpoints degrade to a localized model-unavailable response or empty memory; no Host object is required.

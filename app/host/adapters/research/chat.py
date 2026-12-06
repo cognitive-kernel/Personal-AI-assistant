@@ -1,14 +1,6 @@
-"""Host composition for Research chat's optional runtime capabilities."""
-import sys
+"""Compatibility alias to the Research-owned chat implementation."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from .... import chat_audit, experience, experience_capture_consent, learning, ollama
-from ....modules.research.application import chat as _implementation
-
-_implementation.configure_ports(
-    chat_audit=chat_audit,
-    experience=experience,
-    experience_capture_consent=experience_capture_consent,
-    learning=learning,
-    ollama=ollama,
-)
-sys.modules[__name__] = _implementation
+_target = _import_module("app.modules.research.application.chat")
+_sys.modules[__name__] = _target

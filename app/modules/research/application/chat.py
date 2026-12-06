@@ -1,9 +1,4 @@
-"""Bounded source-aware chat with experience memory and model-assisted review.
-
-Small-talk stays on the direct local-chat path. Technical/research requests use
-public-source discovery, verified experience context, one bounded repair, and
-an explicit uncertainty note when claim review cannot pass.
-"""
+"""Bounded source-aware chat with module-owned HTTP adapters."""
 from __future__ import annotations
 
 import json
@@ -14,7 +9,17 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from ..adapters import web_sources
-from ..infrastructure.knowledge_client import review_answer_claims, retrieve_factual_knowledge_context
+from ..domain import factual_domains as learning
+from ..infrastructure import (
+    chat_audit_client as chat_audit,
+    experience_client as experience,
+    ollama_client as ollama,
+)
+from ..infrastructure import knowledge_client
+
+experience_capture_consent = experience
+review_answer_claims = knowledge_client.review_answer_claims
+retrieve_factual_knowledge_context = knowledge_client.retrieve_factual_knowledge_context
 
 _TECHNICAL_MARKERS = (
     "error", "exception", "bug", "debug", "traceback", "stack trace", "code",
@@ -32,71 +37,6 @@ _TECHNICAL_MARKERS = (
     "متناقض", "معتبر", "شواهد",
 )
 logger = logging.getLogger(__name__)
-
-
-class PortUnavailable(RuntimeError):
-    """An optional host capability is not configured in this deployment."""
-
-
-class _PortProxy:
-    def __init__(self, name: str):
-        object.__setattr__(self, "_name", name)
-        object.__setattr__(self, "_target", None)
-
-    def bind(self, target: Any) -> None:
-        if target is None:
-            raise TypeError(f"Port '{self._name}' cannot be configured with None.")
-        object.__setattr__(self, "_target", target)
-
-    def __getattr__(self, name: str) -> Any:
-        target = object.__getattribute__(self, "_target")
-        if target is None:
-            raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
-        return getattr(target, name)
-
-    def __setattr__(self, name: str, value: Any) -> None:
-        if name in {"_name", "_target"}:
-            object.__setattr__(self, name, value)
-            return
-        target = object.__getattribute__(self, "_target")
-        if target is None:
-            raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
-        setattr(target, name, value)
-
-    def __delattr__(self, name: str) -> None:
-        target = object.__getattribute__(self, "_target")
-        if target is None:
-            raise PortUnavailable(f"Optional Research port '{self._name}' is unavailable.")
-        delattr(target, name)
-
-
-chat_audit = _PortProxy("chat_audit")
-experience = _PortProxy("experience")
-experience_capture_consent = _PortProxy("experience_capture_consent")
-learning = _PortProxy("learning")
-ollama = _PortProxy("ollama")
-
-
-def reset_ports() -> None:
-    for proxy in (chat_audit, experience, experience_capture_consent, learning, ollama):
-        object.__setattr__(proxy, "_target", None)
-
-
-def configure_ports(**ports: Any) -> None:
-    required = {
-        "chat_audit": chat_audit,
-        "experience": experience,
-        "experience_capture_consent": experience_capture_consent,
-        "learning": learning,
-        "ollama": ollama,
-    }
-    missing = [name for name, proxy in required.items() if name not in ports]
-    unknown = sorted(set(ports) - set(required))
-    if missing or unknown:
-        raise ValueError(f"Research chat ports invalid; missing={missing}, unknown={unknown}.")
-    for name, proxy in required.items():
-        proxy.bind(ports[name])
-
 
 
 _DIRECT_CHAT_SYSTEM_PROMPT = (
@@ -385,10 +325,7 @@ def _capture_experience(
     """Save source-backed research only after explicit opt-in; never verify it here."""
     if not sources:
         return
-    try:
-        if not experience_capture_consent.is_enabled():
-            return
-    except PortUnavailable:
+    if not experience_capture_consent.is_enabled():
         return
     evidence = [
         {
@@ -456,7 +393,7 @@ def answer(
         _checkpoint(checkpoint, "chat_generation_started")
         try:
             reply = ollama.chat(message, history, system_prompt=_DIRECT_CHAT_SYSTEM_PROMPT)
-        except PortUnavailable:
+        except ollama.OllamaUnavailable:
             return _generation_fallback(message)
         _checkpoint(checkpoint, "chat_generation_completed")
         if not isinstance(reply, str) or not reply.strip():
@@ -516,7 +453,7 @@ def answer(
     _checkpoint(checkpoint, "draft_generation_started")
     try:
         draft = ollama.chat(json.dumps(payload, ensure_ascii=False), history, system_prompt=_SYSTEM_PROMPT)
-    except PortUnavailable:
+    except ollama.OllamaUnavailable:
         fallback = _generation_fallback(message)
         _record_audit(message, fallback, sources, "generation_failed", None, memory, started_at)
         return fallback

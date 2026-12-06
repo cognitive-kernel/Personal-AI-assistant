@@ -38,3 +38,37 @@ contract_version = 1
 endpoints = ["/sources/discover", "/sources/fetch"]
 auth = "loopback_client_and_optional_bearer_token"
 token_env = "RESEARCH_API_TOKEN"
+
+
+[optional_dependencies.chat_audit]
+enabled_by_default = true
+transport = "http"
+contract = "chat-research-audit/v1"
+contract_version = 1
+base_url_env = "CHAT_API_BASE_URL"
+token_env = "CHAT_API_TOKEN"
+endpoint = "/api/chat/v1/research-audit"
+timeout_ms = 2000
+fallback = "omit_audit_without_crashing"
+
+[optional_dependencies.experience_memory]
+enabled_by_default = true
+transport = "http"
+contract = "experience-api/v1"
+contract_version = 1
+base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
+endpoints = ["/api/experience/v1/experiences/search", "/api/experience/v1/failures/search", "/api/experience/v1/experiences", "/api/experience/v1/consent"]
+timeout_ms = 4000
+fallback = "empty_memory_and_disable_capture"
+
+[optional_dependencies.ollama]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat-api"
+contract_version = 1
+base_url_env = "OLLAMA_BASE_URL"
+model_env = "RESEARCH_OLLAMA_MODEL"
+endpoint = "/api/chat"
+timeout_ms = 45000
+fallback = "localized_generation_unavailable"
