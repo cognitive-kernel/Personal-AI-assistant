@@ -36,3 +36,28 @@ def test_llm_runtime_provider_service_installs_without_host(tmp_path):
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
+
+
+def test_server_extra_packages_standalone_api_entrypoint(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "server-install"
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), ".[server]"],
+        cwd=module_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    probe = (
+        "import sys; "
+        f"sys.path.insert(0, {str(target)!r}); "
+        "from llm_runtime.api.app import create_app; "
+        "assert callable(create_app)
+    )
+    result = subprocess.run([sys.executable, "-I", "-c", probe], check=True, capture_output=True, text=True)
+    assert result.returncode == 0
