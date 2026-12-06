@@ -26,7 +26,7 @@ authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
 fallback = "empty_unverified_context_without_crash_when_disabled_or_unavailable"
 
 [capabilities]
-items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Portable model/checkpoint-injected programming-assistance orchestration", "Versioned optional Learning context via HTTP only; unverified observations are integrity-checked and labeled untrusted", "FastAPI route factory with injected task queue, validation and authentication ports"]
+items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Module-owned versioned LLM Runtime HTTP client", "Redacted private run history", "Versioned optional Learning context via HTTP only; unverified observations are integrity-checked and labeled untrusted", "Host task checkpoints remain in the Host Task Runtime; module orchestration accepts no Host callbacks"]
 
 [database]
 engine = "sqlite"
@@ -36,3 +36,16 @@ owned = true
 migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["programming_assistance_runs"]
+
+[dependencies.llm_runtime]
+optional = true
+enabled_by_default = true
+protocol = "http"
+endpoint = "/api/llm/v1/chat"
+base_url_env = "PROGRAMMING_LLM_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8014"
+timeout_env = "PROGRAMMING_LLM_API_TIMEOUT_SECONDS"
+timeout_seconds = 120
+contract_version = 1
+authentication = "optional_bearer_token_env:PROGRAMMING_LLM_API_TOKEN"
+fallback = "return_bounded_retryable_unavailable_error_without_crash_or_partial_run_record"

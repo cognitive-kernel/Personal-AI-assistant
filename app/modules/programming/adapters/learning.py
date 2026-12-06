@@ -61,7 +61,8 @@ def configure_learning_client(
 
 def retrieve_candidate_context(topic: str, *, max_candidates: int = 3, max_chars: int = 4000) -> list[dict[str, Any]]:
     """Return verified-integrity but explicitly unverified observations, or an empty list."""
-    if not _ENABLED or not isinstance(topic, str) or not topic.strip() or _SENSITIVE_VALUE.search(topic):
+    env_enabled = os.getenv("PROGRAMMING_LEARNING_API_ENABLED", "0").strip().casefold() in {"1", "true", "yes", "on"}
+    if not (_ENABLED or env_enabled) or not isinstance(topic, str) or not topic.strip() or _SENSITIVE_VALUE.search(topic):
         return []
     base_url = _BASE_URL or os.getenv("PROGRAMMING_LEARNING_API_BASE_URL", "").strip()
     if not base_url:
