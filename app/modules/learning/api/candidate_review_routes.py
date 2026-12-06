@@ -103,6 +103,16 @@ def create_candidate_review_router(
                 web_mode=request.web_mode,
                 request_id=str(request.request_id),
             )
+            if (
+                not isinstance(task, dict)
+                or isinstance(task.get("id"), bool)
+                or not isinstance(task.get("id"), int)
+                or task["id"] < 1
+            ):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Task Runtime is unavailable; candidate review was not queued.",
+                )
             return {
                 "candidate_id": candidate_id,
                 "task_id": task["id"],
@@ -239,6 +249,16 @@ def create_candidate_review_router(
                 candidate_id, content_sha256=actual_hash, test_plan_sha256=plan_hash,
                 request_id=str(request.request_id)
             )
+            if (
+                not isinstance(task, dict)
+                or isinstance(task.get("id"), bool)
+                or not isinstance(task.get("id"), int)
+                or task["id"] < 1
+            ):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Task Runtime is unavailable; sandbox review was not queued.",
+                )
             return {
                 "candidate_id": candidate_id,
                 "task_id": task["id"],
