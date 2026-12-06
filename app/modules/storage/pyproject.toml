@@ -13,6 +13,10 @@ dependencies = ["opentelemetry-api>=1.44,<1.46"]
 packages = ["storage", "storage.api", "storage.application", "storage.infrastructure"]
 package-dir = { storage = ".", "storage.api" = "api", "storage.application" = "application", "storage.infrastructure" = "infrastructure" }
 
+[project.scripts]
+portable-storage = "storage.api.app:main"
+
 [project.optional-dependencies]
+server = ["uvicorn[standard]>=0.27,<1", "fastapi>=0.110,<1", "pydantic>=2,<3"]
 http = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 test = ["pytest>=8", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2.0,<3.0"]

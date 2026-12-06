@@ -23,7 +23,7 @@ The module owns its SQLite catalog database through `STORAGE_DB_PATH` (default: 
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `storage.api.create_storage_router`. The route factory receives backup-root, database backup/restore, and authentication ports explicitly; it does not import Host configuration or database modules.
+Install `python -m pip install '.[server]'` and run `portable-storage` to start the module-owned loopback API. Configure `STORAGE_BACKUP_ROOT`, `STORAGE_SETTINGS_DB_PATH`, `STORAGE_LEARNING_DB_PATH`, `STORAGE_CLOUD_RESOURCES_DB_PATH`, and `STORAGE_TASK_RUNTIME_DB_PATH`; the standalone app constructs all filesystem, database, restore, and authentication adapters inside this module. The lower-level `create_storage_router` remains available for embedding.
 
 ## Migration safety
 
