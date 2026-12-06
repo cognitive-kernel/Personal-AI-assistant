@@ -8,8 +8,13 @@ from ..domain import config
 from ..application import service
 from ..adapters import browser_automation
 from ..infrastructure.database import StoreSchemaError, initialize_store
+from .security import require_loopback_client
 
-router = APIRouter(prefix="/api/ai-learning", tags=["ai-learning"])
+router = APIRouter(
+    prefix="/api/ai-learning",
+    tags=["ai-learning"],
+    dependencies=[Depends(require_loopback_client)],
+)
 
 class CourseCreate(BaseModel):
     title: str = Field(min_length=1, max_length=300)
