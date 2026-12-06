@@ -59,6 +59,7 @@ requires_extra = "http"
 default_host = "127.0.0.1"
 default_port = 8001
 remote_bind_opt_in_env = "CHAT_ALLOW_REMOTE_BIND"
+remote_authentication = "required_bearer_token_env:CHAT_API_TOKEN"
 
 [ui]
 contract_version = 1

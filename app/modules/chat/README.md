@@ -6,7 +6,7 @@ This package owns conversation history, response feedback, and privacy-preservin
 
 ## Standalone installation
 
-From a clean project, copy this folder and run `python -m pip install '.[http]'` inside it. The installed import package is `chat`. The standalone HTTP service is started with `portable-chat` (loopback-only by default; remote binding requires `CHAT_ALLOW_REMOTE_BIND=1`). The source-tree import remains `app.modules.chat` for integration with this repository.
+From a clean project, copy this folder and run `python -m pip install '.[http]'` inside it. The installed import package is `chat`. The standalone HTTP service is started with `portable-chat` (loopback-only by default; remote binding requires both `CHAT_ALLOW_REMOTE_BIND=1` and `CHAT_API_TOKEN`; every remote `/api/` request requires the configured bearer token). The source-tree import remains `app.modules.chat` for integration with this repository.
 
 ## Standalone use
 

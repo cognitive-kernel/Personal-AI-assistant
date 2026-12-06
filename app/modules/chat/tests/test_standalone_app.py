@@ -72,3 +72,27 @@ def test_invalid_optional_learning_configuration_does_not_break_standalone_start
     monkeypatch.setenv("CHAT_LEARNING_API_BASE_URL", "http://example.invalid")
     with TestClient(create_app()) as client:
         assert client.get("/healthz").status_code == 200
+
+def test_remote_standalone_chat_binding_requires_opt_in_and_token(monkeypatch):
+    monkeypatch.setenv("CHAT_BIND_HOST", "0.0.0.0")
+    monkeypatch.setenv("CHAT_ALLOW_REMOTE_BIND", "1")
+    monkeypatch.delenv("CHAT_API_TOKEN", raising=False)
+    import pytest
+    with pytest.raises(RuntimeError, match="CHAT_API_TOKEN"):
+        create_app()
+
+
+def test_remote_standalone_chat_api_requires_bearer_token(tmp_path, monkeypatch):
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "remote-chat.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "remote-audit.sqlite3"))
+    monkeypatch.setenv("CHAT_BIND_HOST", "0.0.0.0")
+    monkeypatch.setenv("CHAT_ALLOW_REMOTE_BIND", "1")
+    monkeypatch.setenv("CHAT_API_TOKEN", "remote-chat-secret")
+    with TestClient(create_app()) as client:
+        assert client.get("/healthz").status_code == 200
+        assert client.get("/api/chat/v1/conversations").status_code == 401
+        authorized = client.get(
+            "/api/chat/v1/conversations",
+            headers={"Authorization": "Bearer remote-chat-secret", "X-Contract-Version": "1"},
+        )
+        assert authorized.status_code == 200
