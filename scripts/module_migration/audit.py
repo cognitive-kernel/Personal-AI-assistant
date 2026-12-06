@@ -238,11 +238,13 @@ def owner_for_path(path: Path) -> str:
         return "host" if parts[2] == "__init__.py" else parts[2]
     if normalized in HOST_ADAPTER_PATHS:
         return "host"
-    # Repository-root tests and scripts are Host integration/operations assets.
-    # Portable module tests and tools live inside app/modules/<owner>/.
-    if parts and parts[0] in {"tests", "scripts"}:
-        return "host"
+    # Root tests/scripts may be module-owned; respect the explicit manifest first,
+    # then infer a module from the filename. Unclassified repository tooling remains Host-owned.
     explicit = EXPLICIT_OWNERS.get(normalized)
+    if parts and parts[0] in {"tests", "scripts"}:
+        if isinstance(explicit, str) and explicit.strip():
+            return explicit
+        return _prefix_owner_for_path(path) or "host"
     inferred = _prefix_owner_for_path(path)
     if (
         explicit == "host"

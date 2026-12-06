@@ -291,3 +291,8 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 - تمام ۱۷ ماژول همچنان standalone=false هستند.
 
 هیچ ماژولی صرفاً با موفقیت import یا تست ایزوله، مستقل محسوب نمی‌شود. پذیرش فقط پس از حذف واقعی Host/Platform dependency، ارتباط صرفاً از قرارداد بیرونی نسخه‌دار، حفظ داده و migration قابل‌بازگشت، و عبور کامل تست‌ها و ممیزی روی SHA نهایی ممکن است.
+
+
+## Root-level test and script ownership
+
+Repository-root tests and scripts are not automatically Host-owned. The migration ownership manifest takes precedence; otherwise module-specific filename prefixes determine ownership. Any module-owned test, fixture, script or asset that remains outside its package is recorded as an outstanding relocation and blocks a standalone claim.
