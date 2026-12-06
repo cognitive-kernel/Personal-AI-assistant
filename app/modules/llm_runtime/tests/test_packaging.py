@@ -32,14 +32,13 @@ def test_llm_runtime_provider_service_installs_without_host(tmp_path):
         "assert events[0]['prompt_tokens']==2 and events[0]['completion_tokens']==3"
     ) % target
     subprocess.run(
-        [sys.executable, "-I", "-c", probe],
+        [sys.executable, "-I", "-S", "-c", probe],
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
 
 
 def test_server_extra_packages_standalone_api_entrypoint(tmp_path):
-    import os
     import subprocess
     import sys
     from pathlib import Path
@@ -57,7 +56,7 @@ def test_server_extra_packages_standalone_api_entrypoint(tmp_path):
         "import sys; "
         f"sys.path.insert(0, {str(target)!r}); "
         "from llm_runtime.api.app import create_app; "
-        "assert callable(create_app)
+        "assert callable(create_app)"
     )
     result = subprocess.run([sys.executable, "-I", "-c", probe], check=True, capture_output=True, text=True)
     assert result.returncode == 0
