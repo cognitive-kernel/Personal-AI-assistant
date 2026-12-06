@@ -393,7 +393,8 @@ def answer(
         _checkpoint(checkpoint, "chat_generation_started")
         try:
             reply = ollama.chat(message, history, system_prompt=_DIRECT_CHAT_SYSTEM_PROMPT)
-        except ollama.OllamaUnavailable:
+        except Exception as exc:
+            logger.warning("Direct chat generation failed (%s)", type(exc).__name__)
             return _generation_fallback(message)
         _checkpoint(checkpoint, "chat_generation_completed")
         if not isinstance(reply, str) or not reply.strip():
