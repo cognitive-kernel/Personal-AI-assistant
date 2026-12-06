@@ -37,7 +37,6 @@ class OllamaError(RuntimeError):
 
 _SETTINGS: dict[str, Any] | None = None
 _HARDWARE_PROVIDER: Any = _module_hardware
-_USAGE_RECORDER: Callable[..., Any] | None = None
 
 
 def _env_int(name: str, default: int) -> int:
@@ -92,10 +91,9 @@ def configure_runtime(*, settings: dict[str, Any] | None = None) -> None:
     """Configure with plain settings data; hardware and telemetry stay module-owned."""
     if settings is not None and not isinstance(settings, dict):
         raise TypeError("settings must be a dictionary or None.")
-    global _SETTINGS, _HARDWARE_PROVIDER, _USAGE_RECORDER
+    global _SETTINGS, _HARDWARE_PROVIDER
     _SETTINGS = dict(settings) if settings is not None else None
     _HARDWARE_PROVIDER = _module_hardware
-    _USAGE_RECORDER = None
 
 
 def get_settings() -> dict[str, Any]:
@@ -693,9 +691,21 @@ def chat(
     result = response.get("message", {}).get("content")
     if not isinstance(result, str) or not result.strip():
         raise OllamaError("Ollama returned an empty or unexpected chat response.", retryable=True)
-    from .. import usage_metrics
-    recorder = _USAGE_RECORDER or usage_metrics.record_ollama_response
-    recorder(purpose=purpose, model=model, response=response)
+    from ..application import cost_estimation, usage_metrics
+    prompt_tokens, completion_tokens = usage_metrics.token_counts(response)
+    try:
+        estimate = cost_estimation.estimate_model_usage(
+            get_settings(), model, prompt_tokens, completion_tokens
+        )
+        estimated_cost = estimate.get("estimated_cost_microusd") if isinstance(estimate, dict) else None
+    except Exception:
+        estimated_cost = None
+    usage_metrics.record_ollama_response(
+        purpose=purpose,
+        model=model,
+        response=response,
+        estimated_cost_microusd=estimated_cost,
+    )
     return result
 
 

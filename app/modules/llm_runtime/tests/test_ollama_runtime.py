@@ -24,7 +24,6 @@ class FakeHardware:
 def reset_runtime_ports(monkeypatch):
     monkeypatch.setattr(ollama, "_SETTINGS", None)
     monkeypatch.setattr(ollama, "_HARDWARE_PROVIDER", ollama._module_hardware)
-    monkeypatch.setattr(ollama, "_USAGE_RECORDER", None)
 
 
 def test_provider_service_has_module_owned_environment_defaults(monkeypatch):
@@ -85,9 +84,18 @@ def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
         "list_models",
         lambda: [{"name": "llama:8b", "size": 5_000_000_000}],
     )
+    from llm_runtime.application import cost_estimation, usage_metrics
+    monkeypatch.setattr(usage_metrics, "token_counts", lambda _response: (12, 3))
     monkeypatch.setattr(
-        ollama,
-        "_USAGE_RECORDER",
+        cost_estimation,
+        "estimate_model_usage",
+        lambda _settings, _model, _prompt_tokens, _completion_tokens: {
+            "estimated_cost_microusd": 17
+        },
+    )
+    monkeypatch.setattr(
+        usage_metrics,
+        "record_ollama_response",
         lambda **kwargs: recorded.append(kwargs),
     )
 
@@ -113,5 +121,6 @@ def test_chat_records_usage_through_module_owned_metrics(monkeypatch):
     assert ollama.chat("hello") == "ok"
     assert recorded and recorded[0]["purpose"] == "chat"
     assert recorded[0]["model"] == "llama:8b"
+    assert recorded[0]["estimated_cost_microusd"] == 17
     assert any(path == "/api/chat" for path, _payload in calls)
 
