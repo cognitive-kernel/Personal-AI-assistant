@@ -34,7 +34,7 @@ def _disable_memory(monkeypatch):
 
 
 def test_small_talk_stays_on_direct_chat_path(monkeypatch):
-    monkeypatch.setattr(ollama, "chat", lambda message, history=None, system_prompt=None: "direct reply")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda message, history=None, system_prompt=None: "direct reply")
     monkeypatch.setattr(
         chat_research.web_sources,
         "discover_sources",
@@ -52,7 +52,7 @@ def test_technical_query_falls_back_with_uncertainty_note_when_sources_missing(m
         captured.update(message=json.loads(message), history=history, system_prompt=system_prompt)
         return "پاسخ فنی"
 
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
     reply = chat_research.answer("خطا در SQL Server", [{"role": "user", "content": "قبلی"}])
     assert "پاسخ فنی" in reply
     assert "منبع بیرونی قابل‌استفاده پیدا نشد" in reply
@@ -112,7 +112,7 @@ def test_technical_query_uses_sources_memory_and_returns_reviewed_answer(monkeyp
         captured.update(payload=json.loads(message), system_prompt=system_prompt)
         return "Answer with source https://docs.example.org/guide"
 
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
     monkeypatch.setattr(
         chat_research,
         "review_answer_claims",
@@ -143,7 +143,7 @@ def test_failed_review_gets_one_repair_then_an_uncertainty_note(monkeypatch):
         {"passed": False, "error": "one_or_more_claims_not_supported_or_cited"},
         {"passed": False, "error": "one_or_more_claims_not_supported_or_cited"},
     ])
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
     monkeypatch.setattr(chat_research, "review_answer_claims", lambda *_args: next(reviews))
     reply = chat_research.answer("How do SQL indexes affect performance?")
     assert reply.startswith("repaired draft")
@@ -196,7 +196,7 @@ def test_unavailable_reviewer_does_not_trigger_an_extra_generation(monkeypatch):
     _disable_memory(monkeypatch)
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source])
     calls = []
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: calls.append(True) or "draft")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: calls.append(True) or "draft")
     monkeypatch.setattr(
         chat_research,
         "review_answer_claims",
@@ -336,7 +336,7 @@ def test_material_source_conflict_is_shown_to_user_without_repair_or_verificatio
     _disable_memory(monkeypatch)
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source, second_source])
     chat_calls = []
-    monkeypatch.setattr(ollama, "chat", lambda *args, **kwargs: chat_calls.append((args, kwargs)) or "Draft answer")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *args, **kwargs: chat_calls.append((args, kwargs)) or "Draft answer")
     conflict_review = {
         "passed": False,
         "overall": "insufficient_evidence",
@@ -593,7 +593,7 @@ def test_direct_chat_repairs_likely_language_mismatch_once(monkeypatch):
         calls.append((message, history, system_prompt))
         return next(answers)
 
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
     reply = chat_research.answer("Please explain this idea in simple terms.")
 
     assert reply == english
@@ -612,7 +612,7 @@ def test_direct_chat_fails_closed_if_language_repair_still_mismatches(monkeypatc
         "par chaque source pour comprendre leurs arguments et leurs méthodologies. Si aucune source "
         "supplémentaire n'est disponible, mentionner la contradiction et suggérer une recherche."
     )
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: french)
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: french)
 
     reply = chat_research.answer("Please explain this idea in simple terms.")
 
@@ -635,7 +635,7 @@ def test_direct_chat_fails_closed_if_language_repair_raises(monkeypatch):
             )
         raise RuntimeError("private model runtime detail")
 
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(chat_research.ollama, "chat", fake_chat)
     reply = chat_research.answer("Please explain this idea in simple terms.")
 
     assert calls == 2
@@ -668,7 +668,7 @@ def test_research_chat_audits_empty_or_non_text_output_without_claim_review(
     monkeypatch.setattr(
         chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source]
     )
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: model_output)
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: model_output)
     monkeypatch.setattr(
         chat_research,
         "review_answer_claims",
@@ -698,7 +698,7 @@ def test_direct_chat_fails_closed_when_language_repair_returns_non_text(monkeypa
         "supplémentaire n'est disponible, mentionner la contradiction et suggérer une recherche."
     )
     outputs = iter([french, None])
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: next(outputs))
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: next(outputs))
 
     reply = chat_research.answer("Please explain this idea in simple terms.")
 
@@ -721,7 +721,7 @@ def test_research_language_repair_fails_closed_on_empty_or_non_text_output(
         "supplémentaire n'est disponible, mentionner la contradiction et suggérer une recherche."
     )
     outputs = iter([french, repair_output])
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: next(outputs))
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: next(outputs))
     audit = {}
     monkeypatch.setattr(
         chat_research.chat_audit, "record_research_run",
@@ -747,7 +747,7 @@ def test_research_claim_repair_fails_closed_without_second_review(
         chat_research.web_sources, "discover_sources", lambda *_args, **_kwargs: [source]
     )
     outputs = iter(["A cautious technical answer based on the supplied source.", repair_output])
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: next(outputs))
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: next(outputs))
     review_calls = []
     monkeypatch.setattr(
         chat_research, "_review",
