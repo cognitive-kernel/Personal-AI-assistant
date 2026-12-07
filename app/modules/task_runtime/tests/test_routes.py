@@ -152,7 +152,7 @@ def test_terminal_task_id_contract_returns_only_settled_ids():
 
 def test_terminal_task_id_contract_fails_closed_when_store_does_not_support_it():
     service = FakeTaskService()
-    delattr(service, "list_terminal_task_ids")
+    service.list_terminal_task_ids = None
     router = create_task_router(
         task_service=service,
         require_client=lambda: None,
