@@ -27,6 +27,8 @@ _EXPORTS = {
     "select_run_failure": "run_diagnostics",
     "build_status_payload": "readiness",
     "PreflightError": "pr_preflight",
+    "BrokerSetupError": "infrastructure.broker_setup",
+    "setup_state_broker": "infrastructure.broker_setup",
     "has_open_autonomous_pr": "pr_preflight",
     "build_run_logs_payload": "run_logs",
     "RunHistoryError": "run_history",
@@ -54,10 +56,15 @@ _EXPORTS = {
     "pending_task_claim_fingerprint_unlocked": "task_owner",
 }
 
-__all__ = list(_EXPORTS)
+_MODULE_EXPORTS = {"run_history"}
+__all__ = [*_EXPORTS, *_MODULE_EXPORTS]
 
 
 def __getattr__(name: str) -> Any:
+    if name in _MODULE_EXPORTS:
+        value = import_module(f".{name}", __name__)
+        globals()[name] = value
+        return value
     module_name = _EXPORTS.get(name)
     if module_name is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

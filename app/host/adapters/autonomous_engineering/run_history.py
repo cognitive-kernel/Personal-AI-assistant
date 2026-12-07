@@ -1,8 +1,7 @@
 """Host adapter translating portable Autonomous Engineering history errors to HTTP."""
 from fastapi import HTTPException
 
-from app.modules.autonomous_engineering import run_history as _implementation
-from app.modules.autonomous_engineering.run_history import RunHistoryError
+from app.modules.autonomous_engineering import run_history as _implementation, RunHistoryError
 
 
 def __getattr__(name):

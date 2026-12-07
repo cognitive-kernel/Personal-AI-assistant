@@ -1,7 +1,7 @@
 """Host adapter translating portable Autonomous Engineering preflight errors to HTTP."""
 from fastapi import HTTPException
 
-from app.modules.autonomous_engineering.pr_preflight import (
+from app.modules.autonomous_engineering import (
     PreflightError,
     has_open_autonomous_pr as _has_open_autonomous_pr,
 )
