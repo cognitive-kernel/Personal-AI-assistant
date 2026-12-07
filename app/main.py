@@ -35,7 +35,7 @@ from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
-from .modules.chat.routes import router as chat_router
+from .modules.chat.api.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
 from .host.adapters.learning.chat_candidates import migrate_legacy_candidates, router as learning_chat_candidate_router
 from .learning_review_routes import router as learning_review_router
