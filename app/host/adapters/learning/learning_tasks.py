@@ -51,14 +51,14 @@ def _record_learning_escalation(
         task_context=task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
-        task_runtime=task_manager,
+        task_runtime=task_runtime,
         learning_connection=learning_connection,
     )
 
 
 def list_learning_escalations(status: str = "pending", limit: int = 50):
     return _lifecycle.list_learning_escalations(
-        status, limit, task_runtime=task_manager, learning_connection=learning_connection
+        status, limit, task_runtime=task_runtime, learning_connection=learning_connection
     )
 
 
@@ -69,12 +69,12 @@ def resolve_learning_escalation(escalation_id: int, status: str, review_note: st
 
 
 def cancel_learning_task(job_id: int):
-    return _lifecycle.cancel_learning_task(job_id, task_runtime=task_manager)
+    return _lifecycle.cancel_learning_task(job_id, task_runtime=task_runtime)
 
 
 def cancel_learning_job(job_id: int):
     return _lifecycle.cancel_learning_job(
-        job_id, task_runtime=task_manager, learning_connection=learning_connection
+        job_id, task_runtime=task_runtime, learning_connection=learning_connection
     )
 
 
@@ -84,7 +84,7 @@ def handle_learning_job(payload: dict[str, Any], checkpoint: dict[str, Any] | No
             payload,
             checkpoint,
             context,
-            task_runtime=task_manager,
+            task_runtime=task_runtime,
             learning_connection=learning_connection,
             ollama_error_type=ollama.OllamaError,
         )
