@@ -145,3 +145,47 @@ def get_task(task_id: int) -> dict[str, Any] | None:
         raise TaskRuntimeUnavailable("Task Runtime task lookup failed.") from exc
     except (URLError, HTTPClientException, TimeoutError, OSError, ValueError, TypeError) as exc:
         raise TaskRuntimeUnavailable("Task Runtime task lookup failed.") from exc
+
+
+def save_checkpoint(
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
+    checkpoint: dict[str, Any],
+) -> dict[str, Any]:
+    """Persist a worker checkpoint through Task Runtime's lease-validated HTTP contract."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+        raise ValueError("task_id must be a positive integer.")
+    if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 200:
+        raise ValueError("worker_id must contain 1–200 characters.")
+    if isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1:
+        raise ValueError("lease_epoch must be a positive integer.")
+    if not isinstance(checkpoint, dict):
+        raise ValueError("checkpoint must be an object.")
+    base = _origin()
+    if base is None:
+        raise TaskRuntimeUnavailable("Task Runtime is disabled or not configured.")
+    body = {
+        "contract_version": 1,
+        "worker_id": worker_id.strip(),
+        "lease_epoch": lease_epoch,
+        "checkpoint": checkpoint,
+    }
+    request = Request(
+        f"{base}/api/tasks/v1/{task_id}/checkpoint",
+        data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers=_headers(),
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            raise TaskRuntimeUnavailable("Task Runtime response exceeded the size limit.")
+        envelope = json.loads(raw.decode("utf-8"))
+        task = envelope.get("task") if isinstance(envelope, dict) else None
+        if envelope.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
+            raise TaskRuntimeUnavailable("Task Runtime returned an invalid checkpoint envelope.")
+        return task
+    except (HTTPError, URLError, HTTPClientException, TimeoutError, OSError, ValueError, TypeError) as exc:
+        raise TaskRuntimeUnavailable("Task Runtime checkpoint request failed.") from exc
