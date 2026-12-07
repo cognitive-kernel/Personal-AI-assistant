@@ -414,7 +414,7 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     host_candidates = {
         item["path"] for item in audit_module.host_internal_coupling_candidates()
     }
-    assert host_candidates == {"app/host/schema_registry.py"}
+    assert host_candidates == set()
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
     assert "app/host/adapters/learning/chat_candidates.py" not in host_candidates
     assert "app/host/adapters/learning/capabilities.py" not in host_candidates
@@ -566,3 +566,20 @@ def test_autonomous_engineering_host_router_is_a_thin_module_bootstrap():
     assert "app.modules.autonomous_engineering.api" in wrapper
     assert "app.host" not in module
     assert "app.task_routes" not in module
+
+
+def test_host_schema_registry_only_composes_module_owned_legacy_migrations():
+    import ast
+
+    source = (audit_module.ROOT / "app/host/schema_registry.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    sql_literals = [
+        node.value for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str)
+    ]
+    assert not any(
+        statement.lstrip().upper().startswith(("CREATE TABLE", "ALTER TABLE", "DROP TABLE", "CREATE INDEX"))
+        for statement in sql_literals
+    )
+    assert "_HOST_LEARNING_MIGRATIONS" not in source
+    assert "LEARNING_OWNED_LEGACY_MIGRATIONS" in source

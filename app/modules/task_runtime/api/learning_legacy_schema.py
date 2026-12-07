@@ -63,4 +63,41 @@ LEGACY_MIGRATIONS = (
             "CREATE INDEX idx_task_queue_lease_owner_epoch ON task_queue(lease_owner, lease_epoch)",
         ),
     ),
+
+    (
+        1,
+        "learning-initial",
+        (
+            """CREATE TABLE task_queue (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_type TEXT NOT NULL CHECK(length(trim(task_type)) > 0),
+                payload_json TEXT NOT NULL,
+                priority INTEGER NOT NULL DEFAULT 0,
+                status TEXT NOT NULL DEFAULT 'queued'
+                    CHECK(status IN ('queued','running','pause_requested','paused',
+                                     'cancel_requested','cancelled','succeeded','failed')),
+                attempts INTEGER NOT NULL DEFAULT 0 CHECK(attempts >= 0),
+                max_attempts INTEGER NOT NULL DEFAULT 1 CHECK(max_attempts >= 1),
+                checkpoint_json TEXT,
+                result_json TEXT,
+                error TEXT,
+                scheduled_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                lease_owner TEXT,
+                lease_expires_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            "CREATE INDEX idx_task_queue_ready ON task_queue(status, scheduled_at, priority DESC, id)",
+            "CREATE INDEX idx_task_queue_lease ON task_queue(status, lease_expires_at)",
+        ),
+    ),
+    (
+        3,
+        "learning-path-topic-and-task-idempotency",
+        (
+            "ALTER TABLE task_queue ADD COLUMN dedupe_key TEXT",
+            "CREATE UNIQUE INDEX idx_task_queue_dedupe_key ON task_queue(dedupe_key) WHERE dedupe_key IS NOT NULL",
+        ),
+    ),
+
 )

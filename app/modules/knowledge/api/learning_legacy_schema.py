@@ -372,4 +372,33 @@ LEGACY_MIGRATIONS = (
             "DROP TABLE factual_source_revalidation_history",
         ),
     ),
+
+    (
+        14,
+        "preserve-legacy-research-feedback-data",
+        (
+            """CREATE TABLE knowledge_sources (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                url TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                content_hash TEXT NOT NULL,
+                license_note TEXT NOT NULL DEFAULT 'Reuse terms not independently reviewed; retain source attribution.',
+                status TEXT NOT NULL DEFAULT 'indexed',
+                fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """CREATE TABLE knowledge_chunks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source_id INTEGER NOT NULL REFERENCES knowledge_sources(id) ON DELETE CASCADE,
+                chunk_index INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                embedding_json TEXT,
+                embedding_model TEXT,
+                UNIQUE(source_id, chunk_index)
+            )""",
+            "CREATE VIRTUAL TABLE knowledge_chunks_fts USING fts5(content)",
+            "CREATE INDEX idx_knowledge_chunks_source ON knowledge_chunks(source_id, chunk_index)",
+        ),
+    ),
+
 )

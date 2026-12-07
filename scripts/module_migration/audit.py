@@ -252,10 +252,6 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 # legacy SQLite migration registry. These are tracked separately from AST import
 # violations because Host-to-module imports can be valid only at public boundaries.
 HOST_INTERNAL_COUPLING_CANDIDATES = {
-    "app/host/schema_registry.py": (
-        "multiple",
-        "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
-    ),
 }
 
 MODULE_HOST_PORT_CANDIDATES = {

@@ -142,4 +142,14 @@ LEGACY_MIGRATIONS = (
             "DROP TABLE learning_experiences",
         ),
     ),
+
+    (
+        34,
+        "multi-evidence-temporary-knowledge-review",
+        (
+            "ALTER TABLE learning_experiences ADD COLUMN originating_knowledge_id INTEGER REFERENCES knowledge_items(id) ON DELETE SET NULL",
+            "CREATE INDEX idx_experiences_originating_knowledge ON learning_experiences(originating_knowledge_id, id DESC)",
+        ),
+    ),
+
 )

@@ -603,4 +603,146 @@ _LEGACY_COPY_ORDER = (
     "assessment_attempts",
     "lesson_reviews",
     "chat_feedback",
+
+    (
+        1,
+        "learning-initial",
+        (
+            """CREATE TABLE learning_paths (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                curriculum_slug TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """CREATE TABLE learning_path_topics (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                path_id INTEGER NOT NULL REFERENCES learning_paths(id) ON DELETE CASCADE,
+                topic TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                latest_score REAL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(path_id, topic),
+                UNIQUE(path_id, position)
+            )""",
+            """CREATE TABLE learning_jobs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                topic TEXT NOT NULL,
+                status TEXT NOT NULL,
+                source_kind TEXT NOT NULL,
+                lesson TEXT,
+                assessment_json TEXT,
+                error TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """CREATE TABLE learning_evidence (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                evidence_type TEXT NOT NULL,
+                source_ref TEXT NOT NULL,
+                content_hash TEXT,
+                note TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """CREATE TABLE learning_source_text (
+                job_id INTEGER PRIMARY KEY REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                content TEXT NOT NULL
+            )""",
+            """CREATE TABLE knowledge_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                topic TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source_kind TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'unverified',
+                job_id INTEGER NOT NULL UNIQUE REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(topic, version)
+            )""",
+            """CREATE TABLE assessment_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                answers_json TEXT NOT NULL,
+                score REAL NOT NULL,
+                correct_count INTEGER NOT NULL,
+                question_count INTEGER NOT NULL,
+                scoring_method TEXT NOT NULL DEFAULT 'normalized_exact_match',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """CREATE TABLE lesson_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                outcomes_json TEXT NOT NULL,
+                value_rating INTEGER NOT NULL CHECK(value_rating BETWEEN 1 AND 5),
+                takeaway TEXT NOT NULL DEFAULT '',
+                issues TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            "CREATE INDEX idx_learning_jobs_status ON learning_jobs(status)",
+            "CREATE INDEX idx_knowledge_topic ON knowledge_items(topic, version DESC)",
+            "CREATE INDEX idx_assessment_attempts_job ON assessment_attempts(job_id, id DESC)",
+            "CREATE INDEX idx_lesson_reviews_job ON lesson_reviews(job_id, id DESC)",
+            "CREATE INDEX idx_path_topics_status ON learning_path_topics(path_id, status, position)",
+        ),
+    ),
+    (
+        3,
+        "learning-path-topic-and-task-idempotency",
+        (
+            "ALTER TABLE learning_jobs ADD COLUMN path_topic_id INTEGER REFERENCES learning_path_topics(id) ON DELETE SET NULL",
+            "CREATE INDEX idx_learning_jobs_path_topic ON learning_jobs(path_topic_id, status)",
+        ),
+    ),
+    (
+        14,
+        "preserve-legacy-research-feedback-data",
+        (
+            """CREATE TABLE chat_feedback (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                query TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                rating TEXT NOT NULL CHECK(rating IN ('helpful','unhelpful')),
+                correction TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            "CREATE INDEX idx_chat_feedback_rating ON chat_feedback(rating, id DESC)",
+        ),
+    ),
+    (
+        34,
+        "multi-evidence-temporary-knowledge-review",
+        (
+            """CREATE TABLE knowledge_candidate_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id INTEGER NOT NULL REFERENCES temporary_knowledge_candidates(id) ON DELETE CASCADE,
+                candidate_sha256 TEXT NOT NULL CHECK(length(candidate_sha256) = 64),
+                review_kind TEXT NOT NULL CHECK(review_kind IN ('source','ai_review','test_review')),
+                verdict TEXT NOT NULL CHECK(verdict IN ('supports','contradicts','inconclusive')),
+                reviewer_id TEXT NOT NULL CHECK(length(trim(reviewer_id)) BETWEEN 1 AND 200),
+                model_id TEXT,
+                source_url TEXT,
+                source_host TEXT,
+                source_sha256 TEXT CHECK(source_sha256 IS NULL OR length(source_sha256) = 64),
+                input_sha256 TEXT CHECK(input_sha256 IS NULL OR length(input_sha256) = 64),
+                output_sha256 TEXT CHECK(output_sha256 IS NULL OR length(output_sha256) = 64),
+                note TEXT NOT NULL CHECK(length(trim(note)) BETWEEN 20 AND 2000),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CHECK(
+                    (review_kind = 'source' AND source_url IS NOT NULL
+                     AND substr(source_url, 1, 8) = 'https://'
+                     AND source_host IS NOT NULL AND source_sha256 IS NOT NULL)
+                    OR review_kind <> 'source'
+                ),
+                CHECK(review_kind <> 'ai_review' OR
+                      (model_id IS NOT NULL AND input_sha256 IS NOT NULL AND output_sha256 IS NOT NULL)),
+                CHECK(review_kind <> 'test_review' OR
+                      (input_sha256 IS NOT NULL AND output_sha256 IS NOT NULL))
+            )""",
+            "CREATE INDEX idx_candidate_reviews_candidate ON knowledge_candidate_reviews(candidate_id, created_at DESC, id DESC)",
+            "CREATE INDEX idx_candidate_reviews_verdict ON knowledge_candidate_reviews(candidate_id, verdict, review_kind)",
+        ),
+    ),
+
 )
