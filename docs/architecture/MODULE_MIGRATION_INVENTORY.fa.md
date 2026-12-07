@@ -2121,10 +2121,10 @@ app/
 
 ## آخرین ممیزی exact-head و تست‌های مستقل — ۲۰۲۶-۱۲-۰۷
 
-- SHA ممیزی‌شده: `3af69e37b2a3f5c1a505a85c222c8eff24210cdf`
-- اجرای ممیزی: [Module Isolation Audit run 47847505796](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796)
-- Artifact ممیزی: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16070573618)
-- Artifact schema مالک Learning: [learning-owned-schema](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16070503716)
+- SHA ممیزی‌شده: `320daf67366b70cc3a050bc6a89e61937f384ea5`
+- اجرای ممیزی: [Module Isolation Audit run 47848316080](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796)
+- Artifact ممیزی: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16073171578)
+- Artifact schema مالک Learning: [learning-owned-schema](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16073096776)
 - اجرای تست مستقل تمام ۱۷ ماژول: [Independent Module Tests run 47847506022](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847506022) — تمام jobهای ماژول و Host composition موفق شدند.
 - ممیزی معماری هنوز ناموفق است؛ علت، موارد Host internal coupling باقی‌مانده است، نه Host port در Learning.
 - تست کامل پروژه در این مرحله اجرا نشد. workflow نیز برای شاخهٔ migration طوری تنظیم شده که jobهای full-suite تا پایان جداسازی اجرا نشوند.
@@ -2134,6 +2134,7 @@ app/
 | معیار | نتیجه |
 |---|---:|
 | Host internal coupling candidates | ۸ |
+| Host internal module import edges | ۰ |
 | Learning runtime Host-port candidates | ۰ |
 | وابستگی manifest با `host-port` | ۰ |
 | جدول‌های Learning در schema خصوصی ماژول | ۲۹ |
