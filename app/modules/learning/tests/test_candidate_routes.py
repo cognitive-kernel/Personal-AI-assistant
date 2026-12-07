@@ -132,7 +132,9 @@ def test_candidate_api_implementation_has_no_host_or_other_module_imports():
 def test_default_candidate_router_is_owned_by_learning_module():
     from learning_module.api.candidate_routes import router
 
-    paths = {route.path for route in router.routes}
+    app = FastAPI()
+    app.include_router(router)
+    paths = set(app.openapi()["paths"])
     assert "/api/learning/v1/candidates" in paths
     assert "/api/learning/candidates" in paths
     assert "/api/learning/v1/candidates/{candidate_id}/test-plan" in paths
