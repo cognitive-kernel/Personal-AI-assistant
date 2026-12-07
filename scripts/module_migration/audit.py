@@ -816,6 +816,35 @@ def standalone_claim_violations_fn(
     return violations
 
 
+def audit_gate_blockers(report: dict[str, object]) -> list[dict[str, object]]:
+    """Return every non-zero condition that prevents module-isolation acceptance."""
+    metrics = [
+        ("tracked_unassigned", len(report.get("tracked_unassigned", []))),
+        ("tracked_module_files_outside_owner", len(report.get("tracked_module_files_outside_owner", []))),
+        ("unassigned_files", len(report.get("unassigned_files", []))),
+        ("ownership_manifest_errors", len(report.get("ownership_manifest_errors", []))),
+        ("parse_errors", len(report.get("parse_errors", []))),
+        ("candidate_cross_module_edges", len(report.get("candidate_cross_module_edges", []))),
+        ("legacy_module_to_host_edges", int(report.get("legacy_module_to_host_edge_count", 0))),
+        ("host_internal_module_import_edges", int(report.get("host_internal_module_import_edge_count", 0))),
+        ("host_internal_coupling_candidates", int(report.get("host_internal_coupling_candidate_count", 0))),
+        ("module_host_port_candidates", int(report.get("module_host_port_candidate_count", 0))),
+        ("module_host_port_dependencies", int(report.get("module_host_port_dependency_count", 0))),
+        ("standalone_documentation_mismatches", int(report.get("standalone_documentation_mismatch_count", 0))),
+        ("standalone_claim_violations", len(report.get("standalone_claim_violations", []))),
+        ("database_contract_failures", len(report.get("database_contract_failures", []))),
+        ("module_boundary_violations", int(report.get("module_boundary_violation_count", 0))),
+        ("module_ui_boundary_violations", int(report.get("module_ui_boundary_violation_count", 0))),
+        ("dynamic_import_boundary_violations", len(report.get("dynamic_import_boundary_violations", []))),
+        ("dynamic_file_load_boundary_violations", len(report.get("dynamic_file_load_boundary_violations", []))),
+        ("unapproved_unresolved_module_dynamic_imports", len(report.get("unapproved_unresolved_module_dynamic_imports", []))),
+        ("module_owned_nonpackage_import_edges", int(report.get("module_owned_nonpackage_import_edge_count", 0))),
+        ("module_test_to_host_edges", int(report.get("module_test_to_host_edge_count", 0))),
+        ("module_script_to_host_edges", int(report.get("module_script_to_host_edge_count", 0))),
+    ]
+    return [{"metric": name, "count": count} for name, count in metrics if count]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="module-isolation-audit.json")
@@ -1134,6 +1163,8 @@ def main():
         "legacy_host_files_by_module": legacy_host_files,
         "legacy_host_file_count": len(legacy_host_files),
     }
+    report["audit_gate_blockers"] = audit_gate_blockers(report)
+    report["audit_gate_passed"] = not report["audit_gate_blockers"]
     output = ROOT / args.output
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1167,8 +1198,10 @@ def main():
         "standalone_documentation_mismatches": report["standalone_documentation_mismatch_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
+        "audit_gate_passed": report["audit_gate_passed"],
+        "audit_gate_blockers": report["audit_gate_blockers"],
     }, ensure_ascii=False, indent=2))
-    if report["standalone_claim_violations"] or report["database_contract_failures"] or report["module_boundary_violations"] or report["module_ui_boundary_violations"] or report["dynamic_file_load_boundary_violations"] or report["unapproved_unresolved_module_dynamic_imports"] or report["parse_errors"] or report["ownership_manifest_errors"] or report["unassigned_files"] or report["tracked_unassigned"] or report["host_domain_logic_candidates"]:
+    if report["audit_gate_blockers"]:
         raise SystemExit(1)
 
 if __name__ == "__main__":

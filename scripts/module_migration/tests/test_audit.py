@@ -475,3 +475,25 @@ standalone = false
         "manifest_standalone": "false",
         "readme_standalone": "true",
     }]
+
+
+def test_audit_gate_blocks_host_runtime_coupling_and_optional_host_ports():
+    report = {
+        "host_internal_module_import_edge_count": 3,
+        "host_internal_coupling_candidate_count": 2,
+        "module_host_port_candidate_count": 1,
+        "module_host_port_dependency_count": 1,
+        "standalone_documentation_mismatch_count": 1,
+    }
+    blockers = audit_module.audit_gate_blockers(report)
+    assert blockers == [
+        {"metric": "host_internal_module_import_edges", "count": 3},
+        {"metric": "host_internal_coupling_candidates", "count": 2},
+        {"metric": "module_host_port_candidates", "count": 1},
+        {"metric": "module_host_port_dependencies", "count": 1},
+        {"metric": "standalone_documentation_mismatches", "count": 1},
+    ]
+
+
+def test_audit_gate_passes_when_all_acceptance_blockers_are_zero():
+    assert audit_module.audit_gate_blockers({}) == []
