@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from .ports import port_proxy
+from ..infrastructure import ollama_client as ollama
 from . import learning_service as learning
 from .task_lifecycle import (
     PermanentLearningTaskError as PermanentTaskError,
@@ -22,7 +22,6 @@ from ..infrastructure.task_runtime_adapter import task_runtime as task_manager
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
 
-ollama = port_proxy("ollama")
 TaskContext = Any
 
 
@@ -366,9 +365,12 @@ def _generate_outline(
         "Do not invent citations, versions, standards, or facts. Return only the requested JSON object."
     )
     def generate(input_prompt: str) -> dict[str, Any]:
-        response = ollama.chat(input_prompt, system_prompt=system_prompt, purpose="learning",
-                               model_override=selected_model, num_predict=4096,
-                               num_ctx_override=CURRICULUM_CONTEXT_TOKENS)
+        try:
+            response = ollama.chat(input_prompt, system_prompt=system_prompt, purpose="learning",
+                                   model_override=selected_model, num_predict=4096,
+                                   num_ctx_override=CURRICULUM_CONTEXT_TOKENS)
+        except ollama.OllamaError as exc:
+            raise RetryableTaskError(str(exc)) from exc
         page = _parse_outline(response, batch_size)
         page["_chat_observations_has_more"] = bool(prior_observations.get("has_more"))
         page["_chat_observations_next_cursor"] = prior_observations.get("next_cursor")

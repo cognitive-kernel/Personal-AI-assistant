@@ -163,6 +163,18 @@ token_env = "EXPERIENCE_API_TOKEN"
 timeout_ms = 4000
 fallback = "no_failure_warnings"
 
+[optional_dependencies.ollama_inference]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat/v1"
+contract_version = 1
+endpoint = "/api/chat"
+base_url_env = "OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+token_env = "OLLAMA_API_TOKEN"
+timeout_ms = 300000
+fallback = "leave_learning_jobs_queued_for_retry"
+
 [optional_dependencies.ollama_reviewer]
 enabled_by_default = true
 transport = "http"

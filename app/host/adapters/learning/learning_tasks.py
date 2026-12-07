@@ -1,7 +1,7 @@
 """Host composition bridge for Learning's module-owned task lifecycle."""
 from typing import Any
 
-from .... import ollama
+from ....modules.learning.infrastructure.ollama_client import OllamaError
 from ....modules.learning.infrastructure.database import learning_connection
 from ....modules.learning.infrastructure.task_runtime_adapter import task_runtime
 from ....task_worker import PermanentTaskError, RetryableTaskError
@@ -86,7 +86,7 @@ def handle_learning_job(payload: dict[str, Any], checkpoint: dict[str, Any] | No
             context,
             task_runtime=task_runtime,
             learning_connection=learning_connection,
-            ollama_error_type=ollama.OllamaError,
+            ollama_error_type=OllamaError,
         )
     except _lifecycle.PermanentLearningTaskError as exc:
         raise PermanentTaskError(str(exc)) from exc

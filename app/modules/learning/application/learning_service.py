@@ -30,6 +30,7 @@ from ..domain.costs import estimate_usage_cost
 from ..infrastructure import knowledge_client, experience_client, task_runtime_client
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
+from ..infrastructure import ollama_client as ollama
 from ..infrastructure import research_client as web_sources
 
 
@@ -47,7 +48,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 
 
 # Host-provided ports are resolved lazily; importing this package never imports Host.
-ollama = port_proxy("ollama")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 
@@ -61,7 +61,7 @@ def get_settings(*args, **kwargs):
 
 
 def _request(*args, **kwargs):
-    return ollama._request(*args, **kwargs)
+    return ollama.request(*args, **kwargs)
 
 
 def detect_hardware(*args, **kwargs):

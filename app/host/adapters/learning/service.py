@@ -24,7 +24,6 @@ class _LazyModule:
 from app.modules.learning.api.ports import configure_ports
 
 configure_ports(
-    ollama=_LazyModule("app.ollama"),
     factual_knowledge=_LazyModule("app.factual_knowledge"),
     knowledge_repository=_LazyModule("app.modules.knowledge.repository"),
     experience=_LazyModule("app.experience"),
