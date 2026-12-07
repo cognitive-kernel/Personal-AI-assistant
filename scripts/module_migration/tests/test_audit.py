@@ -458,11 +458,14 @@ def test_standalone_documentation_claim_must_match_manifest(tmp_path):
     module_dir = tmp_path / "app" / "modules" / "sample"
     module_dir.mkdir(parents=True)
     (module_dir / "module.toml").write_text(
-        '[module]\nname = "sample"\nstandalone = false\n',
+        """[module]
+name = "sample"
+standalone = false
+""",
         encoding="utf-8",
     )
     (module_dir / "README.md").write_text(
-        '> **Release status:** `standalone = true`.\\n',
+        "> **Release status:** `standalone = true`.",
         encoding="utf-8",
     )
     mismatches = audit_module.standalone_documentation_mismatches(tmp_path)
