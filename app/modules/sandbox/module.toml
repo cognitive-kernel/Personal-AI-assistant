@@ -13,7 +13,7 @@ optional = []
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler still consumes a Task Runtime task context in-process (subprocess cutover pending)", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup still consumes Task Runtime terminal IDs through a legacy Host adapter", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler still consumes a Task Runtime task context in-process (subprocess cutover pending)", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
 
 [database]
 engine = "sqlite"
@@ -36,6 +36,7 @@ transport = "http"
 contract = "task-runtime-managed-api"
 contract_version = 1
 endpoint = "/api/tasks/v1/managed"
+endpoints = ["/api/tasks/v1/managed", "/api/tasks/terminal-ids"]
 base_url_env = "TASK_RUNTIME_API_BASE_URL"
 token_env = "TASK_RUNTIME_API_TOKEN"
 timeout_ms = 4000
