@@ -42,15 +42,16 @@ def _client(tmp_path: Path, *, task_result=None) -> TestClient:
             "INSERT INTO temporary_knowledge_candidates VALUES (1, ?, ?, ?, 'awaiting_test', '[]')",
             ("candidate topic", content, hashlib.sha256(content.encode()).hexdigest()),
         )
-    consent = SimpleNamespace(is_enabled=lambda: True)
-    sandbox = SimpleNamespace(handler_from_environment=lambda: object())
+    sandbox = {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    }
     channels = SimpleNamespace(list_candidate_channel_runs=lambda candidate_id: [])
     app = FastAPI()
     app.include_router(create_candidate_review_router(
         learning_connection=_connection_factory(path),
         require_client=lambda: None,
-        sandbox_consent=consent,
-        sandbox_tasks=sandbox,
+        sandbox_status=lambda: dict(sandbox),
         learning_candidate_channels=channels,
         enqueue_candidate_review=lambda *args, **kwargs: task_result or {"id": 101, "status": "queued"},
         enqueue_candidate_sandbox_review=lambda *args, **kwargs: task_result or {"id": 102, "status": "queued"},
