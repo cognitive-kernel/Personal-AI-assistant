@@ -2106,3 +2106,63 @@ app/
 ۵. اجرای migration واقعی روی کپی دیتابیس legacy، مقایسهٔ تعداد ردیف/شناسه/hash، foreign-key/integrity check، rollback آزمایشی، سپس تست کامل Linux/Windows.
 
 تا عبور از این گیت‌ها هیچ standalone=true مجاز نیست و main تغییر نمی‌کند.
+
+
+
+## ممیزی تأییدی روی سرشاخهٔ فعلی — ۲۰۲۶-۱۲-۰۷
+
+- SHA ممیزی‌شده: `a0132a52b20e6b600439a354c029624f8b040d03`
+- اجرای ممیزی معماری: [Module Isolation Audit run 47830543696](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47830543696)
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47830543696/artifacts/16063044549)
+- نتیجهٔ تست اصلی پروژه روی همین SHA: موفق؛ run `47830543608`.
+- نتیجهٔ گیت معماری: ناموفق؛ job ممیزی با exit code 1 خاتمه یافت و هیچ ادعای استقلالی تأیید نمی‌شود.
+
+### اعداد ممیزی exact-head
+
+- ۱٬۶۱۵ فایل tracked؛ ۱٬۳۱۱ فایل Python تحلیل‌شده؛ ۶٬۵۹۴ یال import.
+- ۹۶ فایل دارای dynamic import؛ ۱۱۷ dynamic call؛ ۳۱ target حل‌نشدهٔ کلی.
+- ۵۴۴ فایل/محل path-sensitive؛ ۸ file-loader پویا؛ صفر dynamic file-load boundary violation.
+- صفر فایل بدون مالک؛ صفر فایل متعلق به ماژول خارج از پوشهٔ مالک؛ صفر خطای parse.
+- صفر import ممنوع بین ماژول‌ها، صفر یال Legacy ماژول به Host، صفر نقض UI و صفر نقض مرز import گزارش شده است.
+- ۱۱ مورد Host internal coupling، ۱۳ استفادهٔ runtime از Host port در Learning و یک وابستگی manifest با `transport = "host-port"` باقی است.
+- ۱۷ قرارداد ساختاری دیتابیس معتبر است؛ این عدد جایگزین انتقال داده، آزمون parity یا rollback نیست.
+- هر ۱۷ ماژول همچنان `standalone=false` هستند.
+
+### جزئیات blockerهای تأییدشده
+
+۱. Host internal coupling:
+- `app/host/adapters/autonomous_engineering/router.py`
+- `app/host/adapters/knowledge/lifecycle.py`
+- `app/host/adapters/learning/candidate_routes.py`
+- `app/host/adapters/learning/capabilities.py`
+- `app/host/adapters/learning/chat_candidates.py`
+- `app/host/adapters/learning/learning_tasks.py`
+- `app/host/adapters/learning/review_routes.py`
+- `app/host/adapters/learning/review_tasks.py`
+- `app/host/adapters/learning/service.py`
+- `app/host/adapters/research/plan_tasks.py`
+- `app/host/schema_registry.py`
+
+۲. فایل‌های Learning که هنوز registry پورت Host را فراخوانی می‌کنند:
+- `application/browser_learning.py`
+- `application/candidate_channels.py`
+- `application/capabilities.py`
+- `application/curriculum_evolution.py`
+- `application/curriculum_tasks.py`
+- `application/durable_budget.py`
+- `application/knowledge_graph.py`
+- `application/learning_service.py`
+- `application/practical.py`
+- `application/recommendations.py`
+- `application/review_channels.py`
+- `application/source_sync.py`
+- `application/spaced_repetition.py`
+
+۳. وابستگی manifest باقیمانده: `optional_dependencies.capability_database` در `app/modules/learning/module.toml` با transport برابر `host-port` و مسیر `db.learning_connection`.
+
+### تصمیم اجرایی
+
+- این ممیزی فقط وضعیت سرشاخه را تثبیت می‌کند؛ ۱۱ coupling و ۱۴ مورد Host-port (۱۳ مورد runtime و یک مورد manifest) باید با انتقال مالکیت و ارتباط بیرونی واقعی رفع شوند.
+- DB خصوصی Learning هنوز جایگزین کامل DB قدیمی نیست. ۲۹ جدول Learning باید با importer تکرارپذیر و copy-only، حفظ شناسه‌ها و sequenceها، checksum، backup، تطبیق داده و rollback منتقل شوند.
+- dynamic importها و file/path accessها همچنان نیازمند بررسی runtime هستند؛ صفر بودن violation در classifier فعلی به معنی اثبات نبود دسترسی پویا نیست.
+- هیچ `standalone=true` و هیچ تغییری در `main` مجاز نیست تا تمام گیت‌های پذیرش روی SHA نهایی سبز شوند.
