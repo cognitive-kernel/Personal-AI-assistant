@@ -23,6 +23,10 @@ from app.schema_migrations import (
     schema_fingerprint,
 )
 
+from app.host.legacy_learning_schema import (
+    LEGACY_LEARNING_MIGRATIONS as HOST_LEGACY_LEARNING_MIGRATIONS,
+)
+
 from app.modules.sandbox.api.legacy_schema import LEGACY_MIGRATIONS as SANDBOX_LEGACY_MIGRATIONS
 from app.modules.experience.api.legacy_schema import LEGACY_MIGRATIONS as EXPERIENCE_LEGACY_MIGRATIONS
 from app.modules.chat.api.legacy_schema import LEGACY_MIGRATIONS as CHAT_LEGACY_MIGRATIONS
@@ -75,6 +79,7 @@ SETTINGS_MIGRATIONS = tuple(
 )
 
 _LEGACY_LEARNING_MIGRATION_SPECS = (
+    *HOST_LEGACY_LEARNING_MIGRATIONS,
     *LEARNING_OWNED_LEGACY_MIGRATIONS,
     *EXPERIENCE_LEARNING_LEGACY_MIGRATIONS,
     *CHAT_LEARNING_LEGACY_MIGRATIONS,
