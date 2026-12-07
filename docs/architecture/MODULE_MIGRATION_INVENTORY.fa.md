@@ -5,42 +5,49 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
 
-آخرین ممیزی قابل‌بازتولید روی SHA `85accbde779baf7a8b12cf1b7acf01bc1b22d8b2` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
+آخرین ممیزی قابل‌بازتولید روی SHA `0839adb650e98a25543ac183a17b7d4601235ae2` اجرا شد. گزارش کامل:
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532)
-- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532/artifacts/16025122098)
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47849966646)
+- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47849966646/artifacts/16073123195)
 - ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
 
-نتایج:
+نتایج ممیزی:
 
-- ۱٬۵۷۶ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
-- دسته‌بندی inventory: ۷۳۶ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۶۰ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
+- ۱٬۶۳۶ فایل tracked؛ ۱٬۳۳۲ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
+- دسته‌بندی inventory: ۷۷۶ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۷۹ تست، ۲۵ asset، ۱۳۹ script و ۶ داده/fixture.
 - ۶۷۹ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
-- ۶٬۵۰۵ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
-- ۹۵ فایل دارای محل dynamic import و ۱۱۵ فراخوانی؛ ۲۹ فراخوانی target غیرقابل‌حل ایستا دارند. از این میان فقط یک target حل‌نشده در کد ماژول است: lazy export نسبی در `app/modules/autonomous_engineering/__init__.py` که در allowlist با توضیح محدود و قابل‌بازبینی ثبت شده است؛ مورد تأییدنشده‌ای باقی نمانده است.
-- ۸ محل `spec_from_file_location` در تست‌ها؛ صفر dynamic file load شناسایی‌شده در کد ماژول.
-- ۵۴۲ محل path-sensitive و ۶٬۰۵۰ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
-- ۲۷۴ یال Host composition؛ این یال‌ها باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
+- ۶٬۶۸۰ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
+- ۹۵ محل دارای dynamic import و ۱۲۳ فراخوانی؛ ۳ مورد dynamic import ماژولی با target حل‌نشدهٔ ایستا وجود دارد که همگی در allowlist مستند هستند؛ مورد تأییدنشده صفر است.
+- ۸ محل dynamic file load شناسایی شده و صفر نقض مرز برای بارگذاری فایل پویا ثبت شده است.
+- ۵۵۳ محل path-sensitive و ۶٬۱۵۷ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
+- ۲۶۴ یال Host composition؛ این موارد باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
 - ۲۵ فایل UI داخل ماژول‌ها و صفر نقض مرز UI.
 - قرارداد ساختاری دیتابیس برای ۱۷ ماژول و صفر خطای ساختاری؛ این نتیجه اجرای migration، rollback یا حفظ دادهٔ واقعی را اثبات نمی‌کند.
-- فایل بی‌مالک و فایل ماژول‌مالک خارج از پوشهٔ مالک: صفر.
-- ممیزی تکمیلی ۸ کاندید وابستگی در Host، دو محل port تزریقی در Learning و یک وابستگی manifest با transport=host-port را شناسایی کرده است؛ فهرست در baseline پیوست آمده است. صفر بودن metric قدیمی `host_domain_logic_candidates` به‌تنهایی معتبر نیست، زیرا فهرست hard-coded آن محدود بود.
 - خطای parse در فایل‌های Python: صفر.
+- هیچ‌یک از ۱۷ ماژول در این SHA مقدار standalone تأییدشده ندارد.
+
+### گیت ممیزی و موانع باقیمانده
+
+گیت ممیزی **ناموفق** است؛ علت آن ۴ کاندید coupling در Host است. این‌ها خطای import نیستند، اما نشان می‌دهند بخشی از مسئولیت دامنه‌ای یا زیرساخت اختصاصی هنوز در لایهٔ Host قرار دارد:
+
+1. `app/host/adapters/autonomous_engineering/router.py`: Host هنوز diagnostics، کنترل صف، orchestration پردازش و routeهای runtime مربوط به Autonomous Engineering را نگه می‌دارد.
+2. `app/host/adapters/learning/review_routes.py`: ترکیب routeهای Host هنوز Sandbox، consent، channel ledger و enqueue را به منطق review در Learning تزریق می‌کند.
+3. `app/host/adapters/learning/review_tasks.py`: پل task در Host هنوز Sandbox، Experience و providerهای Learning را به orchestration متعلق به ماژول تزریق می‌کند.
+4. `app/host/schema_registry.py`: Host هنوز schemaهای متعلق به ماژول‌ها و انتقال دادهٔ legacy بین ماژول‌ها را تعریف/هماهنگ می‌کند؛ migration و importerها باید به مالک خود منتقل شوند.
 
 ### وضعیت standalone
 
-در ممیزی قبلی پنج manifest مقدار `standalone = true` داشتند: `ai_learning`، `chat`، `cloud_quota`، `platform_adapters` و `storage`. چون همهٔ گیت‌های پذیرش runtime، ارتباط اختیاری و migration/rollback برای آن‌ها هنوز اثبات نشده بود، در commit `4922934` مقدار هر پنج مورد به `false` تغییر کرد. در SHA این baseline، هر ۱۷ ماژول `standalone = false` دارند و هیچ ماژولی مستقلِ تأییدشده اعلام نمی‌شود.
+در این SHA، هر ۱۷ ماژول `standalone = false` دارند و فهرست `standalone_enabled_modules` خالی است. صفر بودن نقض import یا موفقیت بررسی ساختاری دیتابیس، به‌تنهایی استقلال نصب، import، اجرا، ارتباط اختیاری و migration/rollback را ثابت نمی‌کند.
 
 ### محدودیت و کار باقی‌مانده
 
-صفر بودن نقض در classifier فعلی فقط گراف import و قواعد فعلی ممیزی را توصیف می‌کند؛ استقلال runtime را اثبات نمی‌کند. موارد زیر همچنان باید در سطح هر ماژول بررسی و با تست قابل‌بازتولید تأیید شوند:
-
-- تحلیل runtime برای ۲۹ target پویا و بازبینی allowlist مربوط به Autonomous Engineering.
-- بررسی ۵۴۲ محل path-sensitive؛ به‌ویژه مالکیت و مسیر واقعی state، checkpoint، lock، cache، DB و config.
-- بازبینی معنایی ۲۷۱ یال Host composition برای حذف منطق دامنه و زیرساخت اختصاصی از Host.
-- اجرای نصب، import، اجرا و تست از کپی پوشهٔ هر ماژول در پروژهٔ خالی، بدون Host و بدون ماژول‌های دیگر.
-- تست ارتباط اختیاری در حالت مقصد فعال، غیرفعال، timeout و unavailable.
-- آزمون migration، rollback، backup/restore و حفظ کامل داده برای هر ماژول دارای state.
+- ممیزی ایستا هنوز جایگزین اجرای هر ماژول در محیط خالی و بدون Host و سایر ماژول‌ها نیست.
+- ۲۹ target پویا و محل‌های path-sensitive باید از نظر رفتار واقعی و مالکیت فایل بررسی شوند.
+- ۲۶۴ یال Host composition باید از نظر باقی‌ماندن منطق دامنه و زیرساخت اختصاصی در Host بازبینی شوند.
+- چهار کاندید coupling بالا باید با انتقال مسئولیت به ماژول مالک و حفظ Host به‌عنوان bootstrap/adapter عمومی رفع شوند.
+- تست‌های مستقل ماژول‌ها در این SHA نتیجهٔ قابل‌قبول ندارند: اجرای workflow مربوط به آن‌ها لغو شده و هیچ jobی گزارش نشده است.
+- در workflow عمومی، ساخت بستهٔ Python موفق بوده، اما تست کامل پروژه و job تست عمومی روی این شاخه skip شده‌اند؛ بنابراین آن اجرا معادل تست کامل نیست.
+- نصب، import، اجرا و تست از کپی مستقل هر ماژول؛ تست ارتباط مقصد فعال/غیرفعال/timeout/unavailable؛ و آزمون migration/rollback/backup/restore هنوز باید برای هر ماژول جداگانه اثبات شود.
 
 این baseline فقط وضعیت ساختاری و inventory را ثبت می‌کند؛ هیچ معیار پذیرش نهایی را به‌جای تست runtime سبز اعلام نمی‌کند.
 
