@@ -61,6 +61,7 @@ def test_task_routes_are_composed_from_injected_ports():
         "/api/tasks/{task_id}/priority",
         "/api/tasks/{task_id}/schedule",
         "/api/tasks/v1/managed",
+        "/api/tasks/v1/{task_id}",
         "/api/tasks/v1/by-dedupe-key/{dedupe_key}",
         "/api/tasks/v1/{task_id}/cancel",
         "/api/tasks/v1/terminal-ids",
@@ -164,3 +165,24 @@ def test_terminal_task_id_contract_fails_closed_when_store_does_not_support_it()
     with pytest.raises(HTTPException) as error:
         route.endpoint(limit=20, min_terminal_age_seconds=45)
     assert error.value.status_code == 503
+
+
+def test_versioned_task_lookup_returns_contract_envelope():
+    router = create_task_router(
+        task_service=FakeTaskService(),
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/{task_id}")
+    result = route.endpoint(task_id=12)
+    assert result == {
+        "contract_version": 1,
+        "task": {
+            "id": 12,
+            "task_type": "generic",
+            "status": "queued",
+            "payload": {},
+        },
+    }
