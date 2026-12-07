@@ -35,6 +35,28 @@ _SETTINGS_MIGRATION_STATEMENTS = (
     """CREATE INDEX IF NOT EXISTS idx_chat_messages_conversation_id
        ON chat_messages(conversation_id, id)""",
 )
+_LEGACY_IMPORT_TABLE = "chat_legacy_imports"
+_LEGACY_IMPORT_CONTRACT_VERSION = 1
+_LEGACY_IMPORT_MIGRATION_VERSION = 2
+_LEGACY_IMPORT_MIGRATION_NAME = "legacy-settings-import-ledger-v1"
+_LEGACY_IMPORT_MIGRATION_STATEMENTS = (
+    """CREATE TABLE IF NOT EXISTS chat_legacy_imports (
+        contract_version INTEGER NOT NULL,
+        source_fingerprint TEXT NOT NULL,
+        source_schema_version INTEGER,
+        table_name TEXT NOT NULL,
+        row_count INTEGER NOT NULL CHECK(row_count >= 0),
+        row_sha256 TEXT NOT NULL,
+        sequence_value INTEGER,
+        imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(contract_version, source_fingerprint, table_name)
+    )""",
+)
+_LEGACY_CONVERSATION_TABLES = (
+    "chat_conversations",
+    "chat_messages",
+    "chat_message_feedback",
+)
 
 
 class ChatStorageError(RuntimeError):
@@ -66,16 +88,21 @@ def _settings_checksum() -> str:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def _legacy_conversation_schema_matches(connection: sqlite3.Connection) -> bool:
-    expected_tables = {
-        "chat_conversations", "chat_messages", "chat_message_feedback",
-    }
+def _legacy_conversation_schema_matches(
+    connection: sqlite3.Connection,
+    *,
+    allow_extra_tables: bool = False,
+) -> bool:
+    expected_tables = set(_LEGACY_CONVERSATION_TABLES)
     tables = {
         str(row[0]) for row in connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
         )
     }
-    if tables - {_SETTINGS_MIGRATION_TABLE} != expected_tables:
+    if allow_extra_tables:
+        if not expected_tables.issubset(tables):
+            return False
+    elif tables - {_SETTINGS_MIGRATION_TABLE, _LEGACY_IMPORT_TABLE} != expected_tables:
         return False
 
     expected_columns = {
@@ -131,9 +158,40 @@ def _legacy_conversation_schema_matches(connection: sqlite3.Connection) -> bool:
         return False
     if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
         return False
-    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
-        return False
+    for table in _LEGACY_CONVERSATION_TABLES:
+        if connection.execute(f"PRAGMA foreign_key_check({table})").fetchone() is not None:
+            return False
+
+    if _LEGACY_IMPORT_TABLE in tables:
+        expected_log_columns = (
+            "contract_version", "source_fingerprint", "source_schema_version",
+            "table_name", "row_count", "row_sha256", "sequence_value", "imported_at",
+        )
+        actual_log_columns = tuple(
+            str(row["name"]) for row in connection.execute(
+                f"PRAGMA table_info({_LEGACY_IMPORT_TABLE})"
+            )
+        )
+        if actual_log_columns != expected_log_columns:
+            return False
     return True
+
+
+def _migration_checksum(version: int, name: str, statements: tuple[str, ...]) -> str:
+    payload = json.dumps(
+        {"version": version, "name": name, "statements": statements},
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _legacy_import_migration_checksum() -> str:
+    return _migration_checksum(
+        _LEGACY_IMPORT_MIGRATION_VERSION,
+        _LEGACY_IMPORT_MIGRATION_NAME,
+        _LEGACY_IMPORT_MIGRATION_STATEMENTS,
+    )
 
 
 def initialize_conversation_store() -> None:
@@ -172,20 +230,40 @@ def initialize_conversation_store() -> None:
                 f"SELECT version,migration_name,checksum FROM {_SETTINGS_MIGRATION_TABLE}"
             )
         }
-        expected = (_SETTINGS_MIGRATION_NAME, _settings_checksum())
-        if _SETTINGS_MIGRATION_VERSION in applied:
-            if applied[_SETTINGS_MIGRATION_VERSION] != expected:
+        known_versions = {1, _LEGACY_IMPORT_MIGRATION_VERSION}
+        if set(applied) - known_versions:
+            raise ChatStorageError("Chat conversation migration history contains an unknown version.")
+
+        expected_v1 = (_SETTINGS_MIGRATION_NAME, _settings_checksum())
+        if 1 in applied:
+            if applied[1] != expected_v1:
                 raise ChatStorageError("Chat conversation migration checksum mismatch.")
         else:
             if applied:
                 raise ChatStorageError("Chat conversation migration history is incomplete.")
-            # A recognized legacy schema is adopted without rebuilding or rewriting rows.
             for statement in _SETTINGS_MIGRATION_STATEMENTS:
                 conn.execute(statement)
             conn.execute(
                 f"INSERT INTO {_SETTINGS_MIGRATION_TABLE}(version,migration_name,checksum) VALUES (?,?,?)",
-                (_SETTINGS_MIGRATION_VERSION, _SETTINGS_MIGRATION_NAME, _settings_checksum()),
+                (1, _SETTINGS_MIGRATION_NAME, _settings_checksum()),
             )
+
+        expected_v2 = (_LEGACY_IMPORT_MIGRATION_NAME, _legacy_import_migration_checksum())
+        if _LEGACY_IMPORT_MIGRATION_VERSION in applied:
+            if applied[_LEGACY_IMPORT_MIGRATION_VERSION] != expected_v2:
+                raise ChatStorageError("Chat legacy-import migration checksum mismatch.")
+        else:
+            if 1 not in applied and not conn.execute(
+                f"SELECT 1 FROM {_SETTINGS_MIGRATION_TABLE} WHERE version=1"
+            ).fetchone():
+                raise ChatStorageError("Chat legacy-import migration requires conversation schema v1.")
+            for statement in _LEGACY_IMPORT_MIGRATION_STATEMENTS:
+                conn.execute(statement)
+            conn.execute(
+                f"INSERT INTO {_SETTINGS_MIGRATION_TABLE}(version,migration_name,checksum) VALUES (?,?,?)",
+                (_LEGACY_IMPORT_MIGRATION_VERSION, _LEGACY_IMPORT_MIGRATION_NAME, _legacy_import_migration_checksum()),
+            )
+
         if not _legacy_conversation_schema_matches(conn):
             raise ChatStorageError("Chat conversation schema does not match its migration contract.")
         conn.commit()
@@ -213,16 +291,254 @@ def _connect(path: Path) -> Iterator[sqlite3.Connection]:
         connection.close()
 
 
+def _quote_identifier(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+def _sqlite_sequence_value(connection: sqlite3.Connection, table: str) -> int | None:
+    try:
+        row = connection.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+        ).fetchone()
+    except sqlite3.Error:
+        return None
+    return int(row[0]) if row is not None else None
+
+
+def _table_stats(
+    connection: sqlite3.Connection,
+    table: str,
+) -> tuple[int, str, int | None]:
+    info = connection.execute(f"PRAGMA table_info({_quote_identifier(table)})").fetchall()
+    columns = [str(row["name"]) for row in info]
+    if not columns:
+        raise ChatStorageError(f"Legacy Chat table {table!r} has no columns.")
+    primary_key = [
+        str(row["name"])
+        for row in sorted(info, key=lambda item: int(item["pk"]))
+        if int(row["pk"]) > 0
+    ]
+    order_by = primary_key or columns
+    selected = ", ".join(_quote_identifier(column) for column in columns)
+    ordering = ", ".join(_quote_identifier(column) for column in order_by)
+    digest = hashlib.sha256()
+    count = 0
+    for row in connection.execute(
+        f"SELECT {selected} FROM {_quote_identifier(table)} ORDER BY {ordering}"
+    ):
+        payload = json.dumps(
+            [row[column] for column in columns],
+            ensure_ascii=False,
+            separators=(",", ":"),
+        )
+        digest.update(payload.encode("utf-8"))
+        digest.update(b"\\n")
+        count += 1
+    sequence_value = _sqlite_sequence_value(connection, table)
+    digest.update(f"sqlite_sequence:{sequence_value}".encode("ascii"))
+    return count, digest.hexdigest(), sequence_value
+
+
+def _source_schema_version(connection: sqlite3.Connection) -> int | None:
+    tables = {
+        str(row[0]) for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )
+    }
+    for table in ("schema_migrations", "settings_schema_migrations"):
+        if table not in tables:
+            continue
+        columns = {
+            str(row["name"]) for row in connection.execute(
+                f"PRAGMA table_info({_quote_identifier(table)})"
+            )
+        }
+        if "version" not in columns:
+            continue
+        row = connection.execute(
+            f"SELECT MAX(version) FROM {_quote_identifier(table)}"
+        ).fetchone()
+        return int(row[0]) if row and row[0] is not None else None
+    return None
+
+
+def _set_sqlite_sequence(
+    connection: sqlite3.Connection,
+    table: str,
+    sequence_value: int | None,
+) -> None:
+    if sequence_value is None:
+        return
+    row = connection.execute(
+        "SELECT 1 FROM sqlite_sequence WHERE name=?", (table,)
+    ).fetchone()
+    if row is None:
+        connection.execute(
+            "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
+            (table, sequence_value),
+        )
+    else:
+        connection.execute(
+            "UPDATE sqlite_sequence SET seq=? WHERE name=?",
+            (sequence_value, table),
+        )
+
+
+def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> bool:
+    """Copy the exact legacy Chat tables from a read-only Host DB into the private store."""
+    raw_path = source_path or os.environ.get("CHAT_LEGACY_DB_PATH")
+    if not raw_path:
+        return False
+    source_path = Path(raw_path).expanduser().resolve()
+    target_path = _default_path("CHAT_MODULE_DB_PATH", "chat.sqlite3")
+    if not source_path.is_file() or source_path == target_path:
+        return False
+
+    source_uri = source_path.as_uri() + "?mode=ro"
+    source = sqlite3.connect(source_uri, uri=True, timeout=30)
+    source.row_factory = sqlite3.Row
+    try:
+        source_tables = {
+            str(row[0]) for row in source.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        if not (set(_LEGACY_CONVERSATION_TABLES) & source_tables):
+            return False
+        if not _legacy_conversation_schema_matches(source, allow_extra_tables=True):
+            raise UntrackedConversationSchemaError(
+                "Legacy Host settings database has an unrecognized Chat schema; source data was not changed."
+            )
+
+        source_schema_version = _source_schema_version(source)
+        source_stats = {
+            table: _table_stats(source, table)
+            for table in _LEGACY_CONVERSATION_TABLES
+        }
+        fingerprint_payload = {
+            "contract_version": _LEGACY_IMPORT_CONTRACT_VERSION,
+            "source_schema_version": source_schema_version,
+            "tables": {
+                table: {
+                    "row_count": stats[0],
+                    "row_sha256": stats[1],
+                    "sequence_value": stats[2],
+                }
+                for table, stats in source_stats.items()
+            },
+        }
+        source_fingerprint = hashlib.sha256(
+            json.dumps(
+                fingerprint_payload,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+
+        initialize_conversation_store()
+        with _connect(target_path) as target:
+            imported = target.execute(
+                f"""SELECT COUNT(*) FROM {_LEGACY_IMPORT_TABLE}
+                    WHERE contract_version=? AND source_fingerprint=?""",
+                (_LEGACY_IMPORT_CONTRACT_VERSION, source_fingerprint),
+            ).fetchone()[0]
+            if imported:
+                for table, expected_stats in source_stats.items():
+                    actual_stats = _table_stats(target, table)
+                    logged = target.execute(
+                        f"""SELECT row_count,row_sha256,sequence_value
+                            FROM {_LEGACY_IMPORT_TABLE}
+                            WHERE contract_version=? AND source_fingerprint=? AND table_name=?""",
+                        (_LEGACY_IMPORT_CONTRACT_VERSION, source_fingerprint, table),
+                    ).fetchone()
+                    if logged is None or actual_stats != (
+                        int(logged["row_count"]),
+                        str(logged["row_sha256"]),
+                        int(logged["sequence_value"]) if logged["sequence_value"] is not None else None,
+                    ) or actual_stats != expected_stats:
+                        raise ChatStorageError("Previously imported Chat data no longer matches its migration ledger.")
+                return False
+
+            source_total = sum(stats[0] for stats in source_stats.values())
+            target_total = sum(
+                int(target.execute(f"SELECT COUNT(*) FROM {_quote_identifier(table)}").fetchone()[0])
+                for table in _LEGACY_CONVERSATION_TABLES
+            )
+            if source_total == 0:
+                target.execute("BEGIN IMMEDIATE")
+                for table, (row_count, row_sha256, sequence_value) in source_stats.items():
+                    _set_sqlite_sequence(target, table, sequence_value)
+                    target.execute(
+                        f"""INSERT INTO {_LEGACY_IMPORT_TABLE}(
+                            contract_version,source_fingerprint,source_schema_version,
+                            table_name,row_count,row_sha256,sequence_value
+                        ) VALUES (?,?,?,?,?,?,?)""",
+                        (
+                            _LEGACY_IMPORT_CONTRACT_VERSION, source_fingerprint,
+                            source_schema_version, table, row_count, row_sha256, sequence_value,
+                        ),
+                    )
+                target.commit()
+                return False
+            if target_total:
+                raise ChatStorageError(
+                    "Private Chat store already contains data; refusing an unsafe legacy merge. "
+                    "Both databases were left unchanged."
+                )
+
+            target.execute("BEGIN IMMEDIATE")
+            for table, (row_count, row_sha256, sequence_value) in source_stats.items():
+                columns = [
+                    str(row["name"]) for row in source.execute(
+                        f"PRAGMA table_info({_quote_identifier(table)})"
+                    )
+                ]
+                quoted_columns = ", ".join(_quote_identifier(column) for column in columns)
+                placeholders = ", ".join("?" for _ in columns)
+                source_rows = source.execute(
+                    f"SELECT {quoted_columns} FROM {_quote_identifier(table)}"
+                )
+                target.executemany(
+                    f"INSERT INTO {_quote_identifier(table)}({quoted_columns}) VALUES ({placeholders})",
+                    (
+                        tuple(row[column] for column in columns)
+                        for row in source_rows
+                    ),
+                )
+                _set_sqlite_sequence(target, table, sequence_value)
+                actual_stats = _table_stats(target, table)
+                if actual_stats != (row_count, row_sha256, sequence_value):
+                    raise ChatStorageError(
+                        f"Legacy Chat table {table!r} failed row-count/checksum verification."
+                    )
+                target.execute(
+                    f"""INSERT INTO {_LEGACY_IMPORT_TABLE}(
+                        contract_version,source_fingerprint,source_schema_version,
+                        table_name,row_count,row_sha256,sequence_value
+                    ) VALUES (?,?,?,?,?,?,?)""",
+                    (
+                        _LEGACY_IMPORT_CONTRACT_VERSION, source_fingerprint,
+                        source_schema_version, table, row_count, row_sha256, sequence_value,
+                    ),
+                )
+            target.commit()
+        return True
+    finally:
+        source.close()
+
+
 @contextmanager
 def _default_settings_connection():
-    initialize_conversation_store()
+    configure()
     with _connect(_default_path("CHAT_MODULE_DB_PATH", "chat.sqlite3")) as connection:
         yield connection
 
 
 def configure() -> None:
-    """Select Chat's private database adapter; initialization remains lazy until first use."""
-    return None
+    """Initialize the private store and import legacy rows through the versioned file boundary."""
+    initialize_conversation_store()
+    migrate_legacy_conversation_store()
 
 
 def settings_connection():
