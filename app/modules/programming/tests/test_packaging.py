@@ -15,15 +15,18 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     probe = subprocess.run(
         [
             sys.executable, "-I", "-c",
-            "import sys,io; sys.path.insert(0, " + repr(str(target)) + "); "
+            "import sys,io,json; sys.path.insert(0, " + repr(str(target)) + "); "
             "import programming; assert callable(programming.execute_assistance); "
             "from programming.repository import record_run,list_runs; "
             "from programming.adapters.llm_runtime import LLMRuntimeClient; "
             "LLMRuntimeClient.chat=lambda self,prompt,*,system_prompt:'portable draft'; "
             "from programming.cli import main; "
             "sys.stdin=io.StringIO('{\\\"instruction\\\":\\\"write a test\\\"}'); "
+            "output=io.StringIO(); sys.stdout=output; "
             "assert main([])==0; "
-            "assert list_runs()[0]['run_status']=='completed'",
+            "assert json.loads(output.getvalue())['reply']=='portable draft'; "
+            "assert list_runs()[0]['run_status']=='completed'; "
+            "sys.stdout=sys.__stdout__; print('portable draft')",
         ],
         check=True, capture_output=True, text=True, env=env, cwd=tmp_path,
     )

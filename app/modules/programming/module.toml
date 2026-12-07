@@ -40,7 +40,7 @@ tables = ["programming_assistance_runs"]
 [optional_dependencies.llm_runtime]
 optional = true
 enabled_by_default = true
-protocol = "http"
+transport = "http"
 endpoint = "/api/llm/v1/chat"
 base_url_env = "PROGRAMMING_LLM_API_BASE_URL"
 default_base_url = "http://127.0.0.1:8014"
