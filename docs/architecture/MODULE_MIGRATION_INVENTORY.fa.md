@@ -2166,7 +2166,7 @@ app/
 - SHA: `08eaf1f3a16f109e4e145acdb6aac362463032e1`
 - گزارش ممیزی: [Module Isolation Audit run 47886418136](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418136)
 - نتیجهٔ ممیزی ساختاری: موفق؛ `audit_gate_passed=true`.
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418136/artifacts/16090231643)
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418136/artifacts/16090655247)
 - اجرای مستقل ۱۷ ماژول: [Independent Module Tests run 47886418220](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418220)؛ هنگام ثبت این snapshot هنوز در صف/در حال اجرا است.
 - تست کامل پروژه عمداً اجرا نشده است؛ شرط اجرای آن، تکمیل جداسازی تمام ماژول‌هاست.
 
