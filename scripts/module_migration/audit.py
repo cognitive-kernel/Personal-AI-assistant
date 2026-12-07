@@ -221,6 +221,7 @@ HOST_DOMAIN_LOGIC_MIGRATIONS = {
 HOST_COMPOSITION_ADAPTERS = frozenset({
     "app/host/adapters/autonomous_engineering/router.py",
     "app/host/adapters/learning/candidate_routes.py",
+    "app/host/adapters/learning/chat_candidates.py",
     "app/host/adapters/learning/capabilities.py",
     "app/host/adapters/learning/review_routes.py",
     "app/host/adapters/learning/learning_tasks.py",
@@ -254,14 +255,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/host/schema_registry.py": (
         "multiple",
         "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
-    ),
-    "app/host/adapters/learning/chat_candidates.py": (
-        "learning",
-        "Host adapter accesses Learning's retained-knowledge internals and legacy database instead of the module public API/private store.",
-    ),
-    "app/host/adapters/learning/candidate_routes.py": (
-        "learning",
-        "Imports Knowledge domain oracle implementations into Learning route composition.",
     ),
     "app/host/adapters/autonomous_engineering/router.py": (
         "autonomous_engineering",

@@ -69,3 +69,13 @@ def test_learning_api_enforces_optional_bearer_authentication():
     with pytest.raises(HTTPException) as error:
         route.endpoint(_request(), x_contract_version="1", authorization="Bearer wrong")
     assert error.value.status_code == 401
+
+
+
+def test_default_chat_candidate_router_is_owned_by_learning_module():
+    from learning_module.api.candidates import router
+
+    paths = {route.path for route in router.routes}
+    assert "/api/learning/v1/chat-candidates" in paths
+    assert "/api/learning/v1/chat-candidate-context" in paths
+    assert "/api/learning/v1/retained-knowledge/{knowledge_id}" in paths
