@@ -51,9 +51,15 @@ def test_chat_module_runs_without_host_packages(tmp_path, monkeypatch):
 def test_chat_module_uses_only_its_private_database(tmp_path, monkeypatch):
     import inspect
 
-    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "module-owned.sqlite3"))
+    database_path = tmp_path / "module-owned.sqlite3"
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(database_path))
+    monkeypatch.delenv("CHAT_LEGACY_DB_PATH", raising=False)
     configure()
-    assert not (tmp_path / "module-owned.sqlite3").exists()
+    assert database_path.is_file()
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute(
+            "SELECT version FROM chat_module_migrations ORDER BY version"
+        ).fetchall() == [(1,), (2,)]
     conversation = history.create_conversation()
     assert conversation["id"] == 1
     assert (tmp_path / "module-owned.sqlite3").is_file()
