@@ -31,6 +31,7 @@ class FakeTaskService:
     def get_owned_task(self, task_id, worker_id, *, lease_epoch):
         return {"id": task_id, "worker_id": worker_id, "lease_epoch": lease_epoch, "task_type": "parent.job", "payload": {"parent": 1}, "status": "running"}
     def list_tasks_page(self, **kwargs): return {"items": [], "next_cursor": None}
+    def list_terminal_task_ids(self, **kwargs): return [7, 9]
     def get_task(self, task_id): return {"id": task_id, "task_type": "generic", "status": "queued", "payload": {}}
     def delete_task(self, task_id): return {"id": task_id}
     def list_task_events(self, task_id, **kwargs): return {"events": []}
@@ -62,6 +63,7 @@ def test_task_routes_are_composed_from_injected_ports():
         "/api/tasks/v1/managed",
         "/api/tasks/v1/by-dedupe-key/{dedupe_key}",
         "/api/tasks/v1/{task_id}/cancel",
+        "/api/tasks/terminal-ids",
     }
     assert router.dependencies
 
@@ -133,3 +135,32 @@ def test_versioned_task_lookup_uses_dedupe_key():
     )
     route = next(route for route in router.routes if route.path == "/api/tasks/v1/by-dedupe-key/{dedupe_key}")
     assert route.endpoint("learning-job:42")["id"] == 7
+
+
+def test_terminal_task_id_contract_returns_only_settled_ids():
+    router = create_task_router(
+        task_service=FakeTaskService(),
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/terminal-ids")
+    result = route.endpoint(limit=20, min_terminal_age_seconds=45)
+    assert result == {"contract_version": 1, "task_ids": [7, 9]}
+
+
+def test_terminal_task_id_contract_fails_closed_when_store_does_not_support_it():
+    service = FakeTaskService()
+    delattr(service, "list_terminal_task_ids")
+    router = create_task_router(
+        task_service=service,
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(route for route in router.routes if route.path == "/api/tasks/terminal-ids")
+    with pytest.raises(HTTPException) as error:
+        route.endpoint(limit=20, min_terminal_age_seconds=45)
+    assert error.value.status_code == 503
