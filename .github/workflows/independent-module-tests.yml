@@ -166,6 +166,7 @@ jobs:
               "tests/test_hardware": {"platform_adapters"},
               "tests/test_knowledge": {"knowledge"},
               "tests/test_learning": {"learning"},
+              "tests/test_learning_review_channels.py": {"learning"},
               "tests/test_lesson": {"learning"},
               "tests/test_llm": {"llm_runtime"},
               "tests/test_ollama": {"llm_runtime"},
@@ -278,7 +279,7 @@ jobs:
           PY
 
   learning-host-adapter:
-    name: Learning Host composition (isolated)
+    name: Learning Host composition and review integration (isolated)
     needs: discover
     if: contains(fromJSON(needs.discover.outputs.modules), 'learning')
     runs-on: ubuntu-latest
@@ -288,8 +289,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install -e ".[dev]"
-      - name: Test only the Learning Host composition boundary
-        run: python -m pytest -q app/host/adapters/learning/tests/test_service.py
+      - name: Test Learning Host composition and review task integration
+        run: python -m pytest -q app/host/adapters/learning/tests/test_service.py tests/test_learning_review_channels.py
 
   research-host-adapter:
     name: Research Host composition (isolated)

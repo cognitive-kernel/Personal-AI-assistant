@@ -417,7 +417,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     assert {
         "app/host/schema_registry.py",
         "app/host/adapters/autonomous_engineering/router.py",
-        "app/host/adapters/learning/review_tasks.py",
     } <= host_candidates
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
     assert "app/host/adapters/learning/chat_candidates.py" not in host_candidates
@@ -518,3 +517,31 @@ def test_learning_review_routes_are_a_public_module_mount_not_host_composition()
         item["path"] for item in candidates
     }
     assert "app/host/adapters/learning/review_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
+
+
+def test_learning_review_task_bridge_only_translates_task_errors():
+    from pathlib import Path
+    import ast
+
+    path = audit_module.ROOT / "app/host/adapters/learning/review_tasks.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    imports = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imports.append(node.module)
+    assert "app.modules.learning.api.review_tasks" in imports
+    assert "app.task_worker" in imports
+    assert not any(
+        name.startswith("app.modules.") and name != "app.modules.learning.api.review_tasks"
+        for name in imports
+    )
+    assert not any(
+        name.startswith("app.sandbox") or name.startswith("app.learning_")
+        for name in imports
+    )
+    candidates = audit_module.host_internal_coupling_candidates()
+    assert "app/host/adapters/learning/review_tasks.py" not in {
+        item["path"] for item in candidates
+    }
