@@ -3,17 +3,45 @@
 > مبنا: درخت مخزن در شاخهٔ `refactor/independent-module-layout` در زمان تهیهٔ این سند. این سند فهرست اولیهٔ فایل‌های دامنه‌ای است؛ پیش از هر جابه‌جایی باید گراف import و مصرف مسیرهای فایل در همان SHA دوباره تولید شود.
 
 
-## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۶
+## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
 
-آخرین ممیزی قابل‌بازتولید در SHA `ed1ed1ccf3a428bdb921161646900bbeca229b52` انجام شد؛ جزئیات کامل و محدودیت‌های تحلیل در [MODULE_ISOLATION_BASELINE_2026-12-06.fa.md](MODULE_ISOLATION_BASELINE_2026-12-06.fa.md) ثبت شده است.
+آخرین ممیزی قابل‌بازتولید روی SHA `492293431d7e21c0d50b5d2ae8b4a0421ad4e580` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
 
-- ۱٬۵۴۵ فایل tracked در inventory و ۱٬۲۴۷ فایل Python تحلیل شده‌اند؛ ۶۷۵ ورودی صریح مالکیت وجود دارد و فایل بی‌مالک/خطای manifest گزارش نشده است.
-- ۶٬۳۴۳ یال import، ۹۵ محل dynamic import، ۲۹ target پویا و حل‌نشده، ۸ محل file loader و ۵۳۶ محل حساس به مسیر شناسایی شده‌اند.
-- صفر نقض مرز import/UI طبق classifier فعلی و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک گزارش شده است؛ این اعداد استقلال runtime را اثبات نمی‌کنند.
-- ۲۶۶ یال Host composition باید از نظر باقی‌نماندن منطق دامنه در Host بازبینی شوند.
-- هر ۱۷ ماژول هنوز `standalone = false` دارند. گیت‌های نصب مستقل، اجرای بدون Host، ارتباط اختیاری و migration/rollback همچنان الزامی‌اند.
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919)
+- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919/artifacts/16023759362)
+- ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
 
-این baseline جایگزین نگاشت اولیهٔ زیر نیست؛ نگاشت و موارد باقیماندهٔ هر ماژول باید با این SHA و خروجی artifact تطبیق داده شوند.
+نتایج:
+
+- ۱٬۵۷۰ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
+- دسته‌بندی inventory: ۷۳۴ کد/سایر، ۶۸ تنظیمات، ۱۴۲ مستندات، ۴۵۷ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
+- ۶۷۷ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
+- ۶٬۴۷۷ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
+- ۹۵ فایل دارای محل dynamic import و ۱۱۵ فراخوانی؛ ۲۹ فراخوانی target غیرقابل‌حل ایستا دارند. از این میان فقط یک target حل‌نشده در کد ماژول است: lazy export نسبی در `app/modules/autonomous_engineering/__init__.py` که در allowlist با توضیح محدود و قابل‌بازبینی ثبت شده است؛ مورد تأییدنشده‌ای باقی نمانده است.
+- ۸ محل `spec_from_file_location` در تست‌ها؛ صفر dynamic file load شناسایی‌شده در کد ماژول.
+- ۵۴۲ محل path-sensitive و ۶٬۰۴۷ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
+- ۲۷۱ یال Host composition؛ این یال‌ها باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
+- ۲۵ فایل UI داخل ماژول‌ها و صفر نقض مرز UI.
+- قرارداد ساختاری دیتابیس برای ۱۷ ماژول و صفر خطای ساختاری؛ این نتیجه اجرای migration، rollback یا حفظ دادهٔ واقعی را اثبات نمی‌کند.
+- صفر فایل Legacy دامنه‌ای طبق فهرست کاندیدهای ممیزی و صفر کاندید منطق دامنهٔ باقی‌مانده در Host.
+- خطای parse در فایل‌های Python: صفر.
+
+### وضعیت standalone
+
+در ممیزی قبلی پنج manifest مقدار `standalone = true` داشتند: `ai_learning`، `chat`، `cloud_quota`، `platform_adapters` و `storage`. چون همهٔ گیت‌های پذیرش runtime، ارتباط اختیاری و migration/rollback برای آن‌ها هنوز اثبات نشده بود، در commit `4922934` مقدار هر پنج مورد به `false` تغییر کرد. در SHA این baseline، هر ۱۷ ماژول `standalone = false` دارند و هیچ ماژولی مستقلِ تأییدشده اعلام نمی‌شود.
+
+### محدودیت و کار باقی‌مانده
+
+صفر بودن نقض در classifier فعلی فقط گراف import و قواعد فعلی ممیزی را توصیف می‌کند؛ استقلال runtime را اثبات نمی‌کند. موارد زیر همچنان باید در سطح هر ماژول بررسی و با تست قابل‌بازتولید تأیید شوند:
+
+- تحلیل runtime برای ۲۹ target پویا و بازبینی allowlist مربوط به Autonomous Engineering.
+- بررسی ۵۴۲ محل path-sensitive؛ به‌ویژه مالکیت و مسیر واقعی state، checkpoint، lock، cache، DB و config.
+- بازبینی معنایی ۲۷۱ یال Host composition برای حذف منطق دامنه و زیرساخت اختصاصی از Host.
+- اجرای نصب، import، اجرا و تست از کپی پوشهٔ هر ماژول در پروژهٔ خالی، بدون Host و بدون ماژول‌های دیگر.
+- تست ارتباط اختیاری در حالت مقصد فعال، غیرفعال، timeout و unavailable.
+- آزمون migration، rollback، backup/restore و حفظ کامل داده برای هر ماژول دارای state.
+
+این baseline فقط وضعیت ساختاری و inventory را ثبت می‌کند؛ هیچ معیار پذیرش نهایی را به‌جای تست runtime سبز اعلام نمی‌کند.
 
 ## تصمیم معماری قطعی
 
