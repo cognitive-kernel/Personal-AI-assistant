@@ -64,7 +64,7 @@ def queue_task(
     priority: int,
     dedupe_key: str,
 ) -> dict[str, Any]:
-    task = create_managed_task(payload, dedupe_key=dedupe_key, priority=priority)
+    task = create_managed_task(SANDBOX_TASK_TYPE, payload, dedupe_key=dedupe_key, priority=priority)
     if task is None:
         raise RuntimeError("Task Runtime is disabled or unavailable.")
     return task
