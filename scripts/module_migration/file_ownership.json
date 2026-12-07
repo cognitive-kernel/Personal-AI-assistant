@@ -643,6 +643,7 @@
     "tests/test_ollama_runtime_benchmark.py": "host",
     "tests/test_optional_learning_integration.py": "host",
     "tests/test_pinned_http.py": "host",
+    "tests/test_programming_llm_runtime_http.py": "host",
     "tests/test_programming_tasks.py": "host",
     "tests/test_repair_legacy_corrupted_content.py": "host",
     "tests/test_repair_legacy_rejected_candidates.py": "host",
