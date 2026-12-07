@@ -480,103 +480,37 @@ def _migrate_recognized_legacy_learning_database(
 
         # Export legacy rows to versioned files first. Module packages consume
         # only their own export contracts and never open the Learning database.
-        source_columns = ("id", "url", "title", "content_hash", "license_note", "status", "fetched_at", "created_at")
-        chunk_columns = ("id", "source_id", "chunk_index", "content", "embedding_json", "embedding_model")
-        source_rows = [
-            dict(zip(source_columns, row))
-            for row in source.execute(
-                "SELECT " + ",".join(source_columns) + " FROM knowledge_sources ORDER BY id"
-            )
-        ]
-        chunk_rows = [
-            dict(zip(chunk_columns, row))
-            for row in source.execute(
-                "SELECT " + ",".join(chunk_columns) + " FROM knowledge_chunks ORDER BY id"
-            )
-        ]
-        index_sequences = {}
-        for table in ("knowledge_sources", "knowledge_chunks"):
-            sequence_row = source.execute(
-                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
-            ).fetchone()
-            index_sequences[table] = int(sequence_row[0]) if sequence_row else 0
-        index_export = write_export(".knowledge-source-index.json", {
-            "format": "knowledge-source-index-export",
-            "version": 1,
-            "sources": source_rows,
-            "chunks": chunk_rows,
-            "sequences": index_sequences,
-        })
-        from app.modules.knowledge import source_index as knowledge_source_index
-        imported_index = knowledge_source_index.import_source_index_export(str(index_export))
-        if imported_index != {
-            "sources": source_counts["knowledge_sources"],
-            "chunks": source_counts["knowledge_chunks"],
-        }:
-            raise RuntimeError("Legacy Knowledge source-index transfer failed row-count validation.")
+        from app.modules.knowledge.api.legacy_import import import_legacy_source_index
 
-        record_base_columns = (
-            "id", "topic", "problem", "hypothesis", "status", "source_evidence_json",
-            "test_plan_json", "test_results_json", "takeaway", "version", "created_at",
-            "updated_at", "related_knowledge_id", "related_consensus_id", "originating_knowledge_id",
+        imported_index = import_legacy_source_index(
+            source,
+            write_export=write_export,
+            expected_counts={
+                "sources": source_counts["knowledge_sources"],
+                "chunks": source_counts["knowledge_chunks"],
+            },
         )
-        old_record_columns = {
-            row[1] for row in source.execute("PRAGMA table_info(learning_experiences)")
-        }
-        record_columns = tuple(column for column in record_base_columns if column in old_record_columns)
-        records = []
-        for row in source.execute(
-            "SELECT " + ",".join(record_columns) + " FROM learning_experiences ORDER BY id"
-        ):
-            item = dict(zip(record_columns, row))
-            for optional in ("related_knowledge_id", "related_consensus_id", "originating_knowledge_id"):
-                item.setdefault(optional, None)
-            records.append(item)
-        version_columns = (
-            "id", "experience_id", "version", "topic", "problem", "hypothesis", "status",
-            "source_evidence_json", "test_plan_json", "test_results_json", "takeaway", "created_at",
-        )
-        versions = [
-            dict(zip(version_columns, row))
-            for row in source.execute(
-                "SELECT " + ",".join(version_columns) + " FROM learning_experience_versions ORDER BY id"
-            )
-        ]
-        record_sequences = {}
-        for source_table, target_table in (
-            ("learning_experiences", "experience_records"),
-            ("learning_experience_versions", "experience_versions"),
-        ):
-            sequence_row = source.execute(
-                "SELECT seq FROM sqlite_sequence WHERE name=?", (source_table,)
-            ).fetchone()
-            record_sequences[target_table] = int(sequence_row[0]) if sequence_row else 0
-        records_export = write_export(".experience-records.json", {
-            "format": "experience-records-export",
-            "version": 1,
-            "records": records,
-            "versions": versions,
-            "sequences": record_sequences,
-        })
-        from app.modules.experience import records as experience_records
-        imported_experiences = experience_records.import_records_export(str(records_export))
-        if imported_experiences != {
-            "experiences": source_counts["learning_experiences"],
-            "versions": source_counts["learning_experience_versions"],
-        }:
-            raise RuntimeError("Legacy Experience record transfer failed row-count validation.")
 
-        embedding_export = write_export(".experience-embeddings.json", {
-            "format": "experience-embedding-export",
-            "version": 1,
-            "records": [],
-        })
-        from app.modules.experience import embedding_cache as experience_embedding_cache
-        imported_experience_embeddings = experience_embedding_cache.import_legacy_embedding_export(
-            str(embedding_export)
+
+        from app.modules.experience.api.legacy_import import (
+            import_legacy_experience_embeddings,
+            import_legacy_experience_records,
         )
-        if imported_experience_embeddings != 0:
-            raise RuntimeError("Unexpected legacy embedding cache rows in reviewed schema fingerprint.")
+
+        imported_experiences = import_legacy_experience_records(
+            source,
+            write_export=write_export,
+            expected_counts={
+                "experiences": source_counts["learning_experiences"],
+                "versions": source_counts["learning_experience_versions"],
+            },
+        )
+        imported_experience_embeddings = import_legacy_experience_embeddings(
+            source,
+            write_export=write_export,
+            expected_count=source_counts["learning_experience_embeddings"],
+        )
+
 
         # The destination handle is closed above. Close the read-only source
         # connection explicitly as well: Windows may refuse replacement while
