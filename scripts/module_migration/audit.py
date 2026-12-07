@@ -260,10 +260,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "autonomous_engineering",
         "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",
     ),
-    "app/host/adapters/learning/review_routes.py": (
-        "learning",
-        "Host route composition still injects Sandbox, consent, channel ledger and enqueue objects into Learning.",
-    ),
     "app/host/adapters/learning/review_tasks.py": (
         "learning",
         "Host task bridge still injects Sandbox, Experience and Learning provider objects into module-owned review orchestration.",

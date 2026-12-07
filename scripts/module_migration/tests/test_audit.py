@@ -510,3 +510,12 @@ def test_audit_gate_blocks_host_runtime_coupling_and_optional_host_ports():
 
 def test_audit_gate_passes_when_all_acceptance_blockers_are_zero():
     assert audit_module.audit_gate_blockers({}) == []
+
+
+
+def test_learning_review_routes_are_a_public_module_mount_not_host_composition():
+    candidates = audit_module.host_internal_coupling_candidates()
+    assert "app/host/adapters/learning/review_routes.py" not in {
+        item["path"] for item in candidates
+    }
+    assert "app/host/adapters/learning/review_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
