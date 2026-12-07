@@ -1,8 +1,9 @@
 """Host composition bridge for Learning's module-owned task lifecycle."""
 from typing import Any
 
-from ....db import learning_connection
-from .... import ollama, task_manager
+from .... import ollama
+from ....modules.learning.infrastructure.database import learning_connection
+from ....modules.learning.infrastructure.task_runtime_adapter import task_runtime
 from ....task_worker import PermanentTaskError, RetryableTaskError
 from ....modules.learning.api import task_lifecycle as _lifecycle
 
@@ -23,14 +24,14 @@ def enqueue_learning_task(
         task_context=task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
-        task_runtime=task_manager,
+        task_runtime=task_runtime,
         learning_connection=learning_connection,
     )
 
 
 def reconcile_queued_learning_tasks() -> int:
     return _lifecycle.reconcile_queued_learning_tasks(
-        task_runtime=task_manager,
+        task_runtime=task_runtime,
         learning_connection=learning_connection,
         enqueue_task=enqueue_learning_task,
     )
