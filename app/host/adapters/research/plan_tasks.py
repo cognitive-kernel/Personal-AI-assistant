@@ -1,30 +1,61 @@
-"""Host composition adapter for portable, resumable Research plan execution."""
+"""Host task-runner composition for the public Research plan-task contract."""
 from __future__ import annotations
-from typing import Any
-from .... import chat_research, ollama
-from ....task_worker import TaskContext, TaskInterrupted
-from ....modules.research import planner as _planner
-from ....modules.research import plan_task as _plan_task
-from ....modules.research import repository as _research_repository
 
-RESEARCH_PLAN_TASK_TYPE = "research.plan"
+from typing import Any
+
+from ....modules.research.api.plan_tasks import (
+    RESEARCH_PLAN_TASK_TYPE,
+    ResearchPlanValidationError,
+    build_research_plan,
+    parse_plan_response,
+    run_plan_task,
+    validate_plan,
+    validate_plan_payload,
+    validate_plan_checkpoint,
+)
+from ....task_worker import PermanentTaskError, TaskInterrupted
+
+RESEARCH_PLAN_TASK_TYPE = RESEARCH_PLAN_TASK_TYPE
 _MAX_ANSWER_CHARS = 12000
-validate_plan_payload = _planner.validate_plan_payload
-validate_plan = _planner.validate_plan
-_parse_plan_response = _planner.parse_plan_response
+
 
 def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
-    return _planner.build_plan(goal, chat=ollama.chat, max_steps=max_steps)
+    """Compatibility entrypoint backed only by Research-owned adapters."""
+    return build_research_plan(goal, max_steps=max_steps)
+
 
 def _valid_checkpoint(value: Any, max_steps: int):
-    return _plan_task._valid_checkpoint(value, max_steps)
+    """Compatibility entrypoint backed by the public Research contract."""
+    return validate_plan_checkpoint(value, max_steps=max_steps)
 
-def handle_research_plan_task(payload: dict[str, Any], checkpoint: dict[str, Any] | None,
-                              context: TaskContext) -> dict[str, Any]:
+
+def _parse_plan_response(response: str, *, max_steps: int) -> list[dict[str, str]]:
+    return parse_plan_response(response, max_steps=max_steps)
+
+
+def handle_research_plan_task(
+    payload: dict[str, Any],
+    checkpoint: dict[str, Any] | None,
+    context: Any,
+) -> dict[str, Any]:
+    """Run a Research-owned plan while preserving Host task cancellation semantics."""
     try:
-        return _plan_task.run_research_plan_task(payload, checkpoint, context,
-            build_plan=build_plan, answer=chat_research.answer,
-            interruption_exceptions=(TaskInterrupted,), record_run=_research_repository.record_run)
-    except _plan_task.ResearchPlanValidationError as exc:
-        from ....task_worker import PermanentTaskError
+        return run_plan_task(
+            payload,
+            checkpoint,
+            context,
+            interruption_exceptions=(TaskInterrupted,),
+        )
+    except ResearchPlanValidationError as exc:
         raise PermanentTaskError(str(exc)) from exc
+
+
+__all__ = [
+    "RESEARCH_PLAN_TASK_TYPE",
+    "build_plan",
+    "validate_plan_payload",
+    "validate_plan",
+    "_parse_plan_response",
+    "_valid_checkpoint",
+    "handle_research_plan_task",
+]

@@ -274,10 +274,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "learning",
         "Injects Host and sibling-module objects into Learning-owned candidate lifecycle logic.",
     ),
-    "app/host/adapters/research/plan_tasks.py": (
-        "research",
-        "Calls Chat and LLM Runtime module services in-process from Research task composition.",
-    ),
     "app/host/adapters/autonomous_engineering/router.py": (
         "autonomous_engineering",
         "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",

@@ -36,7 +36,7 @@ def _origin() -> str:
         raise OllamaUnavailable("Ollama endpoint configuration is invalid.") from exc
 
 
-def chat(message: str, history: list[dict[str, str]] | None = None, *, system_prompt: str = "") -> str:
+def chat(message: str, history: list[dict[str, str]] | None = None, *, system_prompt: str = "", purpose: str | None = None) -> str:
     model = os.environ.get("RESEARCH_OLLAMA_MODEL", os.environ.get("OLLAMA_MODEL", "")).strip()
     if not model:
         raise OllamaUnavailable("RESEARCH_OLLAMA_MODEL is not configured.")

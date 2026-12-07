@@ -13,6 +13,7 @@ _EXPORTS = {
     "discover_sources": ("..adapters.web_sources", "discover_sources"),
     "fetch_public_document": ("..adapters.web_sources", "fetch_public_document"),
     "create_source_router": (".source_routes", "create_source_router"),
+    "run_plan_task": (".plan_tasks", "run_plan_task"),
     "configure_chat_audit_http_transport": (
         "..infrastructure.chat_audit_client",
         "configure_http_transport",
