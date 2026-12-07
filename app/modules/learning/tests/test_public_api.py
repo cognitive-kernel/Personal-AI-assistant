@@ -3,6 +3,7 @@ from app.modules.learning import prerequisite_ancestors, validate_prerequisite_u
 from app.modules.learning.api import claim_test_coverage
 from app.modules.learning.api import task_runtime_client
 from app.modules.learning.api import legacy_candidates_migration
+from app.modules.learning.api import candidate_failures, observability, review_adapters
 
 
 def test_learning_oracle_contracts_are_exposed_through_public_api():
@@ -27,3 +28,9 @@ def test_learning_task_runtime_http_client_is_exposed_through_public_api():
 
 def test_learning_legacy_candidate_migration_is_exposed_through_public_api():
     assert callable(legacy_candidates_migration.migrate_legacy_chat_candidates)
+
+
+def test_learning_host_compatibility_contracts_are_exposed_through_public_api():
+    assert callable(candidate_failures.record_candidate_test_failure)
+    assert callable(observability.collect_learning_operational_metrics)
+    assert callable(review_adapters.build_reviewers)
