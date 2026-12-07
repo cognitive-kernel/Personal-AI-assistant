@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ....modules.research.api.plan_tasks import (
-    RESEARCH_PLAN_TASK_TYPE,
+    RESEARCH_PLAN_TASK_TYPE as _RESEARCH_PLAN_TASK_TYPE,
     ResearchPlanValidationError,
     build_research_plan,
     parse_plan_response,
@@ -15,7 +15,7 @@ from ....modules.research.api.plan_tasks import (
 )
 from ....task_worker import PermanentTaskError, TaskInterrupted
 
-RESEARCH_PLAN_TASK_TYPE = RESEARCH_PLAN_TASK_TYPE
+RESEARCH_PLAN_TASK_TYPE = _RESEARCH_PLAN_TASK_TYPE
 _MAX_ANSWER_CHARS = 12000
 
 
