@@ -2070,25 +2070,31 @@ app/
 - Research: app/host/adapters/research/plan_tasks.py
 - Host schema coordinator: app/host/schema_registry.py
 
-### Learning: وضعیت واقعی persistence و portها
+### Learning: وضعیت فعلی مالکیت persistence و ارتباطات
 
-۱۳ فایل runtime که هنوز از Host port استفاده می‌کنند: browser_learning.py، candidate_channels.py، capabilities.py، curriculum_evolution.py، curriculum_tasks.py، durable_budget.py، knowledge_graph.py، learning_service.py، practical.py، recommendations.py، review_channels.py، source_sync.py و spaced_repetition.py.
+- تمام ۲۹ جدول نهایی متعلق به Learning در migration شمارهٔ ۳ بستهٔ `app/modules/learning/infrastructure/migrations.py` قرار گرفته‌اند؛ `app/modules/learning/module.toml` نیز `schema_version = 3` دارد.
+- schema شامل تعریف جدول‌ها، indexها و foreign keyهای داخلی است. artifact ممیزی `learning-owned-schema` تعداد ۲۹ جدول را از registry قدیمی استخراج و با schema متعلق به Learning تطبیق می‌دهد.
+- مسیر DB خصوصی از `LEARNING_MODULE_DB_PATH` تنظیم می‌شود و مقدار پیش‌فرض `~/.learning/learning.sqlite3` است. اجرای migration و اتصال فقط در زیرساخت خود Learning انجام می‌شود.
+- تعداد مصرف‌کننده‌های Host port در کد runtime ماژول Learning اکنون صفر است؛ تعداد وابستگی‌های manifest با `transport = "host-port"` نیز صفر است.
+- ارتباطات بیرونی Learning با clientهای مستقل ماژول انجام می‌شود: Knowledge از قرارداد `knowledge-source-search/v1`، Research از `research-sources/v1`، Experience از `experience-list/v1`، Task Runtime از `managed-task-dispatch/v1` و Ollama/OpenAI-compatible از client مستقل inference.
+- تشخیص منابع CPU/RAM نیز در `infrastructure/hardware.py` متعلق به خود Learning است.
+- `application/learning_service.py` دیگر `get_port` یا `port_proxy` مصرف نمی‌کند. `curriculum_tasks.py` و `source_sync.py` نیز از clientهای داخلی ماژول استفاده می‌کنند.
+- Host service adapter به public API ماژول alias شده است؛ Host task bridge فقط خطای ماژول را به نوع خطای Task Worker ترجمه می‌کند و DB یا Task Runtime داخلی را تزریق نمی‌کند.
+- با وجود این پیشرفت، `standalone = false` باقی می‌ماند؛ route/lifecycleهای باقی‌مانده در Host هنوز باید به public API ماژول منتقل شوند.
 
-تنها وابستگی manifest صریح از این نوع، capability_database است که هنوز به db.learning_connection اشاره می‌کند. DB خصوصی فعلی Learning فقط migrationهای محدود semantic review و chat candidate را دارد؛ جایگزین کامل DB قدیمی نیست.
+### تفکیک ۴۸ جدول نهایی در registry قدیمی
 
-### جدول‌های باقی‌مانده در schema قدیمی Learning
+این ۴۸ جدول، نتیجهٔ اعمال drop/renameهای تاریخی بر registry قدیمی هستند. انتقال schema متعلق به Learning انجام شده؛ ۱۹ جدول متعلق به ماژول‌های دیگر هنوز نیازمند انتقال مالکیت‌اند.
 
-بررسی migration registry تا نسخهٔ ۵۸ و اعمال drop/renameهای آن، ۴۸ جدول باقی‌مانده را نشان می‌دهد. مالکیت دامنه‌ای آن‌ها به‌صورت زیر تفکیک می‌شود:
-
-| مالک | تعداد | تصمیم مهاجرت |
+| مالک | تعداد | وضعیت |
 |---|---:|---|
-| Learning | ۲۹ | انتقال schema/repository و تمام state به DB خصوصی Learning |
-| Knowledge | ۱۶ | داده‌های legacy/rollback؛ پس از اثبات parity فقط Knowledge DB و حذف کنترل‌شدهٔ نسخهٔ قدیمی |
-| Task Runtime | ۲ | cutover کامل reader/writerها به Task Runtime API/DB و حذف legacy queue/events |
-| Chat | ۱ | انتقال/تطبیق به Chat-owned DB و حذف legacy feedback |
-| جمع | ۴۸ | هیچ جدول تا پایان تطبیق داده و rollback حذف نشود |
+| Learning | ۲۹ | schema و migration نسخهٔ ۳ در DB خصوصی Learning؛ حذف نسخه‌های تاریخی تکراری از Host هنوز باقی است |
+| Knowledge | ۱۶ | انتقال schema/repository به DB خصوصی Knowledge باقی است |
+| Task Runtime | ۲ | انتقال schema و مالکیت persistence به Task Runtime باقی است |
+| Chat | ۱ | انتقال schema به DB خصوصی Chat باقی است |
+| جمع | ۴۸ | داده‌های توسعه‌ای قابل بازسازی‌اند؛ importer، کپی داده و rollback داده لازم نیست |
 
-این شمارش از SQL migration registry استخراج شده است و باید در محیط واقعی با تعداد سطر، schema fingerprint، foreign-key check و hash داده تأیید شود. هیچ ATTACH یا foreign key بین فایل‌های DB مجاز نیست.
+هیچ `ATTACH` یا foreign key بین فایل‌های DB مجاز نیست. معیار انتقال، مالکیت schema و رفتار repository/API است؛ نه حفظ دادهٔ آزمایشی یا checksum سطرها.
 
 ### اصلاح ارتباط reviewer در Learning
 
@@ -2099,169 +2105,54 @@ app/
 
 ### گام‌های اجرایی بعدی
 
-۱. انتقال schema و repository تمام ۲۹ جدول Learning به migrationهای checksummed در بستهٔ Learning؛ دیتابیس توسعه‌ای قدیمی قابل بازسازی است و نیازی به importer یا حفظ داده‌های آزمایشی آن وجود ندارد. قراردادهای schema، نام ستون‌ها، constraintها، indexها و رفتار repository باید حفظ و با تست پوشش داده شوند.
-۲. برای ۱۶ جدول Knowledge، دو جدول Task Runtime و یک جدول Chat، schema و کد را به ماژول مالک منتقل کن؛ چون دادهٔ مهمی وجود ندارد، دیتابیس‌های توسعه‌ای این ماژول‌ها در صورت نیاز بازسازی شوند. مالکیت schema و رفتار برنامه باید حفظ شود، نه دادهٔ آزمایشی قدیمی.
-۳. حذف capability_database و ۱۳ Host port از Learning؛ جایگزینی با persistence کاملاً متعلق به Learning و clientهای مستقل HTTP/file-exchange برای Knowledge، Experience، Research، Task Runtime، LLM Runtime و Platform. برای مقصد غیرفعال یا در دسترس‌نبودنی، fallback صریح و بدون crash تست شود.
-۴. رفع ۱۱ کاندید coupling؛ Host فقط public bootstrap/router composition را نگه دارد و هیچ callable، repository، connection یا domain service را به‌عنوان وابستگی درون‌فرایندی به ماژول تزریق نکند.
-۵. تست ساخت schema از صفر، تست repository و قراردادهای API، تست نصب/import/اجرای مستقل بدون Host، تست degraded/full integration روی Linux و Windows و اجرای مجدد ممیزی کامل.
+۱. حذف migrationهای تاریخی Learning از `app/host/schema_registry.py` پس از تأیید اینکه هیچ مسیر Host دیگر DB قدیمی Learning را باز نمی‌کند؛ Host نباید DB ماژول‌ها را migrate کند.
 
-تذکر: هیچ migration داده‌ای، کپی داده، hash تطبیق داده، backup یا rollback دادهٔ آزمایشی لازم نیست. این استثنا مجوز حذف کد، schema، تست، تنظیمات، assets یا مستندات نیست. تا عبور از تمام گیت‌ها هیچ standalone=true مجاز نیست و main تغییر نمی‌کند.
+۲. انتقال ۱۶ جدول Knowledge به migrationهای checksummed و DB خصوصی Knowledge؛ سپس جایگزینی تمام دسترسی‌های مستقیم Host با public API و client HTTP نسخه‌دار.
 
+۳. انتقال دو جدول Task Runtime و یک جدول Chat به DBهای مالک خود و حذف migrationهای متناظر از Host registry.
 
+۴. رفع هشت Host coupling باقی‌مانده: autonomous-engineering router، Knowledge lifecycle، Learning candidate/capability/chat-candidate/review routes و tasks، و schema registry. Host فقط discovery، configuration، startup و اتصال public API را نگه دارد.
 
-## ممیزی تأییدی روی سرشاخهٔ فعلی — ۲۰۲۶-۱۲-۰۷
+۵. برای هر ماژول، نصب از بیرون checkout، import بدون Host، اجرای مستقل، تست‌های اختصاصی، ارتباط فعال از طریق قرارداد نسخه‌دار و fallback در حالت غیرفعال/عدم دسترسی را تأیید کن. تست کامل پروژه فقط پس از تکمیل جداسازی تمام ماژول‌ها اجرا شود.
 
-- SHA ممیزی‌شده: `a0132a52b20e6b600439a354c029624f8b040d03`
-- اجرای ممیزی معماری: [Module Isolation Audit run 47830543696](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47830543696)
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47830543696/artifacts/16063044549)
-- نتیجهٔ تست اصلی پروژه روی همین SHA: موفق؛ run `47830543608`.
-- نتیجهٔ گیت معماری: ناموفق؛ job ممیزی با exit code 1 خاتمه یافت و هیچ ادعای استقلالی تأیید نمی‌شود.
+۶. پس از انتقال مالکیت، ممیزی exact-head را تکرار کن. تا زمانی که همهٔ گیت‌ها سبز نشده‌اند، هیچ ماژولی `standalone = true` نمی‌گیرد و هیچ تغییری وارد `main` نمی‌شود.
 
-### اعداد ممیزی exact-head
+تذکر: دیتابیس‌های توسعه‌ای این پروژه دادهٔ مهمی ندارند و در صورت نیاز قابل بازسازی‌اند. این موضوع مجوز حذف source code، schema موردنیاز، تست، تنظیمات، assets یا مستندات نیست.
 
-- ۱٬۶۱۵ فایل tracked؛ ۱٬۳۱۱ فایل Python تحلیل‌شده؛ ۶٬۵۹۴ یال import.
-- ۹۶ فایل دارای dynamic import؛ ۱۱۷ dynamic call؛ ۳۱ target حل‌نشدهٔ کلی.
-- ۵۴۴ فایل/محل path-sensitive؛ ۸ file-loader پویا؛ صفر dynamic file-load boundary violation.
-- صفر فایل بدون مالک؛ صفر فایل متعلق به ماژول خارج از پوشهٔ مالک؛ صفر خطای parse.
-- صفر import ممنوع بین ماژول‌ها، صفر یال Legacy ماژول به Host، صفر نقض UI و صفر نقض مرز import گزارش شده است.
-- ۱۱ مورد Host internal coupling، ۱۳ استفادهٔ runtime از Host port در Learning و یک وابستگی manifest با `transport = "host-port"` باقی است.
-- ۱۷ قرارداد ساختاری دیتابیس معتبر است؛ این عدد جایگزین انتقال داده، آزمون parity یا rollback نیست.
-- هر ۱۷ ماژول همچنان `standalone=false` هستند.
+## آخرین ممیزی exact-head و تست‌های مستقل — ۲۰۲۶-۱۲-۰۷
 
-### جزئیات blockerهای تأییدشده
+- SHA ممیزی‌شده: `3af69e37b2a3f5c1a505a85c222c8eff24210cdf`
+- اجرای ممیزی: [Module Isolation Audit run 47847505796](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796)
+- Artifact ممیزی: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16070573618)
+- Artifact schema مالک Learning: [learning-owned-schema](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847505796/artifacts/16070503716)
+- اجرای تست مستقل تمام ۱۷ ماژول: [Independent Module Tests run 47847506022](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847506022) — تمام jobهای ماژول و Host composition موفق شدند.
+- ممیزی معماری هنوز ناموفق است؛ علت، موارد Host internal coupling باقی‌مانده است، نه Host port در Learning.
+- تست کامل پروژه در این مرحله اجرا نشد. workflow نیز برای شاخهٔ migration طوری تنظیم شده که jobهای full-suite تا پایان جداسازی اجرا نشوند.
 
-۱. Host internal coupling:
+### اعداد ممیزی
+
+| معیار | نتیجه |
+|---|---:|
+| Host internal coupling candidates | ۸ |
+| Learning runtime Host-port candidates | ۰ |
+| وابستگی manifest با `host-port` | ۰ |
+| جدول‌های Learning در schema خصوصی ماژول | ۲۹ |
+| ماژول‌های دارای تست مستقل موفق در run فوق | ۱۷ |
+
+### هشت blocker باقی‌مانده
+
 - `app/host/adapters/autonomous_engineering/router.py`
 - `app/host/adapters/knowledge/lifecycle.py`
 - `app/host/adapters/learning/candidate_routes.py`
 - `app/host/adapters/learning/capabilities.py`
 - `app/host/adapters/learning/chat_candidates.py`
-- `app/host/adapters/learning/learning_tasks.py`
 - `app/host/adapters/learning/review_routes.py`
 - `app/host/adapters/learning/review_tasks.py`
-- `app/host/adapters/learning/service.py`
-- `app/host/adapters/research/plan_tasks.py`
 - `app/host/schema_registry.py`
 
-۲. فایل‌های Learning که هنوز registry پورت Host را فراخوانی می‌کنند:
-- `application/browser_learning.py`
-- `application/candidate_channels.py`
-- `application/capabilities.py`
-- `application/curriculum_evolution.py`
-- `application/curriculum_tasks.py`
-- `application/durable_budget.py`
-- `application/knowledge_graph.py`
-- `application/learning_service.py`
-- `application/practical.py`
-- `application/recommendations.py`
-- `application/review_channels.py`
-- `application/source_sync.py`
-- `application/spaced_repetition.py`
+### جمع‌بندی وضعیت
 
-۳. وابستگی manifest باقیمانده: `optional_dependencies.capability_database` در `app/modules/learning/module.toml` با transport برابر `host-port` و مسیر `db.learning_connection`.
+نسبت به baseline ثبت‌شده روی SHA `a0132a52b20e6b600439a354c029624f8b040d03`، موارد Host coupling از ۱۱ به ۸ کاهش یافته‌اند؛ ۱۳ مصرف runtime از Host port و یک وابستگی manifest نیز به صفر رسیده‌اند. انتقال schema مربوط به ۲۹ جدول Learning تکمیل شده است.
 
-### تصمیم اجرایی
+این نتایج به معنی استقلال کامل پروژه نیستند. هشت coupling بالا و انتقال schemaهای Knowledge، Task Runtime و Chat هنوز باقی‌اند. مقدار `standalone = false` برای تمام ماژول‌ها حفظ می‌شود و `main` تغییر نکرده است.
 
-- این ممیزی فقط وضعیت سرشاخه را تثبیت می‌کند؛ ۱۱ coupling و ۱۴ مورد Host-port (۱۳ مورد runtime و یک مورد manifest) باید با انتقال مالکیت و ارتباط بیرونی واقعی رفع شوند.
-- DB خصوصی Learning هنوز جایگزین کامل DB قدیمی نیست. ۲۹ جدول Learning باید با importer تکرارپذیر و copy-only، حفظ شناسه‌ها و sequenceها، checksum، backup، تطبیق داده و rollback منتقل شوند.
-- dynamic importها و file/path accessها همچنان نیازمند بررسی runtime هستند؛ صفر بودن violation در classifier فعلی به معنی اثبات نبود دسترسی پویا نیست.
-- هیچ `standalone=true` و هیچ تغییری در `main` مجاز نیست تا تمام گیت‌های پذیرش روی SHA نهایی سبز شوند.
-
-
-
-## تصمیم اصلاح‌شده دربارهٔ داده‌های محیط توسعه — ۲۰۲۶-۱۲-۰۷
-
-مالک پروژه تأیید کرده است که مخزن هنوز در مرحلهٔ برنامه‌نویسی و تست است و هیچ دادهٔ مهم یا الزام‌آور برای حفظ وجود ندارد. بنابراین:
-
-- حفظ داده‌های آزمایشی، سازگاری با دیتابیس‌های قدیمی، importerهای copy-only، checksum داده و rollback داده‌ای الزام نیستند.
-- در صورت نیاز برای جداسازی مالکیت، حذف و ایجاد مجدد دیتابیس‌های محلی/آزمایشی مجاز است؛ ساختار نهایی باید از migrationهای خود ماژول ساخته شود.
-- برای هر ماژول، DB مستقل و migration runner مستقل ایجاد شود. Host نباید schema یا migration ماژول‌ها را اجرا کند.
-- تست‌های migration باید از دیتابیس خالی، ارتقای نسخهٔ schema، rollback ساختاری در حد پشتیبانی migration runner و fail-closed روی schema ناشناخته اطمینان حاصل کنند؛ لازم نیست دادهٔ legacy حفظ شود.
-- این مجوز فقط دربارهٔ داده‌های runtime و دیتابیس آزمایشی همین پروژه است؛ فایل‌های سورس، تنظیمات موردنیاز، قراردادهای API، assets و اسناد پروژه نباید حذف شوند.
-- پیش از حذف دیتابیس‌های runtime، فقط وجود فایل‌ها و مسیرهای واقعی مشخص شود؛ اگر دادهٔ غیرآزمایشی یا خارج از محدودهٔ پروژه مشاهده شد، آن را حذف نکن و موضوع را گزارش کن.
-- هرجا مهاجرت قبلی بر حفظ داده، backup عملیاتی یا بازگشت کامل داده تأکید کرده، این تصمیم جدید برای محیط توسعه اولویت دارد. هدف کاهش کار اضافی و تمرکز بر استقلال معماری است، نه حفظ سازگاری با داده‌های غیرضروری.
-
-
----
-
-## ممیزی قطعی سرشاخه — ۲۰۲۶-۱۲-۰۷
-
-این baseline جایگزین اعداد قبلی برای تصمیم‌گیری اجرایی است. ممیزی روی SHA واقعی سرشاخه انجام شد:
-
-- SHA: `db3ccf11805c2ff9532fd9131f220109ee445a88`
-- Workflow: [Module Isolation Audit #47834880461](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47834880461)
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47834880461/artifacts/16066936769)
-- فرمان بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
-
-### شاخص‌های اندازه‌گیری‌شده
-
-| شاخص | نتیجه |
-|---|---:|
-| فایل‌های tracked | ۱۶۱۵ |
-| فایل‌های Python بررسی‌شده | ۱۳۱۱ |
-| یال‌های import ایستا | ۶۵۹۴ |
-| فایل‌های دارای dynamic import | ۹۶ |
-| فایل‌های path-sensitive | ۵۴۴ |
-| خطاهای parse | ۰ |
-| فایل‌های بدون مالک | ۰ |
-| فایل‌های خارج از پوشه مالک | ۰ |
-| import بین ماژول‌ها | ۰ |
-| نقض مرز ماژول و UI | ۰ |
-| فایل‌های UI ماژول‌ها | ۲۵ |
-| منطق دامنه شناسایی‌شده در Host | ۰ |
-| coupling داخلی Host | ۱۱ |
-| محل استفاده runtime ماژول‌ها از Host port | ۱۳ |
-| وابستگی Host-port در manifest | ۱ |
-| قراردادهای دیتابیس معتبر | ۱۷ از ۱۷ |
-
-**نتیجه:** گیت ممیزی رد شده است. صفر بودن import violation به‌تنهایی استقلال را اثبات نمی‌کند؛ ۱۱ coupling داخلی Host، سیزده مصرف runtime از Host port و یک وابستگی manifest باید حذف شوند.
-
-### بلوکه‌کننده‌های قطعی این SHA
-
-- `host_internal_coupling_candidates = 11`
-- `module_host_port_candidates = 13`
-- `module_host_port_dependencies = 1`
-
-وابستگی manifest باقیمانده در `app/modules/learning/module.toml` است: قابلیت `capability_database` از transport نوع `host-port` و مسیر `db.learning_connection` استفاده می‌کند. کد متناظر در `app/modules/learning/application/capabilities.py` همچنان `db.learning_connection()` را فراخوانی می‌کند؛ بنابراین تغییر صرف manifest مجاز نیست و باید ابتدا مالکیت دیتابیس و مسیر دسترسی مستقل Learning تکمیل شود.
-
-### وضعیت CI همین SHA
-
-- تست‌های ممیزی ساختاری: موفق.
-- گیت تولید گزارش ممیزی: ناموفق، دقیقاً به‌دلیل سه شاخص بلوکه‌کننده بالا.
-- تست کامل پروژه: هنگام ثبت این baseline هنوز در حال اجرا بود؛ نتیجه نهایی باید جداگانه بررسی شود.
-- workflow خودکار Autonomous Engineering: ناموفق؛ این شکست به‌عنوان نتیجه تست استقلال ماژول‌ها تفسیر نمی‌شود و باید علت خودش بررسی شود.
-
-تا رفع تمام بلوکه‌کننده‌ها، مقدار `standalone` هیچ ماژولی نباید به‌عنوان تأیید استقلال تلقی شود. این سند وضعیت را ثبت می‌کند و جایگزین انتقال واقعی کد، تست نصب مستقل، تست اجرا بدون Host و تست رفتار degraded/full integration نیست.
-
-
-## پیشرفت مستقل‌سازی پس از ممیزی ۲۰۲۶-۱۲-۰۷
-
-### انتقال اجرای طرح Research به مالکیت ماژول
-
-- SHA تغییر کد: `ed9f7a300233907f27c160d77a93bf35ea394665`
-- SHA سرشاخه پس از اصلاح شرط اجرای CI: `f2f21390ccd65a91d95a3bad0debefa424fe1b02`
-- اجرای `Research Host composition (isolated)` و `research (isolated)` در workflow شمارهٔ `47837954179` موفق شد.
-- هر ۱۷ job تست ماژول و دو تست composition مربوط به Learning و Research در همان workflow موفق شدند.
-- Host adapter مربوط به Research اکنون فقط قرارداد عمومی `app.modules.research.api.plan_tasks` را فراخوانی می‌کند؛ تولید طرح، پاسخ پژوهشی، persistence و ارتباط inference از adapterهای متعلق به Research استفاده می‌کنند.
-- لغو task از طریق مرز checkpoint/cancellation حفظ شده و خطای اعتبارسنجی ماژول در Host به خطای دائمی task تبدیل می‌شود.
-- کاندید coupling مربوط به `app/host/adapters/research/plan_tasks.py` پس از انتقال واقعی از فهرست audit حذف شد؛ تعداد این کاندیدها از ۱۱ به ۱۰ رسید.
-- تست‌های مستقل روی کپی بستهٔ هر ماژول خارج از checkout اجرا شدند؛ هیچ Host یا بستهٔ sibling در محیط تست ماژول نصب نشد.
-
-### وضعیت گیت‌ها در این مرحله
-
-- Audit run `47837944635`: ناموفق؛ ۱۰ Host coupling، سیزده Host-port runtime و یک وابستگی manifest از نوع `host-port` باقی است.
-- Tests run `47838111702`: موفق؛ تست کامل پروژه و تست کامل Windows عمداً skipped ماندند و فقط job بستهٔ Python اجرا شد.
-- هیچ تغییری به `main` منتقل نشده است.
-- استقلال کامل Research نیز هنوز ادعا نمی‌شود؛ این مرحله فقط coupling اجرای plan task را برطرف کرده است.
-
-
-## انتقال مالکیت schema پایگاه‌داده Learning
-
-- Commit تولید schema: `e96283982d6d09741d0a8ea9a063b4ad9f2105b2`
-- `app/modules/learning/infrastructure/migrations.py` اکنون migration نسخهٔ ۳ را برای ۲۷ جدول باقی‌ماندهٔ Learning دارد؛ دو جدول موجود در migrationهای نسخهٔ ۱ و ۲ حفظ شده‌اند.
-- مجموع ۲۹ جدول Learning در پایگاه‌دادهٔ خصوصی ماژول ساخته می‌شود؛ نسخهٔ manifest نیز به `schema_version = 3` ارتقا یافت.
-- DDL از migrationهای قدیمی فقط در پایگاه‌دادهٔ موقت `:memory:` استخراج شد؛ هیچ دیتابیس پروژه یا داده‌ای خوانده، منتقل یا تغییر داده نشد.
-- سه foreign key بین‌ماژولی حذف شدند: ارتباط با `temporary_knowledge_candidates` و `knowledge_items` اکنون فقط شناسهٔ مرجع است و باید از مرز API ماژول مالک resolve شود. تمام foreign keyهای داخلی Learning حفظ شده‌اند.
-- تست `test_learning_owned_schema.py` در job ممیزی موفق شد؛ تست جداگانهٔ تطبیق نسخهٔ manifest با آخرین migration نیز اضافه شد تا در تست مستقل Learning اجرا شود.
-- این commit فقط مالکیت schema را منتقل می‌کند؛ ۱۳ مصرف Host port هنوز باید به پایگاه‌دادهٔ خصوصی و کلاینت‌های خارجی Learning متصل شوند. بنابراین `standalone` همچنان `false` است.
-- Audit هنوز به دلیل Host couplingها و Host portها سبز نیست؛ هیچ تغییری وارد `main` نشده است.
