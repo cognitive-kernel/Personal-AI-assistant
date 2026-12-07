@@ -18,6 +18,10 @@ _ENV_ALIASES = {
 
 _DEFAULTS: dict[str, Any] = {
     "learning_source_max_chars": 12000,
+    "ollama_model": "gpt-oss:20b",
+    "ollama_num_ctx": 2048,
+    "ollama_num_thread": 0,
+    "ollama_timeout_seconds": 300,
     "learning_llm_provider": "ollama",
     "learning_model_cost_profiles": {},
     "learning_model_minimum_quality_score": 0.0,

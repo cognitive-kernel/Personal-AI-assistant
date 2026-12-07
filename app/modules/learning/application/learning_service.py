@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
-from .ports import get_port, port_proxy
 from . import prerequisites as learning_prerequisites
 from . import durable_budget as learning_durable_budget
 from . import candidates as learning_candidates
@@ -31,6 +30,7 @@ from ..infrastructure import knowledge_client, experience_client, task_runtime_c
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
 from ..infrastructure import ollama_client as ollama
+from ..infrastructure import hardware
 from ..infrastructure import research_client as web_sources
 
 
@@ -48,7 +48,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 
 
 # Host-provided ports are resolved lazily; importing this package never imports Host.
-hardware = port_proxy("hardware")
 
 
 def learning_connection(*args, **kwargs):
