@@ -252,7 +252,7 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 | وابستگی manifest با `host-port` | ۰ |
 | قراردادهای DB معتبر | ۱۷ |
 | خطای قراردادهای DB | ۰ |
-| فایل‌های کد Python | ۱۳۲۷ |
+| فایل‌های کد Python | ۱۳۳۰ |
 | import edges | ۶۶۷۴ |
 | dynamic import sites / calls | ۹۵ / ۱۱۵ |
 | dynamic file-load boundary violations | ۰ |
