@@ -7,6 +7,7 @@ from copy import deepcopy
 from typing import Any
 
 _ENV_ALIASES = {
+    "learning_ollama_model": ("LEARNING_OLLAMA_MODEL", "OLLAMA_MODEL"),
     "learning_ollama_num_ctx": ("LEARNING_OLLAMA_NUM_CTX", "OLLAMA_NUM_CTX"),
     "learning_ollama_num_thread": ("LEARNING_OLLAMA_NUM_THREAD", "OLLAMA_NUM_THREAD"),
     "learning_ollama_timeout_seconds": (
@@ -22,6 +23,8 @@ _DEFAULTS: dict[str, Any] = {
     "learning_model_minimum_quality_score": 0.0,
     "learning_task_budget_microusd": None,
     "learning_ollama_model": "gpt-oss:20b",
+    "learning_llm_base_url": "",
+    "learning_llm_api_key_env": "",
     "learning_ollama_num_ctx": 2048,
     "learning_ollama_num_thread": 0,
     "learning_ollama_timeout_seconds": 300,
