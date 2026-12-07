@@ -1,7 +1,8 @@
 """Portable validation and execution contract for bounded research tasks.
 
-The package accepts checkpoint, research, and persistence capabilities from its
-host. It does not import the application, task worker, model client, or database.
+The domain contract accepts internal application callbacks. The Research
+application binds these to module-owned HTTP clients; no Host or sibling-module
+implementation is imported here.
 """
 from __future__ import annotations
 
