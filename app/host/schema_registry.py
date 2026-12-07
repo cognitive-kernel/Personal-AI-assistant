@@ -37,8 +37,16 @@ from app.modules.self_improvement.api.learning_legacy_schema import LEGACY_MIGRA
 
 from app.modules.learning.api.legacy_import import (
     LEGACY_COPY_ORDER as _LEGACY_COPY_ORDER,
-    LEGACY_DATA_TABLES as _LEGACY_LEARNING_DATA_TABLES,
+    LEGACY_DATA_TABLES as _LEARNING_LEGACY_DATA_TABLES,
 )
+from app.modules.experience.api.legacy_import import LEGACY_DATA_TABLES as _EXPERIENCE_LEGACY_DATA_TABLES
+from app.modules.knowledge.api.legacy_import import LEGACY_DATA_TABLES as _KNOWLEDGE_LEGACY_DATA_TABLES
+
+_LEGACY_LEARNING_DATA_TABLES = tuple(sorted((
+    *_LEARNING_LEGACY_DATA_TABLES,
+    *_EXPERIENCE_LEGACY_DATA_TABLES,
+    *_KNOWLEDGE_LEGACY_DATA_TABLES,
+)))
 
 
 SETTINGS_MIGRATIONS = tuple(

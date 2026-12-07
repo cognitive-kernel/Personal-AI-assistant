@@ -12,6 +12,9 @@ from typing import Callable
 from .. import source_index
 
 
+LEGACY_DATA_TABLES = ("knowledge_chunks", "knowledge_sources")
+
+
 def import_legacy_source_index(
     source: sqlite3.Connection,
     *,
