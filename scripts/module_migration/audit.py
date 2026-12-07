@@ -253,17 +253,6 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 # violations because Host-to-module imports can be valid only at public boundaries.
 HOST_INTERNAL_COUPLING_CANDIDATES = {}
 
-MODULE_HOST_PORT_CANDIDATES = {
-    "app/modules/learning/application/ports.py": (
-        "learning",
-        "Learning exposes a Host-injected port registry rather than module-owned or external protocol adapters.",
-    ),
-    "app/modules/learning/application/learning_service.py": (
-        "learning",
-        "Core service obtains database, model, web, hardware and knowledge capabilities through Host ports.",
-    ),
-}
-
 
 def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]:
     """Return manually reviewed Host adapters that still contain module coupling."""
