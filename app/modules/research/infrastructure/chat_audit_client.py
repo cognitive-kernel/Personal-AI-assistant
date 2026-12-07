@@ -10,23 +10,6 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _TIMEOUT = 2.0
 _MAX_BYTES = 64_000
-_HTTP_TRANSPORT = None
-
-
-def configure_http_transport(transport) -> None:
-    """Install an optional Host-supplied HTTP transport; request semantics remain module-owned."""
-    if transport is not None and not callable(transport):
-        raise TypeError("HTTP transport must be callable or None.")
-    global _HTTP_TRANSPORT
-    _HTTP_TRANSPORT = transport
-
-
-def _open_request(request: Request, timeout: float):
-    if _HTTP_TRANSPORT is not None and _origin() is None:
-        return _HTTP_TRANSPORT(request, timeout)
-    return build_opener(_NoRedirect()).open(request, timeout=timeout)
-
-
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -34,8 +17,6 @@ class _NoRedirect(HTTPRedirectHandler):
 
 def _origin() -> str | None:
     configured = os.environ.get("CHAT_API_BASE_URL")
-    if configured is None and _HTTP_TRANSPORT is not None:
-        return None
     raw = (configured or "http://127.0.0.1:8000").strip()
     try:
         parsed = urlsplit(raw)
@@ -62,7 +43,7 @@ def record_research_run(
     memory: dict[str, Any] | None = None,
     duration_ms: int = 0,
 ) -> int | None:
-    origin = _origin() or ("http://chat-api.internal" if _HTTP_TRANSPORT is not None else None)
+    origin = _origin()
     if origin is None:
         return None
     token = os.environ.get("CHAT_API_TOKEN", "").strip()
@@ -86,7 +67,7 @@ def record_research_run(
         method="POST",
     )
     try:
-        with _open_request(request, _TIMEOUT) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
