@@ -40,7 +40,7 @@ environment = "LEARNING_MODULE_DB_PATH"
 default = "~/.learning/learning.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
-schema_version = 3
+schema_version = 4
 
 [api]
 base_path = "/api/learning/v1"

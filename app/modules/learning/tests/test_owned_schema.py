@@ -23,6 +23,12 @@ LEARNING_TABLES = {
     "learning_global_budget_reservations",
     "learning_global_daily_budgets",
     "learning_jobs",
+    "knowledge_items",
+    "temporary_knowledge_candidates",
+    "knowledge_review_evidence",
+    "knowledge_peer_consultations",
+    "knowledge_review_attempts",
+    "knowledge_candidate_reviews",
     "learning_knowledge_graph_edges",
     "learning_path_coverage",
     "learning_path_research",
@@ -48,7 +54,7 @@ def test_learning_private_store_owns_all_29_tables_without_external_foreign_keys
     path = tmp_path / "learning.sqlite3"
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(path))
 
-    assert [migration.version for migration in LEARNING_MIGRATIONS] == [1, 2, 3]
+    assert [migration.version for migration in LEARNING_MIGRATIONS] == [1, 2, 3, 4]
     initialize_learning_store()
 
     with sqlite3.connect(path) as connection:
@@ -72,4 +78,4 @@ def test_learning_private_store_owns_all_29_tables_without_external_foreign_keys
 def test_learning_manifest_schema_version_matches_latest_migration():
     manifest_path = Path(__file__).resolve().parents[1] / "module.toml"
     manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["database"]["schema_version"] == LEARNING_MIGRATIONS[-1].version == 3
+    assert manifest["database"]["schema_version"] == LEARNING_MIGRATIONS[-1].version == 4
