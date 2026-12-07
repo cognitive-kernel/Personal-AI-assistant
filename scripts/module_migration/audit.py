@@ -288,14 +288,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "learning",
         "Host task bridge still injects Sandbox, Experience and Learning provider objects into module-owned review orchestration.",
     ),
-    "app/host/adapters/research/chat.py": (
-        "research",
-        "Compatibility bridge imports Research application internals rather than a public module entrypoint.",
-    ),
-    "app/host/adapters/research/chat_audit_http.py": (
-        "research",
-        "Host Chat-audit adapter imports Research infrastructure internals instead of using the Research public client contract.",
-    ),
     "app/ai_learning/service.py": (
         "ai_learning",
         "Host compatibility adapter injects Host database settings and an in-process Host Ollama callable into AI Learning.",
