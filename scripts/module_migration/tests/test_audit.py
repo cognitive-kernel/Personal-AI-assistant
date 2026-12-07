@@ -91,6 +91,7 @@ def test_host_domain_implementations_are_reported_even_when_path_owner_is_host()
     assert owner_for_path(Path("app/modules/learning/application/curriculum_tasks.py")) == "learning"
     assert "app/host/adapters/knowledge/lifecycle.py" not in by_path
     assert "app/host/adapters/knowledge/lifecycle.py" in audit_module.HOST_COMPOSITION_ADAPTERS
+    assert "app/host/adapters/learning/capabilities.py" in audit_module.HOST_COMPOSITION_ADAPTERS
     assert "app/host/adapters/learning/candidate_routes.py" not in by_path
     assert "app/host/adapters/learning/candidate_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
     assert "app/host/adapters/learning/review_routes.py" not in by_path
@@ -414,14 +415,14 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     }
     assert {
         "app/host/schema_registry.py",
-        "app/host/adapters/learning/capabilities.py",
         "app/host/adapters/learning/chat_candidates.py",
         "app/host/adapters/learning/candidate_routes.py",
-        "app/host/adapters/knowledge/lifecycle.py",
         "app/host/adapters/autonomous_engineering/router.py",
         "app/host/adapters/learning/review_routes.py",
         "app/host/adapters/learning/review_tasks.py",
     } <= host_candidates
+    assert "app/host/adapters/learning/capabilities.py" not in host_candidates
+    assert "app/host/adapters/knowledge/lifecycle.py" not in host_candidates
     assert "app/host/adapters/learning/service.py" not in host_candidates
     assert "app/host/adapters/learning/learning_tasks.py" not in host_candidates
 

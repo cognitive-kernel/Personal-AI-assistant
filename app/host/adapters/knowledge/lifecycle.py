@@ -1,13 +1,6 @@
-"""Host composition for Learning-owned temporary-candidate lifecycle."""
-import sys
+"""Host compatibility alias for Learning's public candidate lifecycle API."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from .... import db, web_sources, usage_metrics, ollama
-from ....modules.learning.api import candidate_lifecycle as _implementation
-
-_implementation.configure_ports(
-    db=db,
-    web_sources=web_sources,
-    usage_metrics=usage_metrics,
-    ollama=ollama,
-)
-sys.modules[__name__] = _implementation
+_target = _import_module("app.modules.learning.api.candidate_lifecycle")
+_sys.modules[__name__] = _target

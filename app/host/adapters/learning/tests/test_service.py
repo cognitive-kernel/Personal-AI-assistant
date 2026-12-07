@@ -15,6 +15,12 @@ def test_host_learning_service_is_only_a_public_module_alias():
         host_service = import_module("app.host.adapters.learning.service")
         public_service = import_module("app.modules.learning.api.learning_service")
         assert host_service is public_service
+        capabilities = import_module("app.host.adapters.learning.capabilities")
+        public_capabilities = import_module("app.modules.learning.api.capabilities")
+        assert capabilities.get_capability_map is public_capabilities.get_capability_map
+        lifecycle = import_module("app.host.adapters.knowledge.lifecycle")
+        public_lifecycle = import_module("app.modules.learning.api.candidate_lifecycle")
+        assert lifecycle is public_lifecycle
         assert callable(host_service.learning_connection)
         assert isinstance(host_service.get_settings(), dict)
         with pytest.raises(LearningPortUnavailable):

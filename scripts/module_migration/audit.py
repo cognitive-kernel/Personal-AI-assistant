@@ -217,10 +217,11 @@ HOST_DOMAIN_LOGIC_MIGRATIONS = {
 
 
 # Reviewed Host adapters that only assemble module-owned implementations with Host infrastructure ports.
-# They may supply authentication, transport and legacy database connections, but may not contain domain or API policy.
+# They may supply authentication, transport configuration and error translation, but may not contain domain or API policy.
 HOST_COMPOSITION_ADAPTERS = frozenset({
     "app/host/adapters/autonomous_engineering/router.py",
     "app/host/adapters/learning/candidate_routes.py",
+    "app/host/adapters/learning/capabilities.py",
     "app/host/adapters/learning/review_routes.py",
     "app/host/adapters/learning/learning_tasks.py",
     "app/host/adapters/learning/review_tasks.py",
@@ -254,10 +255,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "multiple",
         "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
     ),
-    "app/host/adapters/learning/capabilities.py": (
-        "learning",
-        "Configures Learning ports with Host database and in-process providers instead of module-owned adapters.",
-    ),
     "app/host/adapters/learning/chat_candidates.py": (
         "learning",
         "Host adapter accesses Learning's retained-knowledge internals and legacy database instead of the module public API/private store.",
@@ -265,10 +262,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/host/adapters/learning/candidate_routes.py": (
         "learning",
         "Imports Knowledge domain oracle implementations into Learning route composition.",
-    ),
-    "app/host/adapters/knowledge/lifecycle.py": (
-        "learning",
-        "Injects Host and sibling-module objects into Learning-owned candidate lifecycle logic.",
     ),
     "app/host/adapters/autonomous_engineering/router.py": (
         "autonomous_engineering",
