@@ -27,7 +27,10 @@ from app.modules.sandbox.api.legacy_schema import LEGACY_MIGRATIONS as SANDBOX_L
 from app.modules.experience.api.legacy_schema import LEGACY_MIGRATIONS as EXPERIENCE_LEGACY_MIGRATIONS
 from app.modules.chat.api.legacy_schema import LEGACY_MIGRATIONS as CHAT_LEGACY_MIGRATIONS
 
-from app.modules.learning.api.learning_legacy_schema import LEGACY_MIGRATIONS as LEARNING_OWNED_LEGACY_MIGRATIONS
+from app.modules.learning.api.learning_legacy_schema import (
+    LEGACY_MIGRATIONS as LEARNING_OWNED_LEGACY_MIGRATIONS,
+    LEGACY_LEARNING_SCHEMA_FINGERPRINT,
+)
 from app.modules.experience.api.learning_legacy_schema import LEGACY_MIGRATIONS as EXPERIENCE_LEARNING_LEGACY_MIGRATIONS
 from app.modules.chat.api.learning_legacy_schema import LEGACY_MIGRATIONS as CHAT_LEARNING_LEGACY_MIGRATIONS
 from app.modules.knowledge.api.learning_legacy_schema import LEGACY_MIGRATIONS as KNOWLEDGE_LEARNING_LEGACY_MIGRATIONS
@@ -387,10 +390,6 @@ def fingerprint_for_version(migrations: Iterable[Migration], version: int) -> st
         MigrationRunner(selected).apply(connection)
         return schema_fingerprint(connection)
 
-# Reviewed pre-module-split schema used only to recognize the legacy Learning DB.
-# Version 55 is the last schema revision before module-owned tables are exported
-# and removed by the subsequent ownership migrations.
-LEGACY_LEARNING_SCHEMA_FINGERPRINT = fingerprint_for_version(LEARNING_MIGRATIONS, 55)
 
 
 
