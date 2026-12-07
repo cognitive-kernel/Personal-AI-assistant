@@ -59,6 +59,8 @@ _MODULE_EXPORTED_LEGACY_TABLES = frozenset((
     *_KNOWLEDGE_LEGACY_DATA_TABLES,
 ))
 
+_KNOWLEDGE_FACTUAL_TRANSFERRED: set[tuple[str, str]] = set()
+
 
 SETTINGS_MIGRATIONS = tuple(
     Migration(version, name, statements)
