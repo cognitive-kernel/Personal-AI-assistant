@@ -458,7 +458,7 @@ def test_standalone_documentation_claim_must_match_manifest(tmp_path):
     module_dir = tmp_path / "app" / "modules" / "sample"
     module_dir.mkdir(parents=True)
     (module_dir / "module.toml").write_text(
-        '[module]\\nname = "sample"\\nstandalone = false\\n',
+        '[module]\nname = "sample"\nstandalone = false\n',
         encoding="utf-8",
     )
     (module_dir / "README.md").write_text(
