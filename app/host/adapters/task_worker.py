@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from app import task_manager, usage_metrics
-from app.modules.task_runtime.application import worker as _portable_worker
-from app.modules.task_runtime.application.worker import (
+from app.modules import task_runtime as _task_runtime
+_portable_worker = _task_runtime.worker
+from app.modules.task_runtime import (
     PermanentTaskError,
     RetryableTaskError,
     TaskContext,

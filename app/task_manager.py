@@ -5,9 +5,9 @@ from functools import wraps
 from threading import RLock
 from typing import Any, Callable
 
-from app.modules.task_runtime import database as _database
-from app.modules.task_runtime.application import manager as _manager
-from app.modules.task_runtime.domain.contracts import (
+from app.modules import task_runtime as _manager
+_database = _manager.database
+from app.modules.task_runtime import (
     ACTIVE_STATUSES,
     TERMINAL_STATUSES,
     RETRY_BASE_DELAY_SECONDS,
