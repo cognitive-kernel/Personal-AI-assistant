@@ -143,9 +143,9 @@ def write_module_migrations(payload: dict) -> None:
                 if fk["table"] == external_table
             ]
             pattern = re.compile(
-                rf"\\s+REFERENCES\\s+{re.escape(external_table)}"
-                r"\\s*\\(\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\)"
-                r"(?:\\s+ON\\s+(?:DELETE|UPDATE)\\s+\\w+)*",
+                rf"\s+REFERENCES\s+{re.escape(external_table)}"
+                r"\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)"
+                r"(?:\s+ON\s+(?:DELETE|UPDATE)\s+\w+)*",
                 re.IGNORECASE,
             )
             sql, removed = pattern.subn("", sql)
@@ -153,11 +153,11 @@ def write_module_migrations(payload: dict) -> None:
                 raise RuntimeError(
                     f"Could not detach all external foreign keys from {table['name']}."
                 )
-        if re.search(r"\\bREFERENCES\\s+(?:temporary_knowledge_candidates|knowledge_items)\\b", sql, re.I):
+        if re.search(r"\bREFERENCES\s+(?:temporary_knowledge_candidates|knowledge_items)\b", sql, re.I):
             raise RuntimeError(f"External module reference remains in {table['name']}.")
-        statements.append(re.sub(r"\\s+", " ", sql).strip())
+        statements.append(re.sub(r"\s+", " ", sql).strip())
         statements.extend(
-            re.sub(r"\\s+", " ", index["sql"]).strip()
+            re.sub(r"\s+", " ", index["sql"]).strip()
             for index in table["indexes"]
         )
 
@@ -174,20 +174,20 @@ def write_module_migrations(payload: dict) -> None:
         "    ),",
         "    # END GENERATED LEARNING SCHEMA",
     ])
-    migration_block = "\\n".join(migration_lines)
+    migration_block = "\n".join(migration_lines)
     target = ROOT / "app" / "modules" / "learning" / "infrastructure" / "migrations.py"
     source = target.read_text(encoding="utf-8")
     marker = re.compile(
-        r"    # BEGIN GENERATED LEARNING SCHEMA\\n[\\s\\S]*?"
-        r"    # END GENERATED LEARNING SCHEMA\\n"
+        r"    # BEGIN GENERATED LEARNING SCHEMA\n[\s\S]*?"
+        r"    # END GENERATED LEARNING SCHEMA\n"
     )
     if marker.search(source):
-        source = marker.sub(migration_block + "\\n", source)
+        source = marker.sub(migration_block + "\n", source)
     else:
-        needle = "\\n)\\n\\n\\ndef initialize_learning_store"
+        needle = "\n)\n\n\ndef initialize_learning_store"
         if needle not in source:
             raise RuntimeError("Learning migration insertion point was not found.")
-        source = source.replace(needle, "\\n" + migration_block + needle, 1)
+        source = source.replace(needle, "\n" + migration_block + needle, 1)
     target.write_text(source, encoding="utf-8")
 
     manifest_path = ROOT / "app" / "modules" / "learning" / "module.toml"
