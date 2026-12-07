@@ -125,7 +125,7 @@ def create_router() -> APIRouter:
                     status_code=422,
                     detail=f"source_code exceeds the configured programming source limit of {limit} characters.",
                 )
-            if "\\x00" in request.source_code:
+            if "\x00" in request.source_code:
                 raise HTTPException(status_code=422, detail="source_code must not contain NUL characters.")
             if len(request.source_code.encode("utf-8")) > 64 * 1024:
                 raise HTTPException(status_code=422, detail="source_code exceeds the 64 KiB limit.")
