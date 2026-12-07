@@ -13,8 +13,8 @@ from typing import Any
 from .ports import LearningPortUnavailable, port_proxy
 from ..infrastructure import research_client as web_sources
 from .learning_service import create_job
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
 
-db = port_proxy("db")
 task_dispatch = port_proxy("task_dispatch")
 
 MAX_SOURCES_PER_CHECK = 20
@@ -67,7 +67,7 @@ def _extract_stored_source(source_text: str, source_ref: str) -> tuple[str, str]
 
 def _backfill_legacy_snapshots(limit: int) -> int:
     """Create first-seen baselines from stored lesson excerpts without rewriting them."""
-    with db.learning_connection() as connection:
+    with _learning_connection() as connection:
         rows = connection.execute(
             """SELECT j.id AS job_id, e.id AS evidence_id, e.source_ref, st.content
                FROM learning_jobs AS j
@@ -104,9 +104,9 @@ def check_sources(*, limit: int = 10) -> dict[str, Any]:
     """
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_SOURCES_PER_CHECK:
         raise ValueError(f"limit must be an integer from 1 to {MAX_SOURCES_PER_CHECK}.")
-    db.init_databases()
+    _initialize_learning_store()
     baselines_created = _backfill_legacy_snapshots(limit)
-    with db.learning_connection() as connection:
+    with _learning_connection() as connection:
         snapshots = [
             dict(row) for row in connection.execute(
                 """SELECT s.id, s.job_id, s.evidence_id, s.source_ref, s.source_title,
@@ -146,7 +146,7 @@ def check_sources(*, limit: int = 10) -> dict[str, Any]:
         if outcome != "unavailable":
             observed_text = current_text
 
-        with db.learning_connection() as connection:
+        with _learning_connection() as connection:
             latest = connection.execute(
                 """SELECT observed_sha256, outcome FROM learning_source_sync_events
                    WHERE snapshot_id=? ORDER BY id DESC LIMIT 1""",
@@ -200,8 +200,8 @@ def record_review_decision(
         raise ValueError("decision must be keep_lesson, regenerate_lesson, or needs_manual_resolution.")
     if not isinstance(note, str) or not 20 <= len(note.strip()) <= 1000:
         raise ValueError("note must contain 20–1000 non-whitespace characters.")
-    db.init_databases()
-    with db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         row = connection.execute(
             "SELECT id, outcome, review_decision, observed_text FROM learning_source_sync_events WHERE id=?",
             (event_id,),
@@ -238,8 +238,8 @@ def queue_lesson_regeneration(event_id: int) -> dict[str, Any]:
     """
     if isinstance(event_id, bool) or not isinstance(event_id, int) or event_id < 1:
         raise ValueError("event_id must be a positive integer.")
-    db.init_databases()
-    with db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         row = connection.execute(
             """SELECT e.id, e.outcome, e.review_decision, e.observed_text,
                       e.regeneration_job_id, s.source_ref, s.source_title,
@@ -262,7 +262,7 @@ def queue_lesson_regeneration(event_id: int) -> dict[str, Any]:
     if job_id is None:
         path_topic_id = int(row["path_topic_id"]) if row["path_topic_id"] is not None else None
         if path_topic_id is not None:
-            with db.learning_connection() as connection:
+            with _learning_connection() as connection:
                 active = connection.execute(
                     """SELECT id FROM learning_jobs
                        WHERE path_topic_id=? AND status IN ('queued', 'running')
@@ -286,7 +286,7 @@ def queue_lesson_regeneration(event_id: int) -> dict[str, Any]:
         )
         job_id = int(job["id"])
         digest = _sha256(source_text)
-        with db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute(
                 """UPDATE learning_jobs SET source_kind='web_retrieved'
                    WHERE id=? AND status='queued'""",

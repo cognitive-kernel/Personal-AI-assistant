@@ -10,13 +10,11 @@ import json
 import re
 from typing import Any
 
-from .ports import LearningPortUnavailable, port_proxy
+from ..infrastructure.database import ModuleDatabaseError, learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+from ..infrastructure.experience_client import list_experiences as _list_experiences
 from ..infrastructure.llm_runtime_client import list_usage_events as llm_usage_events
 from ..infrastructure.task_runtime_client import list_tasks as list_runtime_tasks
 from ..domain.cost_policy import learning_value_metrics
-
-db = port_proxy("db")
-experience = port_proxy("experience_read")
 
 _MAX_LIMIT = 500
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -191,9 +189,9 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= _MAX_LIMIT:
         raise ValueError(f"limit must be an integer from 1 to {_MAX_LIMIT}.")
     try:
-        db.init_databases()
-        connection_context = db.learning_connection()
-    except LearningPortUnavailable:
+        _initialize_learning_store()
+        connection_context = _learning_connection()
+    except ModuleDatabaseError:
         return {
             "count": 0, "path_id": path_id, "capabilities": [],
             "summary": {
@@ -241,10 +239,7 @@ def get_capability_map(*, path_id: int | None = None, limit: int = 200) -> dict[
         params.append(limit)
         rows = [dict(row) for row in connection.execute(sql, params).fetchall()]
         topic_keys = {str(row["topic"]).strip().casefold() for row in rows}
-        try:
-            experience_rows = experience.list_experiences(status="verified", limit=200)
-        except LearningPortUnavailable:
-            experience_rows = []
+        experience_rows = _list_experiences(status="verified", limit=200)
         practical_by_topic = _practical_evidence_map(experience_rows, topic_keys)
         transfer_by_topic = _transfer_evidence_map(connection, topic_keys, experience_rows)
         topic_ids = [int(row["topic_id"]) for row in rows]
