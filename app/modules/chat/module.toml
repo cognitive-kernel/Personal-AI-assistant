@@ -3,7 +3,7 @@ name = "chat"
 version = "0.1.0"
 api_version = 1
 entrypoint = "chat.api.app:create_app"
-standalone = true
+standalone = false
 package = "portable-chat-module"
 
 [dependencies]
