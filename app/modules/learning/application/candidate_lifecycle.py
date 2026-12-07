@@ -14,6 +14,7 @@ from ..domain.candidate_review_policy import (
     registrable_source_domain as _registrable_source_domain,
     validate_digest as _digest,
 )
+from ..infrastructure import review_client as learning_review_client
 
 
 class PortUnavailable(RuntimeError):
@@ -56,11 +57,10 @@ db = _PortProxy("db")
 web_sources = _PortProxy("web_sources")
 usage_metrics = _PortProxy("usage_metrics")
 ollama = _PortProxy("ollama")
-learning_review_client = _PortProxy("learning_review_client")
 
 
 def reset_ports() -> None:
-    for proxy in (db, web_sources, usage_metrics, ollama, learning_review_client):
+    for proxy in (db, web_sources, usage_metrics, ollama):
         object.__setattr__(proxy, "_target", None)
 
 
@@ -70,7 +70,6 @@ def configure_ports(**ports: Any) -> None:
         "web_sources": web_sources,
         "usage_metrics": usage_metrics,
         "ollama": ollama,
-        "learning_review_client": learning_review_client,
     }
     missing = [name for name in required if name not in ports]
     unknown = sorted(set(ports) - set(required))
