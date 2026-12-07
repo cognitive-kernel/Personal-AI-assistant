@@ -1,10 +1,5 @@
-"""Host adapter configuring Learning storage for the module-owned review channels."""
+"""Host compatibility alias for Learning's module-owned review channels."""
 import sys
-
-from app import db
-from app.modules.learning.api.ports import configure_port
-
-configure_port("db", db)
 
 from app.modules.learning.api import review_channels as _implementation
 
