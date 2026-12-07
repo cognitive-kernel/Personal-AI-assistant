@@ -48,6 +48,15 @@ def test_modules_namespace_initializer_is_host_owned():
     assert owner_for_import("app.modules") == "host"
 
 
+def test_module_directory_discovery_ignores_python_cache_directories(tmp_path):
+    modules = tmp_path / "app" / "modules"
+    (modules / "learning").mkdir(parents=True)
+    (modules / "__pycache__").mkdir()
+    (modules / ".cache").mkdir()
+
+    assert [path.name for path in audit_module._module_dirs(tmp_path)] == ["learning"]
+
+
 
 def test_module_packages_cannot_import_host_platform_or_sibling_modules():
     assert not is_module_boundary_violation(
