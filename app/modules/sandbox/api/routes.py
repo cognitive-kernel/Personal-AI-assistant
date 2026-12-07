@@ -57,6 +57,7 @@ def create_router(
                 status_code=503, detail="Sandbox consent or runtime configuration is unavailable."
             ) from exc
         return {
+            "contract_version": 1,
             "consent": consent,
             "runtime_configured": configured,
             "execution_enabled": bool(consent.get("enabled") and configured),
