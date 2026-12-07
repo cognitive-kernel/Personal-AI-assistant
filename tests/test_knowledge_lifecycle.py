@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app import db, learning, knowledge_lifecycle, task_manager
 from app.task_worker import TaskContext
 from app.main import app
-from app.modules.knowledge.infrastructure import learning_review_client
+from app.modules.learning.infrastructure import review_client as learning_review_client
 from app.modules.task_runtime.infrastructure import database as task_runtime_database
 
 _REVIEWERS = [
