@@ -201,3 +201,85 @@
 - [ ] تکمیل تست فعال/غیرفعال/timeout/unavailable برای هر وابستگی اختیاری و اجرای بستهٔ کپی‌شده در پروژهٔ خالی.
 
 تا سبز شدن تمام گیت‌های هر ماژول، مقدار `standalone=false` حفظ می‌شود. هیچ تغییر این شاخه وارد `main` نشده است.
+
+
+## ممیزی جدیدتر پس از انتقال Host adapters به API عمومی — ۲۰۲۶-۱۲-۰۷
+
+> این بخش برای وضعیت فعلی بر تمام شمارنده‌های قدیمی‌تر همین سند اولویت دارد.
+
+- شاخه: `refactor/independent-module-layout`
+- SHA دقیق ممیزی: `e647431c2e1caaa94bdd4bb204542284fe4b051d`
+- Workflow: [Module Isolation Audit — run 47828820956](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828820956)
+- Artifact: [module-isolation-audit — artifact 16063771546](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828820956/artifacts/16063771546)
+- نتیجهٔ ممیزی: **ناموفق**؛ سه blocker معماری باقی مانده‌اند.
+- آزمون مستقل ۱۷ بسته: [run 47828821067 — success](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828821067)
+- تست‌های اصلی Linux: در workflow [run 47828812428](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828812428)، job اصلی موفق؛ Full test suite Windows هنگام ثبت این گزارش هنوز در حال اجرا بود.
+- Node Runtime، Sandbox Integration، Dependency Audit و CodeQL روی همین SHA موفق شدند.
+
+### شمارنده‌های دقیق
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۵۹۷ |
+| فایل‌های Python تحلیل‌شده | ۱٬۳۱۱ |
+| یال‌های import ایستا/پویا | ۶٬۵۵۸ |
+| فایل‌های دارای dynamic import | ۹۶ |
+| فراخوانی‌های dynamic | ۱۱۷ |
+| targetهای dynamic حل‌نشده در کل گزارش | ۳۱ |
+| targetهای dynamic حل‌نشدهٔ تأییدنشده داخل ماژول‌ها | ۰ |
+| file-loaderهای پویا | ۸ |
+| محل‌های path-sensitive | ۵۴۴ |
+| رخدادهای markerهای مسیر/runtime | ۶٬۱۰۳ |
+| فایل‌های UI داخل ماژول‌ها | ۲۵ |
+| فایل‌های بی‌مالک / فایل‌های ماژولی خارج از مالک | ۰ / ۰ |
+| خطاهای parse / ownership manifest | ۰ / ۰ |
+| قراردادهای ساختاری دیتابیس معتبر | ۱۷ از ۱۷ |
+
+### وضعیت مرزهای import و runtime
+
+| شاخص | نتیجه |
+|---|---:|
+| import مستقیم Host به internals ماژول‌ها | **۰** |
+| import ممنوع بین ماژول‌ها | ۰ |
+| یال Legacy ماژول به Host | ۰ |
+| نقض مرز UI | ۰ |
+| dynamic import حل‌نشدهٔ تأییدنشده داخل ماژول‌ها | ۰ |
+| کاندیدهای coupling میزبان | **۱۱** |
+| Host portهای باقی‌مانده در Learning | **۱۳** |
+| وابستگی manifest با `transport = "host-port"` | **۱** |
+
+صفر شدن importهای Host به internals پس از انتقال adapterها به API عمومی به دست آمده است؛ این نتیجه به‌تنهایی حذف injection، ownership persistence یا استقلال runtime را ثابت نمی‌کند.
+
+### blockerهای باقی‌مانده
+
+۱۱ کاندید coupling فعلی:
+
+- `app/host/adapters/autonomous_engineering/router.py`
+- `app/host/adapters/knowledge/lifecycle.py`
+- `app/host/adapters/learning/candidate_routes.py`
+- `app/host/adapters/learning/capabilities.py`
+- `app/host/adapters/learning/chat_candidates.py`
+- `app/host/adapters/learning/learning_tasks.py`
+- `app/host/adapters/learning/review_routes.py`
+- `app/host/adapters/learning/review_tasks.py`
+- `app/host/adapters/learning/service.py`
+- `app/host/adapters/research/plan_tasks.py`
+- `app/host/schema_registry.py`
+
+۱۳ محل Host port در Learning:
+
+`browser_learning.py`، `candidate_channels.py`، `capabilities.py`، `curriculum_evolution.py`، `curriculum_tasks.py`، `durable_budget.py`، `knowledge_graph.py`، `learning_service.py`، `practical.py`، `recommendations.py`، `review_channels.py`، `source_sync.py` و `spaced_repetition.py`.
+
+وابستگی manifest باقی‌مانده: `learning.optional_dependencies.capability_database` با `transport = "host-port"` و مسیر `db.learning_connection`.
+
+### وضعیت دیتابیس legacy
+
+بررسی migration registry تا نسخهٔ ۵۸، پس از اعمال drop/renameهای ثبت‌شده، ۴۸ جدول باقی‌مانده در schema قدیمی Learning را نشان می‌دهد: ۲۹ جدول Learning، ۱۶ جدول Knowledge legacy/rollback، دو جدول Task Runtime legacy و یک جدول Chat legacy. این شمارش به معنی انتقال داده یا cutover نیست. تا انتقال copy-only/idempotent، تطبیق شناسه و hash، بررسی FK، backup و rollback، اتصال `capability_database` نباید حذف یا به DB خصوصی دو جدول فعلی Learning هدایت شود.
+
+### اصلاحات جدید مالکیت ارتباط
+
+- Learning اکنون client مستقل خودش را برای قرارداد HTTP نسخه‌دار `learning-reviewers/v1` دارد؛ Host دیگر client متعلق به Knowledge را به `candidate_lifecycle` تزریق نمی‌کند.
+- timeout کلاینت با manifest روی ۱۵ ثانیه هم‌راستا شده و نبود endpoint به حالت کاهش‌یافته (بدون reviewer/بدون تأیید) می‌رود.
+- API entrypointهای عمومی Learning اضافه شدند و Host adapters به آن‌ها منتقل شدند؛ با این حال ۱۱ coupling و ۱۳ Host port هنوز باید با ارتباط بیرونی واقعی جایگزین شوند، نه صرفاً alias/import.
+
+همهٔ ۱۷ manifest همچنان `standalone=false` هستند. هیچ تغییری به `main` ادغام نشده است.
