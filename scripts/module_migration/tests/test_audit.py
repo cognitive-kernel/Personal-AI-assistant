@@ -434,12 +434,8 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     } <= module_candidates
 
 
-def test_manifest_host_port_transport_is_reported_as_forbidden():
-    candidates = audit_module.module_host_port_dependencies()
-    assert {
-        (item["module"], item["dependency"])
-        for item in candidates
-    } >= {("learning", "capability_database")}
+def test_no_module_manifest_declares_host_port_transport():
+    assert audit_module.module_host_port_dependencies() == []
 
 
 def test_host_imports_into_module_internals_are_detected_but_public_api_is_allowed():
