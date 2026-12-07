@@ -261,8 +261,8 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "Imports Knowledge domain oracle implementations into Learning route composition.",
     ),
     "app/host/adapters/knowledge/lifecycle.py": (
-        "knowledge",
-        "Injects Host and sibling-module objects into Knowledge/Learning lifecycle logic.",
+        "learning",
+        "Injects Host and sibling-module objects into Learning-owned candidate lifecycle logic.",
     ),
     "app/host/adapters/research/plan_tasks.py": (
         "research",
@@ -271,6 +271,26 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/host/adapters/autonomous_engineering/model_pull.py": (
         "autonomous_engineering",
         "Overrides module service configuration with the Host Ollama adapter.",
+    ),
+    "app/host/adapters/autonomous_engineering/router.py": (
+        "autonomous_engineering",
+        "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",
+    ),
+    "app/host/adapters/learning/learning_tasks.py": (
+        "learning",
+        "Host task bridge still supplies the legacy Learning DB connection and in-process task/model objects.",
+    ),
+    "app/host/adapters/learning/review_routes.py": (
+        "learning",
+        "Host route composition still injects Sandbox, consent, channel ledger and enqueue objects into Learning.",
+    ),
+    "app/host/adapters/learning/review_tasks.py": (
+        "learning",
+        "Host task bridge still injects Sandbox, Experience and Learning provider objects into module-owned review orchestration.",
+    ),
+    "app/host/adapters/research/chat.py": (
+        "research",
+        "Compatibility bridge imports Research application internals rather than a public module entrypoint.",
     ),
 }
 
@@ -296,12 +316,59 @@ def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]
 
 
 def module_host_port_candidates(root: Path = ROOT) -> list[dict[str, str]]:
-    """Return module-owned source files that still expose Host-injected ports."""
-    return [
-        {"path": path, "module": module, "reason": reason}
-        for path, (module, reason) in sorted(MODULE_HOST_PORT_CANDIDATES.items())
-        if (root / path).is_file()
-    ]
+    """Detect runtime module code that still calls the Host port registry."""
+    port_api_names = {"get_port", "port_proxy", "configure_ports", "configure_port"}
+    candidates: list[dict[str, str]] = []
+    modules_root = root / "app" / "modules"
+    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+        for path in sorted(module_dir.rglob("*.py")):
+            if "tests" in path.parts or path.name == "ports.py":
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            except (OSError, UnicodeDecodeError, SyntaxError):
+                continue
+            calls = set()
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                name = func.id if isinstance(func, ast.Name) else (
+                    func.attr if isinstance(func, ast.Attribute) else ""
+                )
+                if name in port_api_names:
+                    calls.add(name)
+            if calls:
+                candidates.append({
+                    "path": path.relative_to(root).as_posix(),
+                    "module": module_dir.name,
+                    "reason": "Module runtime calls the Host port registry: " + ", ".join(sorted(calls)),
+                })
+    return candidates
+
+
+def host_internal_module_import_edges(edges: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Find Host runtime imports into non-public internals of module packages."""
+    public_segments = {"api", "cli", "entrypoints", "bootstrap"}
+    internal: list[dict[str, object]] = []
+    for edge in edges:
+        source = str(edge.get("source", ""))
+        target = str(edge.get("resolved_target", ""))
+        parts = target.split(".")
+        if edge.get("source_owner") != "host" or not source.startswith("app/"):
+            continue
+        if source.startswith("app/modules/") or len(parts) < 4 or parts[:2] != ["app", "modules"]:
+            continue
+        if parts[3] in public_segments:
+            continue
+        internal.append({
+            "source": source,
+            "line": edge.get("line"),
+            "target": target,
+            "module": parts[2],
+            "kind": edge.get("kind"),
+        })
+    return sorted(internal, key=lambda item: (str(item["source"]), int(item["line"] or 0), str(item["target"])))
 
 
 def module_host_port_dependencies(root: Path = ROOT) -> list[dict[str, str]]:
@@ -933,11 +1000,13 @@ def main():
     ]
     host_domain_candidates = host_domain_logic_candidates()
     report = {
-        "schema_version": 7,
+        "schema_version": 8,
         "host_domain_logic_candidates": host_domain_candidates,
         "host_domain_logic_candidate_count": len(host_domain_candidates),
         "host_internal_coupling_candidates": host_internal_coupling_candidates(),
         "host_internal_coupling_candidate_count": len(host_internal_coupling_candidates()),
+        "host_internal_module_import_edges": host_internal_module_import_edges(edges),
+        "host_internal_module_import_edge_count": len(host_internal_module_import_edges(edges)),
         "module_host_port_candidates": module_host_port_candidates(),
         "module_host_port_candidate_count": len(module_host_port_candidates()),
         "module_host_port_dependencies": module_host_port_dependencies(),
@@ -1049,6 +1118,7 @@ def main():
         "legacy_host_files": report["legacy_host_file_count"],
         "host_domain_logic_candidates": report["host_domain_logic_candidate_count"],
         "host_internal_coupling_candidates": report["host_internal_coupling_candidate_count"],
+        "host_internal_module_import_edges": report["host_internal_module_import_edge_count"],
         "module_host_port_candidates": report["module_host_port_candidate_count"],
         "module_host_port_dependencies": report["module_host_port_dependency_count"],
         "database_contracts": len(database_contracts),

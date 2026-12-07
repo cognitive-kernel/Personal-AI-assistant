@@ -397,14 +397,19 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
         "app/host/adapters/knowledge/lifecycle.py",
         "app/host/adapters/research/plan_tasks.py",
         "app/host/adapters/autonomous_engineering/model_pull.py",
+        "app/host/adapters/autonomous_engineering/router.py",
+        "app/host/adapters/learning/learning_tasks.py",
+        "app/host/adapters/learning/review_routes.py",
+        "app/host/adapters/learning/review_tasks.py",
+        "app/host/adapters/research/chat.py",
     } <= host_candidates
 
     module_candidates = {
         item["path"] for item in audit_module.module_host_port_candidates()
     }
     assert {
-        "app/modules/learning/application/ports.py",
         "app/modules/learning/application/learning_service.py",
+        "app/modules/learning/application/capabilities.py",
     } <= module_candidates
 
 
@@ -414,3 +419,33 @@ def test_manifest_host_port_transport_is_reported_as_forbidden():
         (item["module"], item["dependency"])
         for item in candidates
     } >= {("learning", "capability_database")}
+
+
+def test_host_imports_into_module_internals_are_detected_but_public_api_is_allowed():
+    edges = [
+        {
+            "source": "app/host/adapters/learning/service.py",
+            "source_owner": "host",
+            "resolved_target": "app.modules.learning.application.learning_service",
+            "line": 10,
+            "kind": "from",
+        },
+        {
+            "source": "app/host/adapters/learning/routes.py",
+            "source_owner": "host",
+            "resolved_target": "app.modules.learning.api.routes",
+            "line": 11,
+            "kind": "from",
+        },
+        {
+            "source": "tests/test_learning.py",
+            "source_owner": "host",
+            "resolved_target": "app.modules.learning.application.learning_service",
+            "line": 12,
+            "kind": "from",
+        },
+    ]
+    detected = audit_module.host_internal_module_import_edges(edges)
+    assert len(detected) == 1
+    assert detected[0]["source"] == "app/host/adapters/learning/service.py"
+    assert detected[0]["module"] == "learning"
