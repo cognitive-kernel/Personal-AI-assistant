@@ -25,6 +25,6 @@ migration_table = "module_schema_migrations"
 [api]
 base_path = "/api/tasks/v1"
 contract_version = 1
-endpoints = ["POST /managed", "GET /by-dedupe-key/{dedupe_key}", "POST /{task_id}/cancel", "GET /v1/terminal-ids"]
+endpoints = ["POST /managed", "GET /by-dedupe-key/{dedupe_key}", "POST /{task_id}/cancel", "GET /terminal-ids"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "TASK_RUNTIME_API_TOKEN"
