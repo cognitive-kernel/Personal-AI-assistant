@@ -2,6 +2,7 @@ from app.modules.learning.api import oracle_evaluation, oracles
 from app.modules.learning import prerequisite_ancestors, validate_prerequisite_update
 from app.modules.learning.api import claim_test_coverage
 from app.modules.learning.api import task_runtime_client
+from app.modules.learning.api import legacy_candidates_migration
 
 
 def test_learning_oracle_contracts_are_exposed_through_public_api():
@@ -22,3 +23,7 @@ def test_learning_claim_coverage_is_exposed_through_public_api():
 
 def test_learning_task_runtime_http_client_is_exposed_through_public_api():
     assert callable(task_runtime_client.configure_http_transport)
+
+
+def test_learning_legacy_candidate_migration_is_exposed_through_public_api():
+    assert callable(legacy_candidates_migration.migrate_legacy_chat_candidates)
