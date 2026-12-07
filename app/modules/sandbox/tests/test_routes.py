@@ -30,6 +30,7 @@ def test_sandbox_routes_use_injected_consent_and_queue_ports():
     queued = client.post("/api/sandbox/run", json={"source_code": "print('safe')"})
 
     assert consent.status_code == 200
+    assert consent.json()["contract_version"] == 1
     assert consent.json()["execution_enabled"] is True
     assert granted.status_code == 200
     assert queued.status_code == 202
