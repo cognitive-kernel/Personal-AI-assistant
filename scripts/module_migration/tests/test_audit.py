@@ -531,15 +531,20 @@ def test_learning_review_task_bridge_only_translates_task_errors():
             imports.extend(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imports.append(node.module)
-    assert "app.modules.learning.api.review_tasks" in imports
-    assert "app.task_worker" in imports
+    from_imports = {
+        node.module: {alias.name for alias in node.names}
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module
+    }
+    assert from_imports.get("modules.learning.api") == {"review_tasks"}
+    assert "task_worker" in from_imports
     assert not any(
-        name.startswith("app.modules.") and name != "app.modules.learning.api.review_tasks"
-        for name in imports
+        name.startswith("modules.") and name != "modules.learning.api"
+        for name in from_imports
     )
     assert not any(
-        name.startswith("app.sandbox") or name.startswith("app.learning_")
-        for name in imports
+        name.startswith("sandbox") or name.startswith("learning_")
+        for name in from_imports
     )
     candidates = audit_module.host_internal_coupling_candidates()
     assert "app/host/adapters/learning/review_tasks.py" not in {
