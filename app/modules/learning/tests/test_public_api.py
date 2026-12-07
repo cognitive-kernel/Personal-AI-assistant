@@ -33,4 +33,4 @@ def test_learning_legacy_candidate_migration_is_exposed_through_public_api():
 def test_learning_host_compatibility_contracts_are_exposed_through_public_api():
     assert callable(candidate_failures.record_candidate_test_failure)
     assert callable(observability.collect_learning_operational_metrics)
-    assert callable(review_adapters.build_reviewers)
+    assert callable(review_adapters.list_reviewers)
