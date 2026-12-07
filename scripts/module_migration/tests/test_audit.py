@@ -370,6 +370,21 @@ def test_autonomous_engineering_lazy_exports_are_the_only_reviewed_unresolved_dy
     assert "app/modules/autonomous_engineering/__init__.py" in DYNAMIC_IMPORT_ALLOWLIST
 
 
+def test_research_public_api_lazy_exports_are_fixed_relative_package_imports():
+    from app.modules.research.api import _EXPORTS
+    from scripts.module_migration.audit import DYNAMIC_IMPORT_ALLOWLIST
+
+    assert "app/modules/research/api/__init__.py" in DYNAMIC_IMPORT_ALLOWLIST
+    assert _EXPORTS
+    assert all(
+        isinstance(target, tuple)
+        and len(target) == 2
+        and isinstance(target[0], str)
+        and target[0].startswith(".")
+        for target in _EXPORTS.values()
+    )
+
+
 def test_dynamic_file_loader_preserves_unresolved_path_expression():
     import ast
 
