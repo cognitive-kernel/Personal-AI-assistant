@@ -256,7 +256,7 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     ),
     "app/host/adapters/learning/service.py": (
         "learning",
-        "Injects Host database, LLM Runtime, Research, Knowledge, Experience and Platform objects through module ports.",
+        "Injects Host LLM Runtime, Research, Knowledge and Platform objects through module ports instead of module-owned clients.",
     ),
     "app/host/adapters/learning/capabilities.py": (
         "learning",
@@ -277,10 +277,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/host/adapters/autonomous_engineering/router.py": (
         "autonomous_engineering",
         "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",
-    ),
-    "app/host/adapters/learning/learning_tasks.py": (
-        "learning",
-        "Host task bridge still supplies the legacy Learning DB connection and in-process task/model objects.",
     ),
     "app/host/adapters/learning/review_routes.py": (
         "learning",
