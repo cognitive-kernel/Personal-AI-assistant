@@ -15,14 +15,12 @@ _EXPORTS = {
     "create_source_router": (".source_routes", "create_source_router"),
     "create_router": (".routes", "create_router"),
     "run_plan_task": (".plan_tasks", "run_plan_task"),
-    "configure_chat_audit_http_transport": (
         "..infrastructure.chat_audit_client",
         "configure_http_transport",
     ),
 }
 
 __all__ = list(_EXPORTS)
-
 
 def __getattr__(name: str) -> Any:
     target = _EXPORTS.get(name)
@@ -33,7 +31,6 @@ def __getattr__(name: str) -> Any:
     value = module if attribute is None else getattr(module, attribute)
     globals()[name] = value
     return value
-
 
 def __dir__() -> list[str]:
     return sorted(set(globals()) | set(__all__))
