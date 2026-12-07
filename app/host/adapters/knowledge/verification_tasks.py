@@ -4,14 +4,9 @@ from contextlib import contextmanager
 from typing import Any, Callable
 from .... import factual_semantic_review, sandbox_consent, sandbox_tasks, web_sources
 from ....db import learning_connection
-from ....modules.knowledge.services.verification import (
+from ....modules.knowledge.api.verification import (
     build_handler as _portable_build_handler, get_verification_candidate,
     _verify_live_source_excerpt as _portable_verify_live_source_excerpt,
-)
-from ....modules.knowledge.domain.verification import (
-    FACTUAL_VERIFY_TASK_TYPE, bounded_summary_json as _bounded_summary_json, runtime_version as _runtime_version,
-    validate_domain_test_harness as _validate_domain_test_harness, validate_test_harness,
-    wrapped_harness as _wrapped_harness,
 )
 def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
     return _portable_verify_live_source_excerpt(

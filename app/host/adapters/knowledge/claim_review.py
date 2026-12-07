@@ -2,7 +2,7 @@
 from typing import Any
 
 from app import db, hardware, ollama
-from app.modules.knowledge.application.claim_review import (
+from app.modules.knowledge.api.claim_review import (
     CLAIM_REVIEW_PROMPT_VERSION,
     _answer_contains_exact_url,
     estimate_review_prompt_tokens,
