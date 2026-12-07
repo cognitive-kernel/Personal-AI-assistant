@@ -143,14 +143,7 @@ LEGACY_MIGRATIONS = (
         ),
     ),
 
-    (
-        34,
-        "multi-evidence-temporary-knowledge-review",
-        (
-            "ALTER TABLE learning_experiences ADD COLUMN originating_knowledge_id INTEGER REFERENCES knowledge_items(id) ON DELETE SET NULL",
-            "CREATE INDEX idx_experiences_originating_knowledge ON learning_experiences(originating_knowledge_id, id DESC)",
-        ),
-    ),
+
 
 )
 LEGACY_MIGRATIONS = tuple(sorted(LEGACY_MIGRATIONS, key=lambda item: item[0]))
