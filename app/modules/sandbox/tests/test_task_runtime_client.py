@@ -109,7 +109,7 @@ def test_list_terminal_task_ids_uses_versioned_task_runtime_api(monkeypatch):
     )
 
     assert client.list_terminal_task_ids(limit=20, min_terminal_age_seconds=45) == [3, 7]
-    assert captured["url"].startswith("http://localhost:8080/api/tasks/terminal-ids?")
+    assert captured["url"].startswith("http://localhost:8080/api/tasks/v1/terminal-ids?")
     assert captured["method"] == "GET"
     assert captured["timeout"] == client._TIMEOUT_SECONDS
     assert captured["headers"]["X-contract-version"] == "1"
