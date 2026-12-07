@@ -9,6 +9,13 @@ def test_candidate_lifecycle_module_imports_without_host_ports():
     assert registrable_source_domain("docs.python.org") == "python.org"
 
 
+def test_candidate_lifecycle_owns_optional_reviewer_client_and_degrades_without_endpoint(monkeypatch):
+    monkeypatch.delenv("LEARNING_API_BASE_URL", raising=False)
+    client = candidate_lifecycle.learning_review_client
+    assert client.__name__ == "app.modules.learning.infrastructure.review_client"
+    assert client.list_reviewers() == []
+
+
 def test_candidate_lifecycle_module_has_no_host_or_sibling_module_imports():
     import ast
 
