@@ -15,7 +15,13 @@ from .history import (
 from .audit import (
     get_research_run_metadata,
     import_research_audit_export,
+    memory_references,
     record_research_run,
+    review_model_provenance,
+    review_summary,
+    sha256,
+    source_discovery_summary,
+    source_metadata,
 )
 from .feedback import set_message_feedback
 
@@ -35,4 +41,10 @@ __all__ = [
     "get_research_run_metadata",
     "record_research_run",
     "set_message_feedback",
+    "review_summary",
+    "source_metadata",
+    "source_discovery_summary",
+    "review_model_provenance",
+    "memory_references",
+    "sha256",
 ]

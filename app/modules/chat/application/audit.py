@@ -273,3 +273,12 @@ def get_research_run_metadata(question: str) -> dict[str, Any] | None:
 def import_research_audit_export(export_path: str) -> int:
     """Import a versioned audit export into Chat's private audit database."""
     return database.import_research_audit_export(export_path)
+
+
+# Stable public sanitization helpers for Host compatibility and external consumers.
+review_summary = _review_summary
+source_metadata = _source_metadata
+source_discovery_summary = _source_discovery_summary
+review_model_provenance = _review_model_provenance
+memory_references = _memory_references
+sha256 = _sha256
