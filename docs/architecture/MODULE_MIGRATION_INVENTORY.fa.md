@@ -2099,13 +2099,13 @@ app/
 
 ### گام‌های اجرایی بعدی
 
-۱. انتقال schema و repository تمام ۲۹ جدول Learning به migrationهای checksummed در بستهٔ Learning؛ ایجاد importer copy-only و idempotent از DB legacy با حفظ ID، sequence، timestamps، status، JSON payload و FKهای درون‌دامنه‌ای.
-۲. انتقال ۱۶ جدول Knowledge legacy/rollback، دو جدول Task Runtime و یک جدول Chat به DB مالکشان یا حذف نسخهٔ قدیمی فقط پس از اثبات parity؛ حفظ backup و rollback.
-۳. حذف capability_database و ۱۳ Host port از Learning؛ جایگزینی با DB adapter مالک Learning و clientهای مستقل HTTP/file-exchange برای Knowledge، Experience، Research، Task Runtime، LLM Runtime و Platform.
-۴. رفع ۱۱ کاندید coupling؛ Host فقط public bootstrap/router composition را نگه دارد و هیچ callable، repository، connection یا domain service به ماژول تزریق نکند.
-۵. اجرای migration واقعی روی کپی دیتابیس legacy، مقایسهٔ تعداد ردیف/شناسه/hash، foreign-key/integrity check، rollback آزمایشی، سپس تست کامل Linux/Windows.
+۱. انتقال schema و repository تمام ۲۹ جدول Learning به migrationهای checksummed در بستهٔ Learning؛ دیتابیس توسعه‌ای قدیمی قابل بازسازی است و نیازی به importer یا حفظ داده‌های آزمایشی آن وجود ندارد. قراردادهای schema، نام ستون‌ها، constraintها، indexها و رفتار repository باید حفظ و با تست پوشش داده شوند.
+۲. برای ۱۶ جدول Knowledge، دو جدول Task Runtime و یک جدول Chat، schema و کد را به ماژول مالک منتقل کن؛ چون دادهٔ مهمی وجود ندارد، دیتابیس‌های توسعه‌ای این ماژول‌ها در صورت نیاز بازسازی شوند. مالکیت schema و رفتار برنامه باید حفظ شود، نه دادهٔ آزمایشی قدیمی.
+۳. حذف capability_database و ۱۳ Host port از Learning؛ جایگزینی با persistence کاملاً متعلق به Learning و clientهای مستقل HTTP/file-exchange برای Knowledge، Experience، Research، Task Runtime، LLM Runtime و Platform. برای مقصد غیرفعال یا در دسترس‌نبودنی، fallback صریح و بدون crash تست شود.
+۴. رفع ۱۱ کاندید coupling؛ Host فقط public bootstrap/router composition را نگه دارد و هیچ callable، repository، connection یا domain service را به‌عنوان وابستگی درون‌فرایندی به ماژول تزریق نکند.
+۵. تست ساخت schema از صفر، تست repository و قراردادهای API، تست نصب/import/اجرای مستقل بدون Host، تست degraded/full integration روی Linux و Windows و اجرای مجدد ممیزی کامل.
 
-تا عبور از این گیت‌ها هیچ standalone=true مجاز نیست و main تغییر نمی‌کند.
+تذکر: هیچ migration داده‌ای، کپی داده، hash تطبیق داده، backup یا rollback دادهٔ آزمایشی لازم نیست. این استثنا مجوز حذف کد، schema، تست، تنظیمات، assets یا مستندات نیست. تا عبور از تمام گیت‌ها هیچ standalone=true مجاز نیست و main تغییر نمی‌کند.
 
 
 
