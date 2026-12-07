@@ -34,3 +34,13 @@ def test_learning_settings_reject_invalid_profile_json(monkeypatch):
     monkeypatch.setenv("LEARNING_MODEL_COST_PROFILES", "not-json")
     with pytest.raises(json.JSONDecodeError):
         get_settings()
+
+
+def test_learning_settings_accept_standard_ollama_environment_names(monkeypatch):
+    monkeypatch.setenv("OLLAMA_NUM_CTX", "16384")
+    monkeypatch.setenv("OLLAMA_NUM_THREAD", "8")
+    monkeypatch.setenv("OLLAMA_TIMEOUT_SECONDS", "600")
+    values = get_settings()
+    assert values["learning_ollama_num_ctx"] == 16384
+    assert values["learning_ollama_num_thread"] == 8
+    assert values["learning_ollama_timeout_seconds"] == 600

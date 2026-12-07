@@ -6,6 +6,15 @@ import os
 from copy import deepcopy
 from typing import Any
 
+_ENV_ALIASES = {
+    "learning_ollama_num_ctx": ("LEARNING_OLLAMA_NUM_CTX", "OLLAMA_NUM_CTX"),
+    "learning_ollama_num_thread": ("LEARNING_OLLAMA_NUM_THREAD", "OLLAMA_NUM_THREAD"),
+    "learning_ollama_timeout_seconds": (
+        "LEARNING_OLLAMA_TIMEOUT_SECONDS",
+        "OLLAMA_TIMEOUT_SECONDS",
+    ),
+}
+
 _DEFAULTS: dict[str, Any] = {
     "learning_source_max_chars": 12000,
     "learning_llm_provider": "ollama",
@@ -68,9 +77,12 @@ def get_settings() -> dict[str, Any]:
             values[key] = _parse_value(key, raw, _DEFAULTS[key])
 
     for key, default in _DEFAULTS.items():
-        raw = os.getenv(key.upper())
-        if raw is not None:
-            values[key] = _parse_value(key, raw, default)
+        env_names = _ENV_ALIASES.get(key, (key.upper(),))
+        for env_name in env_names:
+            raw = os.getenv(env_name)
+            if raw is not None:
+                values[key] = _parse_value(key, raw, default)
+                break
     return values
 
 
