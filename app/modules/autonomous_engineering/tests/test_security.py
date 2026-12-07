@@ -1,7 +1,7 @@
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from app.modules.autonomous_engineering.api.security import require_loopback_client
+from engineering_module.api.security import require_loopback_client
 
 
 def _request(client):
