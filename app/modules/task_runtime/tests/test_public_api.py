@@ -1,4 +1,4 @@
-from app.modules import task_runtime
+import app.modules.task_runtime as task_runtime
 
 
 def test_task_runtime_public_package_exports_host_composition_contracts():
