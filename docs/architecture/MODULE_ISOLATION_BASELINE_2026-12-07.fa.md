@@ -137,3 +137,67 @@
 ## تصمیم
 
 ممیزی مالکیت در این SHA هیچ فایل بی‌مالک یا فایل ماژول‌مالک خارج از پوشهٔ مالک پیدا نکرد؛ بااین‌حال استقلال runtime و مرز Host هنوز نقض می‌شود. تمام ۱۷ ماژول `standalone = false` باقی می‌مانند. گیت Module Isolation Audit ناموفق است. هیچ تغییری به `main` منتقل نمی‌شود.
+
+
+## به‌روزرسانی ممیزی روی آخرین SHA — ۲۰۲۶-۱۲-۰۷
+
+> این بخش نتیجهٔ جدیدتر را ثبت می‌کند و اعداد ممیزی قدیمی‌تر در ادامهٔ این سند را برای SHAهای قبلی نگه می‌دارد؛ برای وضعیت فعلی، فقط اعداد این بخش معتبرند.
+
+- شاخه: `refactor/independent-module-layout`
+- SHA ممیزی‌شده: `60cd47e8ea2a86ec30a84bf9a143efe655f4981e`
+- Workflow ممیزی: [Module Isolation Audit — run 47825228956](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47825228956)
+- Artifact گزارش کامل: [module-isolation-audit — artifact 16061747938](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47825228956/artifacts/16061747938)
+- نتیجهٔ گیت معماری: **ناموفق**؛ چهار blocker غیرصفر باقی مانده است.
+- تست‌های کامل Windows و تست‌های اصلی روی این SHA در زمان ثبت این baseline هنوز در حال اجرا بودند؛ نتیجهٔ نهایی سبز اعلام نمی‌شود.
+
+### موجودی و مالکیت به‌روز
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۵۹۰ |
+| فایل‌های Python تحلیل‌شده | ۱٬۲۸۶ |
+| یال‌های import ایستا/پویا | ۶٬۵۳۱ |
+| فایل‌های دارای dynamic import | ۹۶ |
+| فراخوانی‌های dynamic | ۱۱۷ |
+| targetهای dynamic حل‌نشده در کل گزارش | ۳۱ |
+| targetهای dynamic حل‌نشدهٔ تأییدنشده داخل ماژول‌ها | ۰ |
+| file-loaderهای پویا | ۸ |
+| محل‌های path-sensitive | ۵۴۴ |
+| رخدادهای markerهای مسیر/runtime | ۶٬۱۰۳ |
+| فایل‌های UI داخل بسته‌های ماژول | ۲۵ |
+| فایل‌های بی‌مالک | ۰ |
+| فایل‌های ماژول‌مالک خارج از بستهٔ مالک | ۰ |
+| خطای manifest مالکیت | ۰ |
+| خطای parse | ۰ |
+| قراردادهای دیتابیس معتبر | ۱۷ از ۱۷ |
+
+دسته‌بندی فایل‌های tracked: ۷۴۰ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۷۰ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture. همهٔ ۱۷ ماژول در گزارش دارای `standalone=false` هستند؛ فهرست ماژول‌های مستقل تأییدشده خالی است.
+
+### نقض‌ها و blockerهای فعلی
+
+| شاخص | تعداد |
+|---|---:|
+| import از Host به internals ماژول‌ها | ۴۲ |
+| کاندیدهای coupling بین Host و ماژول‌ها | ۱۲ |
+| فراخوانی Host port از runtime ماژول | ۱۳ |
+| وابستگی manifest با `transport = "host-port"` | ۱ |
+| نقض import از یک ماژول به Host/ماژول دیگر | ۰ |
+| یال import کاندید بین دو ماژول | ۰ |
+| یال Legacy ماژول به Host | ۰ |
+| نقض مرز UI | ۰ |
+| خطای قرارداد دیتابیس | ۰ |
+| dynamic import حل‌نشدهٔ تأییدنشده در ماژول‌ها | ۰ |
+
+۴۲ import Host به internals شامل ۴۱ مورد از Learning و یک مورد از Knowledge است. هر ۱۳ استفادهٔ Host port و وابستگی manifest ممنوع نیز در Learning متمرکز است. این صفرهای ایستا به معنی استقلال کامل نیستند؛ ۱۲ مورد coupling میزبان و مسیرهای runtime/state همچنان باید رفع و با تست مستقل اثبات شوند.
+
+### کارهای باز بر اساس گزارش جدید
+
+- [ ] حذف ۴۲ import Host به internals با API عمومی واقعی؛ importهای مربوط به `application`، `domain` و `infrastructure` نباید صرفاً با تغییر مسیر یا allowlist پنهان شوند.
+- [ ] حذف ۱۲ مورد coupling در Host adapters و انتقال منطق دامنه، persistence و orchestration به مالک واقعی.
+- [ ] جایگزینی ۱۳ Host port در Learning با client/adapter مستقل و پروتکل بیرونی نسخه‌دار.
+- [ ] حذف وابستگی `capability_database` با `transport = "host-port"` از manifest Learning، پس از مهاجرت داده و آزمون rollback.
+- [ ] بازبینی runtime تمام ۱۱۷ dynamic call و ۸ file-loader؛ صفر target حل‌نشدهٔ تأییدنشده فقط نتیجهٔ classifier فعلی است.
+- [ ] تکمیل بررسی ۵۴۴ محل path-sensitive، شامل state، lock، checkpoint، cache، DB و config.
+- [ ] تکمیل تست فعال/غیرفعال/timeout/unavailable برای هر وابستگی اختیاری و اجرای بستهٔ کپی‌شده در پروژهٔ خالی.
+
+تا سبز شدن تمام گیت‌های هر ماژول، مقدار `standalone=false` حفظ می‌شود. هیچ تغییر این شاخه وارد `main` نشده است.
