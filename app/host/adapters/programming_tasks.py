@@ -15,6 +15,12 @@ from ...modules.programming.orchestration import execute_assistance
 os.environ.setdefault("PROGRAMMING_LLM_API_BASE_URL", f"http://127.0.0.1:{defaults.port}")
 os.environ.setdefault("PROGRAMMING_LEARNING_API_BASE_URL", f"http://127.0.0.1:{defaults.port}")
 
+
+def _learning_enabled_from_environment() -> bool:
+    value = os.getenv("PROGRAMMING_LEARNING_API_ENABLED", "0").strip().casefold()
+    return value in {"1", "true", "yes", "on"}
+
+
 __all__ = ["PROGRAMMING_TASK_TYPE", "validate_payload", "handle_programming_task"]
 
 

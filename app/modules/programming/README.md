@@ -1,6 +1,6 @@
 # Programming module
 
-Portable programming-assistance contracts, orchestration and HTTP API. The package validates bounded untrusted instructions, invokes a caller-supplied model adapter, checkpoints progress through a caller-supplied port, and never executes generated code.
+Portable programming-assistance contracts, orchestration and HTTP API. The package validates bounded untrusted instructions, calls LLM Runtime through its module-owned versioned HTTP client, persists only redacted run metadata, and never executes generated code.
 
 ## Install
 
@@ -9,7 +9,7 @@ Run `python -m pip install .` from this directory. Import the package as `progra
 ## Public APIs
 
 - `programming.validate_payload`: validate an untrusted task payload.
-- `programming.execute_assistance`: run the portable model/checkpoint workflow with injected callbacks.
+- `programming.execute_assistance`: validate input, call the module-owned LLM Runtime HTTP client, and persist redacted run metadata.
 - `programming.api.routes.create_router`: create the `/api/programming/tasks` endpoint with injected queue, validation and authentication ports.
 - `programming.adapters.learning.retrieve_candidate_context`: optional versioned HTTP access to Learning observations.
 
@@ -19,7 +19,7 @@ Programming calls only `POST /api/learning/v1/chat-candidate-context` (contract 
 
 ## Host integration
 
-The application Host composes this module with its task queue, configuration-aware validator and loopback authentication dependency. The optional Learning client is disabled by default; set `PROGRAMMING_LEARNING_API_ENABLED=1` to opt in. The Host configures the versioned endpoint and timeout but does not pass a Learning database connection or import Learning implementation code. Invalid configuration and unavailable Learning safely produce an empty context.
+The application Host composes this module with its task queue, configuration-aware validator and loopback authentication dependency. Programming calls LLM Runtime over contract version 1 at `PROGRAMMING_LLM_API_BASE_URL` (default `http://127.0.0.1:8014`). The optional Learning client is disabled by default; set `PROGRAMMING_LEARNING_API_ENABLED=1` to opt in. Both integrations use module-owned HTTP clients; the Host does not pass a Learning database connection or import Learning implementation code. Invalid configuration and unavailable Learning safely produce an empty context.
 
 The module-owned SQLite database is controlled by `PROGRAMMING_DB_PATH` (default `~/.programming/programming.sqlite3`). It stores only SHA-256 digests of the instruction/context and a completion marker; raw prompts, source context and generated answers are never persisted.
 

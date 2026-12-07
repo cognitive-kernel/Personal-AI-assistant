@@ -159,7 +159,12 @@ def normalize_base_url(value: str) -> str:
         raise OllamaError(str(exc)) from exc
 
 def _base_url() -> str:
-    return normalize_base_url(str(get_settings()["ollama_base_url"]))
+    settings = get_settings()
+    value = settings.get(
+        "ollama_base_url",
+        os.getenv("LLM_RUNTIME_OLLAMA_BASE_URL", "http://127.0.0.1:11434"),
+    )
+    return normalize_base_url(str(value))
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     """Prevent a loopback Ollama endpoint from redirecting requests elsewhere."""
