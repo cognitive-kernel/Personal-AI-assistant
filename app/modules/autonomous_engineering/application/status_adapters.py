@@ -113,7 +113,7 @@ def collect_codex_status(*, which, run_command):
 
 def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter):
     if native_state_enabled():
-        return native_runner_status(execution_state_directory())
+        return native_runner_status(execution_state_directory)
     return ollama_status.runner_status(process_iter)
 
 
