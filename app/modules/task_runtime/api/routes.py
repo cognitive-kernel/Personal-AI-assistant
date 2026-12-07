@@ -7,6 +7,11 @@ from typing import Any, Callable, Collection
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, StrictInt
 
+from ..application import manager as module_task_service
+from ..domain.contracts import TaskManagerError, TaskNotFoundError
+from .config import get_managed_task_types
+from .security import require_loopback_client
+
 
 class TaskCreateRequest(BaseModel):
     task_type: str = Field(min_length=1, max_length=100)
@@ -49,14 +54,23 @@ class TaskScheduleRequest(BaseModel):
 
 def create_task_router(
     *,
-    task_service: Any,
-    require_client: Callable[..., Any],
-    feature_managed_task_types: Collection[str],
-    task_manager_error: type[BaseException],
-    task_not_found_error: type[BaseException],
-    cancel_linked_learning_job: Callable[[int], Any] | None = None,
+    task_service: Any | None = None,
+    require_client: Callable[..., Any] | None = None,
+    feature_managed_task_types: Collection[str] | None = None,
+    task_manager_error: type[BaseException] | None = None,
+    task_not_found_error: type[BaseException] | None = None,
 ) -> APIRouter:
-    """Compose the generic task API without importing Host or feature modules."""
+    """Create the Task Runtime API from module-owned service, policy and auth defaults."""
+    if task_service is None:
+        task_service = module_task_service
+    if require_client is None:
+        require_client = require_loopback_client
+    if feature_managed_task_types is None:
+        feature_managed_task_types = get_managed_task_types()
+    if task_manager_error is None:
+        task_manager_error = TaskManagerError
+    if task_not_found_error is None:
+        task_not_found_error = TaskNotFoundError
     required_methods = (
         "create_task", "list_tasks_page", "get_task", "delete_task",
         "list_task_events", "request_pause", "resume_task", "request_cancel",
@@ -75,9 +89,6 @@ def create_task_router(
         for value in feature_managed_task_types
     ):
         raise ValueError("feature_managed_task_types must be a collection of non-empty strings.")
-    if cancel_linked_learning_job is not None and not callable(cancel_linked_learning_job):
-        raise ValueError("cancel_linked_learning_job must be callable when supplied.")
-
     managed_types = frozenset(feature_managed_task_types)
     router = APIRouter(
         prefix="/api/tasks",
@@ -90,16 +101,6 @@ def create_task_router(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    def _cancel_linked_job_if_needed(task: dict[str, Any], *, queued_only: bool) -> Any:
-        if cancel_linked_learning_job is None or task.get("task_type") != "learning.run_job":
-            return None
-        if queued_only and task.get("status") not in {"queued", "paused"}:
-            return None
-        payload = task.get("payload")
-        job_id = payload.get("job_id") if isinstance(payload, dict) else None
-        if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
-            return None
-        return cancel_linked_learning_job(job_id)
 
     @router.post("", status_code=202)
     def create_task(request: TaskCreateRequest) -> dict[str, Any]:
@@ -157,7 +158,6 @@ def create_task_router(
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         try:
-            _cancel_linked_job_if_needed(task, queued_only=True)
             return {"deleted": True, "task": task_service.delete_task(task_id)}
         except ValueError as exc:
             raise HTTPException(
