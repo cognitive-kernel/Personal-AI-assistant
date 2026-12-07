@@ -65,14 +65,7 @@ LEGACY_MIGRATIONS = (
     ),
 
 
-    (
-        3,
-        "learning-path-topic-and-task-idempotency",
-        (
-            "ALTER TABLE task_queue ADD COLUMN dedupe_key TEXT",
-            "CREATE UNIQUE INDEX idx_task_queue_dedupe_key ON task_queue(dedupe_key) WHERE dedupe_key IS NOT NULL",
-        ),
-    ),
+    
 
 )
 LEGACY_MIGRATIONS = tuple(sorted(LEGACY_MIGRATIONS, key=lambda item: item[0]))
