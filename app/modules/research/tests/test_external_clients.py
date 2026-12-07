@@ -153,20 +153,16 @@ def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(m
         return "research answer"
 
     monkeypatch.setattr(tasks.research_chat, "answer", answer)
-    monkeypatch.setattr(
-        tasks.task_runtime_client,
-        "save_checkpoint",
-        lambda task_id, worker_id, lease_epoch, value: captured.setdefault(
-            "checkpoint", (task_id, worker_id, lease_epoch, value)
-        ) or {"status": "running"},
-    )
-    monkeypatch.setattr(
-        tasks.chat_client,
-        "append_assistant_message",
-        lambda conversation_id, content, task_id=None: captured.setdefault(
-            "reply", (conversation_id, content, task_id)
-        ) or {"id": 1},
-    )
+    def save_checkpoint(task_id, worker_id, lease_epoch, value):
+        captured["checkpoint"] = (task_id, worker_id, lease_epoch, value)
+        return {"status": "running"}
+
+    def append_assistant_message(conversation_id, content, task_id=None):
+        captured["reply"] = (conversation_id, content, task_id)
+        return {"id": 1}
+
+    monkeypatch.setattr(tasks.task_runtime_client, "save_checkpoint", save_checkpoint)
+    monkeypatch.setattr(tasks.chat_client, "append_assistant_message", append_assistant_message)
 
     result = tasks.handle_research_task(
         {"message": "question", "history": [], "conversation_id": 22},
