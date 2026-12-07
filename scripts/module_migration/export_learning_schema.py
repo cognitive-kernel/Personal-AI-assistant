@@ -195,31 +195,21 @@ def write_module_migrations(payload: dict) -> None:
     owned_tables = set(LEARNING_TABLES) | set(CANDIDATE_REVIEW_TABLES)
     review_statements: list[str] = []
     for table in payload["candidate_review_tables"]:
-        sql = table["create_sql"]
-        external_tables = {fk["table"] for fk in table["external_foreign_keys"]}
-        for external_table in external_tables:
-            foreign_keys = [fk for fk in table["external_foreign_keys"] if fk["table"] == external_table]
-            pattern = re.compile(
-                rf"\\s+REFERENCES\\s+{re.escape(external_table)}"
-                r"\\s*\\(\\s*[A-Za-z_][A-Za-z0-9_]*\\s*\\)"
-                r"(?:\\s+ON\\s+(?:DELETE|UPDATE)\\s+\\w+)*", re.IGNORECASE,
+        if table["external_foreign_keys"]:
+            raise RuntimeError(
+                f"Candidate review table {table['name']} references a table outside Learning ownership."
             )
-            sql, removed = pattern.subn("", sql)
-            if removed != len(foreign_keys):
-                raise RuntimeError(f"Could not detach external foreign keys from {table['name']}.")
-        if re.search(r"\\bREFERENCES\\s+(?!"+ "|".join(re.escape(n) for n in sorted(owned_tables)) +r")", sql, re.I):
-            raise RuntimeError(f"External module reference remains in {table['name']}.")
-        review_statements.append(re.sub(r"\\s+", " ", sql).strip())
+        review_statements.append(re.sub(r"\s+", " ", table["create_sql"]).strip())
         review_statements.extend(
-            re.sub(r"\\s+", " ", index["sql"]).strip() for index in table["indexes"]
+            re.sub(r"\s+", " ", index["sql"]).strip()
+            for index in table["indexes"]
         )
-    migration_lines.extend("            " + repr(statement) + "," for statement in review_statements)
     migration_lines.extend([
         "        ),",
         "    ),",
         "    # END GENERATED LEARNING SCHEMA",
     ])
-    migration_block = "\\n".join(migration_lines)
+    migration_block = "\n".join(migration_lines)
     target = ROOT / "app" / "modules" / "learning" / "infrastructure" / "migrations.py"
     source = target.read_text(encoding="utf-8")
     marker = re.compile(
