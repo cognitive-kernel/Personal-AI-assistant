@@ -534,11 +534,31 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    from app.modules.learning.infrastructure import sandbox_client
+    from app.modules.learning.infrastructure import sandbox_client, task_runtime_client
     monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
         "available": True, "consent_enabled": True,
         "runtime_configured": True, "execution_enabled": True,
     })
+
+    class _TaskRuntimeResponse:
+        def __init__(self, value):
+            self._raw = json.dumps(value).encode("utf-8")
+        def __enter__(self): return self
+        def __exit__(self, *_args): return None
+        def read(self, _limit=-1): return self._raw
+
+    def _task_runtime_http(request, _timeout):
+        assert request.full_url == "http://task-runtime.internal/api/tasks/v1/managed"
+        assert request.get_header("X-contract-version") == "1"
+        body = json.loads(request.data.decode("utf-8"))
+        task = task_manager.create_task(
+            body["task_type"], body["payload"],
+            priority=body["priority"], max_attempts=body["max_attempts"],
+            dedupe_key=body["dedupe_key"],
+        )
+        return _TaskRuntimeResponse(task)
+
+    monkeypatch.setattr(task_runtime_client, "_HTTP_TRANSPORT", _task_runtime_http)
 
     queued = review_store.post(path, json=request)
     assert queued.status_code == 202

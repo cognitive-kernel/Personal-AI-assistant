@@ -267,41 +267,6 @@ def get_task(task_id: int) -> dict[str, Any] | None:
     return _get_task(f"/api/tasks/{task_id}")
 
 
-def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
-    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
-        return None
-    if action not in {"pause", "resume", "cancel"}:
-        raise ValueError("Unsupported Task Runtime action.")
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
-    if base is None:
-        return None
-    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
-    request = Request(
-        f"{base}/api/tasks/{task_id}/{action}",
-        headers={
-            "Accept": "application/json",
-            "X-Contract-Version": "1",
-            **({"Authorization": f"Bearer {token}"} if token else {}),
-        },
-        method="POST",
-    )
-    try:
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
-            raw = response.read(_MAX_BYTES + 1)
-        if len(raw) > _MAX_BYTES:
-            return None
-        result = json.loads(raw.decode("utf-8"))
-        if (
-            not isinstance(result, dict)
-            or isinstance(result.get("id"), bool) or result.get("id") != task_id
-            or not isinstance(result.get("status"), str)
-        ):
-            return None
-        return result
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
-        return None
-
-
 def is_configured() -> bool:
     """Whether a Task Runtime HTTP endpoint or explicit transport is configured."""
     return _origin() is not None or _HTTP_TRANSPORT is not None
