@@ -14,7 +14,10 @@ optional = ["fastapi>=0.110,<1 (HTTP API)"]
 [optional_dependencies.knowledge]
 enabled_by_default = false
 transport = "http"
+contract = "knowledge-factual-api"
+contract_version = 1
 contracts = ["factual-claim-review/v1", "factual-knowledge-retrieval/v1"]
+endpoints = ["/api/factual-knowledge/v1/claim-review", "/api/factual-knowledge/v1/retrieval"]
 base_url_env = "KNOWLEDGE_API_BASE_URL"
 token_env = "KNOWLEDGE_API_TOKEN"
 timeout_ms = 4000
