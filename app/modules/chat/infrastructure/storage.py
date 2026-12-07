@@ -627,8 +627,14 @@ def _default_settings_connection():
         yield connection
 
 
-def configure(legacy_source_path: str | Path | None = None) -> None:
+def configure(
+    legacy_source_path: str | Path | None = None,
+    *,
+    database_path: str | Path | None = None,
+) -> None:
     """Initialize the private store and import legacy rows through the versioned file boundary."""
+    if database_path is not None:
+        os.environ["CHAT_MODULE_DB_PATH"] = str(Path(database_path).expanduser())
     initialize_conversation_store()
     migrate_legacy_conversation_store(legacy_source_path)
 

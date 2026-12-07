@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from ...config import defaults
 
@@ -21,7 +22,12 @@ from ...modules.chat import (
 def configure() -> None:
     """Pass the current Host settings database path as data to the module migration API."""
     source_path = os.getenv("CHAT_LEGACY_DB_PATH") or defaults.settings_db_path
-    _configure_module(source_path)
+    database_path = os.getenv("CHAT_MODULE_DB_PATH") or (
+        Path(defaults.settings_db_path).expanduser().resolve().parent
+        / "modules"
+        / "chat.sqlite3"
+    )
+    _configure_module(source_path, database_path=database_path)
 
 
 # Chat communicates with Learning only through its versioned loopback HTTP client.
