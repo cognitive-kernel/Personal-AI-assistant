@@ -5,7 +5,14 @@ from typing import Any, Callable
 from .... import factual_semantic_review, sandbox_consent, sandbox_tasks, web_sources
 from ....db import learning_connection
 from ....modules.knowledge.api.verification import (
-    build_handler as _portable_build_handler, get_verification_candidate,
+    FACTUAL_VERIFY_TASK_TYPE,
+    bounded_summary_json as _bounded_summary_json,
+    build_handler as _portable_build_handler,
+    get_verification_candidate,
+    runtime_version as _runtime_version,
+    validate_domain_test_harness as _validate_domain_test_harness,
+    validate_test_harness,
+    wrapped_harness as _wrapped_harness,
     _verify_live_source_excerpt as _portable_verify_live_source_excerpt,
 )
 def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
