@@ -292,10 +292,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "ai_learning",
         "Host compatibility adapter injects Host database settings and an in-process Host Ollama callable into AI Learning.",
     ),
-    "app/ai_learning/db.py": (
-        "ai_learning",
-        "Host compatibility facade imports the AI Learning private database implementation directly.",
-    ),
 }
 
 MODULE_HOST_PORT_CANDIDATES = {
