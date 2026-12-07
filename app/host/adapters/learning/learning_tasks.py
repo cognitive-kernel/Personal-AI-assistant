@@ -4,7 +4,7 @@ from typing import Any
 from ....db import learning_connection
 from .... import ollama, task_manager
 from ....task_worker import PermanentTaskError, RetryableTaskError
-from ....modules.learning.application import task_lifecycle as _lifecycle
+from ....modules.learning.api import task_lifecycle as _lifecycle
 
 LEARNING_TASK_TYPE = _lifecycle.LEARNING_TASK_TYPE
 

@@ -2,10 +2,10 @@
 import sys
 
 from app import db
-from app.modules.learning.application.ports import configure_port
+from app.modules.learning.api.ports import configure_port
 
 configure_port("db", db)
 
-from app.modules.learning.application import knowledge_graph as _implementation
+from app.modules.learning.api import knowledge_graph as _implementation
 
 sys.modules[__name__] = _implementation

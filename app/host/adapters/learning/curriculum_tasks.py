@@ -6,7 +6,7 @@ import sys
 from .... import learning, ollama, task_manager, web_sources
 from ....db import get_settings, learning_connection
 from ....task_worker import PermanentTaskError, RetryableTaskError
-from ....modules.learning.application import curriculum_tasks as _implementation
+from ....modules.learning.api import curriculum_tasks as _implementation
 
 # Preserve the legacy module's patchable dependency attributes while the
 # implementation itself remains inside the Learning package.
