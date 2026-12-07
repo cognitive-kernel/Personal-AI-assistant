@@ -1,6 +1,6 @@
 # Storage module
 
-> **Release status:** `standalone = true`. The module owns its migration engine, verified backup/restore implementation, loopback API, and environment-based file adapters. It does not import Host or sibling-module code.
+> **Release status:** `standalone = false`. The module owns its migration engine and verified backup/restore implementation, but its API factory still accepts injected filesystem, database, and authentication ports. Replace runtime object injection with module-owned adapters and verify the standalone server before acceptance.
 
 > **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
 

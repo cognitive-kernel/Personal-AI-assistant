@@ -1,6 +1,6 @@
 # Chat module
 
-> **Release status:** `standalone = true`. The module owns its HTTP service, UI assets, databases, versioned optional Learning client, and loopback/remote bearer authentication. Its isolated package, API, migration, and fallback tests pass without Host or sibling-module code.
+> **Release status:** `standalone = false`. The module owns its HTTP service, UI assets, databases, versioned optional Learning client, and loopback/remote bearer authentication. Legacy conversation data still needs a verified import from the Host settings database, and Host adapters still import Chat internals.
 
 This package owns conversation history, response feedback, and privacy-preserving research audit persistence. It uses only the Python standard library and can run independently.
 
@@ -18,7 +18,7 @@ Set `CHAT_MODULE_DB_PATH` and optionally `CHAT_MODULE_AUDIT_DB_PATH`, then impor
 
 ## Host integration
 
-The package is independently installable and owns both its conversation and audit databases. The repository's legacy adapters use those private databases by default. Chat has no in-process connection-factory or Task Runtime object ports. The Host Research composition adapter validates the Task Runtime lease before calling Chat's public application operation and passes only the task ID. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 data contract and Chat's own HTTP client; no callback sink is injected by Host. It is disabled by default in standalone installations; the Host explicitly enables it through `CHAT_LEARNING_API_ENABLED` and configures the versioned endpoint, timeout, and optional bearer token. An unavailable or disabled Learning service is a safe no-op. Chat never imports Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
+The package is independently installable and owns both its conversation and audit databases. The repository's legacy adapters use those private databases by default. Chat has no in-process connection-factory or Task Runtime object ports. The Host Research adapter still imports Chat application internals while validating the Task Runtime lease; it must switch to the module's public entrypoint. Optional Learning candidate staging uses the immutable, versioned `CandidateStagingEvent` v1 data contract and Chat's own HTTP client; no callback sink is injected by Host. It is disabled by default in standalone installations; the Host explicitly enables it through `CHAT_LEARNING_API_ENABLED` and configures the versioned endpoint, timeout, and optional bearer token. An unavailable or disabled Learning service is a safe no-op. Chat never imports Learning. The conversation CRUD and feedback routes are owned by this package and mounted by the Host.
 
 ## Data ownership
 

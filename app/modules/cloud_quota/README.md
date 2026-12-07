@@ -1,6 +1,6 @@
 # Cloud Quota module
 
-> **Release status:** `standalone = true`. The module owns its parsers, read-only CLI clients, consent store, versioned HTTP API, and loopback server; it imports no Host or sibling-module code.
+> **Release status:** `standalone = false`. The module owns its parsers, read-only CLI clients, consent store, versioned HTTP API, and loopback server. Its isolated install/import test passes, but the runtime command, active/unavailable CLI behavior, and migration rollback still need explicit acceptance coverage.
 
 Portable, host-independent parsers and opt-in read-only CLI clients for Oracle Cloud Infrastructure service limits and Kaggle account quotas.
 

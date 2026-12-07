@@ -53,6 +53,19 @@ app/
 7. Host فقط مسئول کشف، پیکربندی، راه‌اندازی و اتصال ماژول‌ها از طریق نقاط ورود/پروتکل‌های عمومی است؛ منطق دامنه و فایل‌های اختصاصی ماژول‌ها در Host قرار نمی‌گیرند.
 8. هیچ فایل اجرایی، asset، migration، state یا تنظیمات اختصاصی بین ماژول‌ها symlink، کپی مشترک یا مالکیت دوگانه ندارد.
 
+## قرارداد وابستگی‌های اختیاری
+
+هر وابستگی اختیاری باید در `module.toml` اعلام شود و حداقل این فیلدها را داشته باشد:
+
+- `enabled_by_default`: فعال یا غیرفعال بودن قابلیت؛
+- `transport`: فقط HTTP، subprocess/CLI یا فایل تبادلی نسخه‌دار؛
+- `endpoint` یا `path`/مسیر executable متناسب با transport؛
+- `timeout` و در صورت نیاز سقف timeout؛
+- `contract` و `contract_version`؛
+- `fallback`: رفتار مشخص هنگام غیرفعال بودن، نصب نبودن یا عدم دسترسی مقصد.
+
+هر ماژول کلاینت مستقل همان وابستگی را در پوشهٔ خودش پیاده‌سازی می‌کند. نبود مقصد نباید باعث crash شود و باید حالت کاهش‌یافته یا خطای محدود و قابل‌بازیابی ایجاد کند. برای هر وابستگی فعال، تست موفق ارتباط با مقصد و تست عدم دسترسی/غیرفعال بودن مقصد الزامی است. تزریق تابع یا object از Host جایگزین این قرارداد نیست.
+
 ## الزام پایگاه دادهٔ اختصاصی هر ماژول
 
 هر ماژول، حتی اگر در نسخهٔ فعلی فقط بخشی از قابلیت‌هایش به persistence نیاز داشته باشد، مالک چرخهٔ عمر دادهٔ خودش است و در صورت نیاز به دادهٔ پایدار باید زیرساخت دیتابیس مستقل خودش را داشته باشد:
@@ -186,7 +199,13 @@ app/
 
 ## Host composition boundary
 
-Cross-module wiring belongs under `app/host/adapters/`. Root-level compatibility modules may re-export those adapters for legacy imports, but they must not contain new cross-module orchestration. Portable packages under `app/modules/<module>/` must not import `app.host`, Host adapters, or another module's implementation. Host adapters may inject versioned protocols, task-queue operations, settings, authentication and optional feature callbacks; they are not copied when moving a module into another project.
+Cross-module wiring belongs under `app/host/adapters/`, but only at public protocol boundaries. Host may discover modules, read manifests, pass versioned configuration values and secrets, launch processes, mount public ASGI routes, and connect external endpoints.
+
+Host adapters may import only a module's documented public entrypoints (package root, `api`, `cli`, `entrypoints`, or `bootstrap`). They must not import `domain`, `application`, `infrastructure`, `repository`, `database`, `migrations`, or other implementation packages. Root-level compatibility facades are transitional and must not become a dependency of the portable module.
+
+Host must not inject in-process callables, service objects, repositories, database connections, connection factories, ORM sessions, Task Runtime managers, or sibling-module clients into a module. Configuration may be passed as versioned data or environment values; the module owns its own HTTP, subprocess, and file-exchange clients. Task dispatch and module-to-module communication use HTTP, CLI/subprocess, or versioned file exchange only. Optional feature callbacks are not an accepted transport.
+
+Host adapters are not copied when moving a module into another project. The module must still install, import, run, and test without them.
 
 
 ## مرز مستقل رابط کاربری ماژول‌ها

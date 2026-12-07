@@ -1,6 +1,6 @@
 # Platform adapters module
 
-> **Release status:** `standalone = true`. The module owns its hardware and PowerShell adapters, has no Host or sibling-module imports, and passes isolated installation and execution tests without optional `psutil`.
+> **Release status:** `standalone = false`. The module owns its hardware and PowerShell adapters and has no Host or sibling-module imports. The manifest still lacks a standalone runtime command and an explicit database schema version; these contracts must be resolved before acceptance.
 
 Standalone Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. Runtime uses the Python standard library; optional `psutil` improves CPU and memory telemetry.
 
