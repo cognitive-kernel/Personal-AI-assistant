@@ -115,3 +115,54 @@ def create_managed_task(
         return result
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
         return None
+
+
+def list_terminal_task_ids(
+    *,
+    limit: int = 1000,
+    min_terminal_age_seconds: int = 60,
+) -> list[int]:
+    """List settled Task Runtime IDs over its versioned HTTP API; unavailable means no cleanup."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
+        raise ValueError("limit must be between 1 and 1000.")
+    if (
+        isinstance(min_terminal_age_seconds, bool)
+        or not isinstance(min_terminal_age_seconds, int)
+        or not 0 <= min_terminal_age_seconds <= 86400
+    ):
+        raise ValueError("min_terminal_age_seconds must be between 0 and 86400.")
+    if not is_enabled():
+        return []
+    base = _origin()
+    if base is None:
+        return []
+    from urllib.parse import urlencode
+
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    query = urlencode({
+        "limit": limit,
+        "min_terminal_age_seconds": min_terminal_age_seconds,
+    })
+    request = Request(
+        f"{base}/api/tasks/terminal-ids?{query}",
+        headers={
+            "Accept": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="GET",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return []
+        envelope = json.loads(raw.decode("utf-8"))
+        task_ids = envelope.get("task_ids") if isinstance(envelope, dict) else None
+        if envelope.get("contract_version") != 1 or not isinstance(task_ids, list) or len(task_ids) > limit:
+            return []
+        if any(isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in task_ids):
+            return []
+        return sorted(set(task_ids))
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return []
