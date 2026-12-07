@@ -694,7 +694,7 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
 
 def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Lesson stopped by user."
     candidate_id, _job_id = _candidate(content=content)
@@ -711,8 +711,14 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("cancelled", None, "", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "cancelled", "exit_code": None,
+        "stdout": "", "stderr": "", "duration_ms": 1, "reason": "cancelled",
+    })
 
     class Context:
         task_id = 206
@@ -738,7 +744,7 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
 
 def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Lesson under test."
     candidate_id, _job_id = _candidate(content=content)
@@ -755,8 +761,14 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("succeeded", 0, "actual", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "succeeded", "exit_code": 0,
+        "stdout": "actual", "stderr": "", "duration_ms": 1, "reason": None,
+    })
 
     class Context:
         task_id = 204
@@ -915,8 +927,8 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
             (json.dumps(plan), candidate_id),
         )
     monkeypatch.setattr(
-        sandbox,
-        "run_python",
+        sandbox_client,
+        "execute_test",
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("sandbox must not run")),
     )
 
@@ -1112,7 +1124,7 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
 ):
     from app import learning_candidate_channels, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
     from app.task_worker import RetryableTaskError
 
     content = "A candidate whose sandbox result must survive a worker crash."
@@ -1138,12 +1150,18 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     sandbox_calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
+        sandbox_client, "execute_test",
         lambda source, **kwargs: (
-            sandbox_calls.append(source) or SandboxResult("succeeded", 0, "ok", "", 1)
+            sandbox_calls.append(source) or {
+                "execution_status": "succeeded", "exit_code": 0,
+                "stdout": "ok", "stderr": "", "duration_ms": 1, "reason": None,
+            }
         ),
     )
 
@@ -1216,7 +1234,7 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
 ):
     from app import learning_candidate_channels, learning_candidate_experiences, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
     from app.task_worker import RetryableTaskError
 
     content = "A candidate with a deterministic failing test."
@@ -1241,12 +1259,18 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     sandbox_calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
+        sandbox_client, "execute_test",
         lambda source, **kwargs: (
-            sandbox_calls.append(source) or SandboxResult("succeeded", 0, "actual", "", 1)
+            sandbox_calls.append(source) or {
+                "execution_status": "succeeded", "exit_code": 0,
+                "stdout": "actual", "stderr": "", "duration_ms": 1, "reason": None,
+            }
         ),
     )
 
