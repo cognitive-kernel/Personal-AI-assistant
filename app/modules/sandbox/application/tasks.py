@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from ..adapters import runner as sandbox
+from ..infrastructure import task_runtime_client
 from . import consent as sandbox_consent
 
 
@@ -180,12 +181,8 @@ def handler_from_environment(
 
 
 
-def cleanup_terminal_containers(
-    *, terminal_task_ids: Callable[[], list[int]]
-) -> None:
-    """Clean stale containers using terminal task IDs supplied by the embedding Host."""
-    if not callable(terminal_task_ids):
-        raise ValueError("terminal_task_ids must be callable.")
+def cleanup_terminal_containers() -> None:
+    """Clean stale containers using terminal IDs from the module-owned Task Runtime client."""
     enabled = os.getenv("SANDBOX_ENABLED", "").strip().lower()
     if enabled not in {"1", "true", "yes", "on"}:
         return
@@ -197,7 +194,7 @@ def cleanup_terminal_containers(
 
     # TaskWorker.run_once() calls claim_next_task() before runtime maintenance, so
     # expired leases are reconciled by the queue before terminal IDs are collected.
-    terminal_ids = set(terminal_task_ids())
+    terminal_ids = set(task_runtime_client.list_terminal_task_ids(limit=1000, min_terminal_age_seconds=60))
     result = sandbox.cleanup_orphaned_containers(
         docker_executable=executable,
         terminal_task_ids=terminal_ids,
