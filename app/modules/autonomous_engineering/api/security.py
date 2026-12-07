@@ -1,21 +1,23 @@
 """Loopback-only authentication policy owned by Autonomous Engineering."""
 import ipaddress
 
-from fastapi import HTTPException, Request
 
-
-def require_loopback_client(request: Request) -> None:
-    """Reject remote requests until the module exposes an authenticated remote API."""
-    if request.client is None:
-        raise HTTPException(
-            status_code=403,
-            detail="Autonomous Engineering is available from localhost only.",
-        )
+def is_loopback_client_host(host: str | None) -> bool:
+    """Return whether a peer host is a literal loopback IP address."""
+    if not host:
+        return False
     try:
-        is_loopback = ipaddress.ip_address(request.client.host).is_loopback
+        return ipaddress.ip_address(host).is_loopback
     except ValueError:
-        is_loopback = False
-    if not is_loopback:
+        return False
+
+
+def require_loopback_client(request) -> None:
+    """Reject remote requests until the module exposes an authenticated remote API."""
+    from fastapi import HTTPException
+
+    host = request.client.host if request.client is not None else None
+    if not is_loopback_client_host(host):
         raise HTTPException(
             status_code=403,
             detail="Autonomous Engineering is available from localhost only.",
