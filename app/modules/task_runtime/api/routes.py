@@ -30,6 +30,15 @@ class ManagedTaskCreateRequest(BaseModel):
     model_config = {"extra": "forbid"}
 
 
+class TaskCheckpointRequest(BaseModel):
+    contract_version: StrictInt = 1
+    worker_id: str = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    checkpoint: dict[str, Any]
+
+    model_config = {"extra": "forbid"}
+
+
 class TaskPriorityRequest(BaseModel):
     priority: StrictInt = Field(ge=-100000, le=100000)
 
@@ -305,6 +314,29 @@ def create_task_router(
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         return task
+
+    @router.post("/v1/{task_id}/checkpoint")
+    def save_managed_task_checkpoint(
+        task_id: int,
+        request: TaskCheckpointRequest,
+    ) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Task Runtime checkpoint contract version.")
+        save_checkpoint = getattr(task_service, "save_checkpoint", None)
+        if not callable(save_checkpoint):
+            raise HTTPException(status_code=503, detail="Task checkpoint storage is unavailable.")
+        try:
+            task = save_checkpoint(
+                task_id,
+                request.worker_id,
+                request.checkpoint,
+                lease_epoch=request.lease_epoch,
+            )
+        except task_manager_error as exc:
+            _raise_task_error(exc)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"contract_version": 1, "task": task}
 
     @router.post("/v1/{task_id}/cancel")
     def cancel_managed_task(task_id: int) -> dict[str, Any]:
