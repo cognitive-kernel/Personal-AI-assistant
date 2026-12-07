@@ -13,7 +13,7 @@ optional = ["fastapi>=0.110,<1 (HTTP API)"]
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler with injected task-control and optional Learning practical ports", "Orphan container cleanup with injected terminal-task ID provider", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with injected task queue, configuration and authentication ports"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler with injected task-control and optional Learning practical ports", "Orphan container cleanup with injected terminal-task ID provider", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
 
 [database]
 engine = "sqlite"
@@ -23,3 +23,20 @@ owned = true
 migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["sandbox_execution_consent", "sandbox_execution_consent_events"]
+
+[configuration]
+source_limit_env = "SANDBOX_SOURCE_MAX_CHARS"
+default_source_limit = 12000
+max_source_limit = 65536
+
+[optional_dependencies.task_runtime]
+enabled_by_default = true
+enabled_env = "SANDBOX_TASK_RUNTIME_ENABLED"
+transport = "http"
+contract = "task-managed-dispatch/v1"
+contract_version = 1
+endpoint = "/api/tasks/v1/managed"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "return_bounded_unavailable_error_without_crash_or_partial_task_creation"
