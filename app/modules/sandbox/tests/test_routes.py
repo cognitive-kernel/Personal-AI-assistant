@@ -87,5 +87,5 @@ def test_sandbox_routes_reject_nul_and_oversized_source(monkeypatch):
     app.include_router(routes.create_router())
     client = TestClient(app)
 
-    assert client.post("/api/sandbox/run", json={"source_code": "bad\\x00code"}).status_code == 422
+    assert client.post("/api/sandbox/run", json={"source_code": "bad\x00code"}).status_code == 422
     assert client.post("/api/sandbox/run", json={"source_code": "x" * 12001}).status_code == 422
