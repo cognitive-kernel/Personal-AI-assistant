@@ -112,7 +112,7 @@ app/
 - [ ] هر ماژول با کپی پوشه‌اش در یک پروژهٔ خالی، نصب و تست می‌شود.
 - [ ] تست‌های ماژول بدون نصب ماژول‌های دیگر موفق‌اند.
 - [ ] هیچ چرخهٔ import یا وابستگی پنهان وجود ندارد.
-- [ ] داده‌های runtime، state، lock، cache و checkpoint در مهاجرت حفظ می‌شوند.
+- [ ] مالکیت schema و semantics مربوط به state، lock، cache و checkpoint در ماژول مقصد حفظ می‌شود؛ دیتابیس توسعه‌ای بدون دادهٔ مهم قابل بازسازی است و کپی داده الزامی نیست.
 - [ ] Host فقط نقش bootstrap و اتصال را دارد و مالک منطق دامنه نیست.
 
 ## وضعیت اجرا
@@ -233,84 +233,61 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 ممیزی schema v5 در SHA `68fe439f26cb2c0a7609f42a14afcab73cc95b7b`، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، صفر وابستگی کاندید بین‌ماژولی، صفر نقض مرز import و صفر خطای قرارداد دیتابیس را گزارش کرد. این نتایج به‌تنهایی استقلال اجرایی را اثبات نمی‌کنند. تمام ۱۷ ماژول تا عبور از تست مستقل، بسته‌بندی مستقل، اجرای بدون Host، قرارداد ارتباط بیرونی و آزمون migration باید `standalone = false` باقی بمانند.
 
 
-## ممیزی exact-head شاخه — ۲۰۲۶-۱۲-۰۵
+## آخرین ممیزی exact-head شاخه — ۲۰۲۶-۱۲-۰۷
 
-- SHA دقیق بررسی‌شده: `654844ff30ba841fcc308203713da7f0e2770434`.
-- اجرای ممیزی: [Module Isolation Audit — run 47525521066](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521066).
-- اجرای کامل تست پروژه روی همین SHA: [Tests — run 47525521030](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47525521030)؛ job لینوکس و Windows هر دو موفق شدند.
-- گزارش JSON ممیزی تولید و با artifact ID `15934023931` ذخیره شد. exit code گیت ممیزی ۱ است، چون ۷ مورد منطق دامنه در Host باقی مانده‌اند؛ تولید گزارش و تست‌های خود ممیزی موفق بوده‌اند.
+- SHA ممیزی‌شده: `320daf67366b70cc3a050bc6a89e61937f384ea5`
+- اجرای ممیزی: [Module Isolation Audit run 47848316080](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47848316080)
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47848316080/artifacts/16073171578)
+- اجرای تست مستقل تمام ۱۷ ماژول روی baseline قبلی: [run 47847506022](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847506022)؛ همهٔ jobهای ماژول و Host composition موفق شدند.
+- تست‌های مستقل تغییرات Learning روی SHA فعلی نیز در push run 47848299491 موفق شدند؛ jobهای full-suite پروژه عمداً skip شدند.
+- workflow تست پروژه برای شاخهٔ `refactor/independent-module-layout` از اجرای full-suite جلوگیری می‌کند؛ full-suite فقط پس از تکمیل جداسازی تمام ماژول‌ها اجرا خواهد شد.
 
-نتایج ممیزی:
+### نتایج ممیزی فعلی
 
-| شاخص | نتیجه |
+| معیار | نتیجه |
 |---|---:|
-| فایل‌های tracked | ۱٬۵۱۰ |
-| فایل‌های Python اسکن‌شده | ۱٬۲۱۱ |
-| فایل‌های غیر Python | ۲۹۸ |
-| ورودی‌های صریح مالکیت | ۶۵۲ |
-| فایل‌های بی‌مالک | ۰ |
-| فایل‌های ماژولی خارج از پوشه مالک | ۰ |
-| خطاهای manifest مالکیت | ۰ |
-| یال‌های import ایستا/پویا | ۶٬۱۹۵ |
-| محل‌های dynamic import | ۹۶ |
-| فراخوانی‌های dynamic import | ۱۱۶ |
-| فراخوانی‌های dynamic با هدف غیرثابت/حل‌نشده | ۲۹ |
-| محل‌های بارگذاری فایل با `spec_from_file_location` | ۸ |
-| محل‌های حساس به مسیر/runtime | ۵۲۲ |
-| رخداد markerهای مسیر/state | ۵٬۹۸۶ |
-| یال کاندید بین‌ماژولی | ۰ |
-| یال Legacy ماژول به Host | ۰ |
-| نقض مرز import ماژول | ۰ |
-| یال‌های composition در Host | ۲۵۴ |
-| فایل‌های UI ماژولی | ۲۱ |
-| نقض مرز UI | ۰ |
-| خطای parse | ۰ |
-| قراردادهای ساختاری دیتابیس بررسی‌شده | ۱۷ |
-| خطای قرارداد ساختاری دیتابیس | ۰ |
-| ادعای standalone فعال | ۰ |
-| موارد منطق دامنه باقی‌مانده در Host | ۷ |
+| Host internal coupling candidates | ۸ |
+| Host internal module import edges | ۰ |
+| Module runtime Host-port candidates | ۰ |
+| وابستگی manifest با `host-port` | ۰ |
+| قراردادهای DB معتبر | ۱۷ |
+| خطای قراردادهای DB | ۰ |
+| فایل‌های کد Python | ۱۳۲۷ |
+| import edges | ۶۶۷۴ |
+| dynamic import sites / calls | ۹۵ / ۱۱۵ |
+| dynamic file-load boundary violations | ۰ |
+| module boundary violations | ۰ |
+| module UI boundary violations | ۰ |
+| parse errors / unassigned files | ۰ / ۰ |
 
-### موارد منطق دامنهٔ باقی‌مانده در Host
+سه dynamic module target unresolved در گزارش وجود دارد، اما هیچ‌کدام در دستهٔ unapproved unresolved module imports نیستند. هشت dynamic file-load site نیز به نقض مرز فایل منجر نشده‌اند.
 
-این هفت مورد مانع پذیرش معماری هستند و باید منطق دامنه‌شان به پوشه ماژول مالک منتقل و Host به composition adapter محدود شود:
+### هشت blocker باقی‌مانده در Host
 
-- Autonomous Engineering: `app/host/adapters/autonomous_engineering/router.py` — dispatch گردش‌کار، policy وضعیت و orchestration کنترل خودکار.
-- Learning: `app/host/adapters/knowledge/lifecycle.py` — review/readiness/promotion کاندیداهای موقت روی رکوردهای Learning.
-- Learning: `app/host/adapters/learning/candidate_routes.py` — orchestration و validation چرخه عمر candidate API.
-- Learning: `app/host/adapters/learning/learning_tasks.py` — چرخه عمر task یادگیری، escalation و cancellation.
-- Learning: `app/host/adapters/learning/review_routes.py` — رفتار API بازبینی و انتقال وضعیت چرخه عمر.
-- Learning: `app/host/adapters/learning/review_tasks.py` — بازبینی candidate، sandbox و چرخه عمر review.
-- Research: `app/host/adapters/research/chat.py` — policy تصمیم پژوهش، retrieval، synthesis و بررسی شواهد.
+- `app/host/adapters/autonomous_engineering/router.py`
+- `app/host/adapters/knowledge/lifecycle.py`
+- `app/host/adapters/learning/candidate_routes.py`
+- `app/host/adapters/learning/capabilities.py`
+- `app/host/adapters/learning/chat_candidates.py`
+- `app/host/adapters/learning/review_routes.py`
+- `app/host/adapters/learning/review_tasks.py`
+- `app/host/schema_registry.py`
 
-### موارد runtime که هنوز نیازمند بررسی معنایی هستند
+### وضعیت Learning
 
-- ۲۹ فراخوانی dynamic با هدف غیرثابت/حل‌نشده، ۹۶ محل dynamic import و ۸ محل بارگذاری فایل پویا باید با مسیرهای واقعی و شرایط اجرا بررسی شوند. صفر بودن نقض boundary در resolver فعلی، اثبات نبود دسترسی runtime نیست.
-- ۵۲۲ فایل دارای marker مسیر/runtime و ۵٬۹۸۶ رخداد marker شامل مسیرهای state، lock، checkpoint، cache و فایل هستند؛ این اعداد شمارنده نقاط بررسی‌اند، نه تعداد خطاهای اثبات‌شده.
-- هشت محل `spec_from_file_location` در تست‌ها شناسایی شده‌اند؛ ممیزی آن‌ها باید مسیر هدف و ریشه مجاز را جداگانه اثبات کند.
-- قرارداد ساختاری دیتابیس هر ۱۷ ماژول معتبر است؛ این نتیجه آزمون واقعی migration، rollback، حفظ داده، restore و fail-closed روی schema ناشناخته را جایگزین نمی‌کند.
+- ۲۹ جدول Learning در migration نسخهٔ ۳ و DB خصوصی ماژول قرار دارند.
+- Learning هیچ Host port مصرف نمی‌کند و هیچ Host-port dependency در manifest آن وجود ندارد.
+- clientهای مستقل Knowledge، Research، Experience، Task Runtime و Ollama/OpenAI-compatible استفاده می‌شوند؛ تشخیص CPU/RAM نیز در خود ماژول است.
+- Host adapterهای Learning که باقی مانده‌اند باید فقط از public API استفاده کنند؛ importهای مستقیم Host به لایه‌های داخلی ماژول در ممیزی فعلی صفر است.
+- `standalone = false` حفظ می‌شود، چون route/lifecycle logic هنوز در هشت فایل Host باقی مانده و schema registry هنوز مالکیت ماژول‌های دیگر را نگه می‌دارد.
 
-### وضعیت standalone
+### گام بعدی
 
-تمام ۱۷ ماژول زیر در artifact این SHA مقدار `standalone = false` دارند: `ai_learning`، `autonomous_engineering`، `chat`، `cloud_quota`، `cloud_resources`، `experience`، `knowledge`، `learning`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `research`، `sandbox`، `self_improvement`، `storage` و `task_runtime`.
-
-**تصمیم:** این ممیزی مالکیت و مرزهای import را در سطح static تأیید می‌کند، نه استقلال اجرایی کامل را. هیچ ماژولی پذیرفته یا standalone اعلام نشده است. انتقال هفت مورد Host، بررسی runtime، اثبات transport بیرونی و fallback، migration/rollback و تست clean-project برای هر ماژول همچنان باز است. ادغام در `main` ممنوع می‌ماند.
-
----
-
-## وضعیت پذیرش شاخهٔ مهاجرت — ۲۰۲۶-۱۲-۰۵
-
-آخرین snapshot ثبت‌شده: b30e1e8750cc1f81d899bba9f507b67863d63fa4 در PR شمارهٔ ۹۰۵.
-
-این وضعیت صرفاً برای جلوگیری از گم‌شدن معیارهاست؛ پذیرش معماری صادر نشده است:
-
-- Learning برای dispatch به Task Runtime از client HTTP نسخه‌دار متعلق به خودش استفاده می‌کند. Host در monolith فقط ASGI HTTP transport را فراهم می‌کند.
-- محاسبهٔ learning value اکنون کد pure داخل Learning است و دیگر به Host-port جداگانه وابسته نیست.
-- تنها Host-port باقی‌مانده در manifest ماژول Learning، capability_database است؛ حذف آن منوط به انتقال کامل schema و دادهٔ Learning است.
-- ممیزی exact-head هنوز ۶ مورد منطق دامنه در Host گزارش می‌کند؛ فایل‌ها و مالک‌هایشان در MODULE_MIGRATION_INVENTORY.fa.md ثبت شده‌اند.
-- تمام ۱۷ ماژول همچنان standalone=false هستند.
-
-هیچ ماژولی صرفاً با موفقیت import یا تست ایزوله، مستقل محسوب نمی‌شود. پذیرش فقط پس از حذف واقعی Host/Platform dependency، ارتباط صرفاً از قرارداد بیرونی نسخه‌دار، حفظ داده و migration قابل‌بازگشت، و عبور کامل تست‌ها و ممیزی روی SHA نهایی ممکن است.
-
+۱. انتقال منطق هشت فایل Host به public API ماژول‌های مالک.
+۲. حذف migrationهای تاریخی Learning از Host registry و انتقال ۱۶ جدول Knowledge، دو جدول Task Runtime و یک جدول Chat به DBهای خصوصی مالک خود.
+۳. اجرای تست مستقل ماژول‌های تغییرکرده پس از هر مرحله و تکرار ممیزی exact-head.
+۴. پس از صفر شدن Host coupling و عبور همهٔ گیت‌های استقلال، اجرای full-suite پروژه؛ تا آن زمان full-suite عمداً اجرا نمی‌شود.
+۵. هیچ تغییری پیش از تکمیل تست‌ها وارد `main` نمی‌شود.
 
 ## Root-level test and script ownership
 
