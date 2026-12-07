@@ -300,3 +300,90 @@ def review_answer_claims(
     ):
         return _unavailable("knowledge_service_invalid_result")
     return result
+
+
+
+def search_knowledge(query: str, *, limit: int = 3) -> list[dict[str, Any]]:
+    """Search the Knowledge-owned source index through its versioned HTTP contract."""
+    base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
+    if (
+        base_url is None
+        or not isinstance(query, str)
+        or not query.strip()
+        or len(query) > 500
+        or isinstance(limit, bool)
+        or not isinstance(limit, int)
+        or not 1 <= limit <= 3
+    ):
+        return []
+    token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
+    payload = {"contract_version": 1, "query": query, "limit": limit}
+    request = Request(
+        base_url + "/api/knowledge/v1/sources/search",
+        data=json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_RESPONSE_BYTES + 1)
+        if len(raw) > _MAX_RESPONSE_BYTES:
+            return []
+        envelope = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError, HTTPError, URLError, TimeoutError, ValueError):
+        return []
+    results = envelope.get("results") if isinstance(envelope, dict) else None
+    if (
+        not isinstance(envelope, dict)
+        or set(envelope) != {"contract_version", "query", "results"}
+        or envelope.get("contract_version") != 1
+        or envelope.get("query") != query
+        or not isinstance(results, list)
+        or len(results) > limit
+    ):
+        return []
+    allowed_hosts = {"learn.microsoft.com", "www.w3schools.com", "microsoft.github.io"}
+    safe: list[dict[str, Any]] = []
+    for item in results:
+        if not isinstance(item, dict):
+            return []
+        url = item.get("url")
+        try:
+            parsed = urlsplit(url) if isinstance(url, str) else None
+            valid_port = parsed is not None and parsed.port in (None, 443)
+        except ValueError:
+            valid_port = False
+            parsed = None
+        if (
+            isinstance(item.get("chunk_id"), bool)
+            or not isinstance(item.get("chunk_id"), int)
+            or item["chunk_id"] < 1
+            or isinstance(item.get("source_id"), bool)
+            or not isinstance(item.get("source_id"), int)
+            or item["source_id"] < 1
+            or not isinstance(item.get("title"), str)
+            or not item["title"].strip()
+            or len(item["title"]) > 300
+            or parsed is None
+            or parsed.scheme != "https"
+            or parsed.hostname not in allowed_hosts
+            or not valid_port
+            or not isinstance(item.get("content"), str)
+            or not item["content"].strip()
+            or len(item["content"]) > 1800
+            or item.get("retrieval") != "sqlite_fts5"
+        ):
+            return []
+        safe.append({
+            "chunk_id": item["chunk_id"],
+            "source_id": item["source_id"],
+            "title": item["title"],
+            "url": url,
+            "content": item["content"],
+            "retrieval": "sqlite_fts5",
+        })
+    return safe

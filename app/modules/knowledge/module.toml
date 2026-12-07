@@ -28,6 +28,9 @@ tables = ["knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts", "know
 base_path = "/api/factual-knowledge"
 contract_version = 1
 endpoints = ["/v1/claim-review", "/v1/retrieval", "/v1/claims/persist-reviewed", "/v1/maintenance"]
+source_base_path = "/api/knowledge"
+source_contract_version = 1
+source_endpoints = ["/v1/sources", "/v1/sources/search"]
 authentication = "loopback_client"
 
 [optional_dependencies.learning_review]

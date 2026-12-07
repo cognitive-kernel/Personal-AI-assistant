@@ -177,3 +177,63 @@ def test_knowledge_client_maintenance_falls_back_when_disabled(monkeypatch):
 
     monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
     assert knowledge_client.maintain_factual_knowledge() == 0
+
+
+
+def test_knowledge_source_search_uses_versioned_loopback_contract(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    captured = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit):
+            return json.dumps({
+                "contract_version": 1,
+                "query": "SQLite",
+                "results": [{
+                    "chunk_id": 11,
+                    "source_id": 4,
+                    "title": "SQLite docs",
+                    "url": "https://learn.microsoft.com/en-us/sql/",
+                    "content": "A verified source-index excerpt.",
+                    "retrieval": "sqlite_fts5",
+                }],
+            }).encode("utf-8")
+
+    class Opener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["payload"] = json.loads(request.data.decode("utf-8"))
+            captured["timeout"] = timeout
+            return Response()
+
+    monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: Opener())
+    results = knowledge_client.search_knowledge("SQLite", limit=1)
+    assert len(results) == 1
+    assert results[0]["chunk_id"] == 11
+    assert captured["url"] == "http://127.0.0.1:8123/api/knowledge/v1/sources/search"
+    assert captured["payload"]["contract_version"] == 1
+    assert captured["timeout"] == 4.0
+
+
+def test_knowledge_source_search_degrades_to_empty_when_disabled_or_invalid(monkeypatch):
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
+    assert knowledge_client.search_knowledge("SQLite") == []
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit):
+            return b'{"contract_version":9,"query":"SQLite","results":[]}'
+
+    class Opener:
+        def open(self, *_args, **_kwargs): return Response()
+
+    monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: Opener())
+    assert knowledge_client.search_knowledge("SQLite") == []
