@@ -77,7 +77,9 @@ def export_schema() -> dict:
         missing = sorted(owned_tables - existing)
         unexpected = sorted(existing - owned_tables)
         if missing:
-            raise RuntimeError(f"Learning-owned tables missing from the final registry: {missing}")
+            raise RuntimeError(f"Learning-owned tables missing from the private migrations: {missing}")
+        if unexpected:
+            raise RuntimeError(f"Unexpected tables in the Learning private database: {unexpected}")
 
         tables = []
         for name in (*LEARNING_TABLES, *CANDIDATE_REVIEW_TABLES):
@@ -114,6 +116,14 @@ def export_schema() -> dict:
                 ],
             })
 
+        external_foreign_key_count = sum(
+            len(table["external_foreign_keys"]) for table in tables
+        )
+        if external_foreign_key_count:
+            raise RuntimeError(
+                f"Learning schema contains {external_foreign_key_count} foreign keys outside its module."
+            )
+
         return {
             "contract_version": 1,
             "source": "app.modules.learning.infrastructure.migrations.LEARNING_MIGRATIONS",
@@ -123,9 +133,7 @@ def export_schema() -> dict:
             "candidate_review_table_count": len(CANDIDATE_REVIEW_TABLES),
             "missing_tables": missing,
             "unexpected_final_tables": unexpected,
-            "external_foreign_key_count": sum(
-                len(table["external_foreign_keys"]) for table in tables
-            ),
+            "external_foreign_key_count": external_foreign_key_count,
         }
     finally:
         connection.close()
