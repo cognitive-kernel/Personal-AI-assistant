@@ -12,5 +12,19 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
     env.pop("PYTHONPATH", None)
     env["PROGRAMMING_DB_PATH"] = str(tmp_path / "installed-programming.sqlite3")
     subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)], check=True, capture_output=True, text=True, env=env)
-    probe = subprocess.run([sys.executable, "-c", "import programming; print(programming.PROGRAMMING_TASK_TYPE); assert callable(programming.execute_assistance); from programming.repository import record_run,list_runs; rid=record_run({'instruction_sha256':'a'*64,'context_sha256':'b'*64}); assert list_runs()[0]['id']==rid; from programming.api.routes import create_router; assert callable(create_router)"], check=True, capture_output=True, text=True, env={**env, "PYTHONPATH": str(target)})
+    probe = subprocess.run(
+        [
+            sys.executable, "-I", "-c",
+            "import sys,io; sys.path.insert(0, " + repr(str(target)) + "); "
+            "import programming; assert callable(programming.execute_assistance); "
+            "from programming.repository import record_run,list_runs; "
+            "from programming.adapters.llm_runtime import LLMRuntimeClient; "
+            "LLMRuntimeClient.chat=lambda self,prompt,*,system_prompt:'portable draft'; "
+            "from programming.cli import main; "
+            "sys.stdin=io.StringIO('{\\\"instruction\\\":\\\"write a test\\\"}'); "
+            "assert main([])==0; "
+            "assert list_runs()[0]['run_status']=='completed'",
+        ],
+        check=True, capture_output=True, text=True, env=env, cwd=tmp_path,
+    )
     assert probe.stdout.strip() == "programming.assist"

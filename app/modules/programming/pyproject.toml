@@ -12,6 +12,9 @@ dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
 
+[project.scripts]
+programming-assist = "programming.cli:main"
+
 [tool.setuptools]
 packages = ["programming", "programming.api", "programming.domain", "programming.application", "programming.infrastructure", "programming.adapters"]
 package-dir = { programming = ".", "programming.api" = "api", "programming.domain" = "domain", "programming.application" = "application", "programming.infrastructure" = "infrastructure", "programming.adapters" = "adapters" }

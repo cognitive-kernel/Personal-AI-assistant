@@ -3,7 +3,7 @@ name = "programming"
 version = "0.1.0"
 api_version = 1
 python = ">=3.10"
-entrypoint = "programming"
+entrypoint = "programming.cli:main"
 standalone = false
 package = "portable-programming-assistance"
 
@@ -11,11 +11,11 @@ package = "portable-programming-assistance"
 external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
-[dependencies.learning]
+[optional_dependencies.learning]
 optional = true
 enabled_by_default = false
 enabled_env = "PROGRAMMING_LEARNING_API_ENABLED"
-protocol = "http"
+transport = "http"
 endpoint = "/api/learning/v1/chat-candidate-context"
 base_url_env = "PROGRAMMING_LEARNING_API_BASE_URL"
 default_base_url = "http://127.0.0.1:8000"
@@ -37,7 +37,7 @@ migration_table = "module_schema_migrations"
 schema_version = 1
 tables = ["programming_assistance_runs"]
 
-[dependencies.llm_runtime]
+[optional_dependencies.llm_runtime]
 optional = true
 enabled_by_default = true
 protocol = "http"
@@ -49,3 +49,8 @@ timeout_seconds = 120
 contract_version = 1
 authentication = "optional_bearer_token_env:PROGRAMMING_LLM_API_TOKEN"
 fallback = "return_bounded_retryable_unavailable_error_without_crash_or_partial_run_record"
+
+[runtime]
+command = "programming-assist"
+transport = "stdin_stdout_json"
+default_context_limit = 12000

@@ -4,7 +4,7 @@ Portable programming-assistance contracts, orchestration and HTTP API. The packa
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import the package as `programming`.
+Run `python -m pip install .` from this directory. Import the package as `programming`; the installed `programming-assist` command accepts a JSON request on stdin and writes a JSON result to stdout.
 
 ## Public APIs
 
@@ -22,6 +22,16 @@ Programming calls only `POST /api/learning/v1/chat-candidate-context` (contract 
 The application Host composes this module with its task queue, configuration-aware validator and loopback authentication dependency. Programming calls LLM Runtime over contract version 1 at `PROGRAMMING_LLM_API_BASE_URL` (default `http://127.0.0.1:8014`). The optional Learning client is disabled by default; set `PROGRAMMING_LEARNING_API_ENABLED=1` to opt in. Both integrations use module-owned HTTP clients; the Host does not pass a Learning database connection or import Learning implementation code. Invalid configuration and unavailable Learning safely produce an empty context.
 
 The module-owned SQLite database is controlled by `PROGRAMMING_DB_PATH` (default `~/.programming/programming.sqlite3`). It stores only SHA-256 digests of the instruction/context and a completion marker; raw prompts, source context and generated answers are never persisted.
+
+## Standalone CLI
+
+Set `PROGRAMMING_LLM_API_BASE_URL` to the versioned LLM Runtime service (default `http://127.0.0.1:8014`) and optionally configure the Learning HTTP integration. Then run:
+
+```bash
+printf '{"instruction":"Explain this function","context":"def f(): pass"}' | programming-assist
+```
+
+The command returns structured JSON. A temporarily unavailable LLM Runtime produces a retryable error response and exit code 75; invalid input or configuration produces a non-retryable error. The module never executes generated code.
 
 ## Tests
 
