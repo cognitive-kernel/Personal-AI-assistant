@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - main
+      - refactor/independent-module-layout
     paths:
       - "app/modules/**"
       - "app/host/adapters/**"
