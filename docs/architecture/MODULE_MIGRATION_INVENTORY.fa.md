@@ -2041,3 +2041,68 @@ app/
 ### وضعیت پذیرش
 
 این موجودی فایل‌ها و مسیرهای مالکیت را ثبت می‌کند و جایگزین پذیرش runtime نیست. صفر بودن importهای sibling/Host در classifier فعلی، ۱۷ قرارداد دیتابیس معتبر یا وجود تست packaging به‌تنهایی استقلال را اثبات نمی‌کند. هیچ `standalone=true` پیش از تکمیل گیت‌های واقعی مجاز نیست. `main` در این مرحله تغییر نکرده است.
+
+
+
+## ممیزی قطعی‌تر پس از عمومی‌سازی APIهای Learning — ۲۰۲۶-۱۲-۰۷
+
+- SHA:  e647431c2e1caaa94bdd4bb204542284fe4b051d
+- گزارش ممیزی: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828820956
+- Artifact: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47828820956/artifacts/16063771546
+- آزمون نصب/اجرای مستقل هر ۱۷ بسته: run 47828821067 — موفق
+- job تست اصلی Linux، Node Runtime، Sandbox Integration، Dependency Audit و CodeQL موفق‌اند؛ Full test suite Windows هنگام ثبت این بخش هنوز در حال اجرا بود.
+
+### نتیجهٔ ممیزی مرزها
+
+- import مستقیم Host به internals ماژول‌ها: صفر.
+- import ممنوع بین ماژول‌ها، یال Legacy ماژول به Host و نقض UI: صفر.
+- dynamic target حل‌نشدهٔ تأییدنشده داخل ماژول‌ها: صفر.
+- ۱۱ کاندید coupling میزبان، ۱۳ Host port در Learning و یک وابستگی manifest با transport=host-port باقی مانده‌اند؛ بنابراین گیت معماری هنوز ناموفق است.
+- ۱٬۵۹۷ فایل tracked، ۱٬۳۱۱ فایل Python تحلیل‌شده، ۶٬۵۵۸ یال import، ۹۶ فایل dynamic import، ۱۱۷ dynamic call، ۳۱ target حل‌نشدهٔ کلی، ۸ file-loader، ۵۴۴ محل path-sensitive و ۶٬۱۰۳ marker مسیر/runtime.
+- صفر فایل بی‌مالک، صفر فایل ماژول‌مالک خارج از پوشهٔ مالک، صفر خطای parse و صفر خطای ownership manifest؛ ۱۷ از ۱۷ قرارداد ساختاری دیتابیس معتبر.
+- هیچ manifest دارای standalone=true نیست؛ هر ۱۷ ماژول standalone=false هستند.
+
+### کاندیدهای coupling باقی‌مانده
+
+- Autonomous Engineering: app/host/adapters/autonomous_engineering/router.py
+- Knowledge: app/host/adapters/knowledge/lifecycle.py
+- Learning: app/host/adapters/learning/candidate_routes.py، capabilities.py، chat_candidates.py، learning_tasks.py، review_routes.py، review_tasks.py و service.py
+- Research: app/host/adapters/research/plan_tasks.py
+- Host schema coordinator: app/host/schema_registry.py
+
+### Learning: وضعیت واقعی persistence و portها
+
+۱۳ فایل runtime که هنوز از Host port استفاده می‌کنند: browser_learning.py، candidate_channels.py، capabilities.py، curriculum_evolution.py، curriculum_tasks.py، durable_budget.py، knowledge_graph.py، learning_service.py، practical.py، recommendations.py، review_channels.py، source_sync.py و spaced_repetition.py.
+
+تنها وابستگی manifest صریح از این نوع، capability_database است که هنوز به db.learning_connection اشاره می‌کند. DB خصوصی فعلی Learning فقط migrationهای محدود semantic review و chat candidate را دارد؛ جایگزین کامل DB قدیمی نیست.
+
+### جدول‌های باقی‌مانده در schema قدیمی Learning
+
+بررسی migration registry تا نسخهٔ ۵۸ و اعمال drop/renameهای آن، ۴۸ جدول باقی‌مانده را نشان می‌دهد. مالکیت دامنه‌ای آن‌ها به‌صورت زیر تفکیک می‌شود:
+
+| مالک | تعداد | تصمیم مهاجرت |
+|---|---:|---|
+| Learning | ۲۹ | انتقال schema/repository و تمام state به DB خصوصی Learning |
+| Knowledge | ۱۶ | داده‌های legacy/rollback؛ پس از اثبات parity فقط Knowledge DB و حذف کنترل‌شدهٔ نسخهٔ قدیمی |
+| Task Runtime | ۲ | cutover کامل reader/writerها به Task Runtime API/DB و حذف legacy queue/events |
+| Chat | ۱ | انتقال/تطبیق به Chat-owned DB و حذف legacy feedback |
+| جمع | ۴۸ | هیچ جدول تا پایان تطبیق داده و rollback حذف نشود |
+
+این شمارش از SQL migration registry استخراج شده است و باید در محیط واقعی با تعداد سطر، schema fingerprint، foreign-key check و hash داده تأیید شود. هیچ ATTACH یا foreign key بین فایل‌های DB مجاز نیست.
+
+### اصلاح ارتباط reviewer در Learning
+
+- client قرارداد learning-reviewers/v1 از مسیر Knowledge به app/modules/learning/infrastructure/review_client.py منتقل شد؛ این client اکنون مالک Learning است و فقط HTTP نسخه‌دار loopback را فراخوانی می‌کند.
+- Host adapter دیگر learning_review_client متعلق به Knowledge را به candidate_lifecycle تزریق نمی‌کند.
+- timeout کلاینت با module.toml روی ۱۵ ثانیه تنظیم شد؛ endpoint غیرفعال/در دسترس نبودن به خروجی خالی و عدم ارتقای candidate منجر می‌شود.
+- تست integration برای mock کردن client مالک Learning به‌روزرسانی شد.
+
+### گام‌های اجرایی بعدی
+
+۱. انتقال schema و repository تمام ۲۹ جدول Learning به migrationهای checksummed در بستهٔ Learning؛ ایجاد importer copy-only و idempotent از DB legacy با حفظ ID، sequence، timestamps، status، JSON payload و FKهای درون‌دامنه‌ای.
+۲. انتقال ۱۶ جدول Knowledge legacy/rollback، دو جدول Task Runtime و یک جدول Chat به DB مالکشان یا حذف نسخهٔ قدیمی فقط پس از اثبات parity؛ حفظ backup و rollback.
+۳. حذف capability_database و ۱۳ Host port از Learning؛ جایگزینی با DB adapter مالک Learning و clientهای مستقل HTTP/file-exchange برای Knowledge، Experience، Research، Task Runtime، LLM Runtime و Platform.
+۴. رفع ۱۱ کاندید coupling؛ Host فقط public bootstrap/router composition را نگه دارد و هیچ callable، repository، connection یا domain service به ماژول تزریق نکند.
+۵. اجرای migration واقعی روی کپی دیتابیس legacy، مقایسهٔ تعداد ردیف/شناسه/hash، foreign-key/integrity check، rollback آزمایشی، سپس تست کامل Linux/Windows.
+
+تا عبور از این گیت‌ها هیچ standalone=true مجاز نیست و main تغییر نمی‌کند.
