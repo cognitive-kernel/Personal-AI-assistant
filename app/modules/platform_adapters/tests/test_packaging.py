@@ -39,10 +39,11 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     assert database.is_file()
 
 
-def test_platform_adapters_standalone_flag_matches_isolated_acceptance():
+def test_platform_adapters_manifest_keeps_standalone_disabled_until_all_gates_pass():
     root = Path(__file__).resolve().parents[1]
     manifest = (root / "module.toml").read_text(encoding="utf-8")
-    assert "standalone = true" in manifest
+    assert "standalone = false" in manifest
+    assert "standalone = true" not in manifest
     assert "external = []" in manifest
     assert 'psutil>=5.9 (enhanced CPU/memory information)' in manifest
     assert "[optional_dependencies.psutil]" in manifest
