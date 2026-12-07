@@ -89,3 +89,18 @@ def test_sandbox_routes_reject_nul_and_oversized_source(monkeypatch):
 
     assert client.post("/api/sandbox/run", json={"source_code": "bad\x00code"}).status_code == 422
     assert client.post("/api/sandbox/run", json={"source_code": "x" * 12001}).status_code == 422
+
+
+def test_sandbox_routes_degrade_when_task_runtime_is_unavailable(monkeypatch):
+    monkeypatch.setattr(routes, "get_consent", lambda: {"enabled": True})
+    monkeypatch.setattr(routes, "is_configured", lambda: True)
+    monkeypatch.setattr(routes, "queue_task", lambda *_args: (_ for _ in ()).throw(RuntimeError("unavailable")))
+    monkeypatch.setattr(routes, "get_source_limit", lambda: 12000)
+    monkeypatch.setattr(routes, "require_loopback_client", lambda: None)
+    app = FastAPI()
+    app.include_router(routes.create_router())
+
+    response = TestClient(app).post(
+        "/api/sandbox/run", json={"source_code": "print('safe')"}
+    )
+    assert response.status_code == 503
