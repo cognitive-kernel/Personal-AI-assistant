@@ -1,12 +1,18 @@
-"""FastAPI routes for Sandbox with consent, queue and policy ports injected."""
+"""FastAPI routes for Sandbox using module-owned consent, configuration and HTTP clients."""
 from __future__ import annotations
 
-from collections.abc import Callable
+import os
+import uuid
 from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
+
+from ..application import consent as sandbox_consent
+from ..application.tasks import SANDBOX_TASK_TYPE, handler_from_environment
+from ..infrastructure.task_runtime_client import create_managed_task
+from .security import require_loopback_client
 
 
 class ConsentGrantRequest(BaseModel):
@@ -23,30 +29,52 @@ class SandboxRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def create_router(
-    *,
-    get_consent: Callable[[], dict[str, Any]],
-    grant_consent: Callable[[], dict[str, Any]],
-    revoke_consent: Callable[[], dict[str, Any]],
-    is_configured: Callable[[], bool],
-    queue_task: Callable[[dict[str, Any], int, str | None], dict[str, Any]],
-    get_source_limit: Callable[[], int],
-    require_client: Callable[..., Any],
-    task_type: str = "sandbox.run_python",
-) -> APIRouter:
-    if not callable(require_client):
-        raise ValueError("require_client must be callable.")
-    ports = (get_consent, grant_consent, revoke_consent, is_configured,
-             queue_task, get_source_limit)
-    if any(not callable(port) for port in ports):
-        raise ValueError("All Sandbox route ports must be callable.")
-    if not isinstance(task_type, str) or not task_type.strip():
-        raise ValueError("task_type must be non-empty.")
+def get_consent() -> dict[str, Any]:
+    return sandbox_consent.get_consent()
 
+
+def grant_consent() -> dict[str, Any]:
+    return sandbox_consent.grant_consent()
+
+
+def revoke_consent() -> dict[str, Any]:
+    return sandbox_consent.revoke_consent()
+
+
+def is_configured() -> bool:
+    try:
+        return handler_from_environment() is not None
+    except ValueError:
+        return False
+
+
+def get_source_limit() -> int:
+    raw = os.environ.get("SANDBOX_SOURCE_MAX_CHARS", "12000").strip()
+    try:
+        limit = int(raw)
+    except ValueError as exc:
+        raise ValueError("SANDBOX_SOURCE_MAX_CHARS must be an integer.") from exc
+    if not 1 <= limit <= 65536:
+        raise ValueError("SANDBOX_SOURCE_MAX_CHARS must be between 1 and 65536.")
+    return limit
+
+
+def queue_task(
+    payload: dict[str, Any],
+    priority: int,
+    dedupe_key: str,
+) -> dict[str, Any]:
+    task = create_managed_task(payload, dedupe_key=dedupe_key, priority=priority)
+    if task is None:
+        raise RuntimeError("Task Runtime is disabled or unavailable.")
+    return task
+
+
+def create_router() -> APIRouter:
     router = APIRouter(
         prefix="/api/sandbox",
         tags=["sandbox"],
-        dependencies=[Depends(require_client)],
+        dependencies=[Depends(require_loopback_client)],
     )
 
     @router.get("/consent")
@@ -92,14 +120,12 @@ def create_router(
     def queue_execution(request: SandboxRunRequest) -> dict[str, Any]:
         try:
             limit = get_source_limit()
-            if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
-                raise ValueError("Configured Sandbox source limit is invalid.")
             if len(request.source_code) > limit:
                 raise HTTPException(
                     status_code=422,
                     detail=f"source_code exceeds the configured programming source limit of {limit} characters.",
                 )
-            if "\x00" in request.source_code:
+            if "\\x00" in request.source_code:
                 raise HTTPException(status_code=422, detail="source_code must not contain NUL characters.")
             if len(request.source_code.encode("utf-8")) > 64 * 1024:
                 raise HTTPException(status_code=422, detail="source_code exceeds the 64 KiB limit.")
@@ -115,7 +141,8 @@ def create_router(
                 "timeout_seconds": request.timeout_seconds,
                 "max_output_bytes": request.max_output_bytes,
             }
-            dedupe_key = f"sandbox-api:{request.request_id}" if request.request_id is not None else None
+            request_id = request.request_id or uuid.uuid4()
+            dedupe_key = f"sandbox-api:{request_id}"
             task = queue_task(payload, request.priority, dedupe_key)
         except HTTPException:
             raise
