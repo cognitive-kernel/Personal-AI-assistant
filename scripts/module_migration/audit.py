@@ -254,10 +254,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "multiple",
         "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
     ),
-    "app/host/adapters/learning/service.py": (
-        "learning",
-        "Injects Host LLM Runtime, Research, Knowledge and Platform objects through module ports instead of module-owned clients.",
-    ),
     "app/host/adapters/learning/capabilities.py": (
         "learning",
         "Configures Learning ports with Host database and in-process providers instead of module-owned adapters.",

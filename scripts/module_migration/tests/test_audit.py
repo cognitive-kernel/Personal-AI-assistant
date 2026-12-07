@@ -414,7 +414,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     }
     assert {
         "app/host/schema_registry.py",
-        "app/host/adapters/learning/service.py",
         "app/host/adapters/learning/capabilities.py",
         "app/host/adapters/learning/chat_candidates.py",
         "app/host/adapters/learning/candidate_routes.py",
@@ -423,17 +422,13 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
         "app/host/adapters/learning/review_routes.py",
         "app/host/adapters/learning/review_tasks.py",
     } <= host_candidates
+    assert "app/host/adapters/learning/service.py" not in host_candidates
     assert "app/host/adapters/learning/learning_tasks.py" not in host_candidates
 
     module_candidates = {
         item["path"] for item in audit_module.module_host_port_candidates()
     }
-    assert {
-        "app/modules/learning/application/learning_service.py",
-    } <= module_candidates
-    assert "app/modules/learning/application/curriculum_tasks.py" not in module_candidates
-    assert "app/modules/learning/application/capabilities.py" not in module_candidates
-    assert "app/modules/learning/application/source_sync.py" not in module_candidates
+    assert module_candidates == set()
 
 
 def test_no_module_manifest_declares_host_port_transport():
