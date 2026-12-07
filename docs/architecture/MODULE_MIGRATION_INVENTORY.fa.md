@@ -2253,3 +2253,15 @@ app/
 - Tests run `47838111702`: موفق؛ تست کامل پروژه و تست کامل Windows عمداً skipped ماندند و فقط job بستهٔ Python اجرا شد.
 - هیچ تغییری به `main` منتقل نشده است.
 - استقلال کامل Research نیز هنوز ادعا نمی‌شود؛ این مرحله فقط coupling اجرای plan task را برطرف کرده است.
+
+
+## انتقال مالکیت schema پایگاه‌داده Learning
+
+- Commit تولید schema: `e96283982d6d09741d0a8ea9a063b4ad9f2105b2`
+- `app/modules/learning/infrastructure/migrations.py` اکنون migration نسخهٔ ۳ را برای ۲۷ جدول باقی‌ماندهٔ Learning دارد؛ دو جدول موجود در migrationهای نسخهٔ ۱ و ۲ حفظ شده‌اند.
+- مجموع ۲۹ جدول Learning در پایگاه‌دادهٔ خصوصی ماژول ساخته می‌شود؛ نسخهٔ manifest نیز به `schema_version = 3` ارتقا یافت.
+- DDL از migrationهای قدیمی فقط در پایگاه‌دادهٔ موقت `:memory:` استخراج شد؛ هیچ دیتابیس پروژه یا داده‌ای خوانده، منتقل یا تغییر داده نشد.
+- سه foreign key بین‌ماژولی حذف شدند: ارتباط با `temporary_knowledge_candidates` و `knowledge_items` اکنون فقط شناسهٔ مرجع است و باید از مرز API ماژول مالک resolve شود. تمام foreign keyهای داخلی Learning حفظ شده‌اند.
+- تست `test_learning_owned_schema.py` در job ممیزی موفق شد؛ تست جداگانهٔ تطبیق نسخهٔ manifest با آخرین migration نیز اضافه شد تا در تست مستقل Learning اجرا شود.
+- این commit فقط مالکیت schema را منتقل می‌کند؛ ۱۳ مصرف Host port هنوز باید به پایگاه‌دادهٔ خصوصی و کلاینت‌های خارجی Learning متصل شوند. بنابراین `standalone` همچنان `false` است.
+- Audit هنوز به دلیل Host couplingها و Host portها سبز نیست؛ هیچ تغییری وارد `main` نشده است.

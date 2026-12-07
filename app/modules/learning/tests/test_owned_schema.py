@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import sqlite3
+import tomllib
+from pathlib import Path
 
 from app.modules.learning.infrastructure.migrations import (
     LEARNING_MIGRATIONS,
@@ -64,3 +66,10 @@ def test_learning_private_store_owns_all_29_tables_without_external_foreign_keys
                 f"PRAGMA foreign_key_list({table})"
             ).fetchall()
             assert all(foreign_key[2] in LEARNING_TABLES for foreign_key in foreign_keys), table
+
+
+
+def test_learning_manifest_schema_version_matches_latest_migration():
+    manifest_path = Path(__file__).resolve().parents[1] / "module.toml"
+    manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+    assert manifest["database"]["schema_version"] == LEARNING_MIGRATIONS[-1].version == 3
