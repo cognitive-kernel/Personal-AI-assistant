@@ -292,6 +292,13 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @router.get("/v1/{task_id}")
+    def get_managed_task(task_id: int) -> dict[str, Any]:
+        task = task_service.get_task(task_id)
+        if task is None:
+            raise HTTPException(status_code=404, detail="Task not found.")
+        return {"contract_version": 1, "task": task}
+
     @router.get("/v1/by-dedupe-key/{dedupe_key}")
     def get_task_by_dedupe_key(dedupe_key: str) -> dict[str, Any]:
         task = task_service.get_task_by_dedupe_key(dedupe_key)
