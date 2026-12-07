@@ -714,6 +714,16 @@ LEGACY_MIGRATIONS = tuple(sorted((
         ),
     ),
     (
+        15,
+        "task-runtime-schema-moved-to-private-store-v1",
+        ("SELECT 1",),
+    ),
+    (
+        48,
+        "task-runtime-lease-schema-moved-to-private-store-v1",
+        ("SELECT 1",),
+    ),
+    (
         34,
         "multi-evidence-temporary-knowledge-review",
         (
