@@ -66,7 +66,7 @@ LEGACY_MIGRATIONS = (
         (
             """CREATE TABLE learning_escalations (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                task_id INTEGER NOT NULL UNIQUE REFERENCES task_queue(id) ON DELETE RESTRICT,
+                task_id INTEGER NOT NULL UNIQUE CHECK(task_id > 0),
                 job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE RESTRICT,
                 reason TEXT NOT NULL CHECK(reason IN ('attempts_exhausted','permanent_failure','quality_rejected')),
                 status TEXT NOT NULL DEFAULT 'pending'
