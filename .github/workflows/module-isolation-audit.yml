@@ -48,3 +48,11 @@ jobs:
           name: module-isolation-audit
           path: artifacts/module-isolation-audit.json
           if-no-files-found: error
+      - name: Export Learning-owned schema snapshot to an in-memory database
+        run: python scripts/module_migration/export_learning_schema.py --output artifacts/learning-owned-schema.json
+      - name: Upload Learning-owned schema snapshot
+        uses: actions/upload-artifact@v7
+        with:
+          name: learning-owned-schema
+          path: artifacts/learning-owned-schema.json
+          if-no-files-found: error
