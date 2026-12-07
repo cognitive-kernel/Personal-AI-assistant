@@ -398,6 +398,8 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # Chat owns its private conversation store and imports legacy rows after Host DB migrations.
+        chat_history.configure()
         # Pass plain settings data; LLM Runtime owns its hardware and telemetry adapters.
         ollama.configure_runtime(settings=db.get_settings())
         # Learning owns its private candidate store; copy legacy records once and verify them before use.

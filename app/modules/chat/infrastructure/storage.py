@@ -530,7 +530,7 @@ def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> 
 
 @contextmanager
 def _default_settings_connection():
-    configure()
+    initialize_conversation_store()
     with _connect(_default_path("CHAT_MODULE_DB_PATH", "chat.sqlite3")) as connection:
         yield connection
 

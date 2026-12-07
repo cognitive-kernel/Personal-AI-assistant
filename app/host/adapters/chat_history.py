@@ -22,7 +22,6 @@ from ...modules.chat import (
 )
 
 # Chat communicates with Learning only through its versioned loopback HTTP client.
-configure()
 try:
     _learning_timeout = min(10.0, max(0.1, float(os.getenv("CHAT_LEARNING_API_TIMEOUT_SECONDS", "2"))))
 except (TypeError, ValueError):
@@ -47,5 +46,5 @@ except ValueError:
 __all__ = [
     "append_assistant_message", "append_user_message", "create_conversation",
     "delete_conversation", "get_conversation", "get_recent_history",
-    "list_conversations", "list_messages",
+    "list_conversations", "list_messages", "configure",
 ]
