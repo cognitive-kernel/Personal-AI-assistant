@@ -145,7 +145,7 @@ def list_terminal_task_ids(
         "min_terminal_age_seconds": min_terminal_age_seconds,
     })
     request = Request(
-        f"{base}/api/tasks/terminal-ids?{query}",
+        f"{base}/api/tasks/v1/terminal-ids?{query}",
         headers={
             "Accept": "application/json",
             "X-Contract-Version": "1",
