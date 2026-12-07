@@ -40,6 +40,8 @@ EXPLICIT_OWNERS = _explicit_owners()
 DYNAMIC_IMPORT_ALLOWLIST = {
     "app/modules/autonomous_engineering/__init__.py":
         "Lazy public exports resolve relative to this same package via _EXPORTS.",
+    "app/modules/research/api/__init__.py":
+        "Lazy public API exports use a fixed relative _EXPORTS map and import_module(..., package=__name__).",
 }
 
 
