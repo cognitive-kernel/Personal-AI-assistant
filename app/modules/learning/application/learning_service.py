@@ -47,8 +47,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 )
 
 
-# Host-provided ports are resolved lazily; importing this package never imports Host.
-
 
 def learning_connection(*args, **kwargs):
     return _module_learning_connection()
