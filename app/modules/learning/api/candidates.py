@@ -143,3 +143,21 @@ def create_router(
         }}
 
     return router
+
+
+
+from ..infrastructure.database import connection as _learning_connection
+from ..infrastructure.http_auth import require_loopback_client as _require_loopback_client
+
+
+def _retained_knowledge_provider(knowledge_id: int):
+    return retained_knowledge.get_retained_knowledge_item(
+        knowledge_id, connection_factory=_learning_connection
+    )
+
+
+router = create_router(
+    require_client=_require_loopback_client,
+    token_provider=lambda: os.getenv("LEARNING_API_TOKEN"),
+    retained_knowledge_provider=_retained_knowledge_provider,
+)

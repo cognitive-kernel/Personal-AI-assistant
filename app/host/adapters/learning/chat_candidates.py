@@ -1,30 +1,6 @@
-"""Host composition for the versioned Learning HTTP boundary."""
-from __future__ import annotations
+"""Host compatibility alias for Learning's public candidates API."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-import os
-
-from ....config import defaults
-from .... import db
-from ....modules.learning import retained_knowledge
-from ....modules.learning.api.candidates import create_router
-from ....modules.learning.api.legacy_candidates_migration import (
-    migrate_legacy_chat_candidates,
-)
-from ....task_routes import require_loopback_client
-
-
-router = create_router(
-    require_client=require_loopback_client,
-    token_provider=lambda: os.getenv("LEARNING_API_TOKEN"),
-    retained_knowledge_provider=lambda knowledge_id: retained_knowledge.get_retained_knowledge_item(
-        knowledge_id, connection_factory=db.learning_connection
-    ),
-)
-
-
-def migrate_legacy_candidates():
-    """Run the module-owned, verified, non-destructive data cutover."""
-    return migrate_legacy_chat_candidates(defaults.learning_db_path)
-
-
-__all__ = ["router", "migrate_legacy_candidates"]
+_target = _import_module("app.modules.learning.api.candidates")
+_sys.modules[__name__] = _target

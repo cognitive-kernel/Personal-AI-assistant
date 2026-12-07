@@ -133,6 +133,7 @@ def create_candidate_router(
     evaluate_candidate_claim: Callable[..., dict[str, Any]],
     extract_candidate_claims: Callable[[str, int], list[dict[str, str]]],
     evaluate_claim_test_coverage: Callable[[list[str], list[dict[str, Any]]], dict[str, Any]],
+    prefix: str = "/api/learning/candidates",
 ):
     """Build the Learning candidate API from explicit infrastructure and policy ports."""
     required_ports = {
@@ -149,7 +150,7 @@ def create_candidate_router(
     if isinstance(oracle_catalog_version, bool) or not isinstance(oracle_catalog_version, int) or oracle_catalog_version < 1:
         raise ValueError("oracle_catalog_version must be a positive integer.")
     router = APIRouter(
-        prefix="/api/learning/candidates",
+        prefix=prefix,
         tags=["learning-candidates"],
         dependencies=[Depends(require_client)],
     )
@@ -312,3 +313,44 @@ def create_candidate_router(
             raise HTTPException(status_code=503, detail="Candidate test plan could not be saved.") from exc
 
     return router
+
+
+
+# The module owns its private database and local HTTP boundary. The legacy path
+# remains available while clients move to the versioned endpoint.
+from ..infrastructure.database import connection as _learning_connection
+from ..infrastructure.http_auth import require_loopback_client as _require_loopback_client
+from .oracles import (
+    ORACLE_CATALOG_VERSION as _ORACLE_CATALOG_VERSION,
+    evaluate_candidate_claim as _evaluate_candidate_claim,
+    list_oracles as _list_oracles,
+)
+from .claim_test_coverage import (
+    evaluate_claim_test_coverage as _evaluate_claim_test_coverage,
+    extract_candidate_claims as _extract_candidate_claims,
+)
+
+def get_learning_candidate(candidate_id: int) -> dict[str, Any]:
+    return _get_learning_candidate(_learning_connection, candidate_id)
+
+
+def get_learning_candidate_claims(candidate_id: int) -> dict[str, Any]:
+    return _get_learning_candidate_claims(
+        _learning_connection, candidate_id, _extract_candidate_claims
+    )
+
+
+router = APIRouter()
+for _prefix in ("/api/learning/v1/candidates", "/api/learning/candidates"):
+    router.include_router(
+        create_candidate_router(
+            learning_connection=_learning_connection,
+            require_client=_require_loopback_client,
+            oracle_catalog_version=_ORACLE_CATALOG_VERSION,
+            list_oracles=_list_oracles,
+            evaluate_candidate_claim=_evaluate_candidate_claim,
+            extract_candidate_claims=_extract_candidate_claims,
+            evaluate_claim_test_coverage=_evaluate_claim_test_coverage,
+            prefix=_prefix,
+        )
+    )
