@@ -414,10 +414,7 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     host_candidates = {
         item["path"] for item in audit_module.host_internal_coupling_candidates()
     }
-    assert {
-        "app/host/schema_registry.py",
-        "app/host/adapters/autonomous_engineering/router.py",
-    } <= host_candidates
+    assert host_candidates == {"app/host/schema_registry.py"}
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
     assert "app/host/adapters/learning/chat_candidates.py" not in host_candidates
     assert "app/host/adapters/learning/capabilities.py" not in host_candidates
@@ -550,3 +547,22 @@ def test_learning_review_task_bridge_only_translates_task_errors():
     assert "app/host/adapters/learning/review_tasks.py" not in {
         item["path"] for item in candidates
     }
+
+
+def test_autonomous_engineering_host_router_is_a_thin_module_bootstrap():
+    import ast
+
+    root = audit_module.ROOT
+    wrapper_path = root / "app/host/adapters/autonomous_engineering/router.py"
+    module_path = root / "app/modules/autonomous_engineering/api/host_adapter.py"
+    wrapper = wrapper_path.read_text(encoding="utf-8")
+    module = module_path.read_text(encoding="utf-8")
+    tree = ast.parse(wrapper, filename=str(wrapper_path))
+    assert not any(
+        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        for node in tree.body
+    )
+    assert "configure_router(require_loopback_client)" in wrapper
+    assert "app.modules.autonomous_engineering.api" in wrapper
+    assert "app.host" not in module
+    assert "app.task_routes" not in module

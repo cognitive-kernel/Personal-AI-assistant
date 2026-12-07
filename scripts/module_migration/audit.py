@@ -256,10 +256,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "multiple",
         "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
     ),
-    "app/host/adapters/autonomous_engineering/router.py": (
-        "autonomous_engineering",
-        "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",
-    ),
 }
 
 MODULE_HOST_PORT_CANDIDATES = {
