@@ -78,6 +78,7 @@ def test_module_packages_cannot_import_host_platform_or_sibling_modules():
 def test_host_adapters_are_classified_as_host_composition_not_module_code():
     assert owner_for_path(Path("app/host/adapters/cloud_resources.py")) == "host"
     assert owner_for_import("app.host.adapters.cloud_resources") == "host"
+    assert "app/host/adapters/sandbox_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
 
 
 def test_host_domain_implementations_are_reported_even_when_path_owner_is_host():
