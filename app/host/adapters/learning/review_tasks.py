@@ -9,9 +9,9 @@ from .... import (
     learning_candidate_channels,
     learning_durable_budget,
 )
-from ....modules.learning.application import review_tasks as _review
-from ....modules.learning.domain.oracles import evaluate_candidate_claim
-from ....modules.learning.infrastructure import task_runtime_client
+from ....modules.learning.api import review_tasks as _review
+from ....modules.learning.api.oracles import evaluate_candidate_claim
+from ....modules.learning.api import task_runtime_client
 from ....task_worker import PermanentTaskError, RetryableTaskError
 
 LEARNING_REVIEW_TASK_TYPE = _review.LEARNING_REVIEW_TASK_TYPE

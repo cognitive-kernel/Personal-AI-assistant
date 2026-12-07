@@ -5,7 +5,7 @@ from importlib import import_module
 import sys
 from types import SimpleNamespace
 
-from app.modules.learning.infrastructure.experience_client import list_experiences
+from app.modules.learning.api.experience_client import list_experiences
 from .learning_tasks import enqueue_learning_task
 
 
@@ -23,7 +23,7 @@ class _LazyModule:
         setattr(import_module(self._module_name), name, value)
 
 
-from app.modules.learning.application.ports import configure_ports
+from app.modules.learning.api.ports import configure_ports
 
 configure_ports(
     db=_LazyModule("app.db"),
@@ -45,6 +45,6 @@ configure_ports(
 )
 
 _implementation = import_module(
-    "app.modules.learning.application.learning_service"
+    "app.modules.learning.api.learning_service"
 )
 sys.modules[__name__] = _implementation

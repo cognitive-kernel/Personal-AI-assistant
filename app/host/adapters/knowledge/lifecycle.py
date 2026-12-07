@@ -2,7 +2,7 @@
 import sys
 
 from .... import db, web_sources, usage_metrics, ollama
-from ....modules.learning.application import candidate_lifecycle as _implementation
+from ....modules.learning.api import candidate_lifecycle as _implementation
 
 _implementation.configure_ports(
     db=db,

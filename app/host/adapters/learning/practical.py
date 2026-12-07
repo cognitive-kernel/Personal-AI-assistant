@@ -1,10 +1,10 @@
 """Host adapter configuring Learning's optional storage port for practical assessment."""
 from app import db
-from app.modules.learning.application.ports import configure_port
+from app.modules.learning.api.ports import configure_port
 
 configure_port("db", db)
 
-from app.modules.learning.application.practical import (
+from app.modules.learning.api.practical import (
     EXERCISES,
     _TEST_CASES,
     EXERCISE_ID,
