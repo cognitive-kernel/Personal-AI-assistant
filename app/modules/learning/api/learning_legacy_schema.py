@@ -581,10 +581,7 @@ LEGACY_LEARNING_SCHEMA_FINGERPRINT = "8932fae6e02d89dfb8230f4dc9becce3cc0e86c53d
 _LEGACY_LEARNING_DATA_TABLES = (
     "assessment_attempts",
     "chat_feedback",
-)
-
-LEGACY_MIGRATIONS = tuple(sorted((
-    *LEGACY_MIGRATIONS,    "knowledge_chunks",
+    "knowledge_chunks",
     "knowledge_items",
     "knowledge_sources",
     "learning_evidence",
@@ -606,7 +603,10 @@ _LEGACY_COPY_ORDER = (
     "assessment_attempts",
     "lesson_reviews",
     "chat_feedback",
+)
 
+LEGACY_MIGRATIONS = tuple(sorted((
+    *LEGACY_MIGRATIONS,
     (
         1,
         "learning-initial",
