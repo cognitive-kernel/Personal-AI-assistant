@@ -58,7 +58,7 @@ jobs:
         if: always()
         run: python -m pytest -q app/modules/learning/tests/test_owned_schema.py
       - name: Commit the generated Learning schema to the feature branch
-        if: steps.learning-schema.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/refactor/independent-module-layout'
+        if: always() && steps.learning-schema.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/refactor/independent-module-layout'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
