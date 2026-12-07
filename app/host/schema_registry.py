@@ -23,7 +23,12 @@ from app.schema_migrations import (
     schema_fingerprint,
 )
 
-fSETTINGS_MIGRATIONS = tuple(
+from app.modules.sandbox.api.legacy_schema import LEGACY_MIGRATIONS as SANDBOX_LEGACY_MIGRATIONS
+from app.modules.experience.api.legacy_schema import LEGACY_MIGRATIONS as EXPERIENCE_LEGACY_MIGRATIONS
+from app.modules.chat.api.legacy_schema import LEGACY_MIGRATIONS as CHAT_LEGACY_MIGRATIONS
+
+
+SETTINGS_MIGRATIONS = tuple(
     Migration(version, name, statements)
     for version, name, statements in sorted(
         (
@@ -40,18 +45,6 @@ fSETTINGS_MIGRATIONS = tuple(
         ),
         key=lambda item: item[0],
     )
-)
-DROP TABLE sandbox_execution_consent",
-        ),
-    ),
-    Migration(
-        7,
-        "move-experience-consent-to-experience-module",
-        (
-            "DROP TABLE experience_auto_capture_consent_events",
-            "DROP TABLE experience_auto_capture_consent",
-        ),
-    ),
 )
 
 LEARNING_MIGRATIONS = (
