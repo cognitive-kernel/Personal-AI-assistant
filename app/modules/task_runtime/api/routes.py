@@ -125,6 +125,23 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @router.get("/terminal-ids")
+    def list_terminal_task_ids(
+        limit: int = Query(default=1000, ge=1, le=1000),
+        min_terminal_age_seconds: int = Query(default=60, ge=0, le=86400),
+    ) -> dict[str, Any]:
+        list_ids = getattr(task_service, "list_terminal_task_ids", None)
+        if not callable(list_ids):
+            raise HTTPException(status_code=503, detail="Terminal task ID listing is unavailable.")
+        try:
+            task_ids = list_ids(
+                limit=limit,
+                min_terminal_age_seconds=min_terminal_age_seconds,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"contract_version": 1, "task_ids": task_ids}
+
     @router.delete("/{task_id}")
     def delete_task(task_id: int) -> dict[str, Any]:
         task = task_service.get_task(task_id)
