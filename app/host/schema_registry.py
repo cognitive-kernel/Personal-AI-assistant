@@ -2255,11 +2255,11 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             chat_rows, chat_sequence = _read_legacy_table_export(
                 target, "chat_research_runs", chat_columns
             )
-            from app.modules.chat import audit as chat_audit_store
+            from app.modules.chat import import_research_audit_export
             imported_chat_audit = _import_legacy_module_export(target.parent, {
                 "format": "chat-research-audit-export", "version": 1,
                 "records": chat_rows, "sequence": chat_sequence,
-            }, chat_audit_store.import_research_audit_export)
+            }, import_research_audit_export)
             if imported_chat_audit != chat_audit_count:
                 raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
 

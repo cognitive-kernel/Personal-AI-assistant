@@ -4,12 +4,17 @@ from __future__ import annotations
 import os
 
 from ...config import defaults
-from ...modules.chat import configure
-from ...modules.chat.adapters.learning import configure_learning_client
-from ...modules.chat.history import (
-    append_assistant_message, append_user_message, create_conversation,
-    delete_conversation, get_conversation, get_recent_history,
-    list_conversations, list_messages,
+from ...modules.chat import (
+    append_assistant_message,
+    append_user_message,
+    configure,
+    configure_learning_client,
+    create_conversation,
+    delete_conversation,
+    get_conversation,
+    get_recent_history,
+    list_conversations,
+    list_messages,
 )
 
 # Chat communicates with Learning only through its versioned loopback HTTP client.
