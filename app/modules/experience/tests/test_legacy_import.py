@@ -58,3 +58,7 @@ def test_experience_legacy_embedding_import_enforces_empty_legacy_table(tmp_path
         connection, write_export=write_export, expected_count=0
     ) == 0
     assert json.loads(exports[".experience-embeddings.json"].read_text(encoding="utf-8"))["records"] == []
+
+
+def test_experience_legacy_table_ownership_is_limited_to_experience_records():
+    assert legacy_import.LEGACY_DATA_TABLES == ("learning_experience_versions", "learning_experiences")

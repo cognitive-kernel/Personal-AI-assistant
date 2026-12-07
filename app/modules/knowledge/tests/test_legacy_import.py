@@ -37,3 +37,7 @@ def test_knowledge_legacy_import_owns_source_index_export(tmp_path, monkeypatch)
     assert payload["version"] == 1
     assert payload["sources"][0]["url"] == "https://example.test"
     assert payload["chunks"][0]["content"] == "text"
+
+
+def test_knowledge_legacy_table_ownership_is_limited_to_source_index():
+    assert legacy_import.LEGACY_DATA_TABLES == ("knowledge_chunks", "knowledge_sources")
