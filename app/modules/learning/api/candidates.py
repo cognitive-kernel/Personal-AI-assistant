@@ -11,6 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from ..application import candidates
 from ..infrastructure import retained_knowledge
+from ..infrastructure.legacy_candidates_migration import (
+    migrate_legacy_chat_candidates as migrate_legacy_candidates,
+)
 
 
 class ChatCandidateRequest(BaseModel):

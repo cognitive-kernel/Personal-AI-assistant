@@ -51,3 +51,9 @@ def test_legacy_chat_candidate_migration_is_idempotent_and_non_destructive(tmp_p
         assert connection.execute("SELECT COUNT(*) FROM learning_chat_candidates").fetchone()[0] == 1
     with sqlite3.connect(target) as connection:
         assert connection.execute("SELECT id, content FROM learning_chat_candidates").fetchone() == (7, "answer")
+
+
+def test_public_candidates_api_exports_module_owned_legacy_migration():
+    from app.modules.learning.api.candidates import migrate_legacy_candidates
+
+    assert callable(migrate_legacy_candidates)
