@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -214,3 +215,25 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
         raise
     finally:
         conn.close()
+
+
+_INITIALIZATION_LOCK = threading.RLock()
+_INITIALIZED_PATHS: set[Path] = set()
+
+
+def ensure_initialized() -> None:
+    """Initialize and validate this module's private store once per database path."""
+    path = database_path()
+    with _INITIALIZATION_LOCK:
+        if path in _INITIALIZED_PATHS and path.is_file():
+            return
+        from .migrations import LEARNING_MIGRATIONS
+
+        initialize_store(LEARNING_MIGRATIONS)
+        _INITIALIZED_PATHS.add(path)
+
+
+def learning_connection():
+    """Return a transaction context for the Learning-owned private database."""
+    ensure_initialized()
+    return connection()
