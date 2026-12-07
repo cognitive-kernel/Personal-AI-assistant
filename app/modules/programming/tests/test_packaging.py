@@ -30,4 +30,4 @@ def test_package_installs_and_imports_without_host_sources(tmp_path):
         ],
         check=True, capture_output=True, text=True, env=env, cwd=tmp_path,
     )
-    assert probe.stdout.strip() == "programming.assist"
+    assert probe.stdout.strip() == "portable draft"
