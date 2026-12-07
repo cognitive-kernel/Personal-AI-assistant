@@ -38,8 +38,7 @@ def create_candidate_review_router(
     *,
     learning_connection: Callable[[], Any],
     require_client: Callable[..., Any],
-    sandbox_consent: Any,
-    sandbox_tasks: Any,
+    sandbox_status: Callable[[], dict[str, Any]],
     learning_candidate_channels: Any,
     enqueue_candidate_review: Callable[..., dict[str, Any]],
     enqueue_candidate_sandbox_review: Callable[..., dict[str, Any]],
@@ -48,8 +47,7 @@ def create_candidate_review_router(
     ports = {
         "learning_connection": learning_connection,
         "require_client": require_client,
-        "sandbox_consent": sandbox_consent,
-        "sandbox_tasks": sandbox_tasks,
+        "sandbox_status": sandbox_status,
         "learning_candidate_channels": learning_candidate_channels,
         "enqueue_candidate_review": enqueue_candidate_review,
         "enqueue_candidate_sandbox_review": enqueue_candidate_sandbox_review,
@@ -57,16 +55,12 @@ def create_candidate_review_router(
     missing = [name for name, value in ports.items() if value is None]
     if missing:
         raise ValueError(f"Learning candidate review ports are incomplete: {', '.join(missing)}")
-    if not callable(learning_connection) or not callable(require_client):
+    if not callable(learning_connection) or not callable(require_client) or not callable(sandbox_status):
         raise ValueError("Learning candidate review requires database and authentication callables.")
     if not callable(enqueue_candidate_review) or not callable(enqueue_candidate_sandbox_review):
         raise ValueError("Learning candidate review task ports must be callable.")
     if not callable(getattr(learning_candidate_channels, "list_candidate_channel_runs", None)):
         raise ValueError("Learning candidate channel history port is incomplete.")
-    if not callable(getattr(sandbox_consent, "is_enabled", None)):
-        raise ValueError("Sandbox consent port is incomplete.")
-    if not callable(getattr(sandbox_tasks, "handler_from_environment", None)):
-        raise ValueError("Sandbox task runtime port is incomplete.")
     router = APIRouter(
         prefix="/api/learning/candidates",
         tags=["learning-candidate-review"],
@@ -203,10 +197,18 @@ def create_candidate_review_router(
         if isinstance(candidate_id, bool) or candidate_id < 1:
             raise HTTPException(status_code=422, detail="candidate_id must be a positive integer.")
         try:
-            if not sandbox_consent.is_enabled():
-                raise HTTPException(status_code=409, detail="Sandbox execution requires current explicit user consent.")
-            if sandbox_tasks.handler_from_environment() is None:
-                raise HTTPException(status_code=409, detail="Sandbox runtime is not configured.")
+            status = sandbox_status()
+            if (
+                not isinstance(status, dict)
+                or status.get("available") is not True
+                or status.get("consent_enabled") is not True
+                or status.get("runtime_configured") is not True
+                or status.get("execution_enabled") is not True
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Sandbox is unavailable, unconfigured, or lacks current explicit consent.",
+                )
             with learning_connection() as connection:
                 row = connection.execute(
                     """SELECT id, content, content_sha256, status, test_plan_json
