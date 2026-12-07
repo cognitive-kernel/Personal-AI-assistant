@@ -2180,3 +2180,55 @@ app/
 - این مجوز فقط دربارهٔ داده‌های runtime و دیتابیس آزمایشی همین پروژه است؛ فایل‌های سورس، تنظیمات موردنیاز، قراردادهای API، assets و اسناد پروژه نباید حذف شوند.
 - پیش از حذف دیتابیس‌های runtime، فقط وجود فایل‌ها و مسیرهای واقعی مشخص شود؛ اگر دادهٔ غیرآزمایشی یا خارج از محدودهٔ پروژه مشاهده شد، آن را حذف نکن و موضوع را گزارش کن.
 - هرجا مهاجرت قبلی بر حفظ داده، backup عملیاتی یا بازگشت کامل داده تأکید کرده، این تصمیم جدید برای محیط توسعه اولویت دارد. هدف کاهش کار اضافی و تمرکز بر استقلال معماری است، نه حفظ سازگاری با داده‌های غیرضروری.
+
+
+---
+
+## ممیزی قطعی سرشاخه — ۲۰۲۶-۱۲-۰۷
+
+این baseline جایگزین اعداد قبلی برای تصمیم‌گیری اجرایی است. ممیزی روی SHA واقعی سرشاخه انجام شد:
+
+- SHA: `db3ccf11805c2ff9532fd9131f220109ee445a88`
+- Workflow: [Module Isolation Audit #47834880461](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47834880461)
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47834880461/artifacts/16066936769)
+- فرمان بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
+
+### شاخص‌های اندازه‌گیری‌شده
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱۶۱۵ |
+| فایل‌های Python بررسی‌شده | ۱۳۱۱ |
+| یال‌های import ایستا | ۶۵۹۴ |
+| فایل‌های دارای dynamic import | ۹۶ |
+| فایل‌های path-sensitive | ۵۴۴ |
+| خطاهای parse | ۰ |
+| فایل‌های بدون مالک | ۰ |
+| فایل‌های خارج از پوشه مالک | ۰ |
+| import بین ماژول‌ها | ۰ |
+| نقض مرز ماژول و UI | ۰ |
+| فایل‌های UI ماژول‌ها | ۲۵ |
+| منطق دامنه شناسایی‌شده در Host | ۰ |
+| coupling داخلی Host | ۱۱ |
+| محل استفاده runtime ماژول‌ها از Host port | ۱۳ |
+| وابستگی Host-port در manifest | ۱ |
+| قراردادهای دیتابیس معتبر | ۱۷ از ۱۷ |
+
+**نتیجه:** گیت ممیزی رد شده است. صفر بودن import violation به‌تنهایی استقلال را اثبات نمی‌کند؛ ۱۱ coupling داخلی Host، سیزده مصرف runtime از Host port و یک وابستگی manifest باید حذف شوند.
+
+### بلوکه‌کننده‌های قطعی این SHA
+
+- `host_internal_coupling_candidates = 11`
+- `module_host_port_candidates = 13`
+- `module_host_port_dependencies = 1`
+
+وابستگی manifest باقیمانده در `app/modules/learning/module.toml` است: قابلیت `capability_database` از transport نوع `host-port` و مسیر `db.learning_connection` استفاده می‌کند. کد متناظر در `app/modules/learning/application/capabilities.py` همچنان `db.learning_connection()` را فراخوانی می‌کند؛ بنابراین تغییر صرف manifest مجاز نیست و باید ابتدا مالکیت دیتابیس و مسیر دسترسی مستقل Learning تکمیل شود.
+
+### وضعیت CI همین SHA
+
+- تست‌های ممیزی ساختاری: موفق.
+- گیت تولید گزارش ممیزی: ناموفق، دقیقاً به‌دلیل سه شاخص بلوکه‌کننده بالا.
+- تست کامل پروژه: هنگام ثبت این baseline هنوز در حال اجرا بود؛ نتیجه نهایی باید جداگانه بررسی شود.
+- workflow خودکار Autonomous Engineering: ناموفق؛ این شکست به‌عنوان نتیجه تست استقلال ماژول‌ها تفسیر نمی‌شود و باید علت خودش بررسی شود.
+
+تا رفع تمام بلوکه‌کننده‌ها، مقدار `standalone` هیچ ماژولی نباید به‌عنوان تأیید استقلال تلقی شود. این سند وضعیت را ثبت می‌کند و جایگزین انتقال واقعی کد، تست نصب مستقل، تست اجرا بدون Host و تست رفتار degraded/full integration نیست.
