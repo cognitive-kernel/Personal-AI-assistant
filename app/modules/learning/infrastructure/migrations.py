@@ -110,6 +110,119 @@ LEARNING_MIGRATIONS = (
             'CREATE INDEX idx_lesson_reviews_job ON lesson_reviews(job_id, id DESC)',
         ),
     ),
+    Migration(
+        4,
+        "candidate-review-evidence-v1",
+        (
+            """CREATE TABLE knowledge_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                topic TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source_kind TEXT NOT NULL,
+                version INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'unverified',
+                job_id INTEGER NOT NULL UNIQUE REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(topic, version)
+            )""",
+            """CREATE TABLE temporary_knowledge_candidates (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                job_id INTEGER NOT NULL UNIQUE REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                topic TEXT NOT NULL,
+                content TEXT NOT NULL,
+                source_kind TEXT NOT NULL,
+                source_urls_json TEXT NOT NULL DEFAULT '[]',
+                content_sha256 TEXT NOT NULL CHECK(length(content_sha256) = 64),
+                quality_report_json TEXT NOT NULL DEFAULT '{}',
+                status TEXT NOT NULL DEFAULT 'awaiting_test'
+                    CHECK(status IN ('awaiting_test','passed','failed')),
+                test_plan_json TEXT NOT NULL DEFAULT '[]',
+                test_results_json TEXT NOT NULL DEFAULT '[]',
+                failure_reason TEXT NOT NULL DEFAULT '',
+                promoted_knowledge_id INTEGER REFERENCES knowledge_items(id) ON DELETE SET NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                trust_level TEXT NOT NULL DEFAULT 'L0'
+                    CHECK(trust_level IN ('L0','L1','L2','L3','L-1')),
+                learning_status TEXT NOT NULL DEFAULT 'unverified'
+                    CHECK(learning_status IN ('unverified','model_consensus','tested','human_verified','failed','conflicting','superseded')),
+                supersedes_candidate_id INTEGER REFERENCES temporary_knowledge_candidates(id) ON DELETE SET NULL,
+                replaced_by_candidate_id INTEGER REFERENCES temporary_knowledge_candidates(id) ON DELETE SET NULL
+            )""",
+            "CREATE INDEX idx_temporary_candidates_status ON temporary_knowledge_candidates(status, id DESC)",
+            "CREATE INDEX idx_temporary_candidates_topic ON temporary_knowledge_candidates(topic, id DESC)",
+            """CREATE TABLE knowledge_review_evidence (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id INTEGER NOT NULL REFERENCES temporary_knowledge_candidates(id) ON DELETE CASCADE,
+                evidence_kind TEXT NOT NULL CHECK(evidence_kind IN ('supporting','contradicting','context','application')),
+                source_url TEXT NOT NULL,
+                source_title TEXT NOT NULL DEFAULT '',
+                source_sha256 TEXT NOT NULL CHECK(length(source_sha256) = 64),
+                excerpt TEXT NOT NULL,
+                reliability_note TEXT NOT NULL DEFAULT '',
+                fetched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(candidate_id, source_url, source_sha256)
+            )""",
+            """CREATE TABLE knowledge_peer_consultations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id INTEGER NOT NULL REFERENCES temporary_knowledge_candidates(id) ON DELETE CASCADE,
+                provider TEXT NOT NULL,
+                model_name TEXT NOT NULL DEFAULT '',
+                prompt TEXT NOT NULL,
+                prompt_version TEXT NOT NULL DEFAULT 'legacy_unversioned',
+                response TEXT NOT NULL,
+                claims_json TEXT NOT NULL DEFAULT '[]',
+                citations_json TEXT NOT NULL DEFAULT '[]',
+                stance TEXT NOT NULL DEFAULT 'mixed'
+                    CHECK(stance IN ('supports','contradicts','mixed','insufficient_evidence')),
+                independence_note TEXT NOT NULL DEFAULT '',
+                response_sha256 TEXT NOT NULL CHECK(length(response_sha256) = 64),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(candidate_id, provider, model_name, response_sha256, prompt_version)
+            )""",
+            """CREATE TABLE knowledge_review_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id INTEGER NOT NULL REFERENCES temporary_knowledge_candidates(id) ON DELETE CASCADE,
+                channel TEXT NOT NULL CHECK(channel IN ('web_research','peer_ai','sandbox')),
+                status TEXT NOT NULL
+                    CHECK(status IN ('completed','unavailable','unconfigured','failed','no_examples','sandbox_unconfigured')),
+                provider TEXT NOT NULL DEFAULT '',
+                details_json TEXT NOT NULL DEFAULT '{}',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            "CREATE INDEX idx_review_evidence_candidate ON knowledge_review_evidence(candidate_id, evidence_kind, id)",
+            "CREATE INDEX idx_peer_consultations_candidate ON knowledge_peer_consultations(candidate_id, id)",
+            "CREATE INDEX idx_review_attempts_candidate ON knowledge_review_attempts(candidate_id, channel, id)",
+            """CREATE TABLE knowledge_candidate_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                candidate_id INTEGER NOT NULL REFERENCES temporary_knowledge_candidates(id) ON DELETE CASCADE,
+                candidate_sha256 TEXT NOT NULL CHECK(length(candidate_sha256) = 64),
+                review_kind TEXT NOT NULL CHECK(review_kind IN ('source','ai_review','test_review')),
+                verdict TEXT NOT NULL CHECK(verdict IN ('supports','contradicts','inconclusive')),
+                reviewer_id TEXT NOT NULL CHECK(length(trim(reviewer_id)) BETWEEN 1 AND 200),
+                model_id TEXT,
+                source_url TEXT,
+                source_host TEXT,
+                source_sha256 TEXT CHECK(source_sha256 IS NULL OR length(source_sha256) = 64),
+                input_sha256 TEXT CHECK(input_sha256 IS NULL OR length(input_sha256) = 64),
+                output_sha256 TEXT CHECK(output_sha256 IS NULL OR length(output_sha256) = 64),
+                note TEXT NOT NULL CHECK(length(trim(note)) BETWEEN 20 AND 2000),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                CHECK(
+                    (review_kind = 'source' AND source_url IS NOT NULL
+                     AND substr(source_url, 1, 8) = 'https://'
+                     AND source_host IS NOT NULL AND source_sha256 IS NOT NULL)
+                    OR review_kind <> 'source'
+                ),
+                CHECK(review_kind <> 'ai_review' OR
+                      (model_id IS NOT NULL AND input_sha256 IS NOT NULL AND output_sha256 IS NOT NULL)),
+                CHECK(review_kind <> 'test_review' OR
+                      (input_sha256 IS NOT NULL AND output_sha256 IS NOT NULL))
+            )""",
+            "CREATE INDEX idx_candidate_reviews_candidate ON knowledge_candidate_reviews(candidate_id, created_at DESC, id DESC)",
+            "CREATE INDEX idx_candidate_reviews_verdict ON knowledge_candidate_reviews(candidate_id, verdict, review_kind)",
+        ),
+    ),
     # END GENERATED LEARNING SCHEMA
 )
 
