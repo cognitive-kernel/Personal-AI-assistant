@@ -534,8 +534,9 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    from app.modules.learning.infrastructure import sandbox_client, task_runtime_client
-    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+    from app.modules.learning.api import sandbox_client as api_sandbox_client
+    from app.modules.learning.infrastructure import task_runtime_client
+    monkeypatch.setattr(api_sandbox_client, "execution_status", lambda: {
         "available": True, "consent_enabled": True,
         "runtime_configured": True, "execution_enabled": True,
     })
