@@ -35,6 +35,14 @@ def _explicit_owners() -> dict[str, str]:
 
 EXPLICIT_OWNERS = _explicit_owners()
 
+
+def _module_dirs(root: Path = ROOT) -> list[Path]:
+    """Return real module package directories, excluding interpreter cache folders."""
+    modules_root = root / "app" / "modules"
+    if not modules_root.is_dir():
+        return []
+    return sorted(path for path in modules_root.iterdir() if path.is_dir() and path.name != "__pycache__" and not path.name.startswith("."))
+
 # Reviewed unresolved dynamic import: Autonomous Engineering's lazy public
 # exports select only relative submodules listed in its local _EXPORTS mapping.
 DYNAMIC_IMPORT_ALLOWLIST = {
@@ -53,7 +61,7 @@ def validate_explicit_owners(
     selected = EXPLICIT_OWNERS if owners is None else owners
     modules_root = root / "app" / "modules"
     known_owners = (
-        {path.name for path in modules_root.iterdir() if path.is_dir()}
+        {path.name for path in _module_dirs(root)}
         if modules_root.is_dir() else set()
     ) | {"host"}
     errors: list[dict[str, str]] = []
@@ -318,7 +326,7 @@ def module_host_port_candidates(root: Path = ROOT) -> list[dict[str, str]]:
     port_api_names = {"get_port", "port_proxy", "configure_ports", "configure_port"}
     candidates: list[dict[str, str]] = []
     modules_root = root / "app" / "modules"
-    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+    for module_dir in _module_dirs(root):
         for path in sorted(module_dir.rglob("*.py")):
             if "tests" in path.parts or path.name == "ports.py":
                 continue
@@ -585,7 +593,7 @@ UI_API_PREFIXES = {
 def module_ui_boundary_report(root: Path = ROOT) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     """Inventory module-owned UI and reject references into another package."""
     modules_root = root / "app" / "modules"
-    modules = sorted(path.name for path in modules_root.iterdir() if path.is_dir())
+    modules = [path.name for path in _module_dirs(root)]
     files: list[dict[str, str]] = []
     violations: list[dict[str, str]] = []
     suffixes = {".html", ".js", ".mjs", ".css", ".svg"}
@@ -660,7 +668,7 @@ def database_contract_report() -> list[dict[str, object]]:
     """Check that every module owns a DB adapter, unique path setting and DB tests."""
     modules_root = ROOT / "app" / "modules"
     report: list[dict[str, object]] = []
-    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+    for module_dir in _module_dirs(root):
         manifest_path = module_dir / "module.toml"
         errors: list[str] = []
         manifest: dict[str, object] = {}
@@ -756,7 +764,7 @@ def legacy_module_to_host_edges_fn(
     if not modules_root.is_dir():
         return []
     module_names = {
-        path.name for path in modules_root.iterdir() if path.is_dir()
+        path.name for path in _module_dirs(root)
     }
     return [
         edge for edge in edges
@@ -775,7 +783,7 @@ def standalone_claim_violations_fn(
     violations: list[dict[str, object]] = []
     if not modules_root.is_dir():
         return violations
-    for module_dir in sorted(path for path in modules_root.iterdir() if path.is_dir()):
+    for module_dir in _module_dirs(root):
         manifest_path = module_dir / "module.toml"
         if not manifest_path.is_file():
             continue
