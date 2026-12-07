@@ -6,6 +6,8 @@ records only case outcomes and never sends expected values into the sandbox.
 """
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import copy
 import hashlib
 import json
@@ -13,9 +15,7 @@ import math
 import re
 from typing import Any
 
-from .ports import port_proxy
 
-db = port_proxy("db")
 
 # Keep practical-path completion aligned with the current learning assessment gate.
 MASTERY_SCORE_THRESHOLD = 70.0
@@ -102,7 +102,7 @@ def validate_practical_job(job_id: int, exercise_id: str) -> dict[str, Any]:
     exercise = EXERCISES.get(exercise_id)
     if exercise is None:
         raise KeyError(exercise_id)
-    with db.learning_connection() as conn:
+    with _learning_connection() as conn:
         job = conn.execute(
             """SELECT j.id, j.status, j.topic, j.path_topic_id, p.curriculum_slug
                FROM learning_jobs AS j
@@ -281,7 +281,7 @@ def record_practical_attempt(
             "note": details["note"],
         }
 
-    with db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if task_context is not None:
             if expected_task_type is None or expected_payload is None:

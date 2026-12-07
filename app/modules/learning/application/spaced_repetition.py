@@ -1,17 +1,16 @@
 """Deterministic spaced-repetition scheduling for curriculum topics."""
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from .ports import port_proxy
 from ..domain.spaced_repetition import (
     rating_for_assessment_score as _rating_for_assessment_score,
     schedule_after_review as _schedule_after_review,
 )
 
-# Schedule and path records remain Host-DB-backed until Learning storage cutover.
-_db = port_proxy("db")
 
 
 def _now() -> datetime:
@@ -23,8 +22,8 @@ def _iso(value: datetime) -> str:
 
 
 def _topic_exists(path_id: int, topic_id: int) -> None:
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         row = connection.execute(
             "SELECT 1 FROM learning_path_topics WHERE id=? AND path_id=?",
             (topic_id, path_id),
@@ -43,7 +42,7 @@ def record_review(path_id: int, topic_id: int, rating: int) -> dict[str, Any]:
     _topic_exists(path_id, topic_id)
     now = _now()
     reviewed_at = _iso(now)
-    with _db.learning_connection() as connection:
+    with _learning_connection() as connection:
         previous = connection.execute(
             "SELECT * FROM learning_review_schedule WHERE topic_id=?",
             (topic_id,),
@@ -125,8 +124,8 @@ def list_due_reviews(limit: int = 50) -> list[dict[str, Any]]:
         raise ValueError("limit must be an integer.")
     safe_limit = max(1, min(100, limit))
     now = _iso(_now())
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         rows = connection.execute(
             """SELECT s.topic_id, t.path_id, p.title AS path_title, p.curriculum_slug,
                       t.topic, t.position, t.status AS topic_status,
@@ -149,8 +148,8 @@ def get_topic_review_history(path_id: int, topic_id: int, limit: int = 30) -> di
         raise ValueError("path_id and topic_id must be positive integers.")
     _topic_exists(path_id, topic_id)
     safe_limit = max(1, min(100, int(limit)))
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         schedule = connection.execute(
             "SELECT * FROM learning_review_schedule WHERE topic_id=?",
             (topic_id,),

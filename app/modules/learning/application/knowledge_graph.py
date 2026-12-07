@@ -1,17 +1,17 @@
 """Evidence-reviewed semantic/causal graph for retained learning knowledge."""
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import hashlib
 import json
 import re
 from typing import Any
 from urllib.parse import urlparse
 
-from .ports import port_proxy
 from ..infrastructure import research_client as web_sources
 from ..infrastructure import reviewer_client
 
-db = port_proxy("db")
 
 _RELATIONS = {"supports", "causes", "depends_on", "contradicts", "supersedes"}
 _VERDICTS = {"supports", "contradicts", "inconclusive"}
@@ -72,8 +72,8 @@ def propose_edge(
         raise ValueError("source_excerpt must contain 20–1000 characters.")
     excerpt = source_excerpt.strip()
     excerpt_hash = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
-    db.init_databases()
-    with db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         connection.execute("BEGIN IMMEDIATE")
         rows = connection.execute(
             "SELECT id, status FROM knowledge_items WHERE id IN (?, ?)",
@@ -124,8 +124,8 @@ def review_edge(
     if not isinstance(expected_source_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_source_sha256):
         raise ValueError("expected_source_sha256 must be a lowercase SHA-256 digest.")
     _task_checkpoint(context, "graph_edge_review_start", edge_id)
-    db.init_databases()
-    with db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         row = connection.execute(
             """SELECT e.*, s.topic AS source_topic, s.content AS source_content,
                       t.topic AS target_topic, t.content AS target_content
@@ -248,7 +248,7 @@ def review_edge(
         "rejected" if verdicts == ["contradicts", "contradicts"] else "conflicting"
     )
     if status == "accepted":
-        with db.learning_connection() as connection:
+        with _learning_connection() as connection:
             if _would_create_cycle(
                 connection, int(row["source_knowledge_id"]), int(row["target_knowledge_id"]), str(row["relation_type"])
             ):
@@ -279,7 +279,7 @@ def _store_edge_review(
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    with db.learning_connection() as connection:
+    with _learning_connection() as connection:
         connection.execute("BEGIN IMMEDIATE")
         if context is not None and (
             expected_task_type is not None or expected_payload is not None
@@ -319,8 +319,8 @@ def get_graph_context_for_topic(topic: str, *, max_nodes: int = 8, max_edges: in
     ))[:4]
     if not tokens:
         return {"nodes": [], "edges": [], "status": "no_terms"}
-    db.init_databases()
-    with db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         clauses = " OR ".join(["lower(topic) LIKE ? OR lower(content) LIKE ?"] * len(tokens))
         params = []
         for token in tokens:

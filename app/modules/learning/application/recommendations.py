@@ -1,14 +1,14 @@
 """Learning-owned recommendation policy; persistence is temporarily Host-composed through the DB port."""
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 from datetime import datetime, timezone
 import json
 from typing import Any
 
 from .assessment_review import get_assessment_reviews_for_attempts
-from .ports import port_proxy
 
-_db = port_proxy("db")
 
 
 def _now() -> datetime:
@@ -38,8 +38,8 @@ def get_learning_recommendations(
     instant = instant.astimezone(timezone.utc)
     now_iso = _iso(instant)
 
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         if path_id is not None and connection.execute(
             "SELECT 1 FROM learning_paths WHERE id=?", (path_id,)
         ).fetchone() is None:
