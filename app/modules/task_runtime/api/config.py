@@ -1,0 +1,31 @@
+"""Module-owned Task Runtime API policy configuration."""
+from __future__ import annotations
+
+import os
+
+DEFAULT_MANAGED_TASK_TYPES = frozenset({
+    "research.answer",
+    "research.plan",
+    "learning.run_job",
+    "learning.curriculum",
+    "learning.review",
+    "learning.sandbox_review",
+    "learning.knowledge_graph_review",
+    "knowledge.validate",
+    "programming.run",
+    "cloud_resources.discover",
+    "sandbox.run_python",
+    "sandbox.run_language",
+    "experience.test",
+    "factual.verify",
+})
+
+
+def get_managed_task_types() -> frozenset[str]:
+    raw = os.environ.get("TASK_RUNTIME_MANAGED_TASK_TYPES", "").strip()
+    if not raw:
+        return DEFAULT_MANAGED_TASK_TYPES
+    values = frozenset(item.strip() for item in raw.split(",") if item.strip())
+    if not values or any(len(item) > 100 for item in values):
+        raise ValueError("TASK_RUNTIME_MANAGED_TASK_TYPES must contain valid task type names.")
+    return values
