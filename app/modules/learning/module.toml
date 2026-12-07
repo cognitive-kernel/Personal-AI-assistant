@@ -55,6 +55,17 @@ integration = "host_menu_section"
 asset_mount = "/static/learning"
 
 
+[optional_dependencies.sandbox_execution_consent]
+enabled_by_default = true
+transport = "http"
+contract = "sandbox-consent-status/v1"
+contract_version = 1
+endpoint = "/api/sandbox/consent"
+base_url_env = "SANDBOX_API_BASE_URL"
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 4000
+fallback = "disable_candidate_sandbox_review"
+
 [optional_dependencies.task_runtime_task_lookup]
 enabled_by_default = true
 transport = "http"
