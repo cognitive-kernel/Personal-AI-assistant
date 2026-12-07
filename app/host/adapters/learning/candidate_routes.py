@@ -8,11 +8,11 @@ from ....modules.learning.api.candidate_routes import (
     _get_learning_candidate_claims,
     create_candidate_router,
 )
-from ....modules.learning.domain.claim_test_coverage import (
+from ....modules.learning.api.claim_test_coverage import (
     evaluate_claim_test_coverage,
     extract_candidate_claims,
 )
-from ....modules.learning.domain.oracles import (
+from ....modules.learning.api.oracles import (
     ORACLE_CATALOG_VERSION,
     evaluate_candidate_claim,
     list_oracles,
