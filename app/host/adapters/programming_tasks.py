@@ -7,9 +7,12 @@ from typing import Any
 from ...config import defaults
 from ...db import get_settings
 from ...task_worker import PermanentTaskError, RetryableTaskError, TaskContext
-from ...modules.programming import PROGRAMMING_TASK_TYPE, validate_payload as _validate_payload
-from ...modules.programming.adapters.llm_runtime import ProgrammingLLMRuntimeError
-from ...modules.programming.orchestration import execute_assistance
+from ...modules.programming import (
+    PROGRAMMING_TASK_TYPE,
+    ProgrammingLLMRuntimeError,
+    execute_assistance,
+    validate_payload as _validate_payload,
+)
 
 # Host composition points module-owned HTTP clients at the versioned router mounted locally.
 os.environ.setdefault("PROGRAMMING_LLM_API_BASE_URL", f"http://127.0.0.1:{defaults.port}")
