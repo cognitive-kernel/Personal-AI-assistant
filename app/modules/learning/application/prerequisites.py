@@ -38,7 +38,7 @@ def set_topic_prerequisites(path_id: int, topic_id: int, prerequisite_topic_ids:
         raise ValueError("Duplicate prerequisite IDs are not allowed.")
     if topic_id in prerequisite_topic_ids:
         raise ValueError("A topic cannot depend on itself.")
-    init_databases()
+    ensure_initialized()
     with learning_connection() as connection:
         connection.execute("BEGIN IMMEDIATE")
         path = connection.execute("SELECT id FROM learning_paths WHERE id=?", (path_id,)).fetchone()
@@ -89,7 +89,7 @@ def set_topic_prerequisites(path_id: int, topic_id: int, prerequisite_topic_ids:
 
 
 def get_topic_prerequisites(path_id: int, topic_id: int) -> dict[str, Any]:
-    init_databases()
+    ensure_initialized()
     with learning_connection() as connection:
         path = connection.execute(
             "SELECT prerequisite_mode FROM learning_paths WHERE id=?", (path_id,)
