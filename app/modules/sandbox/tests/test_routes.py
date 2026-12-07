@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.sandbox.api import routes
+from sandbox_runner.api import routes
 
 
 def _app(monkeypatch, captured):
