@@ -10,7 +10,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
 _BASE = "/api/learning/v1"
-_TIMEOUT_SECONDS = 45.0
+_TIMEOUT_SECONDS = 15.0
 _MAX_BYTES = 1024 * 1024
 
 
