@@ -28,7 +28,8 @@ def review_store(tmp_path, monkeypatch):
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     db.init_databases()
     from app.modules.learning.infrastructure import database as learning_database
-    learning_database.initialize_learning_store()
+    from app.modules.learning.infrastructure.migrations import initialize_learning_store
+    initialize_learning_store()
     monkeypatch.setattr(db, "learning_connection", learning_database.connection)
     return TestClient(app, client=("127.0.0.1", 12345))
 
