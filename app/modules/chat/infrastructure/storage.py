@@ -177,6 +177,98 @@ def _legacy_conversation_schema_matches(
     return True
 
 
+def _legacy_host_conversation_schema_matches(connection: sqlite3.Connection) -> bool:
+    """Validate the exact pre-module Chat tables created by Host settings migrations v4-v5."""
+    expected_tables = set(_LEGACY_CONVERSATION_TABLES)
+    tables = {
+        str(row[0]) for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+        )
+    }
+    if not expected_tables.issubset(tables):
+        return False
+
+    expected_columns = {
+        "chat_conversations": ("id", "title", "created_at", "updated_at"),
+        "chat_messages": ("id", "conversation_id", "role", "content", "task_id", "created_at"),
+        "chat_message_feedback": ("message_id", "rating", "updated_at"),
+    }
+    for table, columns in expected_columns.items():
+        actual = tuple(
+            str(row["name"]) for row in connection.execute(f"PRAGMA table_info({table})")
+        )
+        if actual != columns:
+            return False
+
+    def normalize_sql(value: str) -> str:
+        return " ".join(value.casefold().split()).replace("create table if not exists ", "create table ")
+
+    expected_ddl = {
+        "chat_conversations": """CREATE TABLE chat_conversations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL DEFAULT 'گفتگوی جدید',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "chat_messages": """CREATE TABLE chat_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+            role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+            content TEXT NOT NULL,
+            task_id INTEGER UNIQUE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "chat_message_feedback": """CREATE TABLE chat_message_feedback (
+            message_id INTEGER PRIMARY KEY REFERENCES chat_messages(id) ON DELETE CASCADE,
+            rating INTEGER NOT NULL CHECK(rating IN (-1, 1)),
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+    }
+    for table, expected in expected_ddl.items():
+        row = connection.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).fetchone()
+        if row is None or normalize_sql(str(row["sql"])) != normalize_sql(expected):
+            return False
+
+    expected_indexes = {
+        "idx_chat_messages_conversation_id",
+        "idx_chat_conversations_updated_at",
+    }
+    actual_indexes = {
+        str(row[0]) for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='index'"
+        )
+    }
+    if not expected_indexes.issubset(actual_indexes):
+        return False
+
+    message_fks = connection.execute("PRAGMA foreign_key_list(chat_messages)").fetchall()
+    feedback_fks = connection.execute("PRAGMA foreign_key_list(chat_message_feedback)").fetchall()
+    if not any(
+        row["table"] == "chat_conversations"
+        and row["from"] == "conversation_id"
+        and row["to"] == "id"
+        and str(row["on_delete"]).upper() == "CASCADE"
+        for row in message_fks
+    ):
+        return False
+    if not any(
+        row["table"] == "chat_messages"
+        and row["from"] == "message_id"
+        and row["to"] == "id"
+        and str(row["on_delete"]).upper() == "CASCADE"
+        for row in feedback_fks
+    ):
+        return False
+    if connection.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        return False
+    for table in _LEGACY_CONVERSATION_TABLES:
+        if connection.execute(f"PRAGMA foreign_key_check({table})").fetchone() is not None:
+            return False
+    return True
+
+
 def _migration_checksum(version: int, name: str, statements: tuple[str, ...]) -> str:
     payload = json.dumps(
         {"version": version, "name": name, "statements": statements},
@@ -405,7 +497,7 @@ def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> 
         }
         if not (set(_LEGACY_CONVERSATION_TABLES) & source_tables):
             return False
-        if not _legacy_conversation_schema_matches(source, allow_extra_tables=True):
+        if not _legacy_host_conversation_schema_matches(source):
             raise UntrackedConversationSchemaError(
                 "Legacy Host settings database has an unrecognized Chat schema; source data was not changed."
             )

@@ -15,6 +15,7 @@ optional = ["fastapi>=0.110,<1", "pydantic>=2", "uvicorn[standard]>=0.27,<1 (sta
 source_path_env = "CHAT_LEGACY_DB_PATH"
 contract_version = 1
 source_mode = "read-only"
+source_schema_contract = "Host settings migrations v4-v5"
 source_tables = ["chat_conversations", "chat_messages", "chat_message_feedback"]
 verification = ["schema-shape", "row-count", "sha256", "sqlite-sequence"]
 target_must_be_empty = true
