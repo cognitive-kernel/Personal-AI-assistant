@@ -8,7 +8,7 @@ from __future__ import annotations
 from . import experience
 from ... import web_sources
 from ...modules.experience import source_checks as _source_checks
-from ...modules.experience.source_urls import normalize_source_url as _normalized_source_url
+from ...modules.experience import normalize_source_url as _normalized_source_url
 
 MAX_SOURCES_PER_REFRESH = _source_checks.MAX_SOURCES_PER_REFRESH
 

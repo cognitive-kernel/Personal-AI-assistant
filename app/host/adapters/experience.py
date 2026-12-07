@@ -8,7 +8,7 @@ from app import db as _host_db
 from app.config import defaults
 from app import ollama as _host_ollama
 from app.modules.experience import service as _implementation
-from app.modules.experience.infrastructure.learning_client import get_retained_knowledge_item
+from app.modules.experience import get_retained_knowledge_item
 
 
 @contextmanager
