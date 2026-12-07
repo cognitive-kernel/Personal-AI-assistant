@@ -28,11 +28,7 @@ def handler_from_environment(
 
 
 def cleanup_terminal_containers() -> None:
-    _cleanup_terminal_containers(
-        terminal_task_ids=lambda: task_manager.list_terminal_task_ids(
-            limit=1000, min_terminal_age_seconds=60
-        )
-    )
+    _cleanup_terminal_containers()
 
 
 __all__ = [
