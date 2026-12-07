@@ -1,30 +1,30 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.sandbox.api.routes import create_router
+from app.modules.sandbox.api import routes
 
 
-def _app(captured):
+def _app(monkeypatch, captured):
     def queue_task(payload, priority, dedupe_key):
         captured["queued"] = (payload, priority, dedupe_key)
-        return {"id": 8, "status": "queued"}
+        return {"id": 8, "status": "queued", "task_type": "sandbox.run_python", "payload": payload}
+
+    monkeypatch.setattr(routes, "get_consent", lambda: {"enabled": True})
+    monkeypatch.setattr(routes, "grant_consent", lambda: {"enabled": True})
+    monkeypatch.setattr(routes, "revoke_consent", lambda: {"enabled": False})
+    monkeypatch.setattr(routes, "is_configured", lambda: True)
+    monkeypatch.setattr(routes, "queue_task", queue_task)
+    monkeypatch.setattr(routes, "get_source_limit", lambda: 12000)
+    monkeypatch.setattr(routes, "require_loopback_client", lambda: None)
 
     app = FastAPI()
-    app.include_router(create_router(
-        get_consent=lambda: {"enabled": True},
-        grant_consent=lambda: {"enabled": True},
-        revoke_consent=lambda: {"enabled": False},
-        is_configured=lambda: True,
-        queue_task=queue_task,
-        get_source_limit=lambda: 12000,
-        require_client=lambda: None,
-    ))
+    app.include_router(routes.create_router())
     return app
 
 
-def test_sandbox_routes_use_injected_consent_and_queue_ports():
+def test_sandbox_routes_use_module_owned_consent_and_task_runtime_client(monkeypatch):
     captured = {}
-    client = TestClient(_app(captured))
+    client = TestClient(_app(monkeypatch, captured))
     consent = client.get("/api/sandbox/consent")
     granted = client.post("/api/sandbox/consent", json={"confirm": True})
     queued = client.post(
@@ -46,51 +46,46 @@ def test_sandbox_routes_use_injected_consent_and_queue_ports():
     )
 
 
-def test_sandbox_routes_fail_closed_without_consent_or_configuration():
+def test_sandbox_routes_fail_closed_without_consent_or_configuration(monkeypatch):
+    monkeypatch.setattr(routes, "get_consent", lambda: {"enabled": False})
+    monkeypatch.setattr(routes, "is_configured", lambda: True)
+    monkeypatch.setattr(routes, "queue_task", lambda *_args: {})
+    monkeypatch.setattr(routes, "get_source_limit", lambda: 12000)
+    monkeypatch.setattr(routes, "require_loopback_client", lambda: None)
     app = FastAPI()
-    app.include_router(create_router(
-        get_consent=lambda: {"enabled": False},
-        grant_consent=lambda: {"enabled": True},
-        revoke_consent=lambda: {"enabled": False},
-        is_configured=lambda: True,
-        queue_task=lambda *_args: {},
-        get_source_limit=lambda: 12000,
-        require_client=lambda: None,
-    ))
+    app.include_router(routes.create_router())
+
     response = TestClient(app).post(
         "/api/sandbox/run", json={"source_code": "print('blocked')"}
     )
     assert response.status_code == 409
 
 
-def test_sandbox_routes_require_explicit_consent_confirmation():
+def test_sandbox_routes_require_explicit_consent_confirmation(monkeypatch):
     captured = []
+    monkeypatch.setattr(routes, "get_consent", lambda: {"enabled": False})
+    monkeypatch.setattr(routes, "grant_consent", lambda: captured.append(True) or {"enabled": True})
+    monkeypatch.setattr(routes, "is_configured", lambda: True)
+    monkeypatch.setattr(routes, "queue_task", lambda *_args: {})
+    monkeypatch.setattr(routes, "get_source_limit", lambda: 12000)
+    monkeypatch.setattr(routes, "require_loopback_client", lambda: None)
     app = FastAPI()
-    app.include_router(create_router(
-        get_consent=lambda: {"enabled": False},
-        grant_consent=lambda: captured.append(True) or {"enabled": True},
-        revoke_consent=lambda: {"enabled": False},
-        is_configured=lambda: True,
-        queue_task=lambda *_args: {},
-        get_source_limit=lambda: 12000,
-        require_client=lambda: None,
-    ))
+    app.include_router(routes.create_router())
+
     response = TestClient(app).post("/api/sandbox/consent", json={"confirm": False})
     assert response.status_code == 422
     assert captured == []
 
 
-def test_sandbox_routes_reject_nul_and_oversized_source():
+def test_sandbox_routes_reject_nul_and_oversized_source(monkeypatch):
+    monkeypatch.setattr(routes, "get_consent", lambda: {"enabled": True})
+    monkeypatch.setattr(routes, "is_configured", lambda: True)
+    monkeypatch.setattr(routes, "queue_task", lambda *_args: {})
+    monkeypatch.setattr(routes, "get_source_limit", lambda: 12000)
+    monkeypatch.setattr(routes, "require_loopback_client", lambda: None)
     app = FastAPI()
-    app.include_router(create_router(
-        get_consent=lambda: {"enabled": True},
-        grant_consent=lambda: {"enabled": True},
-        revoke_consent=lambda: {"enabled": False},
-        is_configured=lambda: True,
-        queue_task=lambda *_args: {},
-        get_source_limit=lambda: 12000,
-        require_client=lambda: None,
-    ))
+    app.include_router(routes.create_router())
     client = TestClient(app)
-    assert client.post("/api/sandbox/run", json={"source_code": "bad\x00code"}).status_code == 422
+
+    assert client.post("/api/sandbox/run", json={"source_code": "bad\\x00code"}).status_code == 422
     assert client.post("/api/sandbox/run", json={"source_code": "x" * 12001}).status_code == 422
