@@ -430,8 +430,10 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     }
     assert {
         "app/modules/learning/application/learning_service.py",
-        "app/modules/learning/application/capabilities.py",
+        "app/modules/learning/application/curriculum_tasks.py",
+        "app/modules/learning/application/source_sync.py",
     } <= module_candidates
+    assert "app/modules/learning/application/capabilities.py" not in module_candidates
 
 
 def test_no_module_manifest_declares_host_port_transport():
