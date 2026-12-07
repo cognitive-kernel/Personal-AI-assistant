@@ -328,3 +328,32 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
         return result if isinstance(result, dict) else None
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
         return None
+
+
+
+def request_cancel(task_id: int) -> dict[str, Any] | None:
+    """Request cancellation of one Task Runtime task through its public API."""
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+        raise ValueError("task_id must be a positive integer.")
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}/api/tasks/v1/{task_id}/cancel",
+        headers={
+            "Accept": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        return result if isinstance(result, dict) else None
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+        return None

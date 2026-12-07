@@ -10,12 +10,12 @@ import hashlib
 import re
 from typing import Any
 
-from .ports import LearningPortUnavailable, port_proxy
+from .task_lifecycle import enqueue_learning_task
+from ..infrastructure.task_runtime_adapter import task_runtime
 from ..infrastructure import research_client as web_sources
 from .learning_service import create_job
 from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
 
-task_dispatch = port_proxy("task_dispatch")
 
 MAX_SOURCES_PER_CHECK = 20
 MAX_SNAPSHOT_CHARS = 6000
@@ -331,13 +331,13 @@ def queue_lesson_regeneration(event_id: int) -> dict[str, Any]:
             if linked is None or int(linked["regeneration_job_id"] or 0) != job_id:
                 raise RuntimeError("Regeneration job could not be linked to the review event.")
 
-    try:
-        task = task_dispatch.enqueue_learning_task(job_id)
-        task_id = task.get("id")
-        task_status = task.get("status")
-    except LearningPortUnavailable:
-        task_id = None
-        task_status = "unavailable"
+    task = enqueue_learning_task(
+        job_id,
+        task_runtime=task_runtime,
+        learning_connection=_learning_connection,
+    )
+    task_id = task.get("id") if task else None
+    task_status = task.get("status") if task else "unavailable"
     return {
         "event_id": event_id,
         "job_id": job_id,
