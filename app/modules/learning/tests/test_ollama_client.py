@@ -80,3 +80,35 @@ def test_openai_compatible_provider_rejects_remote_plain_http(monkeypatch):
     monkeypatch.setenv("LEARNING_LLM_BASE_URL", "http://api.example.test/v1")
     with pytest.raises(ollama_client.OllamaError):
         ollama_client.chat("Explain the topic", purpose="learning")
+
+
+
+def test_openai_compatible_request_maps_json_mode_and_usage(monkeypatch):
+    from learning_module.infrastructure import ollama_client
+
+    captured = {}
+
+    def fake_open(request, timeout):
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return {
+            "choices": [{"message": {"content": '{"lesson":"ok"}'}}],
+            "usage": {"prompt_tokens": 25, "completion_tokens": 17},
+        }
+
+    monkeypatch.setenv("LEARNING_LLM_PROVIDER", "openai_compatible")
+    monkeypatch.setenv("LEARNING_LLM_BASE_URL", "https://api.example.test/v1")
+    monkeypatch.setattr(ollama_client, "_open", fake_open)
+
+    response = ollama_client.request(
+        "/api/chat",
+        {
+            "model": "test-model",
+            "messages": [{"role": "user", "content": "test"}],
+            "format": "json",
+        },
+        purpose="learning",
+    )
+
+    assert captured["body"]["response_format"] == {"type": "json_object"}
+    assert response["prompt_eval_count"] == 25
+    assert response["eval_count"] == 17

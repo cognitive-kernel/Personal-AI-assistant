@@ -15,7 +15,6 @@ from .settings import get_settings
 
 _MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 _DEFAULT_OLLAMA_BASE_URL = "http://127.0.0.1:11434"
-_OPEN = build_opener(ProxyHandler({}), HTTPRedirectHandler())
 
 
 class OllamaError(RuntimeError):
@@ -164,7 +163,9 @@ def _openai_chat(payload: dict[str, Any], timeout: float) -> dict[str, Any]:
         for key in ("temperature", "top_p"):
             if key in options:
                 body[key] = options[key]
-    if "format" in payload:
+    if payload.get("format") == "json":
+        body["response_format"] = {"type": "json_object"}
+    elif isinstance(payload.get("format"), dict):
         body["response_format"] = payload["format"]
     headers = {
         "Accept": "application/json",
@@ -185,10 +186,15 @@ def _openai_chat(payload: dict[str, Any], timeout: float) -> dict[str, Any]:
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str) or not content.strip():
         raise OllamaError("OpenAI-compatible endpoint returned no chat content.", retryable=True)
+    usage = response.get("usage")
+    prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+    completion_tokens = usage.get("completion_tokens") if isinstance(usage, dict) else None
     return {
         "message": {"content": content},
         "provider": "openai_compatible",
-        "usage": response.get("usage"),
+        "usage": usage,
+        "prompt_eval_count": prompt_tokens,
+        "eval_count": completion_tokens,
     }
 
 

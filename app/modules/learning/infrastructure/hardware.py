@@ -51,6 +51,11 @@ def runtime_limits(
     cpu_limit_percent = min(100, max(10, cpu_limit_percent))
     max_threads = max(1, min(logical_cpu_count, round(logical_cpu_count * cpu_limit_percent / 100)))
     try:
+        requested_threads = int(settings.get("ollama_num_thread", settings.get("learning_ollama_num_thread", 0)))
+    except (TypeError, ValueError, OverflowError):
+        requested_threads = 0
+    cpu_threads = max_threads if requested_threads <= 0 else min(max_threads, requested_threads)
+    try:
         requested_context = int(
             settings.get("learning_ollama_num_ctx", settings.get("ollama_num_ctx", 2048))
         )
@@ -85,6 +90,7 @@ def runtime_limits(
         ram_budget = max(0.0, min(maximum_ram_budget, available_ram - safety_reserve))
     return {
         "max_threads": max_threads,
+        "cpu_threads": cpu_threads,
         "num_ctx": requested_context,
         "maximum_context_tokens": maximum_context_tokens,
         "total_ram_gb": total_ram,

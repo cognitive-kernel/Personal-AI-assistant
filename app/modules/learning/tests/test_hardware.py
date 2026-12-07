@@ -41,6 +41,7 @@ def test_runtime_limits_respect_cpu_memory_and_context_caps():
     )
 
     assert result["max_threads"] == 7
+    assert result["cpu_threads"] == 7
     assert result["num_ctx"] == 4096
     assert result["ram_budget_gb"] == 8.0
     assert result["gpu_available"] is False
