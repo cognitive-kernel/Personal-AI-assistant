@@ -292,9 +292,9 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "research",
         "Compatibility bridge imports Research application internals rather than a public module entrypoint.",
     ),
-    "app/host/adapters/chat_history.py": (
-        "chat",
-        "Host chat adapter still needs a versioned import of legacy conversation rows from the Host settings database.",
+    "app/host/adapters/research/chat_audit_http.py": (
+        "research",
+        "Host Chat-audit adapter imports Research infrastructure internals instead of using the Research public client contract.",
     ),
     "app/ai_learning/service.py": (
         "ai_learning",

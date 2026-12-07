@@ -21,7 +21,7 @@ def test_conversation_store_has_its_own_checksummed_migration_history(tmp_path, 
 
     with sqlite3.connect(path) as connection:
         rows = connection.execute(
-            "SELECT version, migration_name, checksum FROM chat_module_migrations"
+            "SELECT version, migration_name, checksum FROM chat_module_migrations ORDER BY version"
         ).fetchall()
         tables = {
             row[0] for row in connection.execute(

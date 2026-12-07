@@ -31,7 +31,8 @@ audit_default_path = "~/.chat-module/chat-audit.sqlite3"
 audit_schema_migrations = "checksummed"
 settings_schema_migrations = "checksummed"
 settings_schema_version = 2
-settings_legacy_adoption = "exact_schema_and_integrity_check"
+settings_legacy_adoption = "exact_schema_and_integrity_check; read_only_private_store_import_contract_v1"
+settings_tables = ["chat_conversations", "chat_messages", "chat_message_feedback", "chat_legacy_imports"]
 
 [dependencies.learning]
 optional = true
