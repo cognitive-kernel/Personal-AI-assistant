@@ -278,10 +278,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "research",
         "Calls Chat and LLM Runtime module services in-process from Research task composition.",
     ),
-    "app/host/adapters/autonomous_engineering/model_pull.py": (
-        "autonomous_engineering",
-        "Overrides module service configuration with the Host Ollama adapter.",
-    ),
     "app/host/adapters/autonomous_engineering/router.py": (
         "autonomous_engineering",
         "Host still owns the diagnostics, queue controls, process orchestration and runtime routes for Autonomous Engineering.",

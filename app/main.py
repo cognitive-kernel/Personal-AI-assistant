@@ -1,6 +1,7 @@
 from __future__ import annotations
 import ipaddress
 import math
+import os
 import re
 import sqlite3
 from contextlib import asynccontextmanager
@@ -403,7 +404,13 @@ def startup() -> None:
         # Chat owns its private conversation store and imports legacy rows after Host DB migrations.
         chat_history.configure()
         # Pass plain settings data; LLM Runtime owns its hardware and telemetry adapters.
-        ollama.configure_runtime(settings=db.get_settings())
+        runtime_settings = db.get_settings()
+        # Autonomous Engineering's module-owned HTTP client reads the same
+        # serializable endpoint configuration; no Host callable is injected.
+        os.environ["OLLAMA_BASE_URL"] = str(
+            runtime_settings.get("ollama_base_url") or defaults.ollama_base_url
+        )
+        ollama.configure_runtime(settings=runtime_settings)
         # Learning owns its private candidate store; copy legacy records once and verify them before use.
         migrate_legacy_candidates()
         # Task Runtime owns a separate SQLite database; initialize its schema

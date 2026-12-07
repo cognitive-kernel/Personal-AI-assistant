@@ -420,7 +420,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
         "app/host/adapters/learning/candidate_routes.py",
         "app/host/adapters/knowledge/lifecycle.py",
         "app/host/adapters/research/plan_tasks.py",
-        "app/host/adapters/autonomous_engineering/model_pull.py",
         "app/host/adapters/autonomous_engineering/router.py",
         "app/host/adapters/learning/learning_tasks.py",
         "app/host/adapters/learning/review_routes.py",

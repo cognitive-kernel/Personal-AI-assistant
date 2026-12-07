@@ -27,6 +27,8 @@ _EXPORTS = {
     "select_run_failure": "run_diagnostics",
     "build_status_payload": "readiness",
     "PreflightError": "pr_preflight",
+    "get_model_pull": "application.model_pull",
+    "start_model_pull": "application.model_pull",
     "BrokerSetupError": "infrastructure.broker_setup",
     "setup_state_broker": "infrastructure.broker_setup",
     "has_open_autonomous_pr": "pr_preflight",
