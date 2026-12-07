@@ -34,7 +34,6 @@ from app.modules.learning.api.learning_legacy_schema import (
 from app.modules.experience.api.learning_legacy_schema import LEGACY_MIGRATIONS as EXPERIENCE_LEARNING_LEGACY_MIGRATIONS
 from app.modules.chat.api.learning_legacy_schema import LEGACY_MIGRATIONS as CHAT_LEARNING_LEGACY_MIGRATIONS
 from app.modules.knowledge.api.learning_legacy_schema import LEGACY_MIGRATIONS as KNOWLEDGE_LEARNING_LEGACY_MIGRATIONS
-from app.modules.task_runtime.api.learning_legacy_schema import LEGACY_MIGRATIONS as TASK_RUNTIME_LEARNING_LEGACY_MIGRATIONS
 from app.modules.llm_runtime.api.learning_legacy_schema import LEGACY_MIGRATIONS as LLM_RUNTIME_LEARNING_LEGACY_MIGRATIONS
 from app.modules.self_improvement.api.learning_legacy_schema import LEGACY_MIGRATIONS as SELF_IMPROVEMENT_LEARNING_LEGACY_MIGRATIONS
 
@@ -80,7 +79,6 @@ _LEGACY_LEARNING_MIGRATION_SPECS = (
     *EXPERIENCE_LEARNING_LEGACY_MIGRATIONS,
     *CHAT_LEARNING_LEGACY_MIGRATIONS,
     *KNOWLEDGE_LEARNING_LEGACY_MIGRATIONS,
-    *TASK_RUNTIME_LEARNING_LEGACY_MIGRATIONS,
     *LLM_RUNTIME_LEARNING_LEGACY_MIGRATIONS,
     *SELF_IMPROVEMENT_LEARNING_LEGACY_MIGRATIONS,
 )
