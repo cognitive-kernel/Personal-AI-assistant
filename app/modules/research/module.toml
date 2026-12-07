@@ -24,7 +24,7 @@ timeout_ms = 4000
 fallback = "empty_context_and_insufficient_evidence"
 
 [capabilities]
-items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with the module-owned HTTP inference adapter", "Legacy research task contract still accepts Task Runtime callbacks; HTTP checkpoint cutover pending", "Resumable research-plan execution still requires an in-process Task Runtime context; subprocess cutover pending", "FastAPI task routes with module-owned Task Runtime and Chat HTTP clients, validation and loopback authentication"]
+items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with the module-owned HTTP inference adapter", "Research task handler receives primitive task identity and uses module-owned Task Runtime HTTP checkpoints", "Resumable research-plan execution still requires an in-process Task Runtime context; subprocess cutover pending", "FastAPI task routes with module-owned Task Runtime and Chat HTTP clients, validation and loopback authentication"]
 
 [database]
 engine = "sqlite"
@@ -82,7 +82,7 @@ enabled_env = "RESEARCH_TASK_RUNTIME_ENABLED"
 transport = "http"
 contract = "task-runtime-managed-api"
 contract_version = 1
-endpoints = ["/api/tasks/v1/managed", "/api/tasks/v1/{task_id}"]
+endpoints = ["/api/tasks/v1/managed", "/api/tasks/v1/{task_id}", "/api/tasks/v1/{task_id}/checkpoint"]
 base_url_env = "TASK_RUNTIME_API_BASE_URL"
 token_env = "TASK_RUNTIME_API_TOKEN"
 timeout_ms = 4000
