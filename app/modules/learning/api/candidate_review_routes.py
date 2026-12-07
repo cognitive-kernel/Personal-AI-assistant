@@ -278,3 +278,34 @@ def create_candidate_review_router(
             raise HTTPException(status_code=503, detail="Candidate sandbox review could not be queued.") from exc
     
     return router
+
+
+
+def create_default_router():
+    """Compose the public review API entirely from Learning-owned adapters."""
+    from ..application import candidate_channels, review_tasks, review_channels
+    from ..infrastructure import task_runtime_client
+    from .security import require_loopback_client
+    from .sandbox_client import execution_status
+
+    def enqueue_review(candidate_id: int, **kwargs: Any) -> dict[str, Any]:
+        return review_tasks.enqueue_candidate_review(
+            candidate_id, **kwargs, task_runtime=task_runtime_client
+        )
+
+    def enqueue_sandbox_review(candidate_id: int, **kwargs: Any) -> dict[str, Any]:
+        return review_tasks.enqueue_candidate_sandbox_review(
+            candidate_id, **kwargs, task_runtime=task_runtime_client
+        )
+
+    return create_candidate_review_router(
+        learning_connection=review_channels.learning_connection,
+        require_client=require_loopback_client,
+        sandbox_status=execution_status,
+        learning_candidate_channels=candidate_channels,
+        enqueue_candidate_review=enqueue_review,
+        enqueue_candidate_sandbox_review=enqueue_sandbox_review,
+    )
+
+
+router = create_default_router()

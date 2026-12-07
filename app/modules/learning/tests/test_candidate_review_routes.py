@@ -103,3 +103,38 @@ def test_review_api_returns_service_unavailable_when_task_runtime_cannot_queue(t
     )
     assert response.status_code == 503
     assert "was not queued" in response.json()["detail"]
+
+
+
+def test_sandbox_review_degrades_when_sandbox_http_service_is_unavailable(tmp_path):
+    path = tmp_path / "candidate-review.sqlite3"
+    content = "Candidate content whose exact hash must be checked before review."
+    with sqlite3.connect(path) as connection:
+        connection.execute(
+            """CREATE TABLE temporary_knowledge_candidates (
+                id INTEGER PRIMARY KEY, topic TEXT NOT NULL, content TEXT NOT NULL,
+                content_sha256 TEXT NOT NULL, status TEXT NOT NULL, test_plan_json TEXT NOT NULL
+            )"""
+        )
+        connection.execute(
+            "INSERT INTO temporary_knowledge_candidates VALUES (1, ?, ?, ?, 'awaiting_test', '[]')",
+            ("candidate topic", content, hashlib.sha256(content.encode()).hexdigest()),
+        )
+    app = FastAPI()
+    app.include_router(create_candidate_review_router(
+        learning_connection=_connection_factory(path),
+        require_client=lambda: None,
+        sandbox_status=lambda: {
+            "available": False, "consent_enabled": False,
+            "runtime_configured": False, "execution_enabled": False,
+        },
+        learning_candidate_channels=SimpleNamespace(list_candidate_channel_runs=lambda _id: []),
+        enqueue_candidate_review=lambda *_args, **_kwargs: {"id": 101, "status": "queued"},
+        enqueue_candidate_sandbox_review=lambda *_args, **_kwargs: {"id": 102, "status": "queued"},
+    ))
+    response = TestClient(app).post(
+        "/api/learning/candidates/1/sandbox-test",
+        json={"confirm": True, "request_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"},
+    )
+    assert response.status_code == 409
+    assert "unavailable" in response.json()["detail"]
