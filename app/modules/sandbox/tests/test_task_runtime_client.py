@@ -49,6 +49,7 @@ def test_create_managed_task_uses_versioned_loopback_http_contract(monkeypatch):
     )
 
     result = client.create_managed_task(
+        "sandbox.run_python",
         {"source_code": "print(1)"},
         dedupe_key="sandbox-api:test",
         priority=7,
@@ -73,11 +74,11 @@ def test_create_managed_task_uses_versioned_loopback_http_contract(monkeypatch):
 def test_create_managed_task_degrades_when_disabled_or_non_loopback(monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8080")
     monkeypatch.setenv("SANDBOX_TASK_RUNTIME_ENABLED", "false")
-    assert client.create_managed_task({}, dedupe_key="sandbox-api:disabled") is None
+    assert client.create_managed_task("sandbox.run_python", {}, dedupe_key="sandbox-api:disabled") is None
 
     monkeypatch.setenv("SANDBOX_TASK_RUNTIME_ENABLED", "true")
     monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "https://task-runtime.example.com")
-    assert client.create_managed_task({}, dedupe_key="sandbox-api:remote") is None
+    assert client.create_managed_task("sandbox.run_python", {}, dedupe_key="sandbox-api:remote") is None
 
 
 def test_create_managed_task_degrades_on_invalid_response(monkeypatch):
@@ -90,4 +91,4 @@ def test_create_managed_task_degrades_on_invalid_response(monkeypatch):
         lambda _handler: _Opener(_Response({"unexpected": True}), captured),
     )
 
-    assert client.create_managed_task({}, dedupe_key="sandbox-api:invalid") is None
+    assert client.create_managed_task("sandbox.run_python", {}, dedupe_key="sandbox-api:invalid") is None
