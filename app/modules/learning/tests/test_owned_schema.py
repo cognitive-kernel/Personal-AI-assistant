@@ -29,6 +29,12 @@ LEARNING_TABLES = {
     "knowledge_peer_consultations",
     "knowledge_review_attempts",
     "knowledge_candidate_reviews",
+    "knowledge_items",
+    "temporary_knowledge_candidates",
+    "knowledge_review_evidence",
+    "knowledge_peer_consultations",
+    "knowledge_review_attempts",
+    "knowledge_candidate_reviews",
     "learning_knowledge_graph_edges",
     "learning_path_coverage",
     "learning_path_research",
@@ -48,7 +54,7 @@ LEARNING_TABLES = {
 }
 
 
-def test_learning_private_store_owns_all_29_tables_without_external_foreign_keys(
+def test_learning_private_store_owns_all_module_tables_without_external_foreign_keys(
     tmp_path, monkeypatch
 ):
     path = tmp_path / "learning.sqlite3"

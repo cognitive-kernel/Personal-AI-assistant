@@ -184,7 +184,6 @@ def write_module_migrations(payload: dict) -> None:
     migration_lines.extend([
         "        ),",
         "    ),",
-        "    # END GENERATED LEARNING SCHEMA",
     ])
     migration_lines.extend([
         "    Migration(",
