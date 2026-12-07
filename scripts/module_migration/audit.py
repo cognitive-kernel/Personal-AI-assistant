@@ -288,10 +288,6 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
         "learning",
         "Host task bridge still injects Sandbox, Experience and Learning provider objects into module-owned review orchestration.",
     ),
-    "app/ai_learning/service.py": (
-        "ai_learning",
-        "Host compatibility adapter injects Host database settings and an in-process Host Ollama callable into AI Learning.",
-    ),
 }
 
 MODULE_HOST_PORT_CANDIDATES = {

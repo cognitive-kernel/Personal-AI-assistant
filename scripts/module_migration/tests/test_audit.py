@@ -401,7 +401,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
         "app/host/adapters/learning/learning_tasks.py",
         "app/host/adapters/learning/review_routes.py",
         "app/host/adapters/learning/review_tasks.py",
-        "app/ai_learning/service.py",
     } <= host_candidates
 
     module_candidates = {
