@@ -15,24 +15,24 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from .ports import port_proxy
+from ..infrastructure.database import learning_connection as _module_learning_connection, ensure_initialized as _initialize_learning_store
+from ..infrastructure.settings import get_settings as _module_get_settings
 from ..infrastructure import research_client as web_sources
 from ..infrastructure.knowledge_client import review_answer_claims
 from ..infrastructure.pinned_http import PinnedHTTPHandler, PinnedHTTPSHandler
 from ..domain.costs import estimate_usage_cost
 from ..domain.prompt_registry import prompt_version
 
-db = port_proxy("db")
-
 
 def learning_connection(*args: Any, **kwargs: Any):
-    """Resolve Learning persistence through its injected database port."""
-    return db.learning_connection(*args, **kwargs)
+    """Open the Learning module's private database."""
+    _initialize_learning_store()
+    return _module_learning_connection()
 
 
 def get_settings(*args: Any, **kwargs: Any) -> dict[str, Any]:
-    """Resolve settings through the injected Host configuration port."""
-    return db.get_settings(*args, **kwargs)
+    """Read settings from the Learning module's environment-backed configuration."""
+    return _module_get_settings()
 
 PEER_REVIEW_PROMPT_VERSION = prompt_version("peer_review")
 _ALLOWED_EVIDENCE_KINDS = {"supporting", "contradicting", "context", "application"}
@@ -84,7 +84,7 @@ def record_review_attempt(
         raise ValueError("details must be finite JSON data.") from exc
     if len(details_json) > 8000:
         raise ValueError("details exceed the storage limit.")
-    db.init_databases()
+    _initialize_learning_store()
     with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
@@ -127,7 +127,7 @@ def research_candidate_online(
         raise ValueError("query must contain 1–1000 characters.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 5:
         raise ValueError("limit must be between 1 and 5.")
-    db.init_databases()
+    _initialize_learning_store()
     with learning_connection() as conn:
         candidate = conn.execute(
             "SELECT id, topic, content, source_urls_json FROM temporary_knowledge_candidates WHERE id=?",
@@ -293,7 +293,7 @@ def record_peer_consultation(
     if len(claims_json) > 20000 or len(citations_json) > 20000:
         raise ValueError("claims/citations exceed the storage limit.")
     digest = hashlib.sha256(response.encode("utf-8")).hexdigest()
-    db.init_databases()
+    _initialize_learning_store()
     with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)
@@ -409,7 +409,7 @@ def consult_configured_peer_ais(
         raise ValueError("candidate_id must be a positive integer.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 3:
         raise ValueError("limit must be between 1 and 3.")
-    db.init_databases()
+    _initialize_learning_store()
     with learning_connection() as conn:
         candidate = conn.execute(
             "SELECT topic, content FROM temporary_knowledge_candidates WHERE id=?",
@@ -644,7 +644,7 @@ def record_review_evidence(
     if not isinstance(reliability_note, str) or len(reliability_note) > 2000:
         raise ValueError("reliability_note exceeds its size limit.")
     digest = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
-    db.init_databases()
+    _initialize_learning_store()
     with learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _assert_task_context(conn, task_context, expected_task_type, expected_payload)

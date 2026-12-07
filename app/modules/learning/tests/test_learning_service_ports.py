@@ -3,7 +3,6 @@ from __future__ import annotations
 import ast
 import tomllib
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -11,7 +10,6 @@ from learning_module.application import learning_service as service
 from learning_module.application.ports import (
     LearningPortUnavailable,
     clear_ports,
-    configure_ports,
 )
 
 
@@ -21,19 +19,16 @@ def test_learning_service_imports_without_host_or_configured_ports():
     assert callable(service.submit_assessment)
 
 
-def test_learning_service_uses_explicit_ports_when_configured():
+def test_learning_service_reads_module_owned_settings(monkeypatch):
     clear_ports()
-    configure_ports(db=SimpleNamespace(get_settings=lambda: {"learning_enabled": True}))
-    try:
-        assert service.get_settings() == {"learning_enabled": True}
-    finally:
-        clear_ports()
+    monkeypatch.setenv("LEARNING_SOURCE_MAX_CHARS", "24000")
+    assert service.get_settings()["learning_source_max_chars"] == 24000
 
 
-def test_missing_learning_port_fails_with_actionable_error():
+def test_missing_optional_runtime_port_fails_with_actionable_error():
     clear_ports()
     with pytest.raises(LearningPortUnavailable, match="configure_ports"):
-        service.get_settings()
+        service.ollama.chat("test")
 
 
 def test_learning_application_has_no_host_or_cross_module_imports():

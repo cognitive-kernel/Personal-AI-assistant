@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from typing import Any
 
 from .ports import get_port, port_proxy
+from ..infrastructure.database import learning_connection as _module_learning_connection
+from ..infrastructure.settings import get_settings as _module_get_settings
 
 learning = port_proxy("curriculum.learning")
 ollama = port_proxy("curriculum.ollama")
@@ -21,11 +23,11 @@ TaskContext = Any
 
 
 def get_settings(*args, **kwargs):
-    return get_port("curriculum.get_settings")(*args, **kwargs)
+    return _module_get_settings()
 
 
 def learning_connection(*args, **kwargs):
-    return get_port("curriculum.learning_connection")(*args, **kwargs)
+    return _module_learning_connection()
 
 
 def PermanentTaskError(*args, **kwargs):

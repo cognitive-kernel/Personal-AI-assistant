@@ -26,6 +26,8 @@ from ..domain.prompt_registry import (
 )
 from ..domain.costs import estimate_usage_cost
 from ..infrastructure import knowledge_client, experience_client, task_runtime_client
+from ..infrastructure.database import learning_connection as _module_learning_connection
+from ..infrastructure.settings import get_settings as _module_get_settings
 
 
 class LearningError(RuntimeError):
@@ -51,11 +53,11 @@ learning_durable_budget = port_proxy("learning_durable_budget")
 
 
 def learning_connection(*args, **kwargs):
-    return get_port("db").learning_connection(*args, **kwargs)
+    return _module_learning_connection()
 
 
 def get_settings(*args, **kwargs):
-    return get_port("db").get_settings(*args, **kwargs)
+    return _module_get_settings()
 
 
 def _request(*args, **kwargs):
