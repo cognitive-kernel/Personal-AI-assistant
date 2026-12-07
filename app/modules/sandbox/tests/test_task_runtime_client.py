@@ -26,7 +26,7 @@ class _Opener:
         self.captured["url"] = request.full_url
         self.captured["method"] = request.get_method()
         self.captured["headers"] = dict(request.header_items())
-        self.captured["body"] = json.loads(request.data.decode("utf-8"))
+        self.captured["body"] = json.loads(request.data.decode("utf-8")) if request.data else None
         self.captured["timeout"] = timeout
         return self.response
 
