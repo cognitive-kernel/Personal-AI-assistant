@@ -315,3 +315,16 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 ## Root-level test and script ownership
 
 Repository-root tests and scripts are not automatically Host-owned. The migration ownership manifest takes precedence; otherwise module-specific filename prefixes determine ownership. Any module-owned test, fixture, script or asset that remains outside its package is recorded as an outstanding relocation and blocks a standalone claim.
+
+
+
+## Development database reset policy
+
+The repository owner has confirmed that this project is still under active development/testing and contains no valuable runtime data that must be preserved. Therefore, module extraction is allowed to rebuild module-owned development databases from an empty state.
+
+- Do not add legacy-data importers, cross-database copy jobs, compatibility layers, or data-preservation rollback solely to retain disposable test data.
+- A module owns its complete schema, migration history, connection factory, and initialization. The Host must not create or migrate module databases.
+- Existing development databases may be deleted and recreated when necessary to complete ownership separation. First verify the resolved path is inside the project's configured development-data area or the module's documented home data directory; do not delete arbitrary paths or user files.
+- Keep structural migration tests: fresh database creation, sequential schema upgrades, transaction rollback on failed migration, checksum validation, and fail-closed behavior for unknown schemas.
+- This policy does not permit deleting source code, manifests, configuration, assets, fixtures, tests, or documentation. It only removes the requirement to preserve disposable runtime/database contents.
+- Do not mark a module standalone until its database and all other dependencies are owned by the module and the isolated-package acceptance tests pass.
