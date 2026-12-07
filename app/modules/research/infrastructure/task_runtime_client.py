@@ -183,7 +183,9 @@ def save_checkpoint(
         if len(raw) > _MAX_RESPONSE_BYTES:
             raise TaskRuntimeUnavailable("Task Runtime response exceeded the size limit.")
         envelope = json.loads(raw.decode("utf-8"))
-        task = envelope.get("task") if isinstance(envelope, dict) else None
+        if not isinstance(envelope, dict):
+            raise TaskRuntimeUnavailable("Task Runtime returned an invalid checkpoint envelope.")
+        task = envelope.get("task")
         if envelope.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
             raise TaskRuntimeUnavailable("Task Runtime returned an invalid checkpoint envelope.")
         return task
