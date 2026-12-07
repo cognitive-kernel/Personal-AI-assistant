@@ -2232,3 +2232,24 @@ app/
 - workflow خودکار Autonomous Engineering: ناموفق؛ این شکست به‌عنوان نتیجه تست استقلال ماژول‌ها تفسیر نمی‌شود و باید علت خودش بررسی شود.
 
 تا رفع تمام بلوکه‌کننده‌ها، مقدار `standalone` هیچ ماژولی نباید به‌عنوان تأیید استقلال تلقی شود. این سند وضعیت را ثبت می‌کند و جایگزین انتقال واقعی کد، تست نصب مستقل، تست اجرا بدون Host و تست رفتار degraded/full integration نیست.
+
+
+## پیشرفت مستقل‌سازی پس از ممیزی ۲۰۲۶-۱۲-۰۷
+
+### انتقال اجرای طرح Research به مالکیت ماژول
+
+- SHA تغییر کد: `ed9f7a300233907f27c160d77a93bf35ea394665`
+- SHA سرشاخه پس از اصلاح شرط اجرای CI: `f2f21390ccd65a91d95a3bad0debefa424fe1b02`
+- اجرای `Research Host composition (isolated)` و `research (isolated)` در workflow شمارهٔ `47837954179` موفق شد.
+- هر ۱۷ job تست ماژول و دو تست composition مربوط به Learning و Research در همان workflow موفق شدند.
+- Host adapter مربوط به Research اکنون فقط قرارداد عمومی `app.modules.research.api.plan_tasks` را فراخوانی می‌کند؛ تولید طرح، پاسخ پژوهشی، persistence و ارتباط inference از adapterهای متعلق به Research استفاده می‌کنند.
+- لغو task از طریق مرز checkpoint/cancellation حفظ شده و خطای اعتبارسنجی ماژول در Host به خطای دائمی task تبدیل می‌شود.
+- کاندید coupling مربوط به `app/host/adapters/research/plan_tasks.py` پس از انتقال واقعی از فهرست audit حذف شد؛ تعداد این کاندیدها از ۱۱ به ۱۰ رسید.
+- تست‌های مستقل روی کپی بستهٔ هر ماژول خارج از checkout اجرا شدند؛ هیچ Host یا بستهٔ sibling در محیط تست ماژول نصب نشد.
+
+### وضعیت گیت‌ها در این مرحله
+
+- Audit run `47837944635`: ناموفق؛ ۱۰ Host coupling، سیزده Host-port runtime و یک وابستگی manifest از نوع `host-port` باقی است.
+- Tests run `47838111702`: موفق؛ تست کامل پروژه و تست کامل Windows عمداً skipped ماندند و فقط job بستهٔ Python اجرا شد.
+- هیچ تغییری به `main` منتقل نشده است.
+- استقلال کامل Research نیز هنوز ادعا نمی‌شود؛ این مرحله فقط coupling اجرای plan task را برطرف کرده است.
