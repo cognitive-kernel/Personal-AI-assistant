@@ -561,7 +561,7 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setattr(task_runtime_client, "_HTTP_TRANSPORT", _task_runtime_http)
 
     queued = review_store.post(path, json=request)
-    assert queued.status_code == 202
+    assert queued.status_code == 202, queued.text
     task = task_manager.get_task(queued.json()["task_id"])
     assert task["task_type"] == "learning.sandbox_candidate"
     assert task["payload"]["content_sha256"] == hashlib.sha256(
