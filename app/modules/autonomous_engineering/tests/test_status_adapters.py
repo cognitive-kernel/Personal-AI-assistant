@@ -46,9 +46,3 @@ def test_storage_and_pending_status_are_composed_by_module_adapter():
     )
     assert result == {"accessible": True, "pending_work": {"count": 2, "available": True}}
 
-
-def test_module_router_adapter_accepts_host_authentication_as_an_injected_port():
-    from app.modules.autonomous_engineering.api import host_adapter
-
-    router = host_adapter.configure_router(lambda: None)
-    assert router.prefix == "/api/autonomous-engineering"

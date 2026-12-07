@@ -306,6 +306,20 @@ jobs:
       - name: Test Research Host task composition against the public module API
         run: python -m pytest -q app/host/adapters/research/tests/test_plan_tasks.py
 
+  autonomous-engineering-host-adapter:
+    name: Autonomous Engineering Host composition (isolated)
+    needs: discover
+    if: contains(fromJSON(needs.discover.outputs.modules), 'autonomous_engineering')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - name: Test Host bootstrap against the module-owned router
+        run: python -m pytest -q tests/test_autonomous_engineering_host_adapter.py
+
 # Each selected module is installed and tested in a separate runner/job.
   module-tests:
     name: ${{ matrix.module }} (isolated)
