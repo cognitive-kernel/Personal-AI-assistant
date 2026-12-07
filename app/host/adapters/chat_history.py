@@ -4,6 +4,10 @@ from __future__ import annotations
 import os
 
 from ...config import defaults
+
+# The module performs the one-time import from this read-only legacy source.
+os.environ.setdefault("CHAT_LEGACY_DB_PATH", str(defaults.settings_db_path))
+
 from ...modules.chat import (
     append_assistant_message,
     append_user_message,

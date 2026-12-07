@@ -11,6 +11,15 @@ python = ">=3.11"
 external = []
 optional = ["fastapi>=0.110,<1", "pydantic>=2", "uvicorn[standard]>=0.27,<1 (standalone HTTP service)"]
 
+[migration.legacy_settings]
+source_path_env = "CHAT_LEGACY_DB_PATH"
+contract_version = 1
+source_mode = "read-only"
+source_tables = ["chat_conversations", "chat_messages", "chat_message_feedback"]
+verification = ["schema-shape", "row-count", "sha256", "sqlite-sequence"]
+target_must_be_empty = true
+fallback = "missing source: start with an empty private store; unknown schema or target conflict: fail closed and leave both databases unchanged"
+
 [database]
 engine = "sqlite"
 owned = true
@@ -21,6 +30,7 @@ audit_path_env = "CHAT_MODULE_AUDIT_DB_PATH"
 audit_default_path = "~/.chat-module/chat-audit.sqlite3"
 audit_schema_migrations = "checksummed"
 settings_schema_migrations = "checksummed"
+settings_schema_version = 2
 settings_legacy_adoption = "exact_schema_and_integrity_check"
 
 [dependencies.learning]

@@ -332,7 +332,7 @@ def _table_stats(
             separators=(",", ":"),
         )
         digest.update(payload.encode("utf-8"))
-        digest.update(b"\\n")
+        digest.update(b"\n")
         count += 1
     sequence_value = _sqlite_sequence_value(connection, table)
     digest.update(f"sqlite_sequence:{sequence_value}".encode("ascii"))
@@ -417,7 +417,6 @@ def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> 
         }
         fingerprint_payload = {
             "contract_version": _LEGACY_IMPORT_CONTRACT_VERSION,
-            "source_schema_version": source_schema_version,
             "tables": {
                 table: {
                     "row_count": stats[0],
@@ -445,19 +444,18 @@ def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> 
             ).fetchone()[0]
             if imported:
                 for table, expected_stats in source_stats.items():
-                    actual_stats = _table_stats(target, table)
                     logged = target.execute(
                         f"""SELECT row_count,row_sha256,sequence_value
                             FROM {_LEGACY_IMPORT_TABLE}
                             WHERE contract_version=? AND source_fingerprint=? AND table_name=?""",
                         (_LEGACY_IMPORT_CONTRACT_VERSION, source_fingerprint, table),
                     ).fetchone()
-                    if logged is None or actual_stats != (
+                    if logged is None or (
                         int(logged["row_count"]),
                         str(logged["row_sha256"]),
                         int(logged["sequence_value"]) if logged["sequence_value"] is not None else None,
-                    ) or actual_stats != expected_stats:
-                        raise ChatStorageError("Previously imported Chat data no longer matches its migration ledger.")
+                    ) != expected_stats:
+                        raise ChatStorageError("Previously imported Chat source no longer matches its migration ledger.")
                 return False
 
             source_total = sum(stats[0] for stats in source_stats.values())
@@ -465,6 +463,8 @@ def migrate_legacy_conversation_store(source_path: str | Path | None = None) -> 
                 int(target.execute(f"SELECT COUNT(*) FROM {_quote_identifier(table)}").fetchone()[0])
                 for table in _LEGACY_CONVERSATION_TABLES
             )
+            if source_total == 0 and target_total:
+                return False
             if source_total == 0:
                 target.execute("BEGIN IMMEDIATE")
                 for table, (row_count, row_sha256, sequence_value) in source_stats.items():
