@@ -1903,7 +1903,7 @@ def _migrate_recognized_legacy_learning_database(
                 pass
 
 
-from app.modules.cloud_resources.schema import MIGRATIONS as _CLOUD_RESOURCE_MODULE_MIGRATIONS
+from app.modules.cloud_resources import MIGRATIONS as _CLOUD_RESOURCE_MODULE_MIGRATIONS
 
 CLOUD_RESOURCE_MIGRATIONS = tuple(
     Migration(migration.version, migration.name, migration.statements)
