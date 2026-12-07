@@ -5,25 +5,26 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
 
-آخرین ممیزی قابل‌بازتولید روی SHA `d22dcfd35d04ce6f43b4b51cfde8ef139ee651e7` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
+آخرین ممیزی قابل‌بازتولید روی SHA `85accbde779baf7a8b12cf1b7acf01bc1b22d8b2` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677)
-- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677/artifacts/16024676959)
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532)
+- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532/artifacts/16025122098)
 - ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
 
 نتایج:
 
-- ۱٬۵۷۱ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
-- دسته‌بندی inventory: ۷۳۴ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۵۷ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
-- ۶۷۸ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
-- ۶٬۴۷۷ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
+- ۱٬۵۷۶ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
+- دسته‌بندی inventory: ۷۳۶ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۶۰ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
+- ۶۷۹ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
+- ۶٬۵۰۵ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
 - ۹۵ فایل دارای محل dynamic import و ۱۱۵ فراخوانی؛ ۲۹ فراخوانی target غیرقابل‌حل ایستا دارند. از این میان فقط یک target حل‌نشده در کد ماژول است: lazy export نسبی در `app/modules/autonomous_engineering/__init__.py` که در allowlist با توضیح محدود و قابل‌بازبینی ثبت شده است؛ مورد تأییدنشده‌ای باقی نمانده است.
 - ۸ محل `spec_from_file_location` در تست‌ها؛ صفر dynamic file load شناسایی‌شده در کد ماژول.
-- ۵۴۲ محل path-sensitive و ۶٬۰۴۷ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
-- ۲۷۱ یال Host composition؛ این یال‌ها باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
+- ۵۴۲ محل path-sensitive و ۶٬۰۵۰ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
+- ۲۷۴ یال Host composition؛ این یال‌ها باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
 - ۲۵ فایل UI داخل ماژول‌ها و صفر نقض مرز UI.
 - قرارداد ساختاری دیتابیس برای ۱۷ ماژول و صفر خطای ساختاری؛ این نتیجه اجرای migration، rollback یا حفظ دادهٔ واقعی را اثبات نمی‌کند.
-- صفر فایل Legacy دامنه‌ای طبق فهرست کاندیدهای ممیزی و صفر کاندید منطق دامنهٔ باقی‌مانده در Host.
+- فایل بی‌مالک و فایل ماژول‌مالک خارج از پوشهٔ مالک: صفر.
+- ممیزی تکمیلی ۸ کاندید وابستگی در Host، دو محل port تزریقی در Learning و یک وابستگی manifest با transport=host-port را شناسایی کرده است؛ فهرست در baseline پیوست آمده است. صفر بودن metric قدیمی `host_domain_logic_candidates` به‌تنهایی معتبر نیست، زیرا فهرست hard-coded آن محدود بود.
 - خطای parse در فایل‌های Python: صفر.
 
 ### وضعیت standalone
