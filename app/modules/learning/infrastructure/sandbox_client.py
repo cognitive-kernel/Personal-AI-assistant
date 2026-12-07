@@ -119,6 +119,8 @@ def execute_test(
     if not callable(getattr(context, "checkpoint", None)) or not callable(getattr(context, "control_status", None)):
         raise ValueError("A task context with checkpoint and control_status is required.")
 
+    if not task_runtime_client.is_configured():
+        return _unavailable("Task Runtime HTTP endpoint is not configured.")
     readiness = execution_status()
     if readiness.get("execution_enabled") is not True:
         return _unavailable("Sandbox is unavailable, unconfigured, or lacks current explicit consent.")
@@ -156,6 +158,7 @@ def execute_test(
         return _unavailable("Sandbox returned an invalid execution task contract.")
 
     deadline = time.monotonic() + min(180.0, max(30.0, timeout_seconds + 60.0))
+    unavailable_polls = 0
     while time.monotonic() < deadline:
         parent_status = context.control_status()
         if parent_status != "running":
@@ -172,7 +175,13 @@ def execute_test(
             }
         context.checkpoint({"phase": "sandbox_child_waiting", "child_task_id": task_id, "request_id": request_id})
         child = task_runtime_client.get_task(task_id)
-        if isinstance(child, dict):
+        if child is None:
+            unavailable_polls += 1
+            if unavailable_polls >= 3:
+                task_runtime_client.cancel_task(task_id)
+                return _unavailable("Task Runtime could not return the Sandbox task resource.")
+        elif isinstance(child, dict):
+            unavailable_polls = 0
             child_status = child.get("status")
             if child_status == "paused":
                 task_runtime_client.resume_task(task_id)

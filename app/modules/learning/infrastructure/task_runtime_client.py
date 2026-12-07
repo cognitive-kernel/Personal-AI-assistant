@@ -302,19 +302,9 @@ def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
         return None
 
 
-def cancel_task(task_id: int) -> dict[str, Any] | None:
-    """Cancel a child task through Task Runtime's public HTTP API."""
-    return _task_action(task_id, "cancel")
-
-
-def pause_task(task_id: int) -> dict[str, Any] | None:
-    """Pause a child task through Task Runtime's public HTTP API."""
-    return _task_action(task_id, "pause")
-
-
-def resume_task(task_id: int) -> dict[str, Any] | None:
-    """Resume a child task through Task Runtime's public HTTP API."""
-    return _task_action(task_id, "resume")
+def is_configured() -> bool:
+    """Whether a Task Runtime HTTP endpoint or explicit transport is configured."""
+    return _origin() is not None or _HTTP_TRANSPORT is not None
 
 
 def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
@@ -348,7 +338,7 @@ def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
         ):
             return None
         return result
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
         return None
 
 

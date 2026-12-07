@@ -125,3 +125,29 @@ def test_task_lookup_by_id_uses_public_task_resource_endpoint(monkeypatch):
     assert opener.requests[0][0].full_url == "http://127.0.0.1:8080/api/tasks/23"
     assert client.get_task(True) is None
 
+
+
+def test_task_control_uses_versioned_public_resource_endpoints(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    opener = _Opener([
+        {"id": 31, "status": "cancel_requested"},
+        {"id": 31, "status": "pause_requested"},
+        {"id": 31, "status": "queued"},
+    ])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    assert client.is_configured() is True
+    assert client.cancel_task(31)["status"] == "cancel_requested"
+    assert client.pause_task(31)["status"] == "pause_requested"
+    assert client.resume_task(31)["status"] == "queued"
+    assert [request.full_url for request, _timeout in opener.requests] == [
+        "http://127.0.0.1:8080/api/tasks/31/cancel",
+        "http://127.0.0.1:8080/api/tasks/31/pause",
+        "http://127.0.0.1:8080/api/tasks/31/resume",
+    ]
+
+
+def test_task_runtime_configuration_is_false_without_endpoint_or_transport(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: None)
+    monkeypatch.setattr(client, "_HTTP_TRANSPORT", None)
+    assert client.is_configured() is False

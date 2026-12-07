@@ -68,3 +68,16 @@ def test_sandbox_status_rejects_inconsistent_or_unversioned_response(monkeypatch
     )
     assert sandbox_client.execution_status()["available"] is False
     assert sandbox_client.execution_status()["execution_enabled"] is False
+
+
+def test_execute_test_returns_immediately_when_task_runtime_is_not_configured(monkeypatch):
+    from app.modules.learning.infrastructure import task_runtime_client
+
+    monkeypatch.setattr(task_runtime_client, "is_configured", lambda: False)
+    result = sandbox_client.execute_test(
+        "print('not queued')",
+        request_id="8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88",
+        context=SimpleNamespace(checkpoint=lambda _value: None, control_status=lambda: "running"),
+    )
+    assert result["execution_status"] == "unavailable"
+    assert "Task Runtime" in result["reason"]
