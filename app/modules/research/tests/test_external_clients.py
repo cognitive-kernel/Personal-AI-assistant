@@ -1,6 +1,6 @@
 import json
 
-from app.modules.research.infrastructure import chat_audit_client, experience_client, ollama_client
+from research.infrastructure import chat_audit_client, chat_client, experience_client, ollama_client, task_runtime_client
 
 
 class _Response:
@@ -63,3 +63,118 @@ def test_ollama_client_invalid_timeout_uses_safe_default(monkeypatch):
     assert ollama_client.chat("hello") == "generated"
     _request, timeout = opener.requests[0]
     assert timeout == 45.0
+
+
+def test_task_runtime_client_uses_versioned_create_get_and_checkpoint_contracts(monkeypatch):
+    monkeypatch.setattr(task_runtime_client, "_origin", lambda: "http://127.0.0.1:8080")
+    monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "task-token")
+    create_opener = _Opener({
+        "id": 14,
+        "task_type": "research.answer",
+        "status": "queued",
+        "payload": {"message": "query"},
+    })
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: create_opener)
+    created = task_runtime_client.create_managed_task(
+        "research.answer",
+        {"message": "query"},
+        dedupe_key="research:test",
+        max_attempts=2,
+    )
+    assert created["id"] == 14
+    request, timeout = create_opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/managed"
+    assert request.get_header("X-contract-version") == "1"
+    assert request.get_header("Authorization") == "Bearer task-token"
+    assert json.loads(request.data)["max_attempts"] == 2
+    assert timeout == task_runtime_client._TIMEOUT_SECONDS
+
+    lookup_opener = _Opener({
+        "contract_version": 1,
+        "task": {"id": 14, "task_type": "research.answer", "status": "running"},
+    })
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: lookup_opener)
+    assert task_runtime_client.get_task(14)["status"] == "running"
+    assert lookup_opener.requests[0][0].full_url == "http://127.0.0.1:8080/api/tasks/v1/14"
+
+    checkpoint_opener = _Opener({
+        "contract_version": 1,
+        "task": {"id": 14, "status": "running", "checkpoint": {"phase": "answer"}},
+    })
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: checkpoint_opener)
+    saved = task_runtime_client.save_checkpoint(
+        14, "worker-1", 3, {"phase": "answer"}
+    )
+    assert saved["checkpoint"] == {"phase": "answer"}
+    request, _timeout = checkpoint_opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/14/checkpoint"
+    assert json.loads(request.data)["lease_epoch"] == 3
+
+
+def test_chat_client_uses_versioned_conversation_endpoints(monkeypatch):
+    monkeypatch.setattr(chat_client, "_origin", lambda: "http://127.0.0.1:8000")
+    monkeypatch.setenv("CHAT_API_TOKEN", "chat-token")
+    opener = _Opener({
+        "contract_version": 1,
+        "conversation": {"id": 22},
+        "messages": [
+            {"role": "user", "content": "question"},
+            {"role": "assistant", "content": "answer"},
+        ],
+    })
+    monkeypatch.setattr(chat_client, "build_opener", lambda *_args: opener)
+    assert chat_client.get_conversation(22) == {"id": 22}
+    assert chat_client.get_recent_history(22) == [
+        {"role": "user", "content": "question"},
+        {"role": "assistant", "content": "answer"},
+    ]
+    request, _timeout = opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8000/api/chat/v1/conversations/22/messages"
+    assert request.get_header("X-contract-version") == "1"
+    assert request.get_header("Authorization") == "Bearer chat-token"
+
+    append_opener = _Opener({
+        "contract_version": 1,
+        "message": {"id": 30, "role": "assistant", "content": "result"},
+    })
+    monkeypatch.setattr(chat_client, "build_opener", lambda *_args: append_opener)
+    message = chat_client.append_assistant_message(22, "result", task_id=14)
+    assert message["id"] == 30
+    assert json.loads(append_opener.requests[0][0].data)["task_id"] == 14
+
+
+def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(monkeypatch):
+    from research.application import tasks
+
+    captured = {}
+
+    def answer(message, history, *, checkpoint):
+        checkpoint({"phase": "answer"})
+        return "research answer"
+
+    monkeypatch.setattr(tasks.research_chat, "answer", answer)
+    monkeypatch.setattr(
+        tasks.task_runtime_client,
+        "save_checkpoint",
+        lambda task_id, worker_id, lease_epoch, value: captured.setdefault(
+            "checkpoint", (task_id, worker_id, lease_epoch, value)
+        ) or {"status": "running"},
+    )
+    monkeypatch.setattr(
+        tasks.chat_client,
+        "append_assistant_message",
+        lambda conversation_id, content, task_id=None: captured.setdefault(
+            "reply", (conversation_id, content, task_id)
+        ) or {"id": 1},
+    )
+
+    result = tasks.handle_research_task(
+        {"message": "question", "history": [], "conversation_id": 22},
+        task_id=14,
+        worker_id="worker-1",
+        lease_epoch=3,
+    )
+
+    assert captured["checkpoint"] == (14, "worker-1", 3, {"phase": "answer"})
+    assert captured["reply"] == (22, "research answer", 14)
+    assert result["answer"] == "research answer"
