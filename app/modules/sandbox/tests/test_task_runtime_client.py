@@ -92,3 +92,37 @@ def test_create_managed_task_degrades_on_invalid_response(monkeypatch):
     )
 
     assert client.create_managed_task("sandbox.run_python", {}, dedupe_key="sandbox-api:invalid") is None
+
+
+def test_list_terminal_task_ids_uses_versioned_task_runtime_api(monkeypatch):
+    captured = {}
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://localhost:8080")
+    monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "test-token")
+    monkeypatch.setenv("SANDBOX_TASK_RUNTIME_ENABLED", "true")
+    monkeypatch.setattr(
+        client,
+        "build_opener",
+        lambda _handler: _Opener(
+            _Response({"contract_version": 1, "task_ids": [7, 3, 7]}),
+            captured,
+        ),
+    )
+
+    assert client.list_terminal_task_ids(limit=20, min_terminal_age_seconds=45) == [3, 7]
+    assert captured["url"].startswith("http://localhost:8080/api/tasks/terminal-ids?")
+    assert captured["method"] == "GET"
+    assert captured["timeout"] == client._TIMEOUT_SECONDS
+    assert captured["headers"]["X-contract-version"] == "1"
+
+
+def test_list_terminal_task_ids_falls_back_to_empty_list(monkeypatch):
+    captured = {}
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8080")
+    monkeypatch.setenv("SANDBOX_TASK_RUNTIME_ENABLED", "true")
+    monkeypatch.setattr(
+        client,
+        "build_opener",
+        lambda _handler: _Opener(_Response({"contract_version": 2, "task_ids": [1]}), captured),
+    )
+
+    assert client.list_terminal_task_ids() == []
