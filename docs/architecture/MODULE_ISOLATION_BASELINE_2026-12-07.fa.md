@@ -1,43 +1,22 @@
 # ممیزی استقلال ماژول‌ها — ۲۰۲۶-۱۲-۰۷
 
+## مبنای ممیزی exact-head
+
 - شاخه: `refactor/independent-module-layout`
-- SHA دقیق ممیزی: `85accbde779baf7a8b12cf1b7acf01bc1b22d8b2`
-- Workflow: [Module Isolation Audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532)
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47739579532/artifacts/16025122098)
-- ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
+- SHA دقیق: `288a30304b0b22704b88224dfe83ec0b319d724e`
+- ابزار: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
+- اجرای CI: [Module Isolation Audit — run 47744457619](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457619)
+- artifact ممیزی: [module-isolation-audit — artifact 16027253178](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457619/artifacts/16027253178)
+- اجرای تست‌های اصلی: [run 47744457575](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457575) — موفق
+- تست بسته‌های مستقل: [run 47744457576](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457576) — موفق
+- CodeQL: [run 47744457588](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457588) — موفق
+- Node Runtime: [run 47744457645](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457645) — موفق
+- Sandbox Integration: [run 47744457627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47744457627) — موفق
+- گیت نهایی ممیزی معماری ناموفق است؛ تست قواعد audit موفق بود اما تولید گزارش با exit code 1 خاتمه یافت، زیرا چهار دسته blocker در گزارش باقی مانده‌اند.
 
-## نتیجهٔ ممیزی ایستا
+## مالکیت و موجودی فایل‌ها
 
-| شاخص | نتیجه |
-|---|---:|
-| فایل‌های tracked | ۱٬۵۷۶ |
-| فایل‌های Python تحلیل‌شده در ریشه‌های اسکن | ۱٬۲۶۷ |
-| ورودی‌های صریح مالکیت | ۶۷۹ |
-| فایل بی‌مالک | ۰ |
-| خطای manifest مالکیت | ۰ |
-| فایل ماژول‌مالک خارج از پوشهٔ مالک | ۰ |
-| یال‌های import ایستا | ۶٬۵۰۵ |
-| نقض import بین ماژول‌ها/Host در classifier فعلی | ۰ |
-| یال‌های Host composition | ۲۷۴ |
-| فایل‌های دارای محل dynamic import | ۹۵ |
-| فراخوانی‌های dynamic import | ۱۱۵ |
-| targetهای پویا با حل‌نشدن ایستا | ۲۹ |
-| target حل‌نشده در کد ماژول | ۱ مورد، allowlisted |
-| target حل‌نشدهٔ تأییدنشده در کد ماژول | ۰ |
-| محل‌های dynamic file loader | ۸، همگی در تست‌ها |
-| dynamic file load شناسایی‌شده در کد ماژول | ۰ |
-| محل‌های path-sensitive | ۵۴۲ |
-| رخداد markerهای path/runtime | ۶٬۰۵۰ |
-| فایل‌های UI داخل ماژول‌ها | ۲۵ |
-| نقض مرز UI | ۰ |
-| قراردادهای ساختاری دیتابیس | ۱۷ از ۱۷ |
-| خطای ساختاری قرارداد دیتابیس | ۰ |
-| کاندید وابستگی Host شناسایی‌شده با بازبینی دستی | ۸ |
-| محل port تزریقی در کد Learning | ۲ |
-| وابستگی manifest با transport=host-port | ۱ |
-| خطای parse | ۰ |
-
-## مالکیت tracked inventory
+درخت Git در این SHA بدون truncation خوانده شد. inventory شامل ۱٬۵۷۶ فایل tracked است و گزارش مالکیت برای همهٔ آن‌ها تولید شده است.
 
 | دسته | تعداد |
 |---|---:|
@@ -48,59 +27,113 @@
 | Assets | ۲۵ |
 | Scripts | ۱۳۸ |
 | داده و fixture | ۶ |
-| **جمع** | **۱٬۵۷۰** |
+| **جمع** | **۱٬۵۷۶** |
 
-تمام ۱۷ ماژول دارای `module.toml`، `requirements.txt` و `README.md` هستند.
+- فایل‌های Python تحلیل‌شده در `app/`، `tests/` و `scripts/`: ۱٬۲۷۲
+- فایل‌های tracked غیر Python: ۳۰۳
+- ورودی‌های صریح ownership: ۶۷۹
+- فایل بی‌مالک: ۰
+- فایل ماژول‌مالک خارج از پوشهٔ ماژول: ۰
+- خطای ownership manifest: ۰
+- خطای parse: ۰
+- هر ۱۷ ماژول دارای `module.toml`، `requirements.txt`، `pyproject.toml`، `README.md` و تست پذیرش بسته‌بندی است.
 
-## وضعیت ادعاهای standalone
+ماژول‌های موجود: `ai_learning`، `autonomous_engineering`، `chat`، `cloud_quota`، `cloud_resources`، `experience`، `knowledge`، `learning`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `research`، `sandbox`، `self_improvement`، `storage` و `task_runtime`.
 
-پنج ماژول در manifestهای پیش از این ممیزی `standalone = true` داشتند: `ai_learning`، `chat`، `cloud_quota`، `platform_adapters` و `storage`. در commit `4922934` هر پنج مورد به `false` تغییر یافتند، زیرا گیت‌های runtime، ارتباط اختیاری و migration/rollback هنوز کامل و اثبات نشده بودند.
+تمام ۱۷ manifest در SHA ممیزی‌شده مقدار `standalone = false` دارند؛ هیچ ادعای استقلال فعالی وجود ندارد.
 
-در SHA این گزارش:
-- تعداد ماژول‌های دارای `standalone = true`: صفر
-- تعداد ماژول‌های دارای `standalone = false`: ۱۷
+## شمارنده‌های ممیزی ایستا
 
-## وابستگی‌های Host که هنوز باید حذف شوند
+| شاخص | نتیجه |
+|---|---:|
+| یال‌های import ایستا/پویا | ۶٬۵۰۸ |
+| فایل‌های دارای محل dynamic import | ۹۵ |
+| فراخوانی‌های dynamic import | ۱۱۵ |
+| targetهای dynamic حل‌نشده به‌صورت ایستا | ۲۹ |
+| محل‌های `spec_from_file_location` | ۸، همگی در تست‌ها |
+| محل‌های path-sensitive | ۵۴۴ |
+| رخداد markerهای path/runtime | ۶٬۱۰۳ |
+| فایل‌های UI داخل ماژول‌ها | ۲۵ |
+| نقض مرز UI | ۰ |
+| یال‌های import ممنوع از ماژول به ماژول/Host | ۰ |
+| یال‌های Legacy ماژول به Host | ۰ |
+| فایل‌های ماژولی بیرون package مالک | ۰ |
+| قراردادهای ساختاری دیتابیس معتبر | ۱۷ از ۱۷ |
+| خطاهای ساختاری دیتابیس | ۰ |
+| یال‌های Host composition | ۲۶۹ |
 
-ممیزی تکمیلی اکنون این هشت محل را صریحاً دنبال می‌کند:
+صفر بودن نقض import از ماژول‌ها، صفر بودن فایل بی‌مالک یا موفقیت تست‌های بسته‌بندی، استقلال کامل را اثبات نمی‌کند. بررسی reflection، مسیرهای runtime، state، lock، checkpoint، cache، تنظیمات، DB و رفتارهای مقصد غیرفعال هنوز لازم است.
 
-- `app/host/schema_registry.py`: تعریف schemaهای چند ماژول و هماهنگی انتقال دادهٔ بین ماژولی.
-- `app/host/adapters/learning/service.py`: تزریق DB و سرویس‌های Host/ماژول‌های دیگر به Learning.
-- `app/host/adapters/learning/capabilities.py`: تزریق DB و providerهای درون‌پردازه‌ای به Learning.
-- `app/host/adapters/learning/chat_candidates.py`: فراخوانی مستقیم storage ماژول Knowledge.
-- `app/host/adapters/learning/candidate_routes.py`: import مستقیم oracleهای دامنهٔ Knowledge.
-- `app/host/adapters/knowledge/lifecycle.py`: تزریق Host و sibling-module objectها.
-- `app/host/adapters/research/plan_tasks.py`: فراخوانی درون‌پردازه‌ای Chat و LLM Runtime.
-- `app/host/adapters/autonomous_engineering/model_pull.py`: تزریق تنظیمات Ollama از Host به سرویس ماژول.
+## Blockerهای واقعی در exact-head
 
-دو فایل ماژول Learning نیز هنوز portهای Host را مصرف می‌کنند: `application/ports.py` و `application/learning_service.py`. در `module.toml` همین ماژول، وابستگی `capability_database` با `transport = "host-port"` ثبت شده است. این سه مورد با قواعد معماری مجاز نیستند.
+### ۱. importهای Host به internals ماژول‌ها — ۷۱ یال
 
-نکتهٔ مهم: metric قدیمی `host_domain_logic_candidates=0` فقط فهرست دو مسیر hard-coded را بررسی می‌کرد؛ بنابراین نبود coupling را اثبات نمی‌کرد. فهرست تکمیلی بالا اکنون در artifact ممیزی ثبت می‌شود و باید با انتقال به adapterهای مستقل HTTP/CLI/file از بین برود.
+گزارش ۷۱ import از کد Host به مسیرهای داخلی package ماژول‌ها ثبت کرده است. این مورد با قانون استفاده از entrypoint عمومی ماژول سازگار نیست. بیشترین تراکم در adapterهای Learning است:
 
-## تفسیر و محدودیت
+- `app/host/adapters/learning/capabilities.py`: سه یال
+- `app/host/adapters/learning/review_tasks.py`: سه یال
+- `app/host/adapters/learning/service.py`: سه یال
+- `app/host/adapters/learning/`: چندین adapter دیگر که مستقیماً `application`، `domain` یا `infrastructure` را import می‌کنند.
+- سایر موارد در adapterهای Autonomous Engineering، Knowledge، Research، Experience، Sandbox و Task Runtime و تعدادی facade قدیمی ریشهٔ `app/` ثبت شده‌اند.
 
-۱. صفر بودن نقض import/UI فقط نتیجهٔ AST و classifier فعلی است و نبود وابستگی runtime، reflection، subprocess، مسیر پویا، دسترسی به فایل، شبکه یا state مشترک را اثبات نمی‌کند.
+تمام ۷۱ یال در artifact exact-head با source، line و target ثبت شده‌اند. این‌ها باید به entrypoint عمومی یا ارتباط بیرونی نسخه‌دار تبدیل شوند؛ انتقال صرف import به فایل دیگری کافی نیست.
 
-۲. از ۱۱۵ فراخوانی dynamic import، ۲۹ target به‌صورت ایستا resolve نشده‌اند. فقط یک مورد داخل کد ماژول است: lazy export نسبی Autonomous Engineering در `app/modules/autonomous_engineering/__init__.py` که در allowlist ثبت شده و باید با تست runtime محدود بودن آن به همان package حفظ شود.
+### ۲. کاندیدهای coupling بین Host و ماژول — ۱۶ مورد
 
-۳. هشت محل `spec_from_file_location` در تست‌ها مسیر فایل را از عبارت runtime می‌سازند؛ audit آن‌ها را file load اجرایی ماژول تشخیص نداده است، اما مسیر تست‌ها باید در بازبینی جداگانه بررسی شود.
+| مسیر | مالک/موضوع |
+|---|---|
+| `app/ai_learning/db.py` | ai_learning — facade میزبان به DB داخلی |
+| `app/ai_learning/service.py` | ai_learning — تنظیم DB و callable درون‌پردازه‌ای Host |
+| `app/host/adapters/autonomous_engineering/model_pull.py` | autonomous_engineering — تزریق Ollama از Host |
+| `app/host/adapters/autonomous_engineering/router.py` | autonomous_engineering — منطق route و orchestration |
+| `app/host/adapters/knowledge/lifecycle.py` | learning — تزریق Host و sibling object |
+| `app/host/adapters/learning/candidate_routes.py` | learning — import oracleهای Knowledge |
+| `app/host/adapters/learning/capabilities.py` | learning — DB و providerهای درون‌پردازه‌ای |
+| `app/host/adapters/learning/chat_candidates.py` | learning — دسترسی به internals و DB قدیمی |
+| `app/host/adapters/learning/learning_tasks.py` | learning — DB و task/model objectهای Host |
+| `app/host/adapters/learning/review_routes.py` | learning — Sandbox، consent و ledger درون‌پردازه‌ای |
+| `app/host/adapters/learning/review_tasks.py` | learning — Sandbox و Experience درون‌پردازه‌ای |
+| `app/host/adapters/learning/service.py` | learning — تزریق چند سرویس Host/ماژول |
+| `app/host/adapters/research/chat.py` | research — import داخلی به‌جای public entrypoint |
+| `app/host/adapters/research/chat_audit_http.py` | research — import داخلی infrastructure |
+| `app/host/adapters/research/plan_tasks.py` | research — فراخوانی in-process چت و LLM Runtime |
+| `app/host/schema_registry.py` | چند ماژول — مالکیت schema و انتقال داده در Host |
 
-۴. ۵۴۲ محل path-sensitive شامل مسیرهای فایل، SQLite، state، lock، checkpoint و lease هستند. این‌ها کاندید بازبینی‌اند، نه لزوماً خطای قطعی.
+این فهرست کاندید بازبینی/اصلاح است؛ تا انتقال کامل منطق، داده و تست‌ها و اثبات قرارداد جایگزین، نباید صرفاً با allowlist کردن حذف شود.
 
-۵. ۲۷۱ یال Host composition ذاتاً نقض نیستند، مشروط به اینکه فقط bootstrap و تزریق قرارداد عمومی باشند و منطق دامنه یا زیرساخت اختصاصی در Host نمانده باشد.
+### ۳. استفاده از Host port در کد runtime ماژول — ۱۳ محل
 
-۶. ۱۷ از ۱۷ قرارداد دیتابیس از نظر ساختاری معتبرند؛ این شاخص جایگزین اجرای migration، rollback، backup/restore و اثبات حفظ داده نیست.
+تمام موارد در Learning هستند:
 
-۷. تمام ۱۷ ماژول باید در محیط خالی نصب، import، اجرا و تست شوند. موفقیت تست‌های package در CI فقط بخشی از گیت‌های پذیرش است.
+- `app/modules/learning/application/browser_learning.py`
+- `app/modules/learning/application/candidate_channels.py`
+- `app/modules/learning/application/capabilities.py`
+- `app/modules/learning/application/curriculum_evolution.py`
+- `app/modules/learning/application/curriculum_tasks.py`
+- `app/modules/learning/application/durable_budget.py`
+- `app/modules/learning/application/knowledge_graph.py`
+- `app/modules/learning/application/learning_service.py`
+- `app/modules/learning/application/practical.py`
+- `app/modules/learning/application/recommendations.py`
+- `app/modules/learning/application/review_channels.py`
+- `app/modules/learning/application/source_sync.py`
+- `app/modules/learning/application/spaced_repetition.py`
 
-## گیت‌های باقی‌مانده
+در manifest ماژول Learning نیز یک وابستگی ممنوع با `transport = "host-port"` ثبت است: `capability_database`. جایگزینی این portها باید با adapterهای مستقل و قرارداد بیرونی نسخه‌دار انجام شود؛ حذف port پیش از مهاجرت داده و تست rollback مجاز نیست.
 
-- [ ] بازبینی runtime تمام dynamic importها و file loaderها.
-- [ ] بازبینی ۵۴۲ محل path-sensitive، شامل state، lock، cache، checkpoint و DB.
-- [ ] اثبات اینکه ۲۷۱ یال Host composition صرفاً bootstrap/adapter هستند.
-- [ ] نصب و اجرای مستقل هر ماژول از کپی پوشهٔ خودش در پروژهٔ خالی.
-- [ ] تست قراردادهای اختیاری در حالت فعال، غیرفعال، timeout و unavailable.
-- [ ] آزمون migration، rollback، backup/restore و حفظ داده.
-- [ ] ثبت نتیجهٔ قابل‌بازتولید هر گیت و فعال کردن `standalone = true` فقط پس از سبز شدن تمام گیت‌های همان ماژول.
+## گیت‌های باز
 
-**تصمیم:** در این SHA هیچ ماژولی مستقلِ تأییدشده نیست. تغییرات فقط روی شاخهٔ مهاجرت انجام می‌شوند و تا عبور همهٔ گیت‌ها وارد `main` نمی‌شوند.
+- [ ] تعیین معنایی و بازبینی runtime تمام ۱۱۵ dynamic call، به‌ویژه ۲۹ target حل‌نشده.
+- [ ] بازبینی هشت file-loader در تست‌ها و تمام ۵۴۴ محل path-sensitive.
+- [ ] حذف ۷۱ import Host به internals و ارائه entrypointهای عمومی واقعی.
+- [ ] رفع ۱۶ مورد coupling با انتقال منطق و زیرساخت به مالک واقعی.
+- [ ] حذف ۱۳ استفاده از Host port در Learning و وابستگی manifest با `host-port`.
+- [ ] انتقال DB، schema، migration، backup/restore و rollback با حفظ داده و ID/sequence.
+- [ ] اثبات عدم اشتراک state، lock، cache، checkpoint، تنظیمات و فایل‌های DB در اجرای مستقل.
+- [ ] نصب، import، اجرا و تست هر ماژول از کپی پوشهٔ خودش در پروژهٔ خالی.
+- [ ] تست وابستگی اختیاری در حالت فعال، غیرفعال، timeout و unavailable.
+- [ ] فقط پس از سبز شدن تمام گیت‌های همان ماژول، تغییر `standalone` به `true`.
+
+## تصمیم
+
+ممیزی مالکیت در این SHA هیچ فایل بی‌مالک یا فایل ماژول‌مالک خارج از پوشهٔ مالک پیدا نکرد؛ بااین‌حال استقلال runtime و مرز Host هنوز نقض می‌شود. تمام ۱۷ ماژول `standalone = false` باقی می‌مانند. گیت Module Isolation Audit ناموفق است. هیچ تغییری به `main` منتقل نمی‌شود.
