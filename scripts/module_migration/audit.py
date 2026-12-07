@@ -236,6 +236,98 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
     return candidates
 
 
+# Manual review candidates discovered by inspecting actual runtime wiring and the
+# legacy SQLite migration registry. These are tracked separately from AST import
+# violations because Host-to-module imports can be valid only at public boundaries.
+HOST_INTERNAL_COUPLING_CANDIDATES = {
+    "app/host/schema_registry.py": (
+        "multiple",
+        "Host still defines module-owned schemas and orchestrates cross-module legacy data transfers; split migrations and importers into owning modules.",
+    ),
+    "app/host/adapters/learning/service.py": (
+        "learning",
+        "Injects Host database, LLM Runtime, Research, Knowledge, Experience and Platform objects through module ports.",
+    ),
+    "app/host/adapters/learning/capabilities.py": (
+        "learning",
+        "Configures Learning ports with Host database and in-process providers instead of module-owned adapters.",
+    ),
+    "app/host/adapters/learning/chat_candidates.py": (
+        "learning",
+        "Calls Knowledge module retained-knowledge storage directly instead of the versioned Knowledge HTTP contract.",
+    ),
+    "app/host/adapters/learning/candidate_routes.py": (
+        "learning",
+        "Imports Knowledge domain oracle implementations into Learning route composition.",
+    ),
+    "app/host/adapters/knowledge/lifecycle.py": (
+        "knowledge",
+        "Injects Host and sibling-module objects into Knowledge/Learning lifecycle logic.",
+    ),
+    "app/host/adapters/research/plan_tasks.py": (
+        "research",
+        "Calls Chat and LLM Runtime module services in-process from Research task composition.",
+    ),
+    "app/host/adapters/autonomous_engineering/model_pull.py": (
+        "autonomous_engineering",
+        "Overrides module service configuration with the Host Ollama adapter.",
+    ),
+}
+
+MODULE_HOST_PORT_CANDIDATES = {
+    "app/modules/learning/application/ports.py": (
+        "learning",
+        "Learning exposes a Host-injected port registry rather than module-owned or external protocol adapters.",
+    ),
+    "app/modules/learning/application/learning_service.py": (
+        "learning",
+        "Core service obtains database, model, web, hardware and knowledge capabilities through Host ports.",
+    ),
+}
+
+
+def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]:
+    """Return manually reviewed Host adapters that still contain module coupling."""
+    return [
+        {"path": path, "module": module, "reason": reason}
+        for path, (module, reason) in sorted(HOST_INTERNAL_COUPLING_CANDIDATES.items())
+        if (root / path).is_file()
+    ]
+
+
+def module_host_port_candidates(root: Path = ROOT) -> list[dict[str, str]]:
+    """Return module-owned source files that still expose Host-injected ports."""
+    return [
+        {"path": path, "module": module, "reason": reason}
+        for path, (module, reason) in sorted(MODULE_HOST_PORT_CANDIDATES.items())
+        if (root / path).is_file()
+    ]
+
+
+def module_host_port_dependencies(root: Path = ROOT) -> list[dict[str, str]]:
+    """Detect manifest-declared in-process Host ports, which are forbidden module dependencies."""
+    candidates: list[dict[str, str]] = []
+    for manifest in sorted((root / "app" / "modules").glob("*/module.toml")):
+        try:
+            payload = tomllib.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        sections = []
+        for parent in ("optional_dependencies", "dependencies"):
+            value = payload.get(parent, {})
+            if isinstance(value, dict):
+                sections.extend((name, config) for name, config in value.items() if isinstance(config, dict))
+        for name, config in sections:
+            if str(config.get("transport", config.get("protocol", ""))).strip().casefold() == "host-port":
+                candidates.append({
+                    "module": manifest.parent.name,
+                    "dependency": str(name),
+                    "path": manifest.relative_to(root).as_posix(),
+                    "reason": "transport=host-port is an in-process Host dependency; use HTTP, subprocess or versioned file exchange.",
+                })
+    return candidates
+
+
 # These files are Host composition adapters despite their domain-oriented names.
 # They inject Host-owned runtime providers into portable module implementations.
 HOST_ADAPTER_PATHS = frozenset({
@@ -841,9 +933,15 @@ def main():
     ]
     host_domain_candidates = host_domain_logic_candidates()
     report = {
-        "schema_version": 6,
+        "schema_version": 7,
         "host_domain_logic_candidates": host_domain_candidates,
         "host_domain_logic_candidate_count": len(host_domain_candidates),
+        "host_internal_coupling_candidates": host_internal_coupling_candidates(),
+        "host_internal_coupling_candidate_count": len(host_internal_coupling_candidates()),
+        "module_host_port_candidates": module_host_port_candidates(),
+        "module_host_port_candidate_count": len(module_host_port_candidates()),
+        "module_host_port_dependencies": module_host_port_dependencies(),
+        "module_host_port_dependency_count": len(module_host_port_dependencies()),
         "tracked_inventory": tracked_inventory,
         "tracked_unassigned": [
             item for item in tracked_inventory if item["owner"] == "unassigned"
@@ -950,6 +1048,9 @@ def main():
         "parse_error_details": parse_errors[:20],
         "legacy_host_files": report["legacy_host_file_count"],
         "host_domain_logic_candidates": report["host_domain_logic_candidate_count"],
+        "host_internal_coupling_candidates": report["host_internal_coupling_candidate_count"],
+        "module_host_port_candidates": report["module_host_port_candidate_count"],
+        "module_host_port_dependencies": report["module_host_port_dependency_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))

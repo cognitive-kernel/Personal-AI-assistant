@@ -382,3 +382,35 @@ def test_dynamic_file_loader_preserves_unresolved_path_expression():
         "target": "probe",
         "file_path_expression": "str(module_path)",
     }]
+
+
+def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
+    host_candidates = {
+        item["path"] for item in audit_module.host_internal_coupling_candidates()
+    }
+    assert {
+        "app/host/schema_registry.py",
+        "app/host/adapters/learning/service.py",
+        "app/host/adapters/learning/capabilities.py",
+        "app/host/adapters/learning/chat_candidates.py",
+        "app/host/adapters/learning/candidate_routes.py",
+        "app/host/adapters/knowledge/lifecycle.py",
+        "app/host/adapters/research/plan_tasks.py",
+        "app/host/adapters/autonomous_engineering/model_pull.py",
+    } <= host_candidates
+
+    module_candidates = {
+        item["path"] for item in audit_module.module_host_port_candidates()
+    }
+    assert {
+        "app/modules/learning/application/ports.py",
+        "app/modules/learning/application/learning_service.py",
+    } <= module_candidates
+
+
+def test_manifest_host_port_transport_is_reported_as_forbidden():
+    candidates = audit_module.module_host_port_dependencies()
+    assert {
+        (item["module"], item["dependency"])
+        for item in candidates
+    } >= {("learning", "capability_database")}
