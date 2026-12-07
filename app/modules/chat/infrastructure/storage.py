@@ -535,10 +535,10 @@ def _default_settings_connection():
         yield connection
 
 
-def configure() -> None:
+def configure(legacy_source_path: str | Path | None = None) -> None:
     """Initialize the private store and import legacy rows through the versioned file boundary."""
     initialize_conversation_store()
-    migrate_legacy_conversation_store()
+    migrate_legacy_conversation_store(legacy_source_path)
 
 
 def settings_connection():

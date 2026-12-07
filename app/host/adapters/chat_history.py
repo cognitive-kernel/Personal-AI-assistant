@@ -5,13 +5,10 @@ import os
 
 from ...config import defaults
 
-# The module performs the one-time import from this read-only legacy source.
-os.environ.setdefault("CHAT_LEGACY_DB_PATH", str(defaults.settings_db_path))
-
 from ...modules.chat import (
     append_assistant_message,
     append_user_message,
-    configure,
+    configure as _configure_module,
     configure_learning_client,
     create_conversation,
     delete_conversation,
@@ -20,6 +17,12 @@ from ...modules.chat import (
     list_conversations,
     list_messages,
 )
+
+def configure() -> None:
+    """Pass the current Host settings database path as data to the module migration API."""
+    source_path = os.getenv("CHAT_LEGACY_DB_PATH") or defaults.settings_db_path
+    _configure_module(source_path)
+
 
 # Chat communicates with Learning only through its versioned loopback HTTP client.
 try:
