@@ -62,3 +62,28 @@ def test_portable_task_handler_requires_consent_before_checkpoint(tmp_path, monk
     else:
         raise AssertionError("Sandbox execution should require explicit consent.")
     assert context.checkpoints == []
+
+
+def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkeypatch):
+    from app.modules.sandbox.application import tasks
+
+    executable = tmp_path / "docker"
+    executable.write_text("test", encoding="utf-8")
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(executable))
+    captured = {}
+    monkeypatch.setattr(
+        tasks.task_runtime_client,
+        "list_terminal_task_ids",
+        lambda **kwargs: captured.setdefault("query", kwargs) or [17, 18],
+    )
+
+    def fake_cleanup(**kwargs):
+        captured["cleanup"] = kwargs
+        return runner.SandboxCleanupResult(removed=(), skipped=0, errors=())
+
+    monkeypatch.setattr(runner, "cleanup_orphaned_containers", fake_cleanup)
+    tasks.cleanup_terminal_containers()
+
+    assert captured["query"] == {"limit": 1000, "min_terminal_age_seconds": 60}
+    assert captured["cleanup"]["terminal_task_ids"] == {"17", "18"} or captured["cleanup"]["terminal_task_ids"] == {17, 18}
