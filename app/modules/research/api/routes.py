@@ -1,11 +1,17 @@
-"""FastAPI routes for Research, with Host integrations injected as ports."""
+"""Research HTTP routes using module-owned Chat and Task Runtime clients."""
 from __future__ import annotations
 
-from collections.abc import Callable
+import os
+import uuid
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
+
+from ..domain import planner, task_contracts
+from ..infrastructure import chat_client, task_runtime_client
+from .security import require_loopback_client
 
 
 class ResearchTaskRequest(BaseModel):
@@ -23,46 +29,67 @@ class ResearchPlanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-def create_router(
-    *,
-    queue_task: Callable[[str, dict[str, Any]], dict[str, Any]],
-    get_task: Callable[[int], dict[str, Any] | None],
-    validate_task_payload: Callable[[dict[str, Any]], tuple[str, list[dict[str, str]]]],
-    validate_plan_payload: Callable[[dict[str, Any]], tuple[str, int]],
-    get_chat_limit: Callable[[], int],
-    get_conversation: Callable[[int], dict[str, Any] | None],
-    get_recent_history: Callable[..., list[dict[str, str]]],
-    append_user_message: Callable[[int, str], Any],
-    require_client: Callable[..., Any],
-    research_task_type: str = "research.answer",
-    plan_task_type: str = "research.plan",
-) -> APIRouter:
-    """Create routes without importing Host, Chat or Task Runtime implementations."""
-    if not callable(require_client):
-        raise ValueError("require_client must be callable.")
-    required = (
-        queue_task, get_task, validate_task_payload, validate_plan_payload,
-        get_chat_limit, get_conversation, get_recent_history, append_user_message,
-    )
-    if any(not callable(port) for port in required):
-        raise ValueError("All Research route ports must be callable.")
-    if not isinstance(research_task_type, str) or not research_task_type.strip():
-        raise ValueError("research_task_type must be non-empty.")
-    if not isinstance(plan_task_type, str) or not plan_task_type.strip():
-        raise ValueError("plan_task_type must be non-empty.")
+RESEARCH_TASK_TYPE = "research.answer"
+RESEARCH_PLAN_TASK_TYPE = "research.plan"
 
+
+def get_chat_limit() -> int:
+    raw = os.environ.get("RESEARCH_MAX_CHAT_INPUT_CHARS", "12000").strip()
+    try:
+        limit = int(raw)
+    except ValueError as exc:
+        raise ValueError("RESEARCH_MAX_CHAT_INPUT_CHARS must be an integer.") from exc
+    if not 1 <= limit <= 12000:
+        raise ValueError("RESEARCH_MAX_CHAT_INPUT_CHARS must be between 1 and 12000.")
+    return limit
+
+
+def validate_task_payload(payload: dict[str, Any]) -> tuple[str, list[dict[str, str]]]:
+    return task_contracts.validate_payload(payload)
+
+
+def validate_plan_payload(payload: dict[str, Any]) -> tuple[str, int]:
+    return planner.validate_plan_payload(payload)
+
+
+def queue_task(task_type: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return task_runtime_client.create_managed_task(
+        task_type,
+        payload,
+        dedupe_key=f"research:{task_type}:{uuid.uuid4()}",
+        priority=0,
+        max_attempts=2,
+    )
+
+
+def get_task(task_id: int) -> dict[str, Any] | None:
+    return task_runtime_client.get_task(task_id)
+
+
+def get_conversation(conversation_id: int) -> dict[str, Any] | None:
+    return chat_client.get_conversation(conversation_id)
+
+
+def get_recent_history(conversation_id: int, *, limit: int = 30) -> list[dict[str, str]]:
+    return chat_client.get_recent_history(conversation_id, limit=limit)
+
+
+def append_user_message(conversation_id: int, content: str) -> dict[str, Any]:
+    return chat_client.append_user_message(conversation_id, content)
+
+
+def create_router() -> APIRouter:
     router = APIRouter(
         prefix="/api/research",
         tags=["research-tasks"],
-        dependencies=[Depends(require_client)],
+        dependencies=[Depends(require_loopback_client)],
     )
 
-    @router.post("/tasks", status_code=202)
+    @router.post("/v1/tasks", status_code=202)
+    @router.post("/tasks", status_code=202, include_in_schema=False)
     def queue_research_task(request: ResearchTaskRequest) -> dict[str, Any]:
         try:
             chat_limit = get_chat_limit()
-            if isinstance(chat_limit, bool) or not isinstance(chat_limit, int) or chat_limit < 1:
-                raise ValueError("Configured Research input limit is invalid.")
             if len(request.message) > chat_limit:
                 raise HTTPException(
                     status_code=422,
@@ -74,57 +101,77 @@ def create_router(
                     raise HTTPException(status_code=404, detail="Chat conversation not found.")
                 history = get_recent_history(request.conversation_id, limit=30)
             message, normalized_history = validate_task_payload({
-                "message": request.message, "history": history,
+                "message": request.message,
+                "history": history,
             })
-            payload: dict[str, Any] = {"message": message, "history": normalized_history}
+            payload: dict[str, Any] = {
+                "message": message,
+                "history": normalized_history,
+            }
             if request.conversation_id is not None:
                 payload["conversation_id"] = request.conversation_id
                 append_user_message(request.conversation_id, message)
-            task = queue_task(research_task_type, payload)
+            task = queue_task(RESEARCH_TASK_TYPE, payload)
         except HTTPException:
             raise
-        except KeyError as exc:
+        except chat_client.ChatConversationNotFound as exc:
             raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+        except (chat_client.ChatUnavailable, task_runtime_client.TaskRuntimeUnavailable) as exc:
+            raise HTTPException(status_code=503, detail="Research dependency is unavailable.") from exc
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=503, detail="Research task could not be queued.") from exc
-        return {"task": task, "conversation_id": request.conversation_id}
+        return {
+            "contract_version": 1,
+            "task": task,
+            "conversation_id": request.conversation_id,
+        }
 
-    @router.post("/plans", status_code=202)
+    @router.post("/v1/plans", status_code=202)
+    @router.post("/plans", status_code=202, include_in_schema=False)
     def queue_research_plan(request: ResearchPlanRequest) -> dict[str, Any]:
         try:
             chat_limit = get_chat_limit()
-            if isinstance(chat_limit, bool) or not isinstance(chat_limit, int) or chat_limit < 1:
-                raise ValueError("Configured Research input limit is invalid.")
             if len(request.goal) > chat_limit:
                 raise HTTPException(
                     status_code=422,
                     detail=f"goal exceeds the configured chat input limit of {chat_limit} characters.",
                 )
             goal, max_steps = validate_plan_payload({
-                "goal": request.goal, "max_steps": request.max_steps,
+                "goal": request.goal,
+                "max_steps": request.max_steps,
             })
-            task = queue_task(plan_task_type, {"goal": goal, "max_steps": max_steps})
+            task = queue_task(
+                RESEARCH_PLAN_TASK_TYPE,
+                {"goal": goal, "max_steps": max_steps},
+            )
         except HTTPException:
             raise
+        except task_runtime_client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Task Runtime is unavailable.") from exc
         except (ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except Exception as exc:
             raise HTTPException(status_code=503, detail="Research plan could not be queued.") from exc
         return {
+            "contract_version": 1,
             "task_id": task["id"],
             "task_type": task["task_type"],
             "status": task["status"],
             "max_steps": max_steps,
         }
 
-    @router.get("/plans/{task_id}")
+    @router.get("/v1/plans/{task_id}")
+    @router.get("/plans/{task_id}", include_in_schema=False)
     def get_research_plan_progress(task_id: int) -> dict[str, Any]:
         if isinstance(task_id, bool) or task_id < 1:
             raise HTTPException(status_code=422, detail="task_id must be a positive integer.")
-        task = get_task(task_id)
-        if task is None or task.get("task_type") != plan_task_type:
+        try:
+            task = get_task(task_id)
+        except task_runtime_client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Task Runtime is unavailable.") from exc
+        if task is None or task.get("task_type") != RESEARCH_PLAN_TASK_TYPE:
             raise HTTPException(status_code=404, detail="Research plan task not found.")
         checkpoint = task.get("checkpoint") if isinstance(task.get("checkpoint"), dict) else {}
         result = task.get("result") if isinstance(task.get("result"), dict) else {}
@@ -138,6 +185,7 @@ def create_router(
         if not isinstance(completed_results, list):
             completed_results = []
         return {
+            "contract_version": 1,
             "task_id": task_id,
             "status": task.get("status"),
             "phase": checkpoint.get("phase"),
