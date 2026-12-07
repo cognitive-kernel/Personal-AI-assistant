@@ -2010,3 +2010,34 @@ app/
 - policyهای دامنه از `domain/candidate_review_policy.py` خود Learning مصرف می‌شوند. دسترسی DB قدیمی، دریافت منبع، usage metrics، مدل محلی و reviewerهای خارجی از portهای قابل‌تزریق عبور می‌کند؛ ماژول هیچ import از Host یا Knowledge ندارد.
 - Host adapter صرفاً portها را متصل می‌کند. هنوز migration داده‌های `temporary_knowledge_candidates`، `knowledge_candidate_reviews` و جدول‌های وابسته به DB خصوصی Learning تکمیل نشده است؛ اتصال فعلی به DB قدیمی حفظ شده تا هیچ داده‌ای حذف یا پنهان نشود.
 - جایگزینی reviewer client و providerها با HTTP clientهای نسخه‌دار متعلق به Learning و مهاجرت قابل‌بازگشت DB، شروط بازماندهٔ standalone هستند.
+
+
+## ممیزی سراسری مجدد و وضعیت فعلی استقلال — ۲۰۲۶-۱۲-۰۷
+
+آخرین ممیزی کامل این شاخه روی SHA زیر اجرا شده است:
+
+- SHA: `60cd47e8ea2a86ec30a84bf9a143efe655f4981e`
+- گزارش کامل: [Module Isolation Audit run 47825228956](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47825228956)
+- Artifact ماشین‌خوان: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47825228956/artifacts/16061747938)
+- نتیجه: گیت معماری **ناموفق** است؛ ۴۲ import Host به internals، ۱۲ مورد coupling میزبان، ۱۳ استفاده از Host port در Learning و یک وابستگی manifest با `transport = "host-port"` باقی مانده‌اند.
+
+### اعداد ممیزی دقیق
+
+- ۱٬۵۹۰ فایل tracked؛ ۱٬۲۸۶ فایل Python تحلیل‌شده؛ ۶٬۵۳۱ یال import.
+- ۹۶ فایل دارای dynamic import و ۱۱۷ فراخوانی dynamic؛ ۳۱ target حل‌نشده در کل گزارش، اما صفر target حل‌نشدهٔ تأییدنشده داخل ماژول‌ها.
+- ۸ file-loader پویا؛ ۵۴۴ محل path-sensitive و ۶٬۱۰۳ رخداد markerهای مسیر/runtime.
+- صفر فایل بی‌مالک، صفر فایل ماژول‌مالک خارج از پوشهٔ مالک، صفر خطای parse و صفر خطای ownership manifest.
+- ۱۷ از ۱۷ قرارداد ساختاری دیتابیس معتبر؛ صفر نقض مرز import ماژول به Host/ماژول دیگر و صفر نقض UI.
+- هر ۱۷ ماژول همچنان `standalone=false` هستند؛ هیچ ماژولی با این ممیزی مستقل اعلام نشده است.
+
+### اولویت اصلاح بر اساس شواهد
+
+۱. Learning: حذف Host portهای ثبت‌شده در `application/ports.py` و `module.toml`؛ جایگزینی DB، Task Runtime، Experience، Research، Knowledge، LLM Runtime و Platform object/callableهای تزریق‌شده با clientهای مستقل HTTP/CLI/file-exchange نسخه‌دار. مهاجرت DB فقط با backup، checksum، حفظ شناسه‌ها و rollback قابل‌قبول است.
+۲. Host adapters مربوط به Learning: حذف importهای مستقیم به `application`، `domain` و `infrastructure`؛ Host فقط public entrypoint یا قرارداد بیرونی را مصرف کند و منطق دامنه/زیرساخت را نگه ندارد.
+۳. Knowledge: رفع import داخلی باقی‌مانده در Host lifecycle adapter و جداسازی هرگونه فراخوانی in-process از Learning.
+۴. بازبینی ۱۱۷ dynamic call و ۸ file-loader در runtime؛ allowlist فقط برای lazy export ثابت و نسبی داخل همان package، همراه با تست محدودکننده مجاز است.
+۵. برای تمام ۱۷ ماژول، اجرای تست نصب/Import/اجرا از کپی پوشهٔ ماژول در پروژهٔ خالی، تست مقصد فعال و غیرفعال، timeout، unavailable، مسیرهای فایل و مهاجرت state/DB الزامی است.
+
+### وضعیت پذیرش
+
+این موجودی فایل‌ها و مسیرهای مالکیت را ثبت می‌کند و جایگزین پذیرش runtime نیست. صفر بودن importهای sibling/Host در classifier فعلی، ۱۷ قرارداد دیتابیس معتبر یا وجود تست packaging به‌تنهایی استقلال را اثبات نمی‌کند. هیچ `standalone=true` پیش از تکمیل گیت‌های واقعی مجاز نیست. `main` در این مرحله تغییر نکرده است.
