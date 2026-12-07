@@ -402,6 +402,9 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
         "app/host/adapters/learning/review_routes.py",
         "app/host/adapters/learning/review_tasks.py",
         "app/host/adapters/research/chat.py",
+        "app/host/adapters/chat_history.py",
+        "app/ai_learning/service.py",
+        "app/ai_learning/db.py",
     } <= host_candidates
 
     module_candidates = {
@@ -449,3 +452,23 @@ def test_host_imports_into_module_internals_are_detected_but_public_api_is_allow
     assert len(detected) == 1
     assert detected[0]["source"] == "app/host/adapters/learning/service.py"
     assert detected[0]["module"] == "learning"
+
+
+def test_standalone_documentation_claim_must_match_manifest(tmp_path):
+    module_dir = tmp_path / "app" / "modules" / "sample"
+    module_dir.mkdir(parents=True)
+    (module_dir / "module.toml").write_text(
+        '[module]\\nname = "sample"\\nstandalone = false\\n',
+        encoding="utf-8",
+    )
+    (module_dir / "README.md").write_text(
+        '> **Release status:** `standalone = true`.\\n',
+        encoding="utf-8",
+    )
+    mismatches = audit_module.standalone_documentation_mismatches(tmp_path)
+    assert mismatches == [{
+        "module": "sample",
+        "path": "app/modules/sample/README.md",
+        "manifest_standalone": "false",
+        "readme_standalone": "true",
+    }]

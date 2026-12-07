@@ -254,7 +254,7 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     ),
     "app/host/adapters/learning/chat_candidates.py": (
         "learning",
-        "Calls Knowledge module retained-knowledge storage directly instead of the versioned Knowledge HTTP contract.",
+        "Host adapter accesses Learning's retained-knowledge internals and legacy database instead of the module public API/private store.",
     ),
     "app/host/adapters/learning/candidate_routes.py": (
         "learning",
@@ -291,6 +291,18 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/host/adapters/research/chat.py": (
         "research",
         "Compatibility bridge imports Research application internals rather than a public module entrypoint.",
+    ),
+    "app/host/adapters/chat_history.py": (
+        "chat",
+        "Host chat adapter imports Chat history and Learning-client internals instead of the Chat public package API.",
+    ),
+    "app/ai_learning/service.py": (
+        "ai_learning",
+        "Host compatibility adapter injects Host database settings and an in-process Host Ollama callable into AI Learning.",
+    ),
+    "app/ai_learning/db.py": (
+        "ai_learning",
+        "Host compatibility facade imports the AI Learning private database implementation directly.",
     ),
 }
 
@@ -345,6 +357,35 @@ def module_host_port_candidates(root: Path = ROOT) -> list[dict[str, str]]:
                     "reason": "Module runtime calls the Host port registry: " + ", ".join(sorted(calls)),
                 })
     return candidates
+
+
+def standalone_documentation_mismatches(root: Path = ROOT) -> list[dict[str, str]]:
+    """Find README release-status claims that disagree with module.toml."""
+    mismatches: list[dict[str, str]] = []
+    for manifest in sorted((root / "app" / "modules").glob("*/module.toml")):
+        try:
+            payload = tomllib.loads(manifest.read_text(encoding="utf-8"))
+            declared = bool(payload.get("module", {}).get("standalone", False))
+            readme_path = manifest.parent / "README.md"
+            readme = readme_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            continue
+        match = re.search(
+            r"Release status[^\n]*?\`standalone\s*=\s*(true|false)\`",
+            readme,
+            re.IGNORECASE,
+        )
+        if match is None:
+            continue
+        documented = match.group(1).casefold() == "true"
+        if documented != declared:
+            mismatches.append({
+                "module": manifest.parent.name,
+                "path": readme_path.relative_to(root).as_posix(),
+                "manifest_standalone": str(declared).lower(),
+                "readme_standalone": str(documented).lower(),
+            })
+    return mismatches
 
 
 def host_internal_module_import_edges(edges: list[dict[str, object]]) -> list[dict[str, object]]:
@@ -1000,7 +1041,7 @@ def main():
     ]
     host_domain_candidates = host_domain_logic_candidates()
     report = {
-        "schema_version": 8,
+        "schema_version": 9,
         "host_domain_logic_candidates": host_domain_candidates,
         "host_domain_logic_candidate_count": len(host_domain_candidates),
         "host_internal_coupling_candidates": host_internal_coupling_candidates(),
@@ -1011,6 +1052,8 @@ def main():
         "module_host_port_candidate_count": len(module_host_port_candidates()),
         "module_host_port_dependencies": module_host_port_dependencies(),
         "module_host_port_dependency_count": len(module_host_port_dependencies()),
+        "standalone_documentation_mismatches": standalone_documentation_mismatches(),
+        "standalone_documentation_mismatch_count": len(standalone_documentation_mismatches()),
         "tracked_inventory": tracked_inventory,
         "tracked_unassigned": [
             item for item in tracked_inventory if item["owner"] == "unassigned"
@@ -1121,6 +1164,7 @@ def main():
         "host_internal_module_import_edges": report["host_internal_module_import_edge_count"],
         "module_host_port_candidates": report["module_host_port_candidate_count"],
         "module_host_port_dependencies": report["module_host_port_dependency_count"],
+        "standalone_documentation_mismatches": report["standalone_documentation_mismatch_count"],
         "database_contracts": len(database_contracts),
         "database_contract_failures": len(report["database_contract_failures"]),
     }, ensure_ascii=False, indent=2))
