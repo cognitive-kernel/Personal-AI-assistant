@@ -12,7 +12,6 @@ def test_learning_host_adapter_configures_host_ports_and_keeps_candidates_module
     assert callable(learning.submit_assessment)
 
     expected = {
-        "ollama": "app.ollama",
         "factual_knowledge": "app.factual_knowledge",
         "knowledge_repository": "app.modules.knowledge.repository",
         "hardware": "app.hardware",
@@ -28,6 +27,6 @@ def test_learning_host_adapter_configures_host_ports_and_keeps_candidates_module
 
     from app.modules.learning.application.ports import LearningPortUnavailable
 
-    for name in ("db", "learning_prerequisites", "learning_durable_budget", "experience_read", "task_dispatch", "learning_tasks", "learning_candidates", "web_sources"):
+    for name in ("db", "learning_prerequisites", "learning_durable_budget", "experience_read", "task_dispatch", "learning_tasks", "learning_candidates", "web_sources", "ollama"):
         with pytest.raises(LearningPortUnavailable, match=name):
             learning.get_port(name)

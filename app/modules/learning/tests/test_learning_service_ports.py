@@ -25,10 +25,14 @@ def test_learning_service_reads_module_owned_settings(monkeypatch):
     assert service.get_settings()["learning_source_max_chars"] == 24000
 
 
-def test_missing_optional_runtime_port_fails_with_actionable_error():
-    clear_ports()
-    with pytest.raises(LearningPortUnavailable, match="configure_ports"):
-        service.ollama.chat("test")
+def test_module_owned_ollama_client_reports_unavailable_endpoint(monkeypatch):
+    from learning_module.infrastructure.ollama_client import OllamaError, chat
+
+    monkeypatch.setenv("LEARNING_LLM_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("LEARNING_OLLAMA_TIMEOUT_SECONDS", "1")
+    with pytest.raises(OllamaError, match="unavailable"):
+        chat("test", purpose="learning")
 
 
 def test_learning_application_has_no_host_or_cross_module_imports():
