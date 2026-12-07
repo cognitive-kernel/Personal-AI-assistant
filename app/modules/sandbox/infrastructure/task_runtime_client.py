@@ -52,6 +52,7 @@ def is_enabled() -> bool:
 
 
 def create_managed_task(
+    task_type: str,
     payload: dict[str, Any],
     *,
     dedupe_key: str,
@@ -61,6 +62,8 @@ def create_managed_task(
 
     Returns None when Task Runtime is disabled, unconfigured or unavailable.
     """
+    if not isinstance(task_type, str) or not 1 <= len(task_type.strip()) <= 120:
+        raise ValueError("task_type must contain 1–120 characters.")
     if not isinstance(payload, dict):
         raise ValueError("Sandbox task payload must be an object.")
     if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
@@ -76,7 +79,7 @@ def create_managed_task(
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     body = {
         "contract_version": 1,
-        "task_type": "sandbox.run_python",
+        "task_type": task_type.strip(),
         "payload": payload,
         "dedupe_key": dedupe_key.strip(),
         "priority": priority,
@@ -104,7 +107,7 @@ def create_managed_task(
             or isinstance(result.get("id"), bool)
             or not isinstance(result.get("id"), int)
             or result["id"] < 1
-            or result.get("task_type") != "sandbox.run_python"
+            or result.get("task_type") != task_type.strip()
             or not isinstance(result.get("payload"), dict)
             or not isinstance(result.get("status"), str)
         ):
