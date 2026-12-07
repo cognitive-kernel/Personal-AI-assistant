@@ -66,6 +66,28 @@ token_env = "SANDBOX_API_TOKEN"
 timeout_ms = 4000
 fallback = "disable_candidate_sandbox_review"
 
+[optional_dependencies.sandbox_execution]
+enabled_by_default = true
+transport = "http"
+contract = "sandbox-execution/v1"
+contract_version = 1
+endpoint = "/api/sandbox/run"
+base_url_env = "SANDBOX_API_BASE_URL"
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 4000
+fallback = "record_unavailable_and_skip_sandbox_tests"
+
+[optional_dependencies.task_runtime_task_control]
+enabled_by_default = true
+transport = "http"
+contract = "task-control/v1"
+contract_version = 1
+endpoints = ["/api/tasks/{task_id}", "/api/tasks/{task_id}/pause", "/api/tasks/{task_id}/resume", "/api/tasks/{task_id}/cancel"]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "cancel_or_mark_sandbox_execution_unavailable"
+
 [optional_dependencies.task_runtime_task_lookup]
 enabled_by_default = true
 transport = "http"

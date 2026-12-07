@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import sqlite3
-from pathlib import Path
+import uuid
 from typing import Any
+
+from ..infrastructure import sandbox_client
 
 
 LEARNING_REVIEW_TASK_TYPE = "learning.review_candidate"
@@ -65,8 +66,6 @@ def handle_candidate_review(
     context: Any,
     *,
     channels: Any,
-    sandbox: Any,
-    sandbox_consent: Any,
     learning_candidate_experiences: Any,
     learning_candidate_channels: Any,
     learning_durable_budget: Any,
@@ -310,8 +309,6 @@ def handle_candidate_sandbox_review(
     context: Any,
     *,
     channels: Any,
-    sandbox: Any,
-    sandbox_consent: Any,
     learning_candidate_experiences: Any,
     learning_candidate_channels: Any,
     learning_durable_budget: Any,
@@ -477,56 +474,49 @@ def handle_candidate_sandbox_review(
             "Sandbox execution was skipped because the shared learning pipeline request budget is exhausted.",
         )
 
-    if not sandbox_consent.is_enabled():
-        return skip_sandbox("consent_missing", "Sandbox execution was skipped because explicit consent is not active.")
-
-    enabled = os.getenv("SANDBOX_ENABLED", "").strip().lower()
-    executable_value = os.getenv("SANDBOX_DOCKER_EXECUTABLE", "").strip()
-    image = os.getenv("SANDBOX_PYTHON_IMAGE", "").strip()
-    if enabled not in {"1", "true", "yes", "on"} or not executable_value:
-        return skip_sandbox("runtime_unconfigured", "Sandbox runtime is not configured.")
-    executable = Path(executable_value).expanduser()
-    if not executable.is_absolute() or not executable.is_file() or re.fullmatch(
-        r"(?:python|docker\.io/library/python):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}", image
-    ) is None:
-        return skip_sandbox("invalid_runtime_configuration", "Sandbox Docker path or pinned image configuration is invalid.")
+    readiness = sandbox_client.execution_status()
+    if readiness.get("execution_enabled") is not True:
+        return skip_sandbox(
+            "sandbox_unavailable",
+            "Sandbox execution was skipped because the versioned Sandbox service is unavailable, unconfigured, or not consented.",
+        )
 
     outcomes: list[dict[str, Any]] = []
     for index, test in enumerate(plan["tests"], start=1):
         source = test["python_test_code"].strip()
         expected_stdout = test["expected_stdout"]
-        if not sandbox_consent.is_enabled():
-            outcomes.append({"test": test["name"], "status": "cancelled", "reason": "consent_revoked"})
+        if sandbox_client.execution_status().get("execution_enabled") is not True:
+            outcomes.append({"test": test["name"], "status": "unavailable", "reason": "sandbox_unavailable_or_consent_revoked"})
             break
         context.checkpoint({"phase": "candidate_sandbox_test", "candidate_id": candidate_id,
                             "content_sha256": actual_hash, "test_plan_sha256": actual_plan_hash, "test": test["name"],
                             "index": index, "total": len(plan["tests"])})
-        def control_check() -> str:
-            status = context.control_status()
-            if status != "running":
-                return status
-            return "running" if sandbox_consent.is_enabled() else "control_unavailable"
-        result = sandbox.run_python(
-            source, docker_executable=executable, image=image, timeout_seconds=10,
-            max_output_bytes=8192, control_check=control_check, task_id=context.task_id,
+        child_request_id = str(uuid.uuid5(
+            uuid.NAMESPACE_URL,
+            f"learning-sandbox:{request_id}:{index}:{actual_plan_hash}",
+        ))
+        result = sandbox_client.execute_test(
+            source, request_id=child_request_id, context=context,
+            timeout_seconds=10, max_output_bytes=8192,
         )
-        passed = result.status == "succeeded" and not result.stderr and result.stdout == expected_stdout
+        execution_state = result["execution_status"]
+        passed = execution_state == "succeeded" and not result["stderr"] and result["stdout"] == expected_stdout
         outcomes.append({
             "test": test["name"],
             "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
             "expected_stdout_sha256": hashlib.sha256(expected_stdout.encode("utf-8")).hexdigest(),
-            "actual_stdout_sha256": hashlib.sha256(result.stdout.encode("utf-8")).hexdigest(),
-            "stderr_sha256": hashlib.sha256(result.stderr.encode("utf-8")).hexdigest(),
+            "actual_stdout_sha256": hashlib.sha256(result["stdout"].encode("utf-8")).hexdigest(),
+            "stderr_sha256": hashlib.sha256(result["stderr"].encode("utf-8")).hexdigest(),
             "expected_stdout": expected_stdout[:300],
-            "actual_stdout": result.stdout[:300],
-            "stderr": result.stderr[:300],
-            "status": result.status,
-            "exit_code": result.exit_code,
-            "duration_ms": result.duration_ms,
+            "actual_stdout": result["stdout"][:300],
+            "stderr": result["stderr"][:300],
+            "status": execution_state,
+            "exit_code": result["exit_code"],
+            "duration_ms": result["duration_ms"],
             "passed": passed,
-            "reason": (result.reason or "")[:200],
+            "reason": (result.get("reason") or "")[:200],
         })
-        if result.status == "unavailable":
+        if execution_state in {"unavailable", "paused", "cancelled"}:
             break
 
     successful = bool(outcomes) and len(outcomes) == len(plan["tests"]) and all(item.get("passed") is True for item in outcomes)
@@ -540,7 +530,7 @@ def handle_candidate_sandbox_review(
     )
     channels.record_review_attempt(
         candidate_id, channel="sandbox", status=terminal_status,
-        details={"request_id": request_id, "content_sha256": actual_hash, "test_plan_sha256": actual_plan_hash, "image": image,
+        details={"request_id": request_id, "content_sha256": actual_hash, "test_plan_sha256": actual_plan_hash, "sandbox_contract_version": 1,
                  "executed": executed_count, "passed": sum(item.get("passed") is True for item in outcomes),
                  "outcomes": outcomes,
                  "interpretation": "Human-attested expected stdout was compared exactly; this is bounded evidence, not universal truth and never promotes the candidate."},

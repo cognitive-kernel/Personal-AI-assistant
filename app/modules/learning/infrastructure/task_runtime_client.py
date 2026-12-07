@@ -267,6 +267,106 @@ def get_task(task_id: int) -> dict[str, Any] | None:
     return _get_task(f"/api/tasks/{task_id}")
 
 
+def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+        return None
+    if action not in {"pause", "resume", "cancel"}:
+        raise ValueError("Unsupported Task Runtime action.")
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}/api/tasks/{task_id}/{action}",
+        headers={
+            "Accept": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        if (
+            not isinstance(result, dict)
+            or isinstance(result.get("id"), bool) or result.get("id") != task_id
+            or not isinstance(result.get("status"), str)
+        ):
+            return None
+        return result
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def cancel_task(task_id: int) -> dict[str, Any] | None:
+    """Cancel a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "cancel")
+
+
+def pause_task(task_id: int) -> dict[str, Any] | None:
+    """Pause a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "pause")
+
+
+def resume_task(task_id: int) -> dict[str, Any] | None:
+    """Resume a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "resume")
+
+
+def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
+    if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+        return None
+    if action not in {"pause", "resume", "cancel"}:
+        raise ValueError("Unsupported Task Runtime action.")
+    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    if base is None:
+        return None
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    request = Request(
+        f"{base}/api/tasks/{task_id}/{action}",
+        headers={
+            "Accept": "application/json",
+            "X-Contract-Version": "1",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+        method="POST",
+    )
+    try:
+        with _open_request(request, _TIMEOUT_SECONDS) as response:
+            raw = response.read(_MAX_BYTES + 1)
+        if len(raw) > _MAX_BYTES:
+            return None
+        result = json.loads(raw.decode("utf-8"))
+        if (
+            not isinstance(result, dict)
+            or isinstance(result.get("id"), bool) or result.get("id") != task_id
+            or not isinstance(result.get("status"), str)
+        ):
+            return None
+        return result
+    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
+        return None
+
+
+def cancel_task(task_id: int) -> dict[str, Any] | None:
+    """Cancel a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "cancel")
+
+
+def pause_task(task_id: int) -> dict[str, Any] | None:
+    """Pause a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "pause")
+
+
+def resume_task(task_id: int) -> dict[str, Any] | None:
+    """Resume a child task through Task Runtime's public HTTP API."""
+    return _task_action(task_id, "resume")
+
+
 def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
     """Cancel the active Task Runtime record for a Learning job, if available."""
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:

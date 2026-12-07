@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
@@ -18,6 +19,7 @@ class SandboxRunRequest(BaseModel):
     timeout_seconds: StrictInt = Field(default=10, ge=1, le=120)
     max_output_bytes: StrictInt = Field(default=32768, ge=1, le=65536)
     priority: StrictInt = Field(default=0, ge=-100000, le=100000)
+    request_id: UUID | None = None
     model_config = ConfigDict(extra="forbid")
 
 
@@ -27,7 +29,7 @@ def create_router(
     grant_consent: Callable[[], dict[str, Any]],
     revoke_consent: Callable[[], dict[str, Any]],
     is_configured: Callable[[], bool],
-    queue_task: Callable[[dict[str, Any], int], dict[str, Any]],
+    queue_task: Callable[[dict[str, Any], int, str | None], dict[str, Any]],
     get_source_limit: Callable[[], int],
     require_client: Callable[..., Any],
     task_type: str = "sandbox.run_python",
@@ -113,12 +115,14 @@ def create_router(
                 "timeout_seconds": request.timeout_seconds,
                 "max_output_bytes": request.max_output_bytes,
             }
-            task = queue_task(payload, request.priority)
+            dedupe_key = f"sandbox-api:{request.request_id}" if request.request_id is not None else None
+            task = queue_task(payload, request.priority, dedupe_key)
         except HTTPException:
             raise
         except Exception as exc:
             raise HTTPException(status_code=503, detail="Sandbox task could not be queued.") from exc
         return {
+            "contract_version": 1,
             "task": task,
             "message": "Sandbox execution queued. Results are available through the local task API.",
         }

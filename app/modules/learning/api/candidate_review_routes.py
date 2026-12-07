@@ -286,7 +286,7 @@ def create_default_router():
     from ..application import candidate_channels, review_tasks, review_channels
     from ..infrastructure import task_runtime_client
     from .security import require_loopback_client
-    from .sandbox_client import execution_status
+    from . import sandbox_client
 
     def enqueue_review(candidate_id: int, **kwargs: Any) -> dict[str, Any]:
         return review_tasks.enqueue_candidate_review(
@@ -301,7 +301,7 @@ def create_default_router():
     return create_candidate_review_router(
         learning_connection=review_channels.learning_connection,
         require_client=require_loopback_client,
-        sandbox_status=execution_status,
+        sandbox_status=lambda: sandbox_client.execution_status(),
         learning_candidate_channels=candidate_channels,
         enqueue_candidate_review=enqueue_review,
         enqueue_candidate_sandbox_review=enqueue_sandbox_review,

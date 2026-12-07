@@ -5,8 +5,8 @@ from app.modules.sandbox.api.routes import create_router
 
 
 def _app(captured):
-    def queue_task(payload, priority):
-        captured["queued"] = (payload, priority)
+    def queue_task(payload, priority, dedupe_key):
+        captured["queued"] = (payload, priority, dedupe_key)
         return {"id": 8, "status": "queued"}
 
     app = FastAPI()
@@ -27,17 +27,22 @@ def test_sandbox_routes_use_injected_consent_and_queue_ports():
     client = TestClient(_app(captured))
     consent = client.get("/api/sandbox/consent")
     granted = client.post("/api/sandbox/consent", json={"confirm": True})
-    queued = client.post("/api/sandbox/run", json={"source_code": "print('safe')"})
+    queued = client.post(
+        "/api/sandbox/run",
+        json={"source_code": "print('safe')", "request_id": "8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88"},
+    )
 
     assert consent.status_code == 200
     assert consent.json()["contract_version"] == 1
     assert consent.json()["execution_enabled"] is True
     assert granted.status_code == 200
     assert queued.status_code == 202
+    assert queued.json()["contract_version"] == 1
     assert queued.json()["task"]["id"] == 8
     assert captured["queued"] == (
         {"source_code": "print('safe')", "timeout_seconds": 10, "max_output_bytes": 32768},
         0,
+        "sandbox-api:8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88",
     )
 
 

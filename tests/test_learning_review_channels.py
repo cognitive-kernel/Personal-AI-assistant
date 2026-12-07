@@ -7,7 +7,7 @@ from contextlib import contextmanager
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, experience, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
+from app import db, experience, learning, learning_durable_budget, learning_review_channels as review, task_manager
 from app.learning_review_tasks import handle_candidate_review
 from app.main import app
 from app.task_worker import TaskContext
@@ -528,7 +528,11 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    from app.modules.learning.infrastructure import sandbox_client
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
 
     queued = review_store.post(path, json=request)
     assert queued.status_code == 202
@@ -568,7 +572,7 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
 
 def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Example lesson.\n\n```python\nprint('safe example')\n```"
     candidate_id, _job_id = _candidate(content=content)
@@ -583,11 +587,17 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
-        lambda source, **kwargs: (calls.append(source) or SandboxResult("succeeded", 0, "ok", "", 1)),
+        sandbox_client, "execute_test",
+        lambda source, **kwargs: (calls.append(source) or {
+            "execution_status": "succeeded", "exit_code": 0,
+            "stdout": "ok", "stderr": "", "duration_ms": 1, "reason": None,
+        }),
     )
 
     class Context:
@@ -632,7 +642,7 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
 
 def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Example lesson.\n\n```python\nprint('safe example')\n```"
     candidate_id, _job_id = _candidate(content=content)
@@ -647,8 +657,14 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("unavailable", None, "", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "unavailable", "exit_code": None,
+        "stdout": "", "stderr": "", "duration_ms": 1, "reason": "sandbox service unavailable",
+    })
 
     class Context:
         task_id = 203
