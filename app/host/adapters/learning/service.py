@@ -5,8 +5,6 @@ from importlib import import_module
 import sys
 from types import SimpleNamespace
 
-from app.modules.learning.api.experience_client import list_experiences
-from .learning_tasks import enqueue_learning_task
 
 
 class _LazyModule:
@@ -35,10 +33,6 @@ configure_ports(
     hardware=_LazyModule("app.hardware"),
     knowledge_base=_LazyModule("app.knowledge_base"),
     learning_cost_manager=_LazyModule("app.learning_cost_manager"),
-    experience_read=SimpleNamespace(list_experiences=list_experiences),
-    task_dispatch=SimpleNamespace(enqueue_learning_task=enqueue_learning_task),
-    learning_tasks=_LazyModule("app.learning_tasks"),
-    learning_candidates=_LazyModule("app.modules.learning.application.candidates"),
 )
 
 _implementation = import_module(
