@@ -47,6 +47,10 @@ _LEGACY_LEARNING_DATA_TABLES = tuple(sorted((
     *_EXPERIENCE_LEGACY_DATA_TABLES,
     *_KNOWLEDGE_LEGACY_DATA_TABLES,
 )))
+_MODULE_EXPORTED_LEGACY_TABLES = frozenset((
+    *_EXPERIENCE_LEGACY_DATA_TABLES,
+    *_KNOWLEDGE_LEGACY_DATA_TABLES,
+))
 
 
 SETTINGS_MIGRATIONS = tuple(
@@ -468,7 +472,7 @@ def _migrate_recognized_legacy_learning_database(
                     )
 
             for table, expected_count in source_counts.items():
-                if table in {"knowledge_sources", "knowledge_chunks", "learning_experiences", "learning_experience_versions"}:
+                if table in _MODULE_EXPORTED_LEGACY_TABLES:
                     continue
                 actual_count = int(destination.execute(
                     f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
