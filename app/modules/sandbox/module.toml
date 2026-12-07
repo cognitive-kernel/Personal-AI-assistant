@@ -8,8 +8,8 @@ standalone = false
 package = "portable-sandbox-runner"
 
 [dependencies]
-external = []
-optional = ["fastapi>=0.110,<1 (HTTP API)"]
+external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "opentelemetry-api>=1.44,<1.46"]
+optional = []
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
@@ -40,3 +40,16 @@ base_url_env = "TASK_RUNTIME_API_BASE_URL"
 token_env = "TASK_RUNTIME_API_TOKEN"
 timeout_ms = 4000
 fallback = "return_bounded_unavailable_error_without_crash_or_partial_task_creation"
+
+[optional_dependencies.docker_engine]
+enabled_by_default = false
+enabled_env = "SANDBOX_ENABLED"
+transport = "subprocess"
+contract = "sandbox-container-runner"
+contract_version = 1
+command_env = "SANDBOX_DOCKER_EXECUTABLE"
+default_command = "docker"
+image_env = "SANDBOX_PYTHON_IMAGE"
+timeout_env = "SANDBOX_TIMEOUT_SECONDS"
+timeout_ms = 30000
+fallback = "keep_execution_disabled_and_report_runtime_unavailable_without_host_execution"
