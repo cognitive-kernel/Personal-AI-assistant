@@ -251,40 +251,7 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 # Manual review candidates discovered by inspecting actual runtime wiring and the
 # legacy SQLite migration registry. These are tracked separately from AST import
 # violations because Host-to-module imports can be valid only at public boundaries.
-HOST_INTERNAL_COUPLING_CANDIDATES = {
-    "app/host/adapters/autonomous_engineering/router.py": (
-        "autonomous_engineering",
-        "Host still owns diagnostics, queue controls, process orchestration and runtime routes.",
-    ),
-    "app/host/adapters/knowledge/lifecycle.py": (
-        "learning",
-        "Injects Host and sibling-module objects into Learning-owned candidate lifecycle logic.",
-    ),
-    "app/host/adapters/learning/candidate_routes.py": (
-        "learning",
-        "Imports Knowledge domain oracle implementations into Learning route composition.",
-    ),
-    "app/host/adapters/learning/capabilities.py": (
-        "learning",
-        "Configures Learning ports with Host database and in-process providers.",
-    ),
-    "app/host/adapters/learning/chat_candidates.py": (
-        "learning",
-        "Accesses retained-knowledge internals and legacy database instead of the Learning private store.",
-    ),
-    "app/host/adapters/learning/review_routes.py": (
-        "learning",
-        "Injects Sandbox, consent, channel ledger and enqueue objects into Learning.",
-    ),
-    "app/host/adapters/learning/review_tasks.py": (
-        "learning",
-        "Injects Sandbox, Experience and Learning provider objects into review orchestration.",
-    ),
-    "app/host/schema_registry.py": (
-        "multiple",
-        "Host defines module-owned schemas and orchestrates cross-module legacy data transfers.",
-    ),
-}
+HOST_INTERNAL_COUPLING_CANDIDATES = {}
 
 MODULE_HOST_PORT_CANDIDATES = {
     "app/modules/learning/application/ports.py": (
