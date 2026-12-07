@@ -49,7 +49,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 
 # Host-provided ports are resolved lazily; importing this package never imports Host.
 hardware = port_proxy("hardware")
-knowledge_base = port_proxy("knowledge_base")
 
 
 def learning_connection(*args, **kwargs):
@@ -496,7 +495,7 @@ def _indexed_knowledge_for_topic(topic: str) -> list[dict[str, str]]:
     """Return bounded, source-attributed index excerpts; these are not verified facts."""
     try:
 
-        candidates = knowledge_base.search(topic, limit=3)
+        candidates = knowledge_client.search_knowledge(topic, limit=3)
     except Exception:
         # Curated retrieval is optional and must not break the established learning
         # path when the index is empty, unavailable, or damaged.

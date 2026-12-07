@@ -119,6 +119,17 @@ endpoints = ["/api/learning/v1/reviewers", "/api/learning/v1/reviewers/run"]
 timeout_ms = 15000
 fallback = "leave_graph_edge_proposed"
 
+[optional_dependencies.knowledge_source_search]
+enabled_by_default = true
+transport = "http"
+contract = "knowledge-source-search/v1"
+contract_version = 1
+endpoint = "/api/knowledge/v1/sources/search"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_indexed_knowledge_context"
+
 [optional_dependencies.knowledge_factual_retrieval]
 enabled_by_default = true
 transport = "http"
