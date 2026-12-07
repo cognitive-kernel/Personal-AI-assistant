@@ -35,6 +35,11 @@ from app.modules.task_runtime.api.learning_legacy_schema import LEGACY_MIGRATION
 from app.modules.llm_runtime.api.learning_legacy_schema import LEGACY_MIGRATIONS as LLM_RUNTIME_LEARNING_LEGACY_MIGRATIONS
 from app.modules.self_improvement.api.learning_legacy_schema import LEGACY_MIGRATIONS as SELF_IMPROVEMENT_LEARNING_LEGACY_MIGRATIONS
 
+from app.modules.learning.api.legacy_import import (
+    LEGACY_COPY_ORDER as _LEGACY_COPY_ORDER,
+    LEGACY_DATA_TABLES as _LEGACY_LEARNING_DATA_TABLES,
+)
+
 
 SETTINGS_MIGRATIONS = tuple(
     Migration(version, name, statements)
