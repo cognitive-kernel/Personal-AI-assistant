@@ -14,6 +14,7 @@ def test_candidate_lifecycle_owns_optional_reviewer_client_and_degrades_without_
     client = candidate_lifecycle.learning_review_client
     assert client.__name__ == "app.modules.learning.infrastructure.review_client"
     assert client.list_reviewers() == []
+    assert client._TIMEOUT_SECONDS == 15.0
 
 
 def test_candidate_lifecycle_module_has_no_host_or_sibling_module_imports():
