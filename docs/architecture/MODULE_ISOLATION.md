@@ -235,59 +235,50 @@ Workflow با نام `.github/workflows/independent-module-tests.yml` برای �
 
 ## آخرین ممیزی exact-head شاخه — ۲۰۲۶-۱۲-۰۷
 
-- SHA ممیزی‌شده: `320daf67366b70cc3a050bc6a89e61937f384ea5`
-- اجرای ممیزی: [Module Isolation Audit run 47848316080](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47848316080)
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47848316080/artifacts/16073171578)
-- اجرای تست مستقل تمام ۱۷ ماژول روی baseline قبلی: [run 47847506022](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47847506022)؛ همهٔ jobهای ماژول و Host composition موفق شدند.
-- تست‌های مستقل تغییرات Learning روی SHA فعلی نیز در push run 47848299491 موفق شدند؛ jobهای full-suite پروژه عمداً skip شدند.
-- workflow تست پروژه برای شاخهٔ `refactor/independent-module-layout` از اجرای full-suite جلوگیری می‌کند؛ full-suite فقط پس از تکمیل جداسازی تمام ماژول‌ها اجرا خواهد شد.
+- SHA ممیزی‌شده: `dab35cdc2fb90c727870110e0727725e42359d1b`
+- [Module Isolation Audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864219971)
+- [Artifact گزارش](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864219971/artifacts/16079931080)
+- [Independent Module Tests — تمام ۱۷ ماژول](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864237318): همهٔ jobهای ماژول و Host composition موفق شدند.
+- تست Learning: ۲۶۳ passed؛ تست کامل پروژه عمداً skip شده است.
 
-### نتایج ممیزی فعلی
+### نتایج ممیزی
 
 | معیار | نتیجه |
 |---|---:|
-| Host internal coupling candidates | ۸ |
+| فایل‌های tracked | ۱٬۶۴۰ |
+| فایل‌های Python تحلیل‌شده | ۱٬۳۳۶ |
+| ورودی‌های مالکیت صریح | ۶۷۹ |
+| فایل بی‌مالک / خطای manifest | ۰ / ۰ |
+| یال import ایستا | ۶٬۶۹۴ |
+| candidate cross-module edges | ۰ |
 | Host internal module import edges | ۰ |
-| Module runtime Host-port candidates | ۰ |
-| وابستگی manifest با `host-port` | ۰ |
-| قراردادهای DB معتبر | ۱۷ |
-| خطای قراردادهای DB | ۰ |
-| فایل‌های کد Python | ۱۳۳۰ |
-| import edges | ۶۶۷۴ |
-| dynamic import sites / calls | ۹۵ / ۱۱۵ |
+| نقض مرز ماژول / UI | ۰ / ۰ |
+| dynamic import files / calls | ۹۵ / ۱۲۳ |
+| unresolved dynamic module targets تأییدنشده | ۰ |
 | dynamic file-load boundary violations | ۰ |
-| module boundary violations | ۰ |
-| module UI boundary violations | ۰ |
-| parse errors / unassigned files | ۰ / ۰ |
+| محل‌های path-sensitive | ۵۵۳ |
+| رخدادهای path/state marker | ۶٬۱۵۹ |
+| Host composition edges | ۲۶۴ |
+| قراردادهای DB / خطاهای قرارداد | ۱۷ / ۰ |
+| Host internal coupling candidates | ۳ |
+| ماژول‌های standalone تأییدشده | ۰ |
 
-سه dynamic module target unresolved در گزارش وجود دارد، اما هیچ‌کدام در دستهٔ unapproved unresolved module imports نیستند. هشت dynamic file-load site نیز به نقض مرز فایل منجر نشده‌اند.
+سه target پویا unresolved در allowlist مستند هستند؛ هیچ‌کدام نقض مرز تأییدنشده محسوب نشده‌اند. صفر بودن نقض import به معنی استقلال کامل runtime نیست.
 
-### هشت blocker باقی‌مانده در Host
+### سه blocker باقی‌مانده در Host
 
-- `app/host/adapters/autonomous_engineering/router.py`
-- `app/host/adapters/knowledge/lifecycle.py`
-- `app/host/adapters/learning/candidate_routes.py`
-- `app/host/adapters/learning/capabilities.py`
-- `app/host/adapters/learning/chat_candidates.py`
-- `app/host/adapters/learning/review_routes.py`
-- `app/host/adapters/learning/review_tasks.py`
-- `app/host/schema_registry.py`
+1. `app/host/adapters/autonomous_engineering/router.py`
+2. `app/host/adapters/learning/review_tasks.py`
+3. `app/host/schema_registry.py`
 
-### وضعیت Learning
+مسئولیت routeهای Learning candidate review به خود ماژول منتقل شده است. Host route adapter اکنون فقط Router عمومی ماژول را mount می‌کند؛ وضعیت رضایت/آمادگی Sandbox از طریق کلاینت HTTP نسخه‌دار Learning بررسی می‌شود.
 
-- ۲۹ جدول Learning در migration نسخهٔ ۳ و DB خصوصی ماژول قرار دارند.
-- Learning هیچ Host port مصرف نمی‌کند و هیچ Host-port dependency در manifest آن وجود ندارد.
-- clientهای مستقل Knowledge، Research، Experience، Task Runtime و Ollama/OpenAI-compatible استفاده می‌شوند؛ تشخیص CPU/RAM نیز در خود ماژول است.
-- Host adapterهای Learning که باقی مانده‌اند باید فقط از public API استفاده کنند؛ importهای مستقیم Host به لایه‌های داخلی ماژول در ممیزی فعلی صفر است.
-- `standalone = false` حفظ می‌شود، چون route/lifecycle logic هنوز در هشت فایل Host باقی مانده و schema registry هنوز مالکیت ماژول‌های دیگر را نگه می‌دارد.
+### تصمیم اجرایی
 
-### گام بعدی
-
-۱. انتقال منطق هشت فایل Host به public API ماژول‌های مالک.
-۲. حذف migrationهای تاریخی Learning از Host registry و انتقال ۱۶ جدول Knowledge، دو جدول Task Runtime و یک جدول Chat به DBهای خصوصی مالک خود.
-۳. اجرای تست مستقل ماژول‌های تغییرکرده پس از هر مرحله و تکرار ممیزی exact-head.
-۴. پس از صفر شدن Host coupling و عبور همهٔ گیت‌های استقلال، اجرای full-suite پروژه؛ تا آن زمان full-suite عمداً اجرا نمی‌شود.
-۵. هیچ تغییری پیش از تکمیل تست‌ها وارد `main` نمی‌شود.
+- تمام ۱۷ ماژول در این اجرای CI به‌صورت جداگانه بسته‌بندی و تست شدند و همهٔ jobها موفق بودند.
+- تست مستقل، فقط وضعیت همان SHA و همان پوشه‌های تست کشف‌شده را ثابت می‌کند؛ ارتباط همهٔ سرویس‌های اختیاری و اجرای همهٔ قابلیت‌ها بدون Host هنوز باید تکمیل شود.
+- تا حذف سه blocker، تکمیل ارتباطات بیرونی و آزمون‌های نصب/اجرا/migration، مقدار `standalone = false` برای تمام ماژول‌ها حفظ می‌شود.
+- تست کامل پروژه فقط پس از تکمیل جداسازی تمام ماژول‌ها اجرا خواهد شد.
 
 ## Root-level test and script ownership
 

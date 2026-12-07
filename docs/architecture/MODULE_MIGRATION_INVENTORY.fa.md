@@ -5,51 +5,43 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
 
-آخرین ممیزی قابل‌بازتولید روی SHA `0839adb650e98a25543ac183a17b7d4601235ae2` اجرا شد. گزارش کامل:
+آخرین ممیزی exact-head روی SHA `dab35cdc2fb90c727870110e0727725e42359d1b` انجام شد.
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47849966646)
-- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47849966646/artifacts/16073123195)
-- ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864219971)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864219971/artifacts/16079931080)
+- [Workflow تست مستقل ۱۷ ماژول](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47864237318)
 
-نتایج ممیزی:
+### نتایج ممیزی
 
-- ۱٬۶۳۶ فایل tracked؛ ۱٬۳۳۲ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
-- دسته‌بندی inventory: ۷۷۶ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۷۹ تست، ۲۵ asset، ۱۳۹ script و ۶ داده/fixture.
+- ۱٬۶۴۰ فایل tracked؛ ۱٬۳۳۶ فایل Python در محدوده‌های اسکن ممیزی تحلیل شده‌اند.
+- inventory: ۷۷۹ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۸۰ تست، ۲۵ asset، ۱۳۹ script و ۶ داده/fixture.
 - ۶۷۹ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
-- ۶٬۶۸۰ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
-- ۹۵ محل دارای dynamic import و ۱۲۳ فراخوانی؛ ۳ مورد dynamic import ماژولی با target حل‌نشدهٔ ایستا وجود دارد که همگی در allowlist مستند هستند؛ مورد تأییدنشده صفر است.
-- ۸ محل dynamic file load شناسایی شده و صفر نقض مرز برای بارگذاری فایل پویا ثبت شده است.
-- ۵۵۳ محل path-sensitive و ۶٬۱۵۷ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
-- ۲۶۴ یال Host composition؛ این موارد باید از نظر محدود بودن به bootstrap و تزریق قرارداد عمومی بررسی شوند.
-- ۲۵ فایل UI داخل ماژول‌ها و صفر نقض مرز UI.
-- قرارداد ساختاری دیتابیس برای ۱۷ ماژول و صفر خطای ساختاری؛ این نتیجه اجرای migration، rollback یا حفظ دادهٔ واقعی را اثبات نمی‌کند.
-- خطای parse در فایل‌های Python: صفر.
-- هیچ‌یک از ۱۷ ماژول در این SHA مقدار standalone تأییدشده ندارد.
+- ۶٬۶۹۴ یال import ایستا؛ صفر یال کاندید بین ماژول‌ها، صفر import از ماژول به Host و صفر نقض مرز ماژول.
+- ۹۵ فایل دارای dynamic import و ۱۲۳ فراخوانی؛ ۳ target پویا unresolved هستند و هر سه در allowlist مستند قرار دارند؛ مورد تأییدنشده صفر است.
+- ۸ محل dynamic file load؛ صفر نقض مرز بارگذاری فایل.
+- ۵۵۳ محل path-sensitive و ۶٬۱۵۹ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
+- ۲۶۴ یال Host composition؛ باید همچنان از نظر باقی‌ماندن منطق دامنه و زیرساخت اختصاصی بررسی شوند.
+- ۲۵ فایل UI ماژولی و صفر نقض مرز UI.
+- ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد؛ این نتیجه جایگزین آزمون migration/rollback اجرایی نیست.
+- صفر خطای parse و صفر فایل بی‌مالک در inventory.
 
-### گیت ممیزی و موانع باقیمانده
+### موانع باقیمانده در Host
 
-گیت ممیزی **ناموفق** است؛ علت آن ۴ کاندید coupling در Host است. این‌ها خطای import نیستند، اما نشان می‌دهند بخشی از مسئولیت دامنه‌ای یا زیرساخت اختصاصی هنوز در لایهٔ Host قرار دارد:
+گیت ممیزی همچنان **ناموفق** است؛ سه مورد coupling واقعی باقی مانده‌اند:
 
 1. `app/host/adapters/autonomous_engineering/router.py`: Host هنوز diagnostics، کنترل صف، orchestration پردازش و routeهای runtime مربوط به Autonomous Engineering را نگه می‌دارد.
-2. `app/host/adapters/learning/review_routes.py`: ترکیب routeهای Host هنوز Sandbox، consent، channel ledger و enqueue را به منطق review در Learning تزریق می‌کند.
-3. `app/host/adapters/learning/review_tasks.py`: پل task در Host هنوز Sandbox، Experience و providerهای Learning را به orchestration متعلق به ماژول تزریق می‌کند.
-4. `app/host/schema_registry.py`: Host هنوز schemaهای متعلق به ماژول‌ها و انتقال دادهٔ legacy بین ماژول‌ها را تعریف/هماهنگ می‌کند؛ migration و importerها باید به مالک خود منتقل شوند.
+2. `app/host/adapters/learning/review_tasks.py`: پل task در Host هنوز Sandbox و providerهای مربوط به review را به orchestration Learning تزریق می‌کند؛ انتقال routeهای review به خود Learning انجام شده، اما task handler هنوز مستقل نشده است.
+3. `app/host/schema_registry.py`: Host هنوز schemaهای متعلق به ماژول‌ها و انتقال دادهٔ legacy بین ماژول‌ها را تعریف/هماهنگ می‌کند.
+
+مورد `app/host/adapters/learning/review_routes.py` از فهرست coupling حذف شد، زیرا اکنون فقط Router عمومی Learning را mount می‌کند و هیچ Sandbox، DB یا task object را به ماژول تزریق نمی‌کند.
+
+### تست‌های مستقل
+
+در اجرای مستقل روی همین SHA، تمام ۱۷ job ماژول و jobهای Host composition مربوط به Learning و Research موفق شدند. تست Learning شامل ۲۶۳ تست موفق بود. تست کامل پروژه عمداً skip شده و تا رفع همهٔ couplingها و تکمیل گیت‌های استقلال اجرا نمی‌شود.
 
 ### وضعیت standalone
 
-در این SHA، هر ۱۷ ماژول `standalone = false` دارند و فهرست `standalone_enabled_modules` خالی است. صفر بودن نقض import یا موفقیت بررسی ساختاری دیتابیس، به‌تنهایی استقلال نصب، import، اجرا، ارتباط اختیاری و migration/rollback را ثابت نمی‌کند.
-
-### محدودیت و کار باقی‌مانده
-
-- ممیزی ایستا هنوز جایگزین اجرای هر ماژول در محیط خالی و بدون Host و سایر ماژول‌ها نیست.
-- ۲۹ target پویا و محل‌های path-sensitive باید از نظر رفتار واقعی و مالکیت فایل بررسی شوند.
-- ۲۶۴ یال Host composition باید از نظر باقی‌ماندن منطق دامنه و زیرساخت اختصاصی در Host بازبینی شوند.
-- چهار کاندید coupling بالا باید با انتقال مسئولیت به ماژول مالک و حفظ Host به‌عنوان bootstrap/adapter عمومی رفع شوند.
-- تست‌های مستقل ماژول‌ها در این SHA نتیجهٔ قابل‌قبول ندارند: اجرای workflow مربوط به آن‌ها لغو شده و هیچ jobی گزارش نشده است.
-- در workflow عمومی، ساخت بستهٔ Python موفق بوده، اما تست کامل پروژه و job تست عمومی روی این شاخه skip شده‌اند؛ بنابراین آن اجرا معادل تست کامل نیست.
-- نصب، import، اجرا و تست از کپی مستقل هر ماژول؛ تست ارتباط مقصد فعال/غیرفعال/timeout/unavailable؛ و آزمون migration/rollback/backup/restore هنوز باید برای هر ماژول جداگانه اثبات شود.
-
-این baseline فقط وضعیت ساختاری و inventory را ثبت می‌کند؛ هیچ معیار پذیرش نهایی را به‌جای تست runtime سبز اعلام نمی‌کند.
+هر ۱۷ ماژول همچنان `standalone = false` هستند. موفقیت jobهای تست مستقل فعلی، به‌تنهایی همهٔ معیارها را اثبات نمی‌کند؛ ارتباط اختیاری مقصد فعال/غیرفعال، اجرای واقعی بدون Host، مالکیت کامل فایل‌ها، migration/rollback و نبود وابستگی‌های پنهان باید برای هر ماژول تکمیل شود.
 
 ## تصمیم معماری قطعی
 
