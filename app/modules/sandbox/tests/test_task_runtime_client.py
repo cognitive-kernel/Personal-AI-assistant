@@ -1,6 +1,6 @@
 import json
 
-from app.modules.sandbox.infrastructure import task_runtime_client as client
+from sandbox_runner.infrastructure import task_runtime_client as client
 
 
 class _Response:
