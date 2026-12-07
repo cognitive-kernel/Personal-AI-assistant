@@ -1,16 +1,6 @@
-"""Backward-compatible host adapter for portable Chat audit persistence."""
+"""Backward-compatible Host facade for public Chat audit operations."""
 from __future__ import annotations
 
-from .modules.chat import audit as _implementation
-from .modules.chat.audit import get_research_run_metadata, record_research_run
-
-
-# Preserve the tested private helper surface during the compatibility window.
-_review_summary = _implementation._review_summary
-_source_metadata = _implementation._source_metadata
-_source_discovery_summary = _implementation._source_discovery_summary
-_review_model_provenance = _implementation._review_model_provenance
-_memory_references = _implementation._memory_references
-_sha256 = _implementation._sha256
+from .modules.chat import get_research_run_metadata, record_research_run
 
 __all__ = ["get_research_run_metadata", "record_research_run"]

@@ -294,7 +294,7 @@ HOST_INTERNAL_COUPLING_CANDIDATES = {
     ),
     "app/host/adapters/chat_history.py": (
         "chat",
-        "Host chat adapter imports Chat history and Learning-client internals instead of the Chat public package API.",
+        "Host chat adapter still needs a versioned import of legacy conversation rows from the Host settings database.",
     ),
     "app/ai_learning/service.py": (
         "ai_learning",

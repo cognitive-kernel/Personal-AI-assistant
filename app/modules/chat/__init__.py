@@ -12,7 +12,12 @@ from .history import (
     list_conversations,
     list_messages,
 )
-from .audit import import_research_audit_export
+from .audit import (
+    get_research_run_metadata,
+    import_research_audit_export,
+    record_research_run,
+)
+from .feedback import set_message_feedback
 
 __all__ = [
     "configure",
@@ -27,4 +32,7 @@ __all__ = [
     "list_conversations",
     "list_messages",
     "import_research_audit_export",
+    "get_research_run_metadata",
+    "record_research_run",
+    "set_message_feedback",
 ]
