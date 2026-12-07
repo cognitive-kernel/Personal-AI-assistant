@@ -203,6 +203,7 @@ def write_module_migrations(payload: dict) -> None:
             re.sub(r"\s+", " ", index["sql"]).strip()
             for index in table["indexes"]
         )
+    migration_lines.extend("            " + repr(statement) + "," for statement in review_statements)
     migration_lines.extend([
         "        ),",
         "    ),",
