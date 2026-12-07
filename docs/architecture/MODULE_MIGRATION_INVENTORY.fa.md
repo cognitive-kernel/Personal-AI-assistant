@@ -5,17 +5,17 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
 
-آخرین ممیزی قابل‌بازتولید روی SHA `492293431d7e21c0d50b5d2ae8b4a0421ad4e580` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
+آخرین ممیزی قابل‌بازتولید روی SHA `d22dcfd35d04ce6f43b4b51cfde8ef139ee651e7` اجرا شد. گزارش کامل و artifact ماشین‌خوان:
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919)
-- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919/artifacts/16023759362)
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677)
+- [Artifact ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677/artifacts/16024676959)
 - ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
 
 نتایج:
 
-- ۱٬۵۷۰ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
-- دسته‌بندی inventory: ۷۳۴ کد/سایر، ۶۸ تنظیمات، ۱۴۲ مستندات، ۴۵۷ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
-- ۶۷۷ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
+- ۱٬۵۷۱ فایل tracked؛ ۱٬۲۶۷ فایل Python در ریشه‌های اسکن ممیزی تحلیل شده‌اند.
+- دسته‌بندی inventory: ۷۳۴ کد/سایر، ۶۸ تنظیمات، ۱۴۳ مستندات، ۴۵۷ تست، ۲۵ asset، ۱۳۸ script و ۶ داده/fixture.
+- ۶۷۸ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
 - ۶٬۴۷۷ یال import ایستا؛ صفر یال کاندید بین دو ماژول، صفر وابستگی import ماژول به Host و صفر نقض مرز ماژول.
 - ۹۵ فایل دارای محل dynamic import و ۱۱۵ فراخوانی؛ ۲۹ فراخوانی target غیرقابل‌حل ایستا دارند. از این میان فقط یک target حل‌نشده در کد ماژول است: lazy export نسبی در `app/modules/autonomous_engineering/__init__.py` که در allowlist با توضیح محدود و قابل‌بازبینی ثبت شده است؛ مورد تأییدنشده‌ای باقی نمانده است.
 - ۸ محل `spec_from_file_location` در تست‌ها؛ صفر dynamic file load شناسایی‌شده در کد ماژول.

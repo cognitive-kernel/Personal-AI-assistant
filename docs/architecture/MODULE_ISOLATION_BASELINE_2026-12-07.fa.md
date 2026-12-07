@@ -1,18 +1,18 @@
 # ممیزی استقلال ماژول‌ها — ۲۰۲۶-۱۲-۰۷
 
 - شاخه: `refactor/independent-module-layout`
-- SHA دقیق ممیزی: `492293431d7e21c0d50b5d2ae8b4a0421ad4e580`
-- Workflow: [Module Isolation Audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919)
-- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47737721919/artifacts/16023759362)
+- SHA دقیق ممیزی: `d22dcfd35d04ce6f43b4b51cfde8ef139ee651e7`
+- Workflow: [Module Isolation Audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677)
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47738058677/artifacts/16024676959)
 - ابزار بازتولید: `python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json`
 
 ## نتیجهٔ ممیزی ایستا
 
 | شاخص | نتیجه |
 |---|---:|
-| فایل‌های tracked | ۱٬۵۷۰ |
+| فایل‌های tracked | ۱٬۵۷۱ |
 | فایل‌های Python تحلیل‌شده در ریشه‌های اسکن | ۱٬۲۶۷ |
-| ورودی‌های صریح مالکیت | ۶۷۷ |
+| ورودی‌های صریح مالکیت | ۶۷۸ |
 | فایل بی‌مالک | ۰ |
 | خطای manifest مالکیت | ۰ |
 | فایل ماژول‌مالک خارج از پوشهٔ مالک | ۰ |
@@ -41,7 +41,7 @@
 |---|---:|
 | کد و سایر فایل‌ها | ۷۳۴ |
 | تنظیمات | ۶۸ |
-| مستندات | ۱۴۲ |
+| مستندات | ۱۴۳ |
 | تست‌ها | ۴۵۷ |
 | Assets | ۲۵ |
 | Scripts | ۱۳۸ |
