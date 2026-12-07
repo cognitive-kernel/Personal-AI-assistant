@@ -5,16 +5,15 @@ changes trust level, or promotes knowledge based on a channel result.
 """
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import hashlib
 import json
 import re
 import sqlite3
 from typing import Any, Literal
 
-from .ports import port_proxy
 
-# Candidate and channel rows remain Host-DB-backed during the storage cutover.
-_db = port_proxy("db")
 
 Channel = Literal["research_web", "peer_ai", "sandbox"]
 TerminalStatus = Literal["succeeded", "failed", "skipped"]
@@ -85,7 +84,7 @@ def reserve_channel_run(
     key = idempotency_key.strip()
 
     try:
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             if task_context is not None:
                 if expected_task_type is None or expected_payload is None:
@@ -180,7 +179,7 @@ def finish_channel_run(
     encoded, result_hash = _encoded_result(result)
 
     try:
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             if task_context is not None:
                 if expected_task_type is None or expected_payload is None:
@@ -242,7 +241,7 @@ def list_candidate_channel_runs(candidate_id: int) -> list[dict[str, Any]]:
     if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
         raise CandidateChannelError("candidate_id must be a positive integer.")
     try:
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             candidate = connection.execute(
                 "SELECT id FROM temporary_knowledge_candidates WHERE id=?",
                 (candidate_id,),

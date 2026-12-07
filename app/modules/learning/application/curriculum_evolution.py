@@ -6,13 +6,13 @@ user explicitly accepts a proposal.
 """
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import json
 from typing import Any
 
-from .ports import port_proxy
 from .source_sync import queue_lesson_regeneration, record_review_decision
 
-_db = port_proxy("db")
 
 _PROPOSAL_TYPES = {"reinforce_topic", "refresh_lesson"}
 _REVIEW_DECISIONS = {"accept", "reject"}
@@ -32,8 +32,8 @@ def list_proposals(*, path_id: int, limit: int = 50) -> dict[str, Any]:
         raise ValueError("path_id must be a positive integer.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ValueError("limit must be an integer from 1 to 100.")
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         if connection.execute("SELECT 1 FROM learning_paths WHERE id=?", (path_id,)).fetchone() is None:
             raise KeyError(path_id)
         rows = connection.execute(
@@ -52,9 +52,9 @@ def generate_proposals(*, path_id: int) -> dict[str, Any]:
     """Create bounded proposals from persisted learning outcomes and source-change evidence."""
     if isinstance(path_id, bool) or not isinstance(path_id, int) or path_id < 1:
         raise ValueError("path_id must be a positive integer.")
-    _db.init_databases()
+    _initialize_learning_store()
     created = 0
-    with _db.learning_connection() as connection:
+    with _learning_connection() as connection:
         path = connection.execute(
             "SELECT id FROM learning_paths WHERE id=?", (path_id,)
         ).fetchone()
@@ -217,8 +217,8 @@ def review_proposal(
         raise ValueError("decision must be accept or reject.")
     if not isinstance(note, str) or not 20 <= len(note.strip()) <= 1000:
         raise ValueError("note must contain 20–1000 non-whitespace characters.")
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         row = connection.execute(
             """SELECT id, path_id, trigger_topic_id, source_sync_event_id, proposal_type,
                       proposed_topic, rationale, evidence_json, status
@@ -234,7 +234,7 @@ def review_proposal(
     regeneration = None
     if proposal["proposal_type"] == "refresh_lesson":
         event_id = int(proposal["source_sync_event_id"])
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             event = connection.execute(
                 "SELECT review_decision FROM learning_source_sync_events WHERE id=?",
                 (event_id,),
@@ -258,7 +258,7 @@ def review_proposal(
             elif event["review_decision"] != "keep_lesson":
                 raise ValueError("The source-change event already has a conflicting decision.")
             new_status = "rejected"
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute(
                 """UPDATE curriculum_update_proposals
                    SET status=?, review_note=?, reviewed_at=CURRENT_TIMESTAMP,
@@ -267,7 +267,7 @@ def review_proposal(
                 (new_status, note.strip(), proposal["trigger_topic_id"], proposal_id),
             )
     else:
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             current = connection.execute(
                 "SELECT status FROM curriculum_update_proposals WHERE id=?",
@@ -291,7 +291,7 @@ def review_proposal(
                 (new_status, note.strip(), applied_topic_id, proposal_id),
             )
 
-    with _db.learning_connection() as connection:
+    with _learning_connection() as connection:
         saved = connection.execute(
             """SELECT id, path_id, trigger_topic_id, source_sync_event_id, proposal_type,
                       proposed_topic, rationale, evidence_json, status, review_note,

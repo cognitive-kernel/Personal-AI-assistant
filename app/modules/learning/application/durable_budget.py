@@ -6,13 +6,12 @@ These are request/token ceilings, not provider billing estimates.
 """
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import sqlite3
 from typing import Any
 
-from .ports import port_proxy
 
-# Budget tables remain in the legacy Host DB until the Learning storage cutover.
-_db = port_proxy("db")
 
 DEFAULT_MAX_CALLS = 7
 DEFAULT_MAX_PREDICT_TOKENS = 9000
@@ -58,9 +57,9 @@ def reserve_job_budget(
     if calls > 0 and predict_tokens == 0 and not stage.startswith("sandbox_execution_"):
         raise LearningBudgetError("Model call reservations must reserve a positive token ceiling.")
 
-    _db.init_databases()
+    _initialize_learning_store()
     try:
-        with _db.learning_connection() as connection:
+        with _learning_connection() as connection:
             connection.execute("BEGIN IMMEDIATE")
             if task_context is not None:
                 if expected_task_type is None or expected_payload is None:
@@ -245,6 +244,6 @@ def budget_snapshot(connection, job_id: int) -> dict[str, Any]:
 
 def get_job_budget(job_id: int) -> dict[str, Any]:
     """Read the current durable budget without creating or changing it."""
-    _db.init_databases()
-    with _db.learning_connection() as connection:
+    _initialize_learning_store()
+    with _learning_connection() as connection:
         return budget_snapshot(connection, job_id)

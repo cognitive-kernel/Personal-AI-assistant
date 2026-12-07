@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+
 import hashlib
 import json
 import os
@@ -10,10 +12,7 @@ import uuid
 from urllib.parse import urlparse
 from typing import Any
 
-from .ports import port_proxy
 
-# Browser course state is still backed by the Host DB port during this migration stage.
-_db = port_proxy("db")
 
 MAX_TOPIC_CHARS = 300
 MAX_LESSONS = 40
@@ -57,7 +56,7 @@ def _acquire_course_worker_lease(
     _ensure_process_identity()
     owner = owner_token or _WORKER_OWNER_TOKEN
     current_time = time.time() if now is None else float(now)
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
             "SELECT owner_token, lease_until FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
@@ -78,7 +77,7 @@ def _acquire_course_worker_lease(
 
 def _renew_course_worker_lease() -> bool:
     _ensure_process_identity()
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         cursor = conn.execute(
             """UPDATE browser_learning_worker_lease
                SET lease_until=?, heartbeat_at=CURRENT_TIMESTAMP
@@ -90,7 +89,7 @@ def _renew_course_worker_lease() -> bool:
 
 def _release_course_worker_lease() -> None:
     _ensure_process_identity()
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute(
             "DELETE FROM browser_learning_worker_lease WHERE lease_name='browser-learning' AND owner_token=?",
             (_WORKER_OWNER_TOKEN,),
@@ -218,7 +217,7 @@ def create_course(topic: str, cdp_url: str = "http://127.0.0.1:9222", max_lesson
     if isinstance(max_lessons, bool) or not isinstance(max_lessons, int) or not 1 <= max_lessons <= MAX_LESSONS:
         raise ValueError(f"تعداد سرفصل‌ها باید بین ۱ تا {MAX_LESSONS} باشد.")
     cdp_url = _valid_cdp_url(cdp_url)
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         active = conn.execute(
             "SELECT id FROM browser_learning_courses WHERE status IN ('queued','running') LIMIT 1"
@@ -238,7 +237,7 @@ def create_course(topic: str, cdp_url: str = "http://127.0.0.1:9222", max_lesson
 
 def list_courses(limit: int = 50) -> list[dict[str, Any]]:
     limit = max(1, min(int(limit), 200))
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         rows = conn.execute(
             "SELECT id, topic, title, status, max_lessons, retry_count, next_retry_at, error, created_at, updated_at "
             "FROM browser_learning_courses ORDER BY id DESC LIMIT ?",
@@ -248,7 +247,7 @@ def list_courses(limit: int = 50) -> list[dict[str, Any]]:
 
 
 def get_course(course_id: int) -> dict[str, Any]:
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         row = conn.execute("SELECT * FROM browser_learning_courses WHERE id=?", (course_id,)).fetchone()
         if row is None:
             raise KeyError(course_id)
@@ -272,7 +271,7 @@ def recover_interrupted_courses() -> int:
         # Never turn a live in-process course back into an interrupted course.
         if _ACTIVE_COURSE_ID is not None:
             return 0
-        with _db.learning_connection() as conn:
+        with _learning_connection() as conn:
             has_running_course = conn.execute(
                 "SELECT 1 FROM browser_learning_courses WHERE status='running' LIMIT 1"
             ).fetchone()
@@ -282,7 +281,7 @@ def recover_interrupted_courses() -> int:
             # Another process owns the browser; never rewrite its live run as stale.
             return 0
         try:
-            with _db.learning_connection() as conn:
+            with _learning_connection() as conn:
                 conn.execute("BEGIN IMMEDIATE")
                 running_rows = conn.execute(
                     "SELECT id FROM browser_learning_courses WHERE status='running' ORDER BY id"
@@ -389,7 +388,7 @@ def dispatch_next_course() -> dict[str, Any]:
     with _COURSE_DISPATCH_LOCK:
         if _ACTIVE_COURSE_ID is not None:
             return {"status": "already_active", "course_id": _ACTIVE_COURSE_ID}
-        with _db.learning_connection() as conn:
+        with _learning_connection() as conn:
             gate, _ = _course_dispatch_gate(conn)
         if gate is not None:
             return gate
@@ -397,7 +396,7 @@ def dispatch_next_course() -> dict[str, Any]:
             return {"status": "lease_held"}
         _WORKER_LEASE_LOST.clear()
         course_id: int | None = None
-        with _db.learning_connection() as conn:
+        with _learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             retry_wait, row = _course_dispatch_gate(conn)
             if row is not None and retry_wait is None:
@@ -568,7 +567,7 @@ def run_course(course_id: int) -> None:
         _assert_course_worker_lease()
     except BrowserLearningLeaseLost:
         return
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         row = conn.execute("SELECT * FROM browser_learning_courses WHERE id=?", (course_id,)).fetchone()
         if row is None:
             return
@@ -629,14 +628,14 @@ def run_course(course_id: int) -> None:
                 _assert_course_worker_lease()
                 title, topics = _parse_outline(outline_response, int(course["max_lessons"]))
                 outline_hash = hashlib.sha256(outline_response.encode("utf-8")).hexdigest()
-                with _db.learning_connection() as conn:
+                with _learning_connection() as conn:
                     conn.execute(
                         """UPDATE browser_learning_courses SET title=?, outline_json=?, outline_sha256=?,
                            status='running', updated_at=CURRENT_TIMESTAMP WHERE id=?""",
                         (title, json.dumps({"topics": topics, "response": outline_response}, ensure_ascii=False),
                          outline_hash, course_id),
                     )
-            with _db.learning_connection() as conn:
+            with _learning_connection() as conn:
                 for position, topic in enumerate(topics, 1):
                     conn.execute(
                         """INSERT OR IGNORE INTO browser_learning_lessons(course_id, position, topic, status)
@@ -646,7 +645,7 @@ def run_course(course_id: int) -> None:
 
             for position, topic in enumerate(topics, 1):
                 _assert_course_worker_lease()
-                with _db.learning_connection() as conn:
+                with _learning_connection() as conn:
                     lesson_row = conn.execute(
                         "SELECT status FROM browser_learning_lessons WHERE course_id=? AND position=?",
                         (course_id, position),
@@ -673,7 +672,7 @@ def run_course(course_id: int) -> None:
                     _assert_course_worker_lease()
                     prompt_hash = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
                     lesson_hash = hashlib.sha256(lesson.encode("utf-8")).hexdigest()
-                    with _db.learning_connection() as conn:
+                    with _learning_connection() as conn:
                         conn.execute(
                             """UPDATE browser_learning_lessons SET status='completed', content=?,
                                source_url=?, prompt_sha256=?, content_sha256=?, error=NULL,
@@ -685,7 +684,7 @@ def run_course(course_id: int) -> None:
                         raise BrowserLearningLeaseLost(
                             "مالکیت اجرای یادگیری از دست رفته است؛ پاسخ جدید ذخیره نشد."
                         ) from exc
-                    with _db.learning_connection() as conn:
+                    with _learning_connection() as conn:
                         conn.execute(
                             """UPDATE browser_learning_lessons SET status='failed', error=?,
                                updated_at=CURRENT_TIMESTAMP WHERE course_id=? AND position=?""",
@@ -693,7 +692,7 @@ def run_course(course_id: int) -> None:
                         )
                     raise
             _assert_course_worker_lease()
-            with _db.learning_connection() as conn:
+            with _learning_connection() as conn:
                 remaining = conn.execute(
                     "SELECT COUNT(*) FROM browser_learning_lessons WHERE course_id=? AND status<>'completed'",
                     (course_id,),
@@ -778,13 +777,13 @@ def _schedule_course_retry(
 
 
 def _fail_course(course_id: int, error: str, *, retryable: bool = True) -> None:
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         _schedule_course_retry(conn, course_id, error, retryable=retryable)
 
 
 def retry_course(course_id: int) -> dict[str, Any]:
-    with _db.learning_connection() as conn:
+    with _learning_connection() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM browser_learning_courses WHERE id=?", (course_id,)).fetchone()
         if row is None:
