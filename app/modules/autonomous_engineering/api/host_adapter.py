@@ -77,6 +77,7 @@ from ..domain.errors import (
     AutonomousEngineeringAPIRoute,
     _structured_error_response,
 )
+from .security import require_loopback_client
 from ..adapters import github as _github_adapter
 from ..application import run_log_safety as _run_log_safety
 from ..application import run_history as _run_history
@@ -332,17 +333,15 @@ router = None
 _ROUTE_HANDLER_EXPORTS: dict[str, Any] = {}
 
 
-def configure_router(loopback_dependency):
-    """Attach the Host's loopback authentication dependency and mount the module API."""
+def configure_router():
+    """Mount the module API with its own loopback authentication policy."""
     global router, _ROUTE_HANDLER_EXPORTS
-    if not callable(loopback_dependency):
-        raise TypeError("loopback_dependency must be callable.")
     from ..infrastructure.broker_setup import BrokerSetupError, setup_state_broker
 
     router, _ROUTE_HANDLER_EXPORTS = _routes.build_autonomous_engineering_router(
         resolve_dependency=_resolve_route_dependency,
         route_class=AutonomousEngineeringAPIRoute,
-        loopback_dependency=loopback_dependency,
+        loopback_dependency=require_loopback_client,
         setup_broker=setup_state_broker,
         broker_setup_error=BrokerSetupError,
     )
