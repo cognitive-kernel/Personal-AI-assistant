@@ -63,7 +63,7 @@ def test_task_routes_are_composed_from_injected_ports():
         "/api/tasks/v1/managed",
         "/api/tasks/v1/by-dedupe-key/{dedupe_key}",
         "/api/tasks/v1/{task_id}/cancel",
-        "/api/tasks/terminal-ids",
+        "/api/tasks/v1/terminal-ids",
     }
     assert router.dependencies
 
@@ -145,7 +145,7 @@ def test_terminal_task_id_contract_returns_only_settled_ids():
         task_manager_error=TaskError,
         task_not_found_error=NotFound,
     )
-    route = next(route for route in router.routes if route.path == "/api/tasks/terminal-ids")
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/terminal-ids")
     result = route.endpoint(limit=20, min_terminal_age_seconds=45)
     assert result == {"contract_version": 1, "task_ids": [7, 9]}
 
@@ -160,7 +160,7 @@ def test_terminal_task_id_contract_fails_closed_when_store_does_not_support_it()
         task_manager_error=TaskError,
         task_not_found_error=NotFound,
     )
-    route = next(route for route in router.routes if route.path == "/api/tasks/terminal-ids")
+    route = next(route for route in router.routes if route.path == "/api/tasks/v1/terminal-ids")
     with pytest.raises(HTTPException) as error:
         route.endpoint(limit=20, min_terminal_age_seconds=45)
     assert error.value.status_code == 503
