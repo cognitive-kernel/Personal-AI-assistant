@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from app.modules.quality import (
     DATASET_VERSION,
     DEFAULT_DATASET,
@@ -10,7 +12,8 @@ from app.modules.quality import (
 
 def test_quality_host_facades_are_available_from_public_package_api():
     assert isinstance(DATASET_VERSION, str)
-    assert isinstance(DEFAULT_DATASET, (list, tuple))
+    assert isinstance(DEFAULT_DATASET, Path)
+    assert DEFAULT_DATASET.name == "cases.jsonl"
     assert callable(load_cases)
     assert callable(evaluate_answer_surface)
     assert callable(normalize_text)
