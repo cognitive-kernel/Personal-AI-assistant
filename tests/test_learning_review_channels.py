@@ -906,6 +906,7 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 
 
 def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store, monkeypatch):
+    from app.modules.learning.infrastructure import sandbox_client
     from app.learning_review_tasks import handle_candidate_sandbox_review
     from app.task_worker import PermanentTaskError
 
