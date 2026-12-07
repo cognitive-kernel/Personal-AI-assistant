@@ -4,7 +4,7 @@ import pytest
 
 
 def test_host_learning_service_is_only_a_public_module_alias():
-    from app.modules.learning.application.ports import (
+    from app.modules.learning.api.ports import (
         LearningPortUnavailable,
         clear_ports,
         get_port,

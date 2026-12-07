@@ -4,7 +4,7 @@ from __future__ import annotations
 import sys
 
 from ....modules.learning.api import curriculum_tasks as _implementation
-from ....modules.learning.application.task_lifecycle import (
+from ....modules.learning.api.task_lifecycle import (
     PermanentLearningTaskError,
     RetryableLearningTaskError,
 )

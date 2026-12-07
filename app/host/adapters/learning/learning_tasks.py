@@ -1,9 +1,9 @@
 """Host composition bridge for Learning's module-owned task lifecycle."""
 from typing import Any
 
-from ....modules.learning.infrastructure.ollama_client import OllamaError
-from ....modules.learning.infrastructure.database import learning_connection
-from ....modules.learning.infrastructure.task_runtime_adapter import task_runtime
+from ....modules.learning.api.ollama_client import OllamaError
+from ....modules.learning.api.database import learning_connection
+from ....modules.learning.api.task_runtime_adapter import task_runtime
 from ....task_worker import PermanentTaskError, RetryableTaskError
 from ....modules.learning.api import task_lifecycle as _lifecycle
 
