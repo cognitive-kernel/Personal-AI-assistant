@@ -11,6 +11,8 @@ from typing import Any
 from urllib.parse import urlencode, urlparse
 
 from .ports import get_port, port_proxy
+from . import prerequisites as learning_prerequisites
+from . import durable_budget as learning_durable_budget
 from . import candidates as learning_candidates
 from ..domain import curricula
 from ..domain import evidence_gate as learning_evidence_gate
@@ -46,10 +48,8 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 # Host-provided ports are resolved lazily; importing this package never imports Host.
 ollama = port_proxy("ollama")
 web_sources = port_proxy("web_sources")
-learning_prerequisites = port_proxy("learning_prerequisites")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
-learning_durable_budget = port_proxy("learning_durable_budget")
 
 
 def learning_connection(*args, **kwargs):
