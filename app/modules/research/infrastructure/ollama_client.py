@@ -13,6 +13,10 @@ _MAX_BYTES = 4_000_000
 class OllamaUnavailable(RuntimeError):
     """The configured model endpoint did not return a usable response."""
 
+    def __init__(self, message: str, *, retryable: bool = False) -> None:
+        super().__init__(message)
+        self.retryable = retryable
+
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -68,9 +72,23 @@ def chat(message: str, history: list[dict[str, str]] | None = None, *, system_pr
         result = json.loads(raw.decode("utf-8"))
         content = result.get("message", {}).get("content") if isinstance(result, dict) else None
         if not isinstance(content, str) or not content.strip():
-            raise OllamaUnavailable("Ollama returned no text content.")
+            raise OllamaUnavailable("Ollama returned no text content.", retryable=True)
         return content.strip()
     except OllamaUnavailable:
         raise
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
-        raise OllamaUnavailable(f"Ollama chat request failed ({type(exc).__name__}).") from exc
+    except HTTPError as exc:
+        retryable = exc.code == 429 or 500 <= exc.code < 600
+        raise OllamaUnavailable(
+            f"Ollama chat request failed (HTTP {exc.code}).",
+            retryable=retryable,
+        ) from exc
+    except (URLError, TimeoutError, OSError) as exc:
+        raise OllamaUnavailable(
+            f"Ollama chat request failed ({type(exc).__name__}).",
+            retryable=True,
+        ) from exc
+    except (ValueError, TypeError, json.JSONDecodeError) as exc:
+        raise OllamaUnavailable(
+            f"Ollama returned an invalid response ({type(exc).__name__}).",
+            retryable=False,
+        ) from exc
