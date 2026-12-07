@@ -30,6 +30,7 @@ from ..domain.costs import estimate_usage_cost
 from ..infrastructure import knowledge_client, experience_client, task_runtime_client
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
+from ..infrastructure import research_client as web_sources
 
 
 class LearningError(RuntimeError):
@@ -47,7 +48,6 @@ VERIFIED_FACTUAL_CONTEXT_POLICY = (
 
 # Host-provided ports are resolved lazily; importing this package never imports Host.
 ollama = port_proxy("ollama")
-web_sources = port_proxy("web_sources")
 hardware = port_proxy("hardware")
 knowledge_base = port_proxy("knowledge_base")
 

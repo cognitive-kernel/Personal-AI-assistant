@@ -11,14 +11,18 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from .ports import get_port, port_proxy
+from .ports import port_proxy
+from . import learning_service as learning
+from .task_lifecycle import (
+    PermanentLearningTaskError as PermanentTaskError,
+    RetryableLearningTaskError as RetryableTaskError,
+)
+from ..infrastructure import research_client as web_sources
+from ..infrastructure.task_runtime_adapter import task_runtime as task_manager
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
 
-learning = port_proxy("curriculum.learning")
 ollama = port_proxy("curriculum.ollama")
-task_manager = port_proxy("curriculum.task_manager")
-web_sources = port_proxy("curriculum.web_sources")
 TaskContext = Any
 
 
@@ -28,14 +32,6 @@ def get_settings(*args, **kwargs):
 
 def learning_connection(*args, **kwargs):
     return _module_learning_connection()
-
-
-def PermanentTaskError(*args, **kwargs):
-    return get_port("curriculum.PermanentTaskError")(*args, **kwargs)
-
-
-def RetryableTaskError(*args, **kwargs):
-    return get_port("curriculum.RetryableTaskError")(*args, **kwargs)
 
 
 from ..domain.curriculum_tasks import (
@@ -175,7 +171,7 @@ def _collect_sources(
             continue
         try:
             document = web_sources.fetch_public_document(source["url"], source["title"])
-        except web_sources.SourceFetchError:
+        except web_sources.ResearchUnavailable:
             continue
         body = str(document.text).strip()
         if not body:
@@ -221,7 +217,7 @@ def _collect_sources(
         })
         try:
             documents = web_sources.discover_sources(query, limit=30)
-        except web_sources.SourceFetchError:
+        except web_sources.ResearchUnavailable:
             documents = []
         for document in documents:
             url = _normalized_source_url(document.url)
@@ -451,7 +447,7 @@ def maintain_release_watch(*, limit: int = 3) -> dict[str, int]:
             for query in _release_watch_queries(topic):
                 try:
                     documents = web_sources.discover_sources(query, limit=30)
-                except web_sources.SourceFetchError:
+                except web_sources.ResearchUnavailable:
                     continue
                 for document in documents:
                     url = _normalized_source_url(document.url)
