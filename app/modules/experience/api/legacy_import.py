@@ -8,11 +8,7 @@ from typing import Callable
 from .. import embedding_cache, records
 
 
-LEGACY_DATA_TABLES = (
-    "learning_experience_versions",
-    "learning_experience_embeddings",
-    "learning_experiences",
-)
+LEGACY_DATA_TABLES = ("learning_experience_versions", "learning_experiences")
 
 
 def import_legacy_experience_records(
