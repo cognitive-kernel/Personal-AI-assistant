@@ -387,6 +387,11 @@ def fingerprint_for_version(migrations: Iterable[Migration], version: int) -> st
         MigrationRunner(selected).apply(connection)
         return schema_fingerprint(connection)
 
+# Reviewed pre-module-split schema used only to recognize the legacy Learning DB.
+# Version 55 is the last schema revision before module-owned tables are exported
+# and removed by the subsequent ownership migrations.
+LEGACY_LEARNING_SCHEMA_FINGERPRINT = fingerprint_for_version(LEARNING_MIGRATIONS, 55)
+
 
 
 def _read_legacy_table_export(
