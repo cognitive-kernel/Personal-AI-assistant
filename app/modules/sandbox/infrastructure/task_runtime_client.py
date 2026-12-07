@@ -4,6 +4,7 @@ from __future__ import annotations
 import ipaddress
 import json
 import os
+from http.client import HTTPException as HTTPClientException
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -113,7 +114,7 @@ def create_managed_task(
         ):
             return None
         return result
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError):
+    except (HTTPError, URLError, HTTPClientException, TimeoutError, OSError, ValueError, TypeError):
         return None
 
 
@@ -158,7 +159,9 @@ def list_terminal_task_ids(
         if len(raw) > _MAX_RESPONSE_BYTES:
             return []
         envelope = json.loads(raw.decode("utf-8"))
-        task_ids = envelope.get("task_ids") if isinstance(envelope, dict) else None
+        if not isinstance(envelope, dict):
+            return []
+        task_ids = envelope.get("task_ids")
         if envelope.get("contract_version") != 1 or not isinstance(task_ids, list) or len(task_ids) > limit:
             return []
         if any(isinstance(value, bool) or not isinstance(value, int) or value < 1 for value in task_ids):
