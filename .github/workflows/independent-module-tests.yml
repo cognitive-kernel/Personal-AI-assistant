@@ -318,7 +318,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[dev]"
       - name: Test Host bootstrap against the module-owned router
-        run: python -m pytest -q tests/test_autonomous_engineering_host_adapter.py
+        run: python -m pytest -q app/host/adapters/autonomous_engineering/tests/test_router_bootstrap.py
 
 # Each selected module is installed and tested in a separate runner/job.
   module-tests:
