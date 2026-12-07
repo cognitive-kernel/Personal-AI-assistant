@@ -1117,11 +1117,6 @@ def test_learning_escalation_migration_removes_cross_database_task_foreign_key_w
                    VALUES (1, 'migration preservation', 'failed', 'model_knowledge_no_external_source')"""
             )
             connection.execute(
-                """INSERT INTO task_queue(
-                       id, task_type, payload_json, status
-                   ) VALUES (1, 'learning.run_job', '{"job_id":1}', 'failed')"""
-            )
-            connection.execute(
                 """INSERT INTO learning_escalations(
                        id, task_id, job_id, reason, attempts, max_attempts, error_summary
                    ) VALUES (7, 1, 1, 'permanent_failure', 1, 3, 'preserve this record')"""
