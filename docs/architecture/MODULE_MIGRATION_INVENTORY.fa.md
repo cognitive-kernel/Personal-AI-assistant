@@ -2159,3 +2159,65 @@ app/
 
 این نتایج به معنی استقلال کامل پروژه نیستند. هشت coupling بالا و انتقال schemaهای Knowledge، Task Runtime و Chat هنوز باقی‌اند. مقدار `standalone = false` برای تمام ماژول‌ها حفظ می‌شود و `main` تغییر نکرده است.
 
+
+
+## ممیزی exact-head و اصلاح مرز امنیتی Autonomous Engineering — ۲۰۲۶-۱۲-۰۷
+
+- SHA: `08eaf1f3a16f109e4e145acdb6aac362463032e1`
+- گزارش ممیزی: [Module Isolation Audit run 47886418136](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418136)
+- نتیجهٔ ممیزی ساختاری: موفق؛ `audit_gate_passed=true`.
+- Artifact: [module-isolation-audit](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418136/artifacts/16090231643)
+- اجرای مستقل ۱۷ ماژول: [Independent Module Tests run 47886418220](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47886418220)؛ هنگام ثبت این snapshot هنوز در صف/در حال اجرا است.
+- تست کامل پروژه عمداً اجرا نشده است؛ شرط اجرای آن، تکمیل جداسازی تمام ماژول‌هاست.
+
+### اعداد گزارش ماشینی
+
+| معیار | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۶۷۴ |
+| فایل‌های تحلیل‌شده | ۱٬۳۷۰ |
+| یال‌های import | ۶٬۷۶۸ |
+| فایل‌های دارای dynamic import | ۹۷ |
+| فراخوانی‌های dynamic import | ۱۲۵ |
+| target پویا حل‌نشده در ماژول‌ها | ۳ |
+| target پویا حل‌نشدهٔ تأییدنشده | ۰ |
+| محل‌های path-sensitive | ۵۶۷ |
+| رخدادهای marker مسیر/runtime | ۶٬۱۸۴ |
+| Host composition edges | ۲۸۷ |
+| import داخلی Host به ماژول‌ها | ۰ |
+| وابستگی Host Port در ماژول‌ها | ۰ |
+| قراردادهای دیتابیس | ۱۷ |
+| خطای قرارداد دیتابیس | ۰ |
+| نقض مرز UI | ۰ |
+| فایل ماژولی خارج از پوشهٔ مالک | ۰ |
+| فایل بدون مالک | ۰ |
+| خطای parse | ۰ |
+| ماژول‌های standalone فعال‌شده | ۰ |
+
+### اصلاح واقعی Autonomous Engineering
+
+- وابستگی `app/host/adapters/autonomous_engineering/router.py` به `app.task_routes.require_loopback_client` حذف شد.
+- سیاست loopback به `app/modules/autonomous_engineering/api/security.py` منتقل شد.
+- `configure_router()` دیگر callable یا object از Host دریافت نمی‌کند.
+- Host فقط API ماژول را mount می‌کند.
+- تست‌های مستقل IPv4 loopback، IPv6 loopback، آدرس غیر loopback و client ناموجود اضافه شدند.
+- تست سیاست امنیتی به FastAPI وابسته نیست؛ FastAPI همچنان فقط وابستگی اختیاری لایه HTTP ماژول است.
+
+### بازبینی فهرست قبلی هشت coupling
+
+فهرست هشت‌تایی snapshot قدیمی پس از بررسی محتوای فایل‌ها دیگر به همان شکل معتبر نیست:
+
+- `knowledge/lifecycle.py`، `learning/candidate_routes.py` و `learning/chat_candidates.py` aliasهای سازگاری به API عمومی Learning هستند.
+- `learning/capabilities.py` فقط مقادیر پیکربندی را از environment/Host defaults تنظیم می‌کند.
+- `learning/review_routes.py` router متعلق به Learning را mount می‌کند.
+- `learning/review_tasks.py` خطاهای دامنه‌ای ماژول را به خطاهای قرارداد Task Worker تبدیل می‌کند.
+- `autonomous_engineering/router.py` قبلاً callback احراز هویت Host را تزریق می‌کرد؛ این مورد اکنون حذف شده است.
+- `app/host/schema_registry.py` همچنان هماهنگ‌کنندهٔ مهاجرت یک‌بارهٔ دیتابیس مشترک قدیمی است. این کد برای DBهای خصوصی ماژول‌ها استفاده نمی‌شود؛ پس از قطع کامل مصرف‌کنندگان قدیمی باید حذف شود.
+
+### وضعیت پذیرش
+
+- تمام ۱۷ manifest همچنان `standalone = false` دارند.
+- موفقیت audit ساختاری، به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+- تست مستقل exact-head برای تمام ۱۷ ماژول باید سبز شود.
+- Host legacy schema coordinator تا زمان حذف مصرف‌کنندگان DB قدیمی، یک مورد انتقالی باقی می‌ماند.
+- هیچ تغییری وارد `main` نشده و PR شمارهٔ ۹۰۵ ادغام نشده است.
