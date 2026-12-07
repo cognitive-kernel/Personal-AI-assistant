@@ -50,25 +50,12 @@ jobs:
           name: module-isolation-audit
           path: artifacts/module-isolation-audit.json
           if-no-files-found: error
-      - name: Export Learning-owned schema snapshot and generate the module migration
-        id: learning-schema
+      - name: Verify the Learning-owned schema from its private migrations
         if: always()
-        run: python scripts/module_migration/export_learning_schema.py --output artifacts/learning-owned-schema.json --write-module
+        run: python scripts/module_migration/export_learning_schema.py --output artifacts/learning-owned-schema.json
       - name: Test the generated Learning-owned database schema
         if: always()
         run: python -m pytest -q app/modules/learning/tests/test_owned_schema.py
-      - name: Commit the generated Learning schema to the feature branch
-        if: always() && steps.learning-schema.outcome == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/refactor/independent-module-layout'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add app/modules/learning/infrastructure/migrations.py app/modules/learning/module.toml
-          if git diff --cached --quiet; then
-            echo "Learning module schema is already current."
-          else
-            git commit -m "Move Learning schema into its module-owned database"
-            git push origin HEAD:refactor/independent-module-layout
-          fi
       - name: Upload Learning-owned schema snapshot
         if: always()
         uses: actions/upload-artifact@v7
