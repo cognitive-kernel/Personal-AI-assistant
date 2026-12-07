@@ -668,7 +668,7 @@ def database_contract_report() -> list[dict[str, object]]:
     """Check that every module owns a DB adapter, unique path setting and DB tests."""
     modules_root = ROOT / "app" / "modules"
     report: list[dict[str, object]] = []
-    for module_dir in _module_dirs(root):
+    for module_dir in _module_dirs(ROOT):
         manifest_path = module_dir / "module.toml"
         errors: list[str] = []
         manifest: dict[str, object] = {}
