@@ -28,7 +28,6 @@ from app.modules.learning.api.ports import configure_ports
 configure_ports(
     ollama=_LazyModule("app.ollama"),
     web_sources=_LazyModule("app.web_sources"),
-    learning_prerequisites=_LazyModule("app.learning_prerequisites"),
     factual_knowledge=_LazyModule("app.factual_knowledge"),
     knowledge_repository=_LazyModule("app.modules.knowledge.repository"),
     experience=_LazyModule("app.experience"),
@@ -38,7 +37,6 @@ configure_ports(
     learning_cost_manager=_LazyModule("app.learning_cost_manager"),
     experience_read=SimpleNamespace(list_experiences=list_experiences),
     task_dispatch=SimpleNamespace(enqueue_learning_task=enqueue_learning_task),
-    learning_durable_budget=_LazyModule("app.learning_durable_budget"),
     learning_tasks=_LazyModule("app.learning_tasks"),
     learning_candidates=_LazyModule("app.modules.learning.application.candidates"),
 )

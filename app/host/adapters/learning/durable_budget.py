@@ -1,10 +1,14 @@
-"""Host composition for Learning durable budget accounting."""
-from importlib import import_module
-import sys
+"""Host compatibility adapter for Learning's module-owned durable budget API."""
+from ....modules.learning.api.durable_budget import (
+    LearningBudgetError,
+    budget_snapshot,
+    get_job_budget,
+    reserve_job_budget,
+)
 
-from app import db
-from app.modules.learning.api.ports import configure_port
-
-configure_port("db", db)
-_implementation = import_module("app.modules.learning.api.durable_budget")
-sys.modules[__name__] = _implementation
+__all__ = [
+    "LearningBudgetError",
+    "budget_snapshot",
+    "get_job_budget",
+    "reserve_job_budget",
+]

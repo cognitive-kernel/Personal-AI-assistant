@@ -14,14 +14,12 @@ def test_learning_host_adapter_configures_host_ports_and_keeps_candidates_module
     expected = {
         "ollama": "app.ollama",
         "web_sources": "app.web_sources",
-        "learning_prerequisites": "app.learning_prerequisites",
         "factual_knowledge": "app.factual_knowledge",
         "knowledge_repository": "app.modules.knowledge.repository",
         "hardware": "app.hardware",
         "knowledge_base": "app.knowledge_base",
         "experience": "app.experience",
         "claim_review": "app.claim_review",
-        "learning_durable_budget": "app.learning_durable_budget",
         "learning_tasks": "app.learning_tasks",
         "learning_candidates": "app.modules.learning.application.candidates",
     }
@@ -33,5 +31,6 @@ def test_learning_host_adapter_configures_host_ports_and_keeps_candidates_module
 
     from app.modules.learning.application.ports import LearningPortUnavailable
 
-    with pytest.raises(LearningPortUnavailable, match="db"):
-        learning.get_port("db")
+    for name in ("db", "learning_prerequisites", "learning_durable_budget"):
+        with pytest.raises(LearningPortUnavailable, match=name):
+            learning.get_port(name)
