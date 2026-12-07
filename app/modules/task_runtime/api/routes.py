@@ -125,7 +125,7 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    @router.get("/terminal-ids")
+    @router.get("/v1/terminal-ids")
     def list_terminal_task_ids(
         limit: int = Query(default=1000, ge=1, le=1000),
         min_terminal_age_seconds: int = Query(default=60, ge=0, le=86400),
