@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from app.modules.cloud_quota import oci_quota_client as _implementation
-from app.modules.cloud_quota.oci_quota_client import OciQuotaClientError, fetch_service_limits
+from app.modules.cloud_quota import OciQuotaClientError, fetch_service_limits
 
 _ALLOWED_ENVIRONMENT = _implementation._ALLOWED_ENVIRONMENT
 _REGION = _implementation._REGION
