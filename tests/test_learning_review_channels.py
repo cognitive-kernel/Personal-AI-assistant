@@ -21,7 +21,10 @@ def review_store(tmp_path, monkeypatch):
     # bridge; an inherited external URL would intentionally select network I/O.
     monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    learning_db_path = tmp_path / "learning.db"
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(learning_db_path))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(learning_db_path))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.db"))
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     db.init_databases()
