@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from ....db import init_databases, learning_connection
-from ....modules.learning.domain.prerequisite_graph import (
+from ....modules.learning import (
     prerequisite_ancestors,
     validate_prerequisite_update,
 )
