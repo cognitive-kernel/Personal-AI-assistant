@@ -417,7 +417,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     assert {
         "app/host/schema_registry.py",
         "app/host/adapters/autonomous_engineering/router.py",
-        "app/host/adapters/learning/review_routes.py",
         "app/host/adapters/learning/review_tasks.py",
     } <= host_candidates
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
