@@ -17,16 +17,34 @@ def __getattr__(name: str):
         "SourceSearchRequest",
         "create_source_router",
     }:
-        from . import source_routes
+        from .source_routes import (
+            SourceIngestRequest,
+            SourceSearchRequest,
+            create_source_router,
+        )
 
-        return getattr(source_routes, name)
+        return {
+            "SourceIngestRequest": SourceIngestRequest,
+            "SourceSearchRequest": SourceSearchRequest,
+            "create_source_router": create_source_router,
+        }[name]
     if name in {
         "FactualClaimTestRequest",
         "FactualSourceRefreshRequest",
         "FactualSourceReviewRequest",
         "create_factual_router",
     }:
-        from . import factual_routes
+        from .factual_routes import (
+            FactualClaimTestRequest,
+            FactualSourceRefreshRequest,
+            FactualSourceReviewRequest,
+            create_factual_router,
+        )
 
-        return getattr(factual_routes, name)
+        return {
+            "FactualClaimTestRequest": FactualClaimTestRequest,
+            "FactualSourceRefreshRequest": FactualSourceRefreshRequest,
+            "FactualSourceReviewRequest": FactualSourceReviewRequest,
+            "create_factual_router": create_factual_router,
+        }[name]
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
