@@ -8,7 +8,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 
 
-from ....modules.learning.infrastructure import task_runtime_client
+from ....modules.learning.api import task_runtime_client
 
 
 def configure_task_runtime_http_transport(app: Any) -> None:
