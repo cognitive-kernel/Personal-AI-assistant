@@ -11,6 +11,7 @@ dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
+test = ["pytest>=8,<10", "httpx2>=2,<3"]
 
 [project.scripts]
 programming-assist = "programming.cli:main"
