@@ -72,10 +72,14 @@ def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkey
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(executable))
     captured = {}
+    def list_terminal_task_ids(**kwargs):
+        captured["query"] = kwargs
+        return [17, 18]
+
     monkeypatch.setattr(
         tasks.task_runtime_client,
         "list_terminal_task_ids",
-        lambda **kwargs: captured.setdefault("query", kwargs) or [17, 18],
+        list_terminal_task_ids,
     )
 
     def fake_cleanup(**kwargs):
@@ -86,4 +90,4 @@ def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkey
     tasks.cleanup_terminal_containers()
 
     assert captured["query"] == {"limit": 1000, "min_terminal_age_seconds": 60}
-    assert captured["cleanup"]["terminal_task_ids"] == {"17", "18"} or captured["cleanup"]["terminal_task_ids"] == {17, 18}
+    assert captured["cleanup"]["terminal_task_ids"] == {17, 18}
