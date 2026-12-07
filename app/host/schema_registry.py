@@ -344,7 +344,7 @@ def _migrate_recognized_legacy_learning_database(
         imported_experience_embeddings = import_legacy_experience_embeddings(
             source,
             write_export=write_export,
-            expected_count=source_counts["learning_experience_embeddings"],
+            expected_count=source_counts.get("learning_experience_embeddings", 0),
         )
 
 
