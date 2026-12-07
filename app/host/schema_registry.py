@@ -23,108 +23,25 @@ from app.schema_migrations import (
     schema_fingerprint,
 )
 
-
-SETTINGS_MIGRATIONS = (
-    Migration(
-        1,
-        "settings-initial",
+fSETTINGS_MIGRATIONS = tuple(
+    Migration(version, name, statements)
+    for version, name, statements in sorted(
         (
-            """CREATE TABLE settings (
-                key TEXT PRIMARY KEY,
-                value_json TEXT NOT NULL,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
+            (1, "settings-initial", (
+                """CREATE TABLE settings (
+                    key TEXT PRIMARY KEY,
+                    value_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )""",
+            )),
+            *SANDBOX_LEGACY_MIGRATIONS,
+            *EXPERIENCE_LEGACY_MIGRATIONS,
+            *CHAT_LEGACY_MIGRATIONS,
         ),
-    ),
-    Migration(
-        2,
-        "sandbox-execution-consent",
-        (
-            """CREATE TABLE sandbox_execution_consent (
-                id INTEGER PRIMARY KEY CHECK(id = 1),
-                enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0, 1)),
-                policy_version TEXT NOT NULL DEFAULT 'sandbox-execution-v1',
-                consented_at TEXT,
-                revoked_at TEXT,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                CHECK(enabled = 0 OR (consented_at IS NOT NULL AND revoked_at IS NULL))
-            )""",
-            """CREATE TABLE sandbox_execution_consent_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                event_type TEXT NOT NULL
-                    CHECK(event_type IN ('consent_granted', 'consent_revoked')),
-                policy_version TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
-            """INSERT INTO sandbox_execution_consent(
-                   id, enabled, policy_version, updated_at
-               ) VALUES (1, 0, 'sandbox-execution-v1', CURRENT_TIMESTAMP)""",
-        ),
-    ),
-    Migration(
-        3,
-        "opt-in-experience-auto-capture-consent",
-        (
-            """CREATE TABLE experience_auto_capture_consent (
-                id INTEGER PRIMARY KEY CHECK(id = 1),
-                enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0, 1)),
-                policy_version TEXT NOT NULL DEFAULT 'experience-auto-capture-v1',
-                consented_at TEXT,
-                revoked_at TEXT,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                CHECK(enabled = 0 OR (consented_at IS NOT NULL AND revoked_at IS NULL))
-            )""",
-            """CREATE TABLE experience_auto_capture_consent_events (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                event_type TEXT NOT NULL
-                    CHECK(event_type IN ('consent_granted', 'consent_revoked')),
-                policy_version TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
-            """INSERT INTO experience_auto_capture_consent(
-                   id, enabled, policy_version, updated_at
-               ) VALUES (1, 0, 'experience-auto-capture-v1', CURRENT_TIMESTAMP)""",
-        ),
-    ),
-    Migration(
-        4,
-        "persistent-chat-conversations",
-        (
-            """CREATE TABLE chat_conversations (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                title TEXT NOT NULL DEFAULT 'گفتگوی جدید',
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
-            """CREATE TABLE chat_messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
-                role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-                content TEXT NOT NULL,
-                task_id INTEGER UNIQUE,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
-            "CREATE INDEX idx_chat_messages_conversation_id ON chat_messages(conversation_id, id)",
-            "CREATE INDEX idx_chat_conversations_updated_at ON chat_conversations(updated_at DESC, id DESC)",
-        ),
-    ),
-    Migration(
-        5,
-        "chat-message-feedback",
-        (
-            """CREATE TABLE chat_message_feedback (
-                message_id INTEGER PRIMARY KEY REFERENCES chat_messages(id) ON DELETE CASCADE,
-                rating INTEGER NOT NULL CHECK(rating IN (-1, 1)),
-                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )""",
-        ),
-    ),
-    Migration(
-        6,
-        "move-sandbox-consent-to-sandbox-module",
-        (
-            "DROP TABLE sandbox_execution_consent_events",
-            "DROP TABLE sandbox_execution_consent",
+        key=lambda item: item[0],
+    )
+)
+DROP TABLE sandbox_execution_consent",
         ),
     ),
     Migration(
