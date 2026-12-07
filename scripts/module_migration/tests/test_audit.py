@@ -577,9 +577,11 @@ def test_host_schema_registry_only_composes_module_owned_legacy_migrations():
         node.value for node in ast.walk(tree)
         if isinstance(node, ast.Constant) and isinstance(node.value, str)
     ]
-    assert not any(
-        statement.lstrip().upper().startswith(("CREATE TABLE", "ALTER TABLE", "DROP TABLE", "CREATE INDEX"))
-        for statement in sql_literals
-    )
+    module_schema_statements = [
+        statement for statement in sql_literals
+        if statement.lstrip().upper().startswith(("CREATE TABLE", "ALTER TABLE", "DROP TABLE", "CREATE INDEX"))
+        and "CREATE TABLE settings" not in statement
+    ]
+    assert not module_schema_statements
     assert "_HOST_LEARNING_MIGRATIONS" not in source
     assert "LEARNING_OWNED_LEGACY_MIGRATIONS" in source

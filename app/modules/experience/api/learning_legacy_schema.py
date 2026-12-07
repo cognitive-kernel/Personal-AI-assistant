@@ -4,7 +4,7 @@ The Host composes these versioned statements during backward-compatible legacy
 database upgrades. Runtime module code uses its own private database and does
 not import the shared legacy schema.
 """
-LEGACY_MIGRATIONS = (
+LEGACY_MIGRATIONS = tuple(sorted((
 (
         5,
         "learning-experience-memory",
@@ -152,4 +152,4 @@ LEGACY_MIGRATIONS = (
         ),
     ),
 
-)
+), key=lambda item: item[0]))
