@@ -3,8 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import infrastructure
-from .. import application
+from . import chat as research_chat
 from ..domain import task_contracts
 from ..infrastructure import chat_client, task_runtime_client
 
@@ -46,6 +45,6 @@ def handle_research_task(
     return task_contracts.run_research_task(
         payload,
         checkpoint=checkpoint,
-        answer=application.chat.answer,
+        answer=research_chat.answer,
         persist_reply=persist_reply,
     )
