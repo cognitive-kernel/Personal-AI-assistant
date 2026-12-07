@@ -14,7 +14,7 @@ def configure_chat_audit_http_transport(app: Any) -> None:
         raise TypeError("app must be an ASGI application.")
     import httpx
 
-    from ....modules.research.infrastructure import chat_audit_client
+    from ....modules.research.api import configure_chat_audit_http_transport
 
     def send(request: Any, timeout: float):
         parsed = urlsplit(request.full_url)
@@ -49,4 +49,4 @@ def configure_chat_audit_http_transport(app: Any) -> None:
             )
         return BytesIO(body)
 
-    chat_audit_client.configure_http_transport(send)
+    configure_chat_audit_http_transport(send)

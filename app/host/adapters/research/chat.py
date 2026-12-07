@@ -1,6 +1,6 @@
-"""Compatibility alias to the Research-owned chat implementation."""
-from importlib import import_module as _import_module
+"""Host compatibility alias to Research's supported public chat entrypoint."""
 import sys as _sys
 
-_target = _import_module("app.modules.research.application.chat")
+from app.modules.research.api import chat as _target
+
 _sys.modules[__name__] = _target
