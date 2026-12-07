@@ -227,6 +227,7 @@ HOST_COMPOSITION_ADAPTERS = frozenset({
     "app/host/adapters/learning/learning_tasks.py",
     "app/host/adapters/learning/review_tasks.py",
     "app/host/adapters/research/chat.py",
+    "app/host/adapters/sandbox_routes.py",
     "app/host/adapters/knowledge/lifecycle.py",
 })
 
