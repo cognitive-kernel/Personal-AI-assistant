@@ -8,7 +8,7 @@ from typing import Any
 from ... import learning_practical, task_manager
 from ...modules.sandbox import consent as sandbox_consent
 from ...modules.sandbox import runner as sandbox
-from ...modules.sandbox.tasks import (
+from ...modules.sandbox import (
     SANDBOX_LANGUAGE_TASK_TYPE,
     SANDBOX_TASK_TYPE,
     cleanup_terminal_containers as _cleanup_terminal_containers,
