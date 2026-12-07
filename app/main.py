@@ -398,6 +398,8 @@ def startup() -> None:
     _startup_storage_error = None
     try:
         db.init_databases()
+        # AI Learning receives serializable settings only after the Host settings DB is initialized.
+        ai_learning_service.configure_from_host_settings()
         # Chat owns its private conversation store and imports legacy rows after Host DB migrations.
         chat_history.configure()
         # Pass plain settings data; LLM Runtime owns its hardware and telemetry adapters.
