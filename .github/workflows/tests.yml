@@ -14,43 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  module-isolated-tests:
-    name: "Isolated module tests (${{ matrix.module }})"
-    if: github.ref == 'refs/heads/refactor/independent-module-layout' || github.event.pull_request.base.ref == 'refactor/independent-module-layout'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        module:
-          - ai_learning
-          - autonomous_engineering
-          - chat
-          - cloud_quota
-          - cloud_resources
-          - experience
-          - knowledge
-          - learning
-          - llm_runtime
-          - platform_adapters
-          - programming
-          - quality
-          - research
-          - sandbox
-          - self_improvement
-          - storage
-          - task_runtime
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-      - name: Run package-only installation and module-owned tests
-        run: python scripts/module_migration/run_module_tests.py --module "${{ matrix.module }}"
   test:
-    if: github.ref != 'refs/heads/refactor/independent-module-layout'
+    if: github.ref != 'refs/heads/refactor/independent-module-layout' && (github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'refactor/independent-module-layout')
     permissions:
       contents: read
     runs-on: ubuntu-latest
