@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from app import autonomous_engineering_model_pull as pull
+from app.modules.autonomous_engineering.application import model_pull as pull
 
 
 @pytest.fixture(autouse=True)
