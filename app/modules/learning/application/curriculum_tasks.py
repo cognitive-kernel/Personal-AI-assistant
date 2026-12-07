@@ -22,7 +22,7 @@ from ..infrastructure.task_runtime_adapter import task_runtime as task_manager
 from ..infrastructure.database import learning_connection as _module_learning_connection
 from ..infrastructure.settings import get_settings as _module_get_settings
 
-ollama = port_proxy("curriculum.ollama")
+ollama = port_proxy("ollama")
 TaskContext = Any
 
 

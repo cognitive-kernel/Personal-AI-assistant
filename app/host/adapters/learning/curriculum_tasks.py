@@ -1,22 +1,26 @@
-"""Host composition adapter for the Learning curriculum task service."""
+"""Host boundary adapter for Learning curriculum task error translation."""
 from __future__ import annotations
 
 import sys
 
-from .... import learning, ollama, task_manager, web_sources
-from ....db import get_settings, learning_connection
-from ....task_worker import PermanentTaskError, RetryableTaskError
 from ....modules.learning.api import curriculum_tasks as _implementation
+from ....modules.learning.application.task_lifecycle import (
+    PermanentLearningTaskError,
+    RetryableLearningTaskError,
+)
+from ....task_worker import PermanentTaskError, RetryableTaskError
 
-# Preserve the legacy module's patchable dependency attributes while the
-# implementation itself remains inside the Learning package.
-_implementation.learning = learning
-_implementation.ollama = ollama
-_implementation.task_manager = task_manager
-_implementation.web_sources = web_sources
-_implementation.get_settings = get_settings
-_implementation.learning_connection = learning_connection
-_implementation.PermanentTaskError = PermanentTaskError
-_implementation.RetryableTaskError = RetryableTaskError
+_handle_curriculum_task = _implementation.handle_curriculum_task
 
+
+def handle_curriculum_task(payload, checkpoint, context):
+    try:
+        return _handle_curriculum_task(payload, checkpoint, context)
+    except PermanentLearningTaskError as exc:
+        raise PermanentTaskError(str(exc)) from exc
+    except RetryableLearningTaskError as exc:
+        raise RetryableTaskError(str(exc)) from exc
+
+
+_implementation.handle_curriculum_task = handle_curriculum_task
 sys.modules[__name__] = _implementation
