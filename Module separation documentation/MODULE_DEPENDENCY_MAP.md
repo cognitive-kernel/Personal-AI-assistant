@@ -57,7 +57,6 @@
 |---|---|---|---|---|---|
 | TBD | TBD | TBD | TBD | TBD | باز |
 
-
 ## یال‌های وابستگی ممیزی‌شده — Quality (PR #913)
 
 | From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
@@ -67,6 +66,19 @@
 | `quality` | `quality.audit.v1` endpoint | optional HTTP contract | metadata ممیزی منبع | بله | اختیاری؛ در نبود endpoint ادامه بدون audit |
 | `quality` | `quality.models.v1` endpoint | HTTP contract | inventory مدل | بله | adapter متعلق به خود Quality |
 | `quality` | SQLite اختصاصی | persistence | تاریخچه اجرای redacted | بله | `QUALITY_DB_PATH` و migration مستقل |
-| legacy runner | Host / Chat / Ollama | in-process imports | مسیر اجرای قدیمی در `scripts/run_answer_quality_eval.py` | خیر برای استقلال نهایی | باقی‌مانده خارج از پوشه ماژول؛ تا تعیین تکلیف آن `standalone=false` |
+| legacy runner | Host / Chat / Ollama | in-process imports | مسیر اجرای قدیمی در `scripts/run_answer_quality_eval.py` | خارج از distribution | Host compatibility adapter؛ بسته Quality به آن وابسته نیست |
 
-**محدوده شواهد:** این ماتریس، قراردادهای بسته و مسیر legacy شناخته‌شده را ثبت می‌کند؛ CI و اجرای clean-copy هنوز باید روی SHA نهایی تأیید شوند.
+## یال‌های وابستگی ممیزی‌شده — Storage (branch `module/storage-independence`)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `storage` core | Python standard library | runtime | SQLite، migration، checksum، backup/restore، scheduler | بله | تنها dependency هسته |
+| `storage.api` | FastAPI و Pydantic | optional | HTTP routes و request validation | بله | در extraهای `http`/`server` |
+| `storage.api.app` | Uvicorn | optional | اجرای standalone loopback API | بله | در extra `server` |
+| `storage` | `STORAGE_DB_PATH` | configuration | دیتابیس کاتالوگ متعلق به خود ماژول | بله | default مستقل در home کاربر |
+| `storage.backup` | مسیرهای DB settings/learning/cloud_resources/task_runtime | injected file-path contract | تهیه snapshotهای verified | مشروط/مجاز | مسیرها صریح از env/config؛ Storage مالک schema یا connection آن DBها نیست |
+| Host | `storage.api.routes.create_storage_router` | injected ports | embedding و اتصال به Host | بله | implementation و config Host به داخل Storage import نمی‌شوند |
+
+**شواهد Storage:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام 29 تست و core smoke test موفق در [run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256).
+
+**محدوده شواهد:** این ماتریس، مرز import داخل package و قراردادهای مشخص‌شده را ثبت می‌کند؛ بررسی همه مصرف‌کننده‌های بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
