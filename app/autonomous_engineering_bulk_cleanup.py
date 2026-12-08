@@ -14,7 +14,7 @@ _WORKFLOW_PATH = ".github/workflows/autonomous-codex-engineering.yml"
 
 
 def _snapshot(job: dict[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in job.items() if key != "_error"}
+    return {key: value for key, value in job.items() if not key.startswith("_")}
 
 
 def start_cleanup(background_tasks, *, gh: str, github_api_json: Callable[..., dict[str, Any]],
@@ -26,7 +26,7 @@ def start_cleanup(background_tasks, *, gh: str, github_api_json: Callable[..., d
         "job_id": job_id, "status": "queued", "phase": "queued",
         "scanned": 0, "eligible": 0, "deleted": 0, "failed": 0,
         "skipped": 0, "verified": 0, "message": "درخواست پاک‌سازی ثبت شد.",
-        "errors": [], "created_at": __import__("time").time(),
+        "errors": [], "_deleted_ids": [], "created_at": __import__("time").time(),
     }
     with _LOCK:
         active = next((item for item in _JOBS.values() if item["status"] in {"queued", "running"}), None)
@@ -113,6 +113,7 @@ def execute_cleanup(job_id: str, *, gh: str, github_api_json: Callable[..., dict
                     raise RuntimeError("GitHub حذف را تأیید نکرد.")
                 with _LOCK:
                     _JOBS[job_id]["deleted"] += 1
+                    _JOBS[job_id]["_deleted_ids"].append(run_id)
             except Exception as exc:
                 with _LOCK:
                     _JOBS[job_id]["failed"] += 1
@@ -128,7 +129,8 @@ def execute_cleanup(job_id: str, *, gh: str, github_api_json: Callable[..., dict
         }
         with _LOCK:
             job = _JOBS[job_id]
-            job["verified"] = max(0, job["eligible"] - len(remaining_ids))
+            deleted_ids = set(job["_deleted_ids"])
+            job["verified"] = len(deleted_ids - remaining_ids)
             job["remaining"] = len(remaining_ids)
             job["status"] = "completed" if not remaining_ids and not job["failed"] else "partial"
             job["phase"] = "completed" if job["status"] == "completed" else "partial"
