@@ -37,10 +37,11 @@ def test_llm_runtime_provider_service_installs_without_host(tmp_path):
         "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
         "for optional in ('fastapi','pydantic','uvicorn','psutil'): assert importlib.util.find_spec(optional) is None, optional"
     ) % target
-    subprocess.run(
+    result = subprocess.run(
         [sys.executable, "-I", "-S", "-c", probe],
-        check=True, capture_output=True, text=True, env=env,
+        check=False, capture_output=True, text=True, env=env,
     )
+    assert result.returncode == 0, f"isolated smoke stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
     assert database.is_file()
 
 
