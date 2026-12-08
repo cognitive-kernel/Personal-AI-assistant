@@ -261,6 +261,40 @@
 
   $("refresh-runs").addEventListener("click", refreshRuns);
 
+  $("delete-completed-runs").addEventListener("click", async () => {
+    const button = $("delete-completed-runs");
+    const status = $("bulk-run-cleanup-status");
+    if (!window.confirm("تمام اجراهای پایان‌یافتهٔ همین Workflow از تاریخچهٔ GitHub حذف شوند؟ اجراهای فعال و صف‌شده، سایر Workflowها، وظایف و Checkpointهای پایدار دست‌نخورده می‌مانند. این عملیات قابل بازگشت نیست.")) return;
+    button.disabled = true;
+    status.textContent = "در حال ثبت عملیات پاک‌سازی…";
+    try {
+      const started = await request("runs/cleanup", {method: "POST"});
+      const jobId = started.job_id;
+      if (typeof jobId !== "string" || !jobId) throw new Error("شناسهٔ عملیات پاک‌سازی از سرویس دریافت نشد.");
+      let state;
+      for (let attempt = 0; attempt < 240; attempt += 1) {
+        await new Promise(resolve => window.setTimeout(resolve, 1500));
+        state = await request("runs/cleanup/" + encodeURIComponent(jobId), {timeoutMs: 20000});
+        status.textContent = (state.message || "در حال پاک‌سازی…") +
+          " · بررسی‌شده: " + (state.scanned || 0) +
+          " · حذف: " + (state.deleted || 0) +
+          " · تأییدشده: " + (state.verified || 0) +
+          " · ناموفق: " + (state.failed || 0);
+        if (["completed", "partial", "failed"].includes(state.status)) break;
+      }
+      if (!state || !["completed", "partial", "failed"].includes(state.status)) {
+        throw new Error("عملیات هنوز در حال اجراست؛ صفحه را بازخوانی کنید تا وضعیت شناسهٔ " + jobId + " را بررسی کنید.");
+      }
+      setMessage(state.message || "نتیجهٔ پاک‌سازی دریافت شد.", state.status === "completed" ? "success" : "error");
+      await refreshRuns();
+    } catch (error) {
+      status.textContent = error.message || "پاک‌سازی سوابق ناموفق بود.";
+      setMessage(status.textContent, "error");
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $("cleanup-agent-temp").addEventListener("click", async () => {
     const button = $("cleanup-agent-temp");
     const status = $("cleanup-agent-status");
