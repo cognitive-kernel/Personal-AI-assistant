@@ -52,3 +52,85 @@ def test_worker_injects_its_queue_api_into_task_context(tmp_path, monkeypatch):
     assert worker.run_once() is True
     assert observed == [True]
     assert task_manager.get_task(task["id"])["status"] == "succeeded"
+
+
+def test_worker_dispatches_to_a_versioned_http_module_endpoint(tmp_path, monkeypatch):
+    import json
+    from app.modules.task_runtime import worker as worker_module
+    from app.modules.task_runtime.worker import HTTPTaskEndpoint
+
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "http-worker.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "http-worker.lock"))
+    monkeypatch.setenv("RESEARCH_API_TOKEN", "research-secret")
+    initialize_store()
+    task = create_task("research.answer", {"message": "find source"})
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit=-1):
+            return json.dumps({
+                "contract_version": 1,
+                "result": {"answer": "HTTP result"},
+            }).encode("utf-8")
+
+    class Opener:
+        def __init__(self): self.request = None
+        def open(self, request, timeout):
+            self.request = request
+            assert timeout == 12.0
+            return Response()
+
+    opener = Opener()
+    monkeypatch.setattr(worker_module, "build_opener", lambda *_args: opener)
+    endpoint = HTTPTaskEndpoint(
+        "http://127.0.0.1:8000/api/research/v1/tasks/execute",
+        token_env="RESEARCH_API_TOKEN",
+        timeout_seconds=12,
+    )
+    worker = TaskWorker("http-module-worker", {"research.answer": endpoint})
+    assert worker.run_once() is True
+
+    completed = get_task(task["id"])
+    assert completed["status"] == "succeeded"
+    assert completed["result"] == {"answer": "HTTP result"}
+    assert opener.request.full_url == endpoint.url
+    assert opener.request.get_header("X-contract-version") == "1"
+    assert opener.request.get_header("Authorization") == "Bearer research-secret"
+    body = json.loads(opener.request.data.decode("utf-8"))
+    assert body["contract_version"] == 1
+    assert body["task_id"] == task["id"]
+    assert body["payload"] == {"message": "find source"}
+    assert body["lease_epoch"] == completed["lease_epoch"]
+
+
+def test_http_task_endpoint_requires_https_for_non_loopback_hosts():
+    from app.modules.task_runtime.worker import HTTPTaskEndpoint
+
+    with pytest.raises(ValueError, match="must use HTTPS"):
+        HTTPTaskEndpoint("http://module.example/api/tasks/execute")
+
+
+def test_worker_retries_when_an_external_module_endpoint_is_unavailable(tmp_path, monkeypatch):
+    from urllib.error import URLError
+    from app.modules.task_runtime import worker as worker_module
+    from app.modules.task_runtime.worker import HTTPTaskEndpoint
+
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "http-retry.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "http-retry.lock"))
+    initialize_store()
+    task = create_task("research.answer", {"message": "retry me"})
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            raise URLError("connection refused")
+
+    monkeypatch.setattr(worker_module, "build_opener", lambda *_args: Opener())
+    worker = TaskWorker(
+        "http-retry-worker",
+        {"research.answer": HTTPTaskEndpoint("http://127.0.0.1:8000/api/research/v1/tasks/execute")},
+    )
+    assert worker.run_once() is True
+    retried = get_task(task["id"])
+    assert retried["status"] == "queued"
+    assert retried["attempts"] == 1

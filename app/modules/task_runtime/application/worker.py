@@ -8,6 +8,13 @@ import sqlite3
 import threading
 import uuid
 import time
+import ipaddress
+import json
+import os
+from dataclasses import dataclass
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 from typing import Any, Callable
 
 from .. import manager as default_task_manager
@@ -61,6 +68,118 @@ def _is_transient_sqlite_lock_error(error: sqlite3.OperationalError) -> bool:
 
 class TaskInterrupted(RuntimeError):
     """Raised when a cooperative pause or cancellation has been settled."""
+
+
+@dataclass(frozen=True)
+class HTTPTaskEndpoint:
+    """Versioned external module task endpoint configuration."""
+
+    url: str
+    token_env: str | None = None
+    timeout_seconds: float = 30.0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.url, str) or not self.url.strip() or len(self.url) > 2048:
+            raise ValueError("HTTP task endpoint URL must contain 1–2048 characters.")
+        parsed = urlsplit(self.url.strip())
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("HTTP task endpoint must be an absolute HTTP(S) URL without credentials, query or fragment.")
+        if parsed.scheme == "http":
+            try:
+                loopback = ipaddress.ip_address(parsed.hostname).is_loopback
+            except ValueError:
+                loopback = parsed.hostname.casefold() == "localhost"
+            if not loopback:
+                raise ValueError("Non-loopback HTTP task endpoints must use HTTPS.")
+        if self.token_env is not None and (
+            not isinstance(self.token_env, str)
+            or not self.token_env.strip()
+            or len(self.token_env) > 128
+        ):
+            raise ValueError("token_env must be a non-empty environment variable name or None.")
+        if (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or not 0.1 <= self.timeout_seconds <= 300
+        ):
+            raise ValueError("timeout_seconds must be between 0.1 and 300 seconds.")
+
+
+class _NoTaskRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+class _HTTPTaskHandler:
+    def __init__(self, endpoint: HTTPTaskEndpoint) -> None:
+        self.endpoint = endpoint
+
+    def __call__(
+        self,
+        payload: dict[str, Any],
+        checkpoint: dict[str, Any] | None,
+        context: "TaskContext",
+    ) -> dict[str, Any]:
+        body = {
+            "contract_version": 1,
+            "task_id": context.task_id,
+            "worker_id": context.worker_id,
+            "lease_epoch": context.lease_epoch,
+            "payload": payload,
+            "checkpoint": checkpoint,
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "X-Contract-Version": "1",
+        }
+        if self.endpoint.token_env:
+            token = os.environ.get(self.endpoint.token_env, "").strip()
+            if token:
+                headers["Authorization"] = f"Bearer {token}"
+        request = Request(
+            self.endpoint.url,
+            data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with build_opener(_NoTaskRedirect()).open(
+                request, timeout=float(self.endpoint.timeout_seconds)
+            ) as response:
+                raw = response.read(1_000_001)
+        except HTTPError as exc:
+            try:
+                error_body = json.loads(exc.read(16_384).decode("utf-8"))
+            except (ValueError, UnicodeError):
+                error_body = {}
+            detail = error_body.get("detail") if isinstance(error_body, dict) else None
+            if exc.code == 409 and isinstance(detail, dict) and detail.get("error_code") == "task_interrupted":
+                raise TaskInterrupted("Module handler settled a task pause or cancellation.") from exc
+            if exc.code in {404, 429} or 500 <= exc.code < 600:
+                raise RetryableTaskError(f"Module task endpoint is temporarily unavailable (HTTP {exc.code}).") from exc
+            raise PermanentTaskError(f"Module task endpoint rejected the request (HTTP {exc.code}).") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise RetryableTaskError("Module task endpoint could not be reached.") from exc
+        if len(raw) > 1_000_000:
+            raise PermanentTaskError("Module task endpoint response exceeded the size limit.")
+        try:
+            envelope = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeError) as exc:
+            raise PermanentTaskError("Module task endpoint returned invalid JSON.") from exc
+        if (
+            not isinstance(envelope, dict)
+            or envelope.get("contract_version") != 1
+            or not isinstance(envelope.get("result"), dict)
+        ):
+            raise PermanentTaskError("Module task endpoint returned an invalid versioned result envelope.")
+        return envelope["result"]
 
 
 @dataclass
@@ -158,10 +277,11 @@ class TaskWorker:
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or lease_seconds < 1:
             raise ValueError("lease_seconds must be a positive integer.")
         if not isinstance(handlers, dict) or not handlers or any(
-            not isinstance(key, str) or not key.strip() or not callable(value)
+            not isinstance(key, str) or not key.strip()
+            or not (callable(value) or isinstance(value, HTTPTaskEndpoint))
             for key, value in handlers.items()
         ):
-            raise ValueError("handlers must map non-empty task types to callable handlers.")
+            raise ValueError("handlers must map task types to callables or HTTPTaskEndpoint values.")
         required_queue_methods = (
             "claim_next_task", "renew_lease", "save_checkpoint",
             "get_worker_control", "get_owned_task", "complete_task", "fail_task",
@@ -177,7 +297,10 @@ class TaskWorker:
             or any(not isinstance(item, str) or not item.strip() for item in exclude_task_types)
         ):
             raise ValueError("exclude_task_types must be a non-empty tuple of non-empty strings.")
-        self.handlers = dict(handlers)
+        self.handlers = {
+            key: (_HTTPTaskHandler(value) if isinstance(value, HTTPTaskEndpoint) else value)
+            for key, value in handlers.items()
+        }
         self.lease_seconds = lease_seconds
         self.restrict_task_types = bool(restrict_task_types)
         self.exclude_task_types = exclude_task_types
