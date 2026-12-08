@@ -22,6 +22,9 @@ from typing import Any
 from ..infrastructure import repository as proposal_repository
 from ..infrastructure import sandbox_client
 
+# Stable module-level name retained for callers that inject consent behavior in tests.
+sandbox_consent = sandbox_client
+
 _MAX_PATCH_BYTES = 256 * 1024
 _MAX_FILES = 20
 _ALLOWED_PATH = re.compile(r"^(?:app/.+\.py|tests/.+\.py|docs/.+\.md)$")
