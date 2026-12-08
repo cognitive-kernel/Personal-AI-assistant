@@ -30,4 +30,4 @@ Automatic checks are lexical diagnostics only; they do not prove semantic correc
 
 ## Legacy note
 
-`scripts/run_answer_quality_eval.py` remains a repository-level legacy Host adapter. The manifest stays `standalone=false` until that path and Windows packaging are resolved.
+`scripts/run_answer_quality_eval.py` remains a repository-level legacy Host adapter for the live Research pipeline and human-adjudication workflow. It is not included in the distributable Quality package and is not imported by the module. The independent package is declared `standalone=true`; Windows packaging is still validated by CI on each supported runner.
