@@ -35,7 +35,7 @@ def test_llm_runtime_provider_service_installs_without_host(tmp_path):
         "events=usage_metrics.list_usage_events([5]); assert len(events)==1; "
         "assert events[0]['prompt_tokens']==2 and events[0]['completion_tokens']==3; "
         "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
-        "for optional in ('fastapi','pydantic','uvicorn','psutil'): assert importlib.util.find_spec(optional) is None, optional"
+        "assert all(importlib.util.find_spec(optional) is None for optional in ('fastapi','pydantic','uvicorn','psutil'))"
     ) % target
     result = subprocess.run(
         [sys.executable, "-I", "-S", "-c", probe],
