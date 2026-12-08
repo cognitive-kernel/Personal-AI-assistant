@@ -56,3 +56,17 @@
 | شناسه | مسیر/چرخه | فایل‌ها | شدت | اقدام | وضعیت |
 |---|---|---|---|---|---|
 | TBD | TBD | TBD | TBD | TBD | باز |
+
+
+## یال‌های وابستگی ممیزی‌شده — Quality (PR #913)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `quality` | Python standard library | runtime | JSONL، SQLite، HTTP client، CLI | بله | بدون third-party runtime dependency |
+| `quality` | `quality.answer.v1` endpoint | HTTP contract | تولید پاسخ benchmark | بله | adapter متعلق به خود Quality |
+| `quality` | `quality.audit.v1` endpoint | optional HTTP contract | metadata ممیزی منبع | بله | اختیاری؛ در نبود endpoint ادامه بدون audit |
+| `quality` | `quality.models.v1` endpoint | HTTP contract | inventory مدل | بله | adapter متعلق به خود Quality |
+| `quality` | SQLite اختصاصی | persistence | تاریخچه اجرای redacted | بله | `QUALITY_DB_PATH` و migration مستقل |
+| legacy runner | Host / Chat / Ollama | in-process imports | مسیر اجرای قدیمی در `scripts/run_answer_quality_eval.py` | خیر برای استقلال نهایی | باقی‌مانده خارج از پوشه ماژول؛ تا تعیین تکلیف آن `standalone=false` |
+
+**محدوده شواهد:** این ماتریس، قراردادهای بسته و مسیر legacy شناخته‌شده را ثبت می‌کند؛ CI و اجرای clean-copy هنوز باید روی SHA نهایی تأیید شوند.
