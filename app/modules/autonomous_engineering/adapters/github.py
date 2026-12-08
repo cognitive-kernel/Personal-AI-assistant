@@ -35,20 +35,20 @@ def github_api_json(gh: str, path: str, *, timeout: int = 15, run_command, repos
         endpoint = "actions/workflows/autonomous-codex-engineering.yml/runs?per_page=100"
     else:
         page_match = re.fullmatch(
-            r"actions/workflows/autonomous-codex-engineering\\.yml/runs\\?per_page=100&page=([1-9][0-9]{0,2})",
+            r"actions/workflows/autonomous-codex-engineering\.yml/runs\?per_page=100&page=([1-9][0-9]{0,2})",
             path,
         )
         if page_match is not None and int(page_match.group(1)) <= 100:
             endpoint = f"actions/workflows/autonomous-codex-engineering.yml/runs?per_page=100&page={int(page_match.group(1))}"
         else:
-        match = re.fullmatch(r"actions/runs/([1-9][0-9]{0,19})(/jobs\?per_page=100)?", path)
-        if match is None:
-            raise HTTPException(status_code=422, detail="مسیر API اجرای GitHub معتبر نیست.")
-        run_number = int(match.group(1))
-        if match.group(2) is not None:
-            endpoint = f"actions/runs/{run_number:d}/jobs?per_page=100"
-        else:
-            endpoint = f"actions/runs/{run_number:d}"
+            match = re.fullmatch(r"actions/runs/([1-9][0-9]{0,19})(/jobs\?per_page=100)?", path)
+            if match is None:
+                raise HTTPException(status_code=422, detail="مسیر API اجرای GitHub معتبر نیست.")
+            run_number = int(match.group(1))
+            if match.group(2) is not None:
+                endpoint = f"actions/runs/{run_number:d}/jobs?per_page=100"
+            else:
+                endpoint = f"actions/runs/{run_number:d}"
     result = run_command([gh, "api", f"repos/{repository}/{endpoint}"], timeout=timeout)
     if not result or result.returncode != 0:
         raise HTTPException(status_code=502, detail="دریافت اطلاعات اجرا از GitHub ناموفق بود.")
