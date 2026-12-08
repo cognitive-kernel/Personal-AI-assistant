@@ -48,7 +48,7 @@
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
-| `storage` | `portable-storage-primitives` | در حال تفکیک در `module/storage-independence`؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
+| `storage` | `portable-storage-primitives` | PR #914 در حال بازبینی؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
 | `task-runtime` | `portable-task-runtime-contracts` | بررسی lifecycle، scheduling و قراردادهای task |
 
 ## برگه پیگیری مستقل هر ماژول
@@ -125,11 +125,13 @@
 - [x] همسان‌سازی نام distribution در `pyproject.toml` و `module.toml`
 - [x] حذف dependency اجباری استفاده‌نشده و جداسازی HTTP dependencies در extras
 - [x] افزودن AST import-boundary test برای منع Host/sibling imports
-- [x] اصلاح scheduler برای الزام backup کامل چهار-store
-- [x] Linux isolated tests: 29 passed
+- [x] اصلاح scheduler برای الزام manifest نسخه ۳ با چهار store و metadata معتبر
+- [x] Linux isolated tests: **31 passed**
 - [x] Linux core clean-install smoke test
-- [x] Windows isolated tests: 29 passed
+- [x] Windows isolated tests: **31 passed**
 - [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Storage isolated job موفق، **31 passed**
+- [x] Host scheduler regression fixtures با قرارداد backup v3 هم‌تراز شدند
 - [x] ثبت گزارش تکمیل و شواهد CI
 - [ ] بازبینی کامل diff و consumerهای فعلی Storage
 - [ ] integration tests مربوط به backup/restore و migration
