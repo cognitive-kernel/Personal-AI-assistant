@@ -5,75 +5,30 @@ Only a controlled runner may attach actual execution evidence and promote record
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 from pathlib import Path
 import hmac
 import os
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from fastapi.responses import FileResponse, HTMLResponse
-from pydantic import BaseModel, Field, StrictBool, StrictInt, ConfigDict, field_validator
+from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr, ConfigDict, field_validator
 
-from ..application import service as experience, consent as experience_capture_consent, feedback as experience_feedback, source_checks as _source_checks, task_handlers as experience_tasks
-
-
-class _UnavailableTaskManager:
-    @staticmethod
-    def create_task(*_args: Any, **_kwargs: Any):
-        raise RuntimeError("Experience task queue provider is not configured.")
-
-
-class _ConsentDisabled:
-    @staticmethod
-    def is_enabled() -> bool:
-        return False
+from ..application import (
+    service as experience,
+    consent as experience_capture_consent,
+    feedback as experience_feedback,
+    source_checks as experience_source_checks,
+    task_handlers as experience_tasks,
+)
+from ..infrastructure import http_clients, sandbox_client
+from .security import require_loopback_client
 
 
-class _UnavailableSourceChecks:
-    @staticmethod
-    def refresh_experience_sources(*_args: Any, **_kwargs: Any):
-        raise RuntimeError("Experience source-check provider is not configured.")
+task_manager = http_clients.task_runtime
+sandbox_consent = sandbox_client
+task_context_factory = http_clients.RemoteTaskContext
 
-    @staticmethod
-    def list_source_checks(*_args: Any, **_kwargs: Any):
-        raise RuntimeError("Experience source-check provider is not configured.")
-
-
-task_manager: Any = _UnavailableTaskManager()
-sandbox_consent: Any = _ConsentDisabled()
-experience_source_checks: Any = _UnavailableSourceChecks()
-task_context_factory: Callable[[int, str, int], Any] | None = None
-
-
-def configure_routes(
-    *,
-    task_manager_provider: Any,
-    sandbox_consent_provider: Any,
-    experience_tasks_provider: Any = experience_tasks,
-    source_checks_provider: Any,
-    task_context_factory_provider: Callable[[int, str, int], Any] | None = None,
-) -> None:
-    """Inject task queue and sandbox-consent ports without importing the Host."""
-    if not callable(getattr(task_manager_provider, "create_task", None)):
-        raise TypeError("task_manager_provider must expose create_task.")
-    if not callable(getattr(task_manager_provider, "get_task", None)):
-        raise TypeError("task_manager_provider must expose get_task.")
-    if not callable(getattr(sandbox_consent_provider, "is_enabled", None)):
-        raise TypeError("sandbox_consent_provider must expose is_enabled.")
-    if not callable(getattr(experience_tasks_provider, "handler_from_environment", None)):
-        raise TypeError("experience_tasks_provider must expose handler_from_environment.")
-    if not callable(getattr(source_checks_provider, "refresh_experience_sources", None)):
-        raise TypeError("source_checks_provider must expose refresh_experience_sources.")
-    if not callable(getattr(source_checks_provider, "list_source_checks", None)):
-        raise TypeError("source_checks_provider must expose list_source_checks.")
-    if task_context_factory_provider is not None and not callable(task_context_factory_provider):
-        raise TypeError("task_context_factory_provider must be callable.")
-    global task_manager, sandbox_consent, experience_tasks, experience_source_checks, task_context_factory
-    task_manager = task_manager_provider
-    sandbox_consent = sandbox_consent_provider
-    experience_tasks = experience_tasks_provider
-    experience_source_checks = source_checks_provider
-    task_context_factory = task_context_factory_provider
 
 def _get_experience_status(experience_id: int) -> str:
     """Resolve status through the Experience-owned service boundary."""
@@ -84,6 +39,7 @@ def _get_experience_status(experience_id: int) -> str:
 router = APIRouter(
     prefix="/api/experiences",
     tags=["experience-memory"],
+    dependencies=[Depends(require_loopback_client)],
 )
 
 
@@ -457,7 +413,8 @@ def get_experience_source_checks(
     limit: int = Query(default=30, ge=1, le=100),
 ) -> dict[str, Any]:
     try:
-        checks = experience_source_checks.list_source_checks(experience_id, limit=limit)
+        checks = experience.get_experience(experience_id)
+        experience_source_checks.list_source_checks(experience_id, limit=limit)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Experience not found.") from exc
     except Exception as exc:
@@ -571,7 +528,7 @@ def require_experience_v1(
 experience_v1_router = APIRouter(
     prefix="/api/experience/v1",
     tags=["experience-v1"],
-    dependencies=[Depends(require_experience_v1)],
+    dependencies=[Depends(require_loopback_client), Depends(require_experience_v1)],
 )
 
 
