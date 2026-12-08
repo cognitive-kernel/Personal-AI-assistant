@@ -157,3 +157,22 @@
 **شواهد Sandbox:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **65 تست** و core smoke test موفق در [run #48120908075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908075). Real Docker integration و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل Sandbox و real-Docker integration موفق‌اند؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Cloud Resources (PR #919)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `cloud_resources` core | Python standard library | runtime | URL normalization، evidence parsing، SQLite، repository و policy | بله | بدون third-party runtime dependency |
+| `cloud_resources.api` | FastAPI/Pydantic | optional | HTTP routes و request validation | بله | `http` extra |
+| `cloud_resources.api.app` | Uvicorn | optional | standalone loopback API | بله | `http` extra و CLI `cloud-resources-api` |
+| `cloud_resources.infrastructure.http_clients` | Task Runtime HTTP contract v1 | optional service | managed tasks، lease/checkpoint و task state | بله | bounded HTTP client؛ no import/DB access |
+| `cloud_resources.infrastructure.http_clients` | Research HTTP contract v1 | optional service | source discovery و verified fetch | بله | bounded HTTP client؛ provenance checks |
+| `cloud_resources.infrastructure.http_clients` | Cloud Quota HTTP contract v1 | optional service | quota snapshots و consent status | بله | read-only Cloud Resources client؛ no foreign quota mutation |
+| `cloud_resources.infrastructure.database` | `CLOUD_RESOURCES_DB_PATH` | persistence | candidate/claim/discovery/plan data | بله | private SQLite schema v10 |
+| Host | `cloud_resources.api.create_router` | composition boundary | mount module-owned HTTP routes | بله | Host supplies no service/repository/DB implementation |
+| Cloud Resources | peer module private DBs | direct database access | none | ممنوع | all peer interaction stays HTTP-only |
+
+**شواهد Cloud Resources:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **64 تست** و core smoke test موفق در [run #48122298073](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122298073). Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل Cloud Resources موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
