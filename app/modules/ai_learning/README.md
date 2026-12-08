@@ -2,7 +2,7 @@
 
 > **Release status:** `standalone = false`. The package has its own ASGI application, SQLite store, Ollama HTTP client, and optional browser subprocess, but the Host compatibility layer still injects Host database settings and an in-process Ollama callable. Replace that injection with versioned configuration data before standalone acceptance.
 
-This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
+This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. The core runtime has no mandatory third-party dependencies. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
 
 ## Owned resources
 
@@ -17,7 +17,7 @@ This package owns the portable AI Learning service, configuration, evaluation, p
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The package owns its FastAPI routes, dashboard UI, and loopback security; the Host only mounts the routers and may configure optional runtime providers. `ai_learning.api.app:create_app` also exposes a Host-free ASGI application, and the optional `server` extra provides the `portable-ai-learning` command bound to loopback. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Host Ollama, or Host network code.
+The package owns its FastAPI routes, dashboard UI, and loopback security. FastAPI/Pydantic are optional in the `http` extra (`python -m pip install '.[http]'`); the standalone server uses the `server` extra (`python -m pip install '.[server]'`). Browser automation uses the `browser` extra (`python -m pip install '.[browser]'`) or its documented on-demand Playwright bootstrap. The package owns its FastAPI routes, dashboard UI, and loopback security; the Host only mounts the routers and may configure optional runtime providers. `ai_learning.api.app:create_app` also exposes a Host-free ASGI application, and the optional `server` extra provides the `portable-ai-learning` command bound to loopback. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Host Ollama, or Host network code.
 
 ## Database
 
