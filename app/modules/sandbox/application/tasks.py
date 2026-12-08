@@ -25,6 +25,14 @@ class TaskContext(Protocol):
     def control_status(self) -> str: ...
 
 
+class SandboxTaskInterrupted(RuntimeError):
+    """The Task Runtime lease was lost or the task was paused/cancelled."""
+
+
+class SandboxConsentRevoked(RuntimeError):
+    """Sandbox consent was revoked while a workload was running."""
+
+
 logger = logging.getLogger("personal_ai_assistant.sandbox_tasks")
 
 SANDBOX_TASK_TYPE = "sandbox.run_python"
@@ -169,7 +177,12 @@ def handler_from_environment(
         }
         context.checkpoint(evidence)
         if consent_revoked:
-            raise RuntimeError("Sandbox execution stopped because user consent was revoked.")
+            raise SandboxConsentRevoked("Sandbox execution stopped because user consent was revoked.")
+        control_status = context.control_status()
+        if control_status in {"paused", "cancelled", "lease_lost"}:
+            raise SandboxTaskInterrupted("Sandbox task was interrupted by Task Runtime control.")
+        if control_status != "running":
+            raise task_runtime_client.TaskRuntimeUnavailable("Task Runtime control state is unavailable.")
         return {
             **evidence,
             "stdout": result.stdout,
@@ -179,6 +192,69 @@ def handler_from_environment(
 
     return handle
 
+
+
+class _RemoteTaskContext:
+    def __init__(self, *, task_id: int, worker_id: str, lease_epoch: int) -> None:
+        self.task_id = task_id
+        self.worker_id = worker_id
+        self.lease_epoch = lease_epoch
+
+    def checkpoint(self, value: dict[str, Any]) -> dict[str, Any]:
+        saved = task_runtime_client.save_checkpoint(
+            self.task_id,
+            self.worker_id,
+            self.lease_epoch,
+            value,
+        )
+        if saved.get("status") in {"paused", "cancelled"}:
+            raise SandboxTaskInterrupted(f"Sandbox task {saved['status']} at checkpoint.")
+        return saved
+
+    def control_status(self) -> str:
+        try:
+            task = task_runtime_client.get_task(self.task_id)
+        except task_runtime_client.TaskRuntimeUnavailable:
+            return "control_unavailable"
+        if task is None:
+            return "control_unavailable"
+        if task.get("worker_id") != self.worker_id or task.get("lease_epoch") != self.lease_epoch:
+            return "lease_lost"
+        return str(task.get("status", "control_unavailable"))
+
+
+def assert_task_owner(*, task_id: int, worker_id: str, lease_epoch: int) -> dict[str, Any]:
+    task = task_runtime_client.get_task(task_id)
+    if (
+        task is None
+        or task.get("status") != "running"
+        or task.get("worker_id") != worker_id
+        or task.get("lease_epoch") != lease_epoch
+    ):
+        raise SandboxTaskInterrupted("Sandbox task no longer owns the active Task Runtime lease.")
+    return task
+
+
+def handle_sandbox_task(
+    payload: dict[str, Any],
+    checkpoint: dict[str, Any] | None,
+    *,
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
+    allow_language_runners: bool = False,
+) -> dict[str, Any]:
+    """Run Sandbox execution with a module-owned remote Task Runtime context."""
+    assert_task_owner(task_id=task_id, worker_id=worker_id, lease_epoch=lease_epoch)
+    handler = handler_from_environment(allow_language_runners=allow_language_runners)
+    if handler is None:
+        raise ValueError("Sandbox execution is disabled or not configured.")
+    context = _RemoteTaskContext(
+        task_id=task_id,
+        worker_id=worker_id,
+        lease_epoch=lease_epoch,
+    )
+    return handler(payload, checkpoint, context)
 
 
 def cleanup_terminal_containers() -> None:
