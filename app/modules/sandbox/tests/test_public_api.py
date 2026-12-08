@@ -1,4 +1,4 @@
-from app.modules.sandbox import (
+from sandbox_runner import (
     SANDBOX_LANGUAGE_TASK_TYPE,
     SANDBOX_TASK_TYPE,
     cleanup_terminal_containers,
