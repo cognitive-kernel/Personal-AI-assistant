@@ -1,26 +1,6 @@
-"""Host adapter configuring Learning's optional storage port for practical assessment."""
-from app import db
-from app.modules.learning.api.ports import configure_port
+"""Host compatibility alias for Learning's public practical API."""
+import sys as _sys
 
-configure_port("db", db)
+from app.modules.learning.api import practical as _implementation
 
-from app.modules.learning.api.practical import (
-    EXERCISES,
-    _TEST_CASES,
-    EXERCISE_ID,
-    MASTERY_SCORE_THRESHOLD,
-    build_grade_report,
-    build_grader_source,
-    get_test_cases,
-    grade_case_output,
-    list_exercises,
-    record_practical_attempt,
-    validate_practical_job,
-)
-
-__all__ = [
-    "EXERCISES", "_TEST_CASES", "EXERCISE_ID", "MASTERY_SCORE_THRESHOLD",
-    "build_grade_report", "build_grader_source", "get_test_cases",
-    "grade_case_output", "list_exercises", "record_practical_attempt",
-    "validate_practical_job",
-]
+_sys.modules[__name__] = _implementation

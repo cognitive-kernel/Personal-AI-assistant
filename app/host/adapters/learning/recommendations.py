@@ -1,9 +1,6 @@
-"""Host composition for Learning recommendations."""
-from app import db
-from app.modules.learning.api.ports import configure_port
+"""Host compatibility alias for Learning's public recommendations API."""
+import sys as _sys
 
-configure_port("db", db)
+from app.modules.learning.api import recommendations as _implementation
 
-from app.modules.learning.api.recommendations import get_learning_recommendations
-
-__all__ = ["get_learning_recommendations"]
+_sys.modules[__name__] = _implementation

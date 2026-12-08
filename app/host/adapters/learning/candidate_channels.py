@@ -1,10 +1,6 @@
-"""Host composition for Learning's candidate-channel ledger."""
-from importlib import import_module
-import sys
+"""Host compatibility alias for Learning's public candidate_channels API."""
+import sys as _sys
 
-from app import db
-from app.modules.learning.api.ports import configure_port
+from app.modules.learning.api import candidate_channels as _implementation
 
-configure_port("db", db)
-_implementation = import_module("app.modules.learning.api.candidate_channels")
-sys.modules[__name__] = _implementation
+_sys.modules[__name__] = _implementation

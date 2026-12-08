@@ -1,14 +1,6 @@
-"""Host composition for the Learning curriculum-evolution service."""
-from app import db
-from app.host.adapters.learning import source_sync as _source_sync_adapter
-from app.modules.learning.api.ports import configure_port
+"""Host compatibility alias for Learning's public curriculum_evolution API."""
+import sys as _sys
 
-configure_port("db", db)
+from app.modules.learning.api import curriculum_evolution as _implementation
 
-from app.modules.learning.api.curriculum_evolution import (
-    generate_proposals,
-    list_proposals,
-    review_proposal,
-)
-
-__all__ = ["generate_proposals", "list_proposals", "review_proposal"]
+_sys.modules[__name__] = _implementation
