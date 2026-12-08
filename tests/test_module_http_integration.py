@@ -52,6 +52,31 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
             return "Research result over HTTP"
 
         monkeypatch.setattr(research_tasks.research_chat, "answer", answer)
+        from app.modules.research.api import routes as research_routes
+
+        captured = {}
+        original_get_task = task_runtime_client.get_task
+        original_save_checkpoint = task_runtime_client.save_checkpoint
+        original_handle_task = research_routes.handle_research_task
+
+        def capture_get_task(task_id):
+            value = original_get_task(task_id)
+            captured["task"] = value
+            return value
+
+        def capture_checkpoint(task_id, worker_id, lease_epoch, value):
+            saved = original_save_checkpoint(task_id, worker_id, lease_epoch, value)
+            captured.setdefault("checkpoints", []).append(saved)
+            return saved
+
+        def capture_handler(payload, **identity):
+            captured["identity"] = identity
+            return original_handle_task(payload, **identity)
+
+        monkeypatch.setattr(task_runtime_client, "get_task", capture_get_task)
+        monkeypatch.setattr(task_runtime_client, "save_checkpoint", capture_checkpoint)
+        monkeypatch.setattr(research_routes, "handle_research_task", capture_handler)
+
         modules_root = Path(__file__).resolve().parents[1] / "app" / "modules"
         endpoints = discover_task_handlers(
             module_names={"research"},
@@ -72,7 +97,12 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
 
         assert worker.run_once() is True
         completed = get_task(task["id"])
-        assert completed["status"] == "succeeded"
+        assert completed["status"] == "succeeded", {
+            "identity": captured.get("identity"),
+            "task_seen_by_research": captured.get("task"),
+            "checkpoint_responses": captured.get("checkpoints"),
+            "final_task": completed,
+        }
         assert completed["result"]["reply"] == "Research result over HTTP"
         assert completed["checkpoint"]["phase"] == "research_task_completed"
     finally:
