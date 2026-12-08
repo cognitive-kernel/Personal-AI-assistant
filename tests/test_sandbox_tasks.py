@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from app import db, learning, learning_practical, sandbox_tasks, task_manager
+from app import db, learning, sandbox_tasks, task_manager
 from app.modules.sandbox.application import tasks as sandbox_module_tasks
 from app.task_worker import TaskContext
 from app.sandbox import SandboxResult
@@ -349,63 +349,18 @@ def test_language_runner_requires_image_and_is_not_enabled_by_default(monkeypatc
         )
 
 
-def test_practical_sandbox_handler_uses_stable_task_idempotency_key(monkeypatch, tmp_path):
+def test_sandbox_module_rejects_learning_domain_payload(monkeypatch, tmp_path):
     _configure(monkeypatch, tmp_path)
     monkeypatch.setattr(sandbox_tasks.sandbox_consent, "is_enabled", lambda: True)
-    monkeypatch.setattr(
-        learning_practical, "build_grader_source", lambda exercise_id, source: "print('grader')"
-    )
-    monkeypatch.setattr(learning_practical, "grade_case_output", lambda *args: True)
-    monkeypatch.setattr(
-        sandbox_tasks.sandbox,
-        "run_python",
-        lambda *args, **kwargs: SandboxResult("succeeded", 0, "ignored", "", 1),
-    )
-    captured = {}
-    expected = {"attempt_id": 9, "score": 100.0, "idempotent_replay": False}
-
-    def fake_record(
-        job_id, exercise_id, report, source_code, *, idempotency_key=None,
-        task_context=None, expected_task_type=None, expected_payload=None,
-    ):
-        captured.update(
-            job_id=job_id,
-            exercise_id=exercise_id,
-            report=report,
-            source_code=source_code,
-            idempotency_key=idempotency_key,
-            task_context=task_context,
-            expected_task_type=expected_task_type,
-            expected_payload=expected_payload,
-        )
-        return expected
-
-    monkeypatch.setattr(learning_practical, "record_practical_attempt", fake_record)
     handler = sandbox_tasks.handler_from_environment(
         expected_task_type=sandbox_tasks.SANDBOX_TASK_TYPE
     )
-    context = FakeContext()
-    result = handler(
-        {
-            "source_code": "print(1 + 2)",
-            "learning_practical": {
-                "exercise_id": learning_practical.EXERCISE_ID,
-                "job_id": 7,
+    with pytest.raises(ValueError, match="unsupported fields"):
+        handler(
+            {
+                "source_code": "print(1 + 2)",
+                "learning_practical": {"exercise_id": "python-json-sum-v1", "job_id": 7},
             },
-        },
-        None,
-        context,
-    )
-
-    assert captured["job_id"] == 7
-    assert captured["idempotency_key"] == f"sandbox-practical-task:{context.task_id}"
-    assert captured["task_context"] is context
-    assert captured["expected_task_type"] == sandbox_tasks.SANDBOX_TASK_TYPE
-    assert captured["expected_payload"] == {
-        "source_code": "print(1 + 2)",
-        "learning_practical": {
-            "exercise_id": learning_practical.EXERCISE_ID,
-            "job_id": 7,
-        },
-    }
-    assert result["practical_assessment"] == expected
+            None,
+            FakeContext(),
+        )
