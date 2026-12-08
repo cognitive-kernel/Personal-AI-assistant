@@ -62,13 +62,15 @@
 - تصمیم runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست.
 - موارد باز: بازبینی نهایی PR و integration gateهای کل پروژه. شکست‌های full-project قبلی در Host/ماژول‌های دیگر مشاهده شده‌اند و به‌عنوان شکست تست مستقل Quality ثبت نمی‌شوند.
 
-### 2026-12-08 — Storage / branch `module/storage-independence`
+### 2026-12-08 — Storage / PR #914
 
 - وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / INTEGRATION_PENDING`
-- Base: `refactor/independent-module-layout`.
+- شاخه: `module/storage-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit ثبت گزارش: `cea0e84604a603ba0b7dd951a5d9cf9726eb8a44`.
 - Distribution: `portable-storage-primitives`؛ import: `storage`؛ CLI اختیاری: `portable-storage`.
-- تغییرات: همسان‌سازی نام package در manifest و pyproject؛ حذف dependency اجباری OpenTelemetry استفاده‌نشده؛ نگه‌داشتن FastAPI/Pydantic/Uvicorn در extra اختیاری؛ افزودن AST import-boundary test؛ اصلاح scheduler برای الزام backup چهار-store؛ افزودن Linux/Windows clean-copy workflow و core smoke test بدون optional dependencies.
-- commitهای مهم: `25341cb525d808b8418034e41b0092dbca762f53` (metadata)، `4bd19a0154d8abb3f6d0db15b7ab89fa1c1de836` (scheduler)، `d537820322cffe0478b61894d1c4c61cb24ea54c` (architecture test)، `38659ed65b907e697ff450a3a4e68521dc25825f` (CI)، `9bbb9abb5a285c2d86d4020b7fda1875595d3145` (completion report).
-- شواهد: [workflow run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256)؛ Linux **29 passed** و core smoke موفق؛ Windows **29 passed** و core smoke موفق.
-- موارد باز: بازبینی diff؛ بررسی مصرف‌کننده‌های فعلی و سازگاری؛ integration tests برای backup/restore و migrations؛ full-project integration؛ local Windows validation؛ تعیین نهایی standalone.
+- تغییرات: همسان‌سازی نام package در manifest و pyproject؛ حذف dependency اجباری OpenTelemetry استفاده‌نشده؛ نگه‌داشتن فقط test-client در `requirements.txt` و قرار دادن FastAPI/Pydantic/Uvicorn در extras؛ افزودن AST import-boundary test؛ الزام scheduler به manifest v3 با چهار role و metadata معتبر؛ افزودن Linux/Windows clean-copy workflow و core smoke test؛ هم‌ترازکردن Host scheduler regression fixtures با قرارداد v3.
+- commitهای مهم: `25341cb525d808b8418034e41b0092dbca762f53` (metadata)، `2c9e67c31378d807326dd4fdca9a34577d601e05` (scheduler v3 validation)، `c0e832f11965618e719529366dcfa18967889890` (regression tests)، `df9e60fa06ecaf3e8eb8b5f9d037ada9e586cbcb` (Host fixtures)، `49b80c64f27dfac9654d40464a840895c67e7a8b` (requirements cleanup)، `cea0e84604a603ba0b7dd951a5d9cf9726eb8a44` (completion report).
+- شواهد: [Storage Standalone run #48112964479](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48112964479)؛ Linux **31 passed** و core smoke موفق؛ Windows **31 passed** و core smoke موفق. [Independent Module Tests run #48112979946](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48112979946)؛ job مربوط به Storage موفق و **31 passed**.
+- موارد باز: بازبینی diff؛ بررسی consumerهای فعلی و سازگاری؛ integration tests برای backup/restore و migrations؛ full-project integration؛ local Windows validation؛ تعیین نهایی standalone.
 - گام بعدی: تکمیل بازبینی Storage و سپس انتخاب `task-runtime` طبق ترتیب پایه‌ها، با استخراج dependency graph واقعی پیش از تغییر.
+
