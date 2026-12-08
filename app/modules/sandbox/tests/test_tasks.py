@@ -91,3 +91,63 @@ def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkey
 
     assert captured["query"] == {"limit": 1000, "min_terminal_age_seconds": 60}
     assert captured["cleanup"]["terminal_task_ids"] == {17, 18}
+
+
+
+def test_python_handler_forwards_bounded_stdin_data_to_isolated_runner(tmp_path, monkeypatch):
+    executable = tmp_path / "docker"
+    executable.write_text("test", encoding="utf-8")
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(executable))
+    monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
+    monkeypatch.setattr(consent, "is_enabled", lambda: True)
+
+    captured = {}
+
+    def fake_run(source, **kwargs):
+        captured.update(kwargs)
+        return runner.SandboxResult("succeeded", 0, "5\n", "", 4)
+
+    monkeypatch.setattr(runner, "run_python", fake_run)
+    handler = handler_from_environment()
+    context = Context()
+    result = handler(
+        {"source_code": "print(5)", "input_data": '{"values":[2,3]}\n'},
+        None,
+        context,
+    )
+
+    assert result["execution_status"] == "succeeded"
+    assert captured["stdin_text"] == '{"values":[2,3]}\n'
+
+
+def test_python_handler_rejects_oversized_or_non_python_stdin(tmp_path, monkeypatch):
+    executable = tmp_path / "docker"
+    executable.write_text("test", encoding="utf-8")
+    monkeypatch.setenv("SANDBOX_ENABLED", "true")
+    monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(executable))
+    monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
+    monkeypatch.setattr(consent, "is_enabled", lambda: True)
+    handler = handler_from_environment(allow_language_runners=True)
+
+    try:
+        handler(
+            {"source_code": "print(1)", "input_data": "x" * 8193},
+            None,
+            Context(),
+        )
+    except ValueError as exc:
+        assert "8 KiB" in str(exc)
+    else:
+        raise AssertionError("Oversized stdin must be rejected.")
+
+    try:
+        handler(
+            {"source_code": "console.log(1)", "language": "javascript", "input_data": "x"},
+            None,
+            Context(),
+        )
+    except ValueError as exc:
+        assert "only for Python" in str(exc)
+    else:
+        raise AssertionError("Non-Python stdin must be rejected.")
