@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Callable
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 
 from .autonomous_engineering_contracts import (
     CancelRequest,
@@ -261,6 +261,29 @@ def build_autonomous_engineering_router(
         )
 
     exports["delete_autonomous_engineering_run"] = delete_autonomous_engineering_run
+
+    @router.post("/runs/cleanup", status_code=202)
+    def start_autonomous_engineering_runs_cleanup(background_tasks: BackgroundTasks) -> dict[str, Any]:
+        gh = resolve_dependency("_authenticated_gh")()
+        return resolve_dependency("_bulk_cleanup").start_cleanup(
+            background_tasks,
+            gh=gh,
+            github_api_json=resolve_dependency("_github_api_json"),
+            run_command=resolve_dependency("_run"),
+            repository=resolve_dependency("_repository")(),
+            verified_workflow_run=resolve_dependency("_verified_workflow_run"),
+        )
+
+    exports["start_autonomous_engineering_runs_cleanup"] = start_autonomous_engineering_runs_cleanup
+
+    @router.get("/runs/cleanup/{job_id}")
+    def autonomous_engineering_runs_cleanup_status(job_id: str) -> dict[str, Any]:
+        state = resolve_dependency("_bulk_cleanup").get_cleanup_status(job_id)
+        if state is None:
+            raise HTTPException(status_code=404, detail="شناسهٔ پاک‌سازی معتبر یا موجود نیست.")
+        return state
+
+    exports["autonomous_engineering_runs_cleanup_status"] = autonomous_engineering_runs_cleanup_status
 
     @router.post("/cleanup")
     def cleanup_autonomous_engineering_temporary_data() -> dict[str, Any]:
