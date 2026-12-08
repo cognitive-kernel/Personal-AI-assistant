@@ -4,7 +4,6 @@
 ثبت پیوسته تغییرات معماری و اجرایی از مرحله ممیزی PRها تا پایان استقلال ماژول‌ها. این فایل باید هم‌زمان با هر تغییر به‌روزرسانی شود.
 
 ## قواعد ثبت
-
 هر رویداد باید شامل تاریخ، PR/ماژول، شرح اقدام، دلیل، فایل‌ها و commitها، تست اجراشده، نتیجه، وضعیت مشکل و گام بعدی باشد. پیشنهادها و اقدامات انجام‌شده از یکدیگر تفکیک شوند.
 
 ## Baseline اولیه بر اساس بررسی‌های قبلی
@@ -53,14 +52,23 @@
 - گام بعدی:
 - معیار خروج از این مرحله:
 
-
 ### 2026-12-08 — Quality / PR #913
 
-- وضعیت: `IN_PROGRESS / QUALITY_TESTS_PASS / GLOBAL_GATE_BLOCKED`
-- شاخه: `module/quality-independence`؛ مقصد PR: `refactor/independent-module-layout` (PR #905)
+- وضعیت: `MODULE_TESTS_PASS / FINAL_INTEGRATION_PENDING`
+- شاخه: `module/quality-independence`؛ مقصد PR: `refactor/independent-module-layout`.
 - تغییرات: HTTP/JSON adapters و قراردادهای `quality.answer.v1`، `quality.audit.v1` و `quality.models.v1`؛ CLI مستقل `quality-evaluate`؛ ثبت package entry point و adapters؛ تست‌های boundary، HTTP و isolated install.
 - مستندات: [گزارش تکمیل Quality](QUALITY_MODULE_COMPLETION.md) و PR [#913](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/913).
-- تست: Dependency Audit موفق؛ Independent Module Tests و تست‌های کامل Linux/Windows در زمان ثبت هنوز در حال اجرا بودند. نتیجه پاس اعلام نمی‌شود تا اجرای نهایی ثبت شود.
-- موارد باز: CI نهایی، Windows package-data، مسیر legacy runner و سپس تصمیم standalone.
+- شواهد: تست مستقل Windows روی commit `13721509e23f74de01c2ec2aad579bc6a839a4d4` موفق؛ تست مستقل Linux با 53 passed؛ Dependency Audit موفق.
+- تصمیم runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست.
+- موارد باز: بازبینی نهایی PR و integration gateهای کل پروژه. شکست‌های full-project قبلی در Host/ماژول‌های دیگر مشاهده شده‌اند و به‌عنوان شکست تست مستقل Quality ثبت نمی‌شوند.
 
-- Full-project acceptance اجرا نشد؛ standalone gate همچنان بسته است. مسیر legacy runner هنوز blocker است.
+### 2026-12-08 — Storage / branch `module/storage-independence`
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / INTEGRATION_PENDING`
+- Base: `refactor/independent-module-layout`.
+- Distribution: `portable-storage-primitives`؛ import: `storage`؛ CLI اختیاری: `portable-storage`.
+- تغییرات: همسان‌سازی نام package در manifest و pyproject؛ حذف dependency اجباری OpenTelemetry استفاده‌نشده؛ نگه‌داشتن FastAPI/Pydantic/Uvicorn در extra اختیاری؛ افزودن AST import-boundary test؛ اصلاح scheduler برای الزام backup چهار-store؛ افزودن Linux/Windows clean-copy workflow و core smoke test بدون optional dependencies.
+- commitهای مهم: `25341cb525d808b8418034e41b0092dbca762f53` (metadata)، `4bd19a0154d8abb3f6d0db15b7ab89fa1c1de836` (scheduler)، `d537820322cffe0478b61894d1c4c61cb24ea54c` (architecture test)، `38659ed65b907e697ff450a3a4e68521dc25825f` (CI)، `9bbb9abb5a285c2d86d4020b7fda1875595d3145` (completion report).
+- شواهد: [workflow run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256)؛ Linux **29 passed** و core smoke موفق؛ Windows **29 passed** و core smoke موفق.
+- موارد باز: بازبینی diff؛ بررسی مصرف‌کننده‌های فعلی و سازگاری؛ integration tests برای backup/restore و migrations؛ full-project integration؛ local Windows validation؛ تعیین نهایی standalone.
+- گام بعدی: تکمیل بازبینی Storage و سپس انتخاب `task-runtime` طبق ترتیب پایه‌ها، با استخراج dependency graph واقعی پیش از تغییر.
