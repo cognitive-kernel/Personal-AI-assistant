@@ -320,6 +320,9 @@ def test_autonomous_engineering_page_and_navigation_are_present():
     assert 'href="/autonomous-engineering" aria-current="page"' in page
     assert 'id="dispatch-agent"' in page
     assert 'id="cancel-agent"' in page
+    assert 'id="delete-completed-runs"' in page
+    assert 'id="delete-completed-runs"' in runs_script
+    assert 'request("runs?confirm=true", {method: "DELETE"})' in runs_script
     assert 'id="pause-agent"' in page
     assert 'id="resume-agent"' in page
     assert "OPENAI_API_KEY" not in page
@@ -368,6 +371,7 @@ def test_autonomous_engineering_routes_are_registered():
     assert "/api/autonomous-engineering/cancel" in api_paths
     assert "/api/autonomous-engineering/pause" in api_paths
     assert "/api/autonomous-engineering/resume" in api_paths
+    assert any(route.path == "/api/autonomous-engineering/runs" and "DELETE" in route.methods for route in agent.router.routes)
 
 def test_pause_sets_durable_repository_variable(monkeypatch):
     calls = []
