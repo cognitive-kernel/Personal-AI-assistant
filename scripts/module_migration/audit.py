@@ -16,6 +16,22 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def resolve_output_path(value: str, root: Path = ROOT) -> Path:
+    """Resolve audit output paths without restricting artifacts to the repository."""
+    requested = Path(value).expanduser()
+    base = root.resolve()
+    return (requested if requested.is_absolute() else base / requested).resolve()
+
+
+def display_output_path(output: Path, root: Path = ROOT) -> str:
+    """Use a repository-relative label when possible, otherwise keep the absolute path."""
+    resolved = output.resolve()
+    try:
+        return resolved.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(resolved)
 SCAN_ROOTS = ("app", "tests", "scripts")
 OWNERSHIP_MANIFEST = ROOT / "scripts" / "module_migration" / "file_ownership.json"
 
