@@ -212,3 +212,22 @@
 **شواهد Knowledge:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **95 تست** و core smoke test موفق در [run #48125787143](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787143). Acceptance benchmark **10/10**؛ Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل Knowledge موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی کامل legacy transfer و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Learning (PR #922)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `learning_module` core | Python standard library | runtime | curriculum، assessment، rubric، SQLite، source index و evaluation | بله | بدون third-party runtime dependency |
+| `learning_module.api` | FastAPI/Pydantic | optional | review/source/verification route factories | بله | `http` extra |
+| `learning_module.infrastructure.task_runtime_client` | Task Runtime HTTP contract v1 | optional service | managed tasks، lease/checkpoint و task state | بله | HTTP-only؛ no import/DB access |
+| `learning_module.infrastructure.learning_review_client` | Knowledge reviewer HTTP contract | optional service | review metadata و candidate assessment | بله | bounded HTTP client؛ no import/DB access |
+| `learning_module.application.candidate_lifecycle` | reviewer client | injected/module-owned client | optional review enhancement | بله | disabled/unavailable peer به degraded response |
+| `learning_module.services.verification` | Sandbox execution port | injected port | اجرای verification code | بله | injected callable; no Sandbox import |
+| `learning_module.services.verification` | Task Runtime lease/checkpoint ports | injected ports | task fencing و lifecycle | بله | primitive contract; no Task Runtime import |
+| `learning_module.infrastructure.database` | `LEARNING_MODULE_DB_PATH` | persistence | assessment، candidates، curriculum و learning state | بله | private SQLite schema v4 |
+| Host legacy migration registry | module-owned `learning_legacy_schema` fragments | migration compatibility | upgrade از shared Learning DB | مشروط/مجاز | legacy schema registry همچنان blocker؛ Self Improvement table transfer/drop باقی است |
+
+**شواهد Learning:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **282 تست** و core smoke test موفق در [run #48128038723](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038723). Learning Host composition/review integration، Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** Host legacy schema registry هنوز 40 fingerprint یکتا در برابر انتظار 38 و جدول باقی‌مانده Self Improvement را گزارش می‌کند؛ migration ownership و integration graph کل مخزن هنوز تکمیل نشده است.
