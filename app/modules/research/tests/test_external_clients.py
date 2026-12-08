@@ -182,3 +182,66 @@ def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(m
     assert captured["checkpoints"][-1][3]["phase"] == "research_task_completed"
     assert captured["reply"] == (22, "research answer", 14)
     assert result["reply"] == "research answer"
+
+
+def test_research_plan_handler_uses_module_owned_lease_checkpoint_model_and_history_clients(monkeypatch):
+    from research.application import plan_tasks
+
+    captured = {"checkpoints": []}
+    monkeypatch.setattr(
+        plan_tasks.task_runtime_client,
+        "get_task",
+        lambda task_id: {
+            "id": task_id,
+            "status": "running",
+            "worker_id": "worker-plan",
+            "lease_epoch": 7,
+        },
+    )
+
+    def save_checkpoint(task_id, worker_id, lease_epoch, value):
+        captured["checkpoints"].append((task_id, worker_id, lease_epoch, value))
+        return {"status": "running"}
+
+    monkeypatch.setattr(plan_tasks.task_runtime_client, "save_checkpoint", save_checkpoint)
+    monkeypatch.setattr(
+        plan_tasks.ollama_client,
+        "chat",
+        lambda *_args, **_kwargs: json.dumps({
+            "steps": [
+                {
+                    "question": "Question one",
+                    "source_focus": "official documentation",
+                    "acceptance_criteria": "a primary source",
+                },
+                {
+                    "question": "Question two",
+                    "source_focus": "official documentation",
+                    "acceptance_criteria": "a primary source",
+                },
+            ]
+        }),
+    )
+
+    def answer(_message, _history, *, checkpoint):
+        checkpoint({"phase": "answering", "source_count": 1})
+        return "source-backed answer"
+
+    monkeypatch.setattr(plan_tasks, "answer", answer)
+    monkeypatch.setattr(plan_tasks, "record_run", lambda result: 77)
+
+    result = plan_tasks.handle_research_plan_task(
+        {"goal": "compare two documented approaches", "max_steps": 2},
+        None,
+        task_id=51,
+        worker_id="worker-plan",
+        lease_epoch=7,
+    )
+
+    assert result["completed_steps"] == 2
+    assert result["total_steps"] == 2
+    assert result["run_record_id"] == 77
+    assert result["run_persistence"] == "saved"
+    assert result["results"][0]["answer"] == "source-backed answer"
+    assert all(item[:3] == (51, "worker-plan", 7) for item in captured["checkpoints"])
+    assert captured["checkpoints"][-1][3]["phase"] == "step_completed"
