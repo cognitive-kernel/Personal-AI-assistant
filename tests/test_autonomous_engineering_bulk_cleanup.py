@@ -83,6 +83,7 @@ def test_cleanup_rechecks_each_run_and_never_deletes_run_that_became_active(monk
     state = bulk.get_cleanup_status(started["job_id"])
     assert deleted == []
     assert state["skipped"] == 1
+    assert state["verified"] == 0
     assert state["status"] == "completed"
 
 
