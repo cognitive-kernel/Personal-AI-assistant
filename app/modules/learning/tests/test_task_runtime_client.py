@@ -150,3 +150,52 @@ def test_task_control_uses_versioned_public_resource_endpoints(monkeypatch):
 def test_task_runtime_configuration_is_false_without_external_endpoint(monkeypatch):
     monkeypatch.setattr(client, "_origin", lambda: None)
     assert client.is_configured() is False
+
+
+
+def test_checkpoint_save_uses_versioned_lease_fenced_http_contract(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: "http://127.0.0.1:8080")
+    monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "test-token")
+    task = {
+        "id": 31,
+        "worker_id": "learning-worker-1",
+        "lease_epoch": 4,
+        "status": "running",
+        "checkpoint": {"phase": "case_finished"},
+    }
+    opener = _Opener([{"contract_version": 1, "task": task}])
+    monkeypatch.setattr(client, "build_opener", lambda *_args: opener)
+
+    result = client.save_checkpoint(
+        31,
+        "learning-worker-1",
+        4,
+        {"phase": "case_finished"},
+    )
+
+    assert result == task
+    request, timeout = opener.requests[0]
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/31/checkpoint"
+    assert request.get_method() == "POST"
+    assert request.get_header("X-contract-version") == "1"
+    assert request.get_header("Authorization") == "Bearer test-token"
+    assert timeout == client._TIMEOUT_SECONDS
+    assert json.loads(request.data.decode("utf-8")) == {
+        "contract_version": 1,
+        "worker_id": "learning-worker-1",
+        "lease_epoch": 4,
+        "checkpoint": {"phase": "case_finished"},
+    }
+
+
+def test_checkpoint_save_fails_closed_when_task_runtime_is_disabled(monkeypatch):
+    monkeypatch.setattr(client, "_origin", lambda: None)
+    import pytest
+
+    with pytest.raises(client.TaskRuntimeUnavailable):
+        client.save_checkpoint(
+            31,
+            "learning-worker-1",
+            4,
+            {"phase": "case_finished"},
+        )
