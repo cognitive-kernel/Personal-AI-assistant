@@ -59,7 +59,7 @@ def test_source_checks_persist_baseline_unchanged_and_changed(tmp_path, monkeypa
 
 
 def test_source_checks_block_rejected_urls_without_fetching(tmp_path, monkeypatch):
-    item = _experience(tmp_path, monkeypatch, ["http://127.0.0.1/private"])
+    item = _experience(tmp_path, monkeypatch, ["https://127.0.0.1/private"])
     result = source_checks.refresh_experience_sources(item["id"])
     assert result["checks"][0]["outcome"] == "blocked"
 

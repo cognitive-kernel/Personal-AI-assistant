@@ -246,11 +246,11 @@ def test_experience_docker_runner_uses_hardened_flags_and_current_consent(tmp_pa
     capture = tmp_path / "docker-args.json"
     executable = tmp_path / "fake-docker"
     executable.write_text(
-        f"#!{sys.executable}\\n"
-        "import json, os, sys\\n"
-        "from pathlib import Path\\n"
-        "Path(os.environ['EXPERIENCE_TEST_CAPTURE']).write_text(json.dumps(sys.argv[1:]))\\n"
-        "print('harness completed')\\n",
+        f"#!{sys.executable}\n"
+        "import json, os, sys\n"
+        "from pathlib import Path\n"
+        "Path(os.environ['EXPERIENCE_TEST_CAPTURE']).write_text(json.dumps(sys.argv[1:]))\n"
+        "print('harness completed')\n",
         encoding="utf-8",
     )
     executable.chmod(0o755)
