@@ -22,9 +22,6 @@ _EXPORTS = {
     "ChatConversationNotFound": ("..infrastructure.chat_client", "ChatConversationNotFound"),
     "OllamaUnavailable": ("..infrastructure.ollama_client", "OllamaUnavailable"),
     "run_plan_task": (".plan_tasks", "run_plan_task"),
-        "..infrastructure.chat_audit_client",
-        "configure_http_transport",
-    ),
 }
 
 __all__ = list(_EXPORTS)
