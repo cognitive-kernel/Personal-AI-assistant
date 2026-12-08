@@ -119,3 +119,7 @@ def _isolate_module_owned_databases(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox-module.sqlite3"))
     monkeypatch.setenv("PROGRAMMING_DB_PATH", str(tmp_path / "programming-module.sqlite3"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience-module.sqlite3"))
+    monkeypatch.setenv("RESEARCH_DB_PATH", str(tmp_path / "research-module.sqlite3"))
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(tmp_path / "self-improvement-module.sqlite3"))
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud-resources-module.sqlite3"))
