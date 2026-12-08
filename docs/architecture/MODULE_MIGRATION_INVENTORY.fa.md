@@ -5,12 +5,12 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۸
 
-آخرین ممیزی کامل و موفق روی SHA `5a9cd68d3e7c93a30e9ef76ff0dbedcd485ef65e` انجام شد.
+آخرین SHA شاخه: `65129aa7ec473a236fb87cdae68a68ec103b75a9`.
 
-- [Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009769)
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009769/artifacts/16150186743)
-- [Workflow تست مستقل ماژول‌ها روی SHA شاخه](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022001970)
-- [Workflow تست مستقل Pull Request](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009779)
+- [آخرین Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456/artifacts/16151550250)
+- [Workflow تست مستقل ماژول‌ها روی push شاخه](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022758245)
+- [Workflow تست مستقل Pull Request](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767442)
 
 ### نتایج ممیزی ماشینی
 
@@ -21,11 +21,12 @@
 - ۵۸۶ فایل path-sensitive؛ صفر خطای parse.
 - صفر وابستگی import از ماژول به Host؛ صفر نقض مرز ماژول و UI.
 - ۳۰۰ یال اتصال Host به entrypointهای عمومی؛ صفر import داخلی Host از implementation ماژول‌ها طبق قواعد ممیزی.
-- صفر نامزد منطق دامنه، coupling داخلی یا Host port در گزارش ماشینی.
+- صفر نامزد منطق دامنه و یک نامزد coupling داخلی Host.
 - ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد.
-- نتیجهٔ گیت ممیزی: **موفق**؛ فهرست blockerهای ماشینی خالی است.
 
-این اعداد فقط نتیجهٔ ممیزی ماشینی‌اند و استقلال کامل runtime، ارتباط واقعی سرویس‌ها، یا نبود تمام callableهای درون‌پردازه‌ای را اثبات نمی‌کنند.
+<badge color="warning">گیت ممیزی مسدود است</badge>
+
+ممیزی جدید یک blocker را آشکار کرد: `app/main.py` هنوز Task Runtime را درون Host می‌سازد و handlerهای دامنه را به‌صورت callable محلی به worker می‌دهد. گزارش‌های قبلی این مورد را تشخیص نمی‌دادند؛ قاعدهٔ ممیزی و تست آن اصلاح شده‌اند تا تا زمان حذف این wiring، ممیزی موفق اعلام نشود.
 
 ### نتایج تست مستقل
 
@@ -34,34 +35,34 @@
 - هر ۱۷ ماژول در runner جداگانه کپی، نصب و تست شد؛ تمام ۱۷ job موفق شدند.
 - هر ۴ تست مرزی Host نیز موفق شدند: Autonomous Engineering، Learning، Research و Schema Registry.
 - تست کامل پروژه به‌دلیل فعال نبودن گیت استقلال کامل، **skip** شد.
-- اجرای Pull Request نیز ماتریس ۱۷ ماژول و ۴ مرز Host را با موفقیت گذراند و تست کامل پروژه را skip کرد.
+- اجرای Pull Request نیز ماتریس ۱۷ ماژول و ۴ مرز Host را اجرا می‌کند.
 
 ### گیت اجرای تست کامل
 
-در commit `5a9cd68d`، workflow اصلاح شد تا اجرای تست کامل پروژه فقط زمانی مجاز باشد که مقدار `standalone = true` در manifest تمام ماژول‌ها تأیید شود. اکنون هر ۱۷ ماژول `standalone = false` دارند؛ بنابراین تست کامل پروژه نباید اجرا شود. صرف موفقیت تست مستقل هر ماژول به معنی تکمیل تمام معیارهای استقلال نیست.
+در commit `5a9cd68d`، workflow اصلاح شد تا تست کامل پروژه فقط زمانی اجرا شود که مقدار `standalone = true` در manifest تمام ماژول‌ها تأیید شود. اکنون هر ۱۷ ماژول `standalone = false` دارند؛ بنابراین تست کامل پروژه skip می‌شود. موفقیت تست مستقل هر ماژول به‌تنهایی تکمیل معیارهای استقلال نیست.
 
-### بررسی دستی runtime — blocker باقی‌مانده
+### بررسی دستی runtime — blockerهای اصلی
 
-بررسی `app/main.py` نشان داد که orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است:
+بررسی `app/main.py` و adapterهای آن نشان داد orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است:
 
-- Host هنوز handlerهای callable را از کدهای ریشه‌ای مانند `app.learning_tasks`، `app.learning_review_tasks`، `app.learning_curriculum_tasks`، `app.knowledge_lifecycle_tasks` و `app.learning_knowledge_graph_tasks` می‌سازد.
+- Host هنوز handlerهای callable را از adapterهای Learning و Knowledge می‌سازد؛ از جمله اجرای job، curriculum، review، knowledge lifecycle و knowledge graph.
 - `sandbox_language_handler` و `factual_verification_handler` نیز به‌صورت callable محلی وارد registry می‌شوند.
-- Host هنوز `TaskRuntime` را مستقیماً می‌سازد و callback نگهداری/cleanup را به worker تزریق می‌کند.
-- در نتیجه، گزارش صفر import نقض‌شده، این وابستگی اجرایی را پوشش نداده است. این مسیر باید به endpointهای HTTP نسخه‌دار و کلاینت‌های متعلق به ماژول‌ها تبدیل شود؛ Host فقط endpoint config و lifecycle را مدیریت کند.
-- fallback مربوط به dead-letter نیز نباید با callable محلی اجرا شود؛ باید به سیاست داخلی Task Runtime یا یک قرارداد عمومی تبدیل شود.
+- Host هنوز `TaskRuntime` را مستقیماً می‌سازد و callbackهای maintenance/cleanup را به worker تزریق می‌کند.
+- fallback مربوط به dead-letter نیز با callable محلی ساخته می‌شود.
+- این موارد باید به endpointهای HTTP نسخه‌دار، CLI/subprocess یا فایل تبادلی نسخه‌دار منتقل شوند. Host فقط باید manifestها را کشف کند، endpoint config را بدهد و lifecycle را مدیریت کند.
 
 ### وضعیت Task Runtime
 
 - API مستقل `task_runtime.api.create_app()` و `create_router()` اضافه شده است.
 - اجرای مستقل از طریق `python -m task_runtime` با پیش‌فرض loopback و پورت 8081 فراهم شده است.
 - تست‌های مستقل این ماژول و تست Host composition موفق‌اند.
-- با این وجود، تا حذف handlerهای درون‌پردازه‌ای Host و اثبات اجرای worker فقط با HTTP/CLI/file exchange، مقدار standalone=false باقی می‌ماند.
+- این قابلیت‌ها هنوز جایگزین worker orchestration درون‌پردازه‌ای `app/main.py` نشده‌اند؛ بنابراین `standalone = false` باقی می‌ماند.
 
 ### وضعیت داده و migration
 
 محیط توسعه دادهٔ مهمی ندارد و بازسازی دادهٔ آزمایشی قابل قبول است. این موضوع مجوز حذف بی‌برنامهٔ schema، migration، قرارداد یا قابلیت rollback نیست؛ migrationها باید همچنان قابل‌تکرار، قابل‌اعتبارسنجی و fail-closed باشند. هیچ دیتابیس عملیاتی یا دادهٔ کاربر در این مرحله هدف تغییر قرار نگرفته است.
 
-### وضعیت نهایی standalone
+### وضعیت standalone
 
 هر ۱۷ ماژول در manifest فعلی `standalone = false` دارند. موفقیت ماتریس مستقل فقط نصب و تست پوشهٔ ماژول در محیط ایزولهٔ تعریف‌شده در CI را ثابت می‌کند؛ برای تأیید نهایی هنوز باید اجرای clean-copy واقعی، وابستگی‌های اختیاری در حالت فعال/غیرفعال، migration و rollback، مسیرهای runtime، و ارتباطات بیرونی نسخه‌دار تکمیل شوند.
 
