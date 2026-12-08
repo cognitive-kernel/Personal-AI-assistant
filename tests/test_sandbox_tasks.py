@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from app import db, learning, sandbox_tasks, task_manager
+from app import db, learning, learning_practical, sandbox_tasks, task_manager
 from app.modules.sandbox.application import tasks as sandbox_module_tasks
 from app.task_worker import TaskContext
 from app.sandbox import SandboxResult
