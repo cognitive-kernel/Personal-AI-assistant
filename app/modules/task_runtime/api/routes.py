@@ -285,7 +285,7 @@ def create_task_router(
                 raise HTTPException(status_code=422, detail="Parent task context values are invalid.")
             context = _RemoteTaskContext(parent)
         try:
-            return task_service.create_task(
+            task = task_service.create_task(
                 task_type,
                 request.payload,
                 priority=request.priority,
@@ -295,6 +295,7 @@ def create_task_router(
                 expected_task_type=request.expected_task_type,
                 expected_payload=request.expected_payload,
             )
+            return _public_task(task)
         except task_manager_error as exc:
             _raise_task_error(exc)
         except ValueError as exc:
@@ -312,7 +313,7 @@ def create_task_router(
         task = task_service.get_task_by_dedupe_key(dedupe_key)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
-        return task
+        return _public_task(task)
 
     @router.post("/v1/{task_id}/checkpoint")
     def save_managed_task_checkpoint(
@@ -340,7 +341,7 @@ def create_task_router(
     @router.post("/v1/{task_id}/cancel")
     def cancel_managed_task(task_id: int) -> dict[str, Any]:
         try:
-            return task_service.request_cancel(task_id)
+            return _public_task(task_service.request_cancel(task_id))
         except task_manager_error as exc:
             _raise_task_error(exc)
 
