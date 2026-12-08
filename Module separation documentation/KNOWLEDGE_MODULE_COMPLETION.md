@@ -1,0 +1,76 @@
+# گزارش تفکیک و استقلال ماژول Knowledge
+
+## وضعیت فعلی
+
+- Module: `app/modules/knowledge`
+- Branch: `module/knowledge-independence`
+- PR: [#921](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/921)
+- Base: `refactor/independent-module-layout`
+- Distribution: `portable-knowledge-primitives`
+- Import package: `knowledge`
+- Python: `>=3.10`
+- Core runtime dependencies: none
+- Optional extras: `http`, `test`
+- HTTP contracts: source index v1 و factual review/verification v1
+- Private database: SQLite schema version 3
+- وضعیت پذیرش: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`
+- `standalone=false` تا تکمیل بازبینی consumerها و integration gates
+
+## مرز مسئولیت
+
+Knowledge مالک:
+- factual claim policy، evidence/test records و lifecycle transitions.
+- immutable claim revisions و review/lifecycle audit history.
+- source freshness history و source-attributed HTML indexing.
+- FTS5 index و DNS-pinned HTTPS source transport.
+- deterministic semantic-review contracts و retrieval metrics.
+- private SQLite schema و checksummed migration history.
+- benchmark fixtures و acceptance/evaluation scripts.
+
+مدل inference، settings، Sandbox execution، consent و Task Runtime lease fencing از طریق callable/portهای تزریق‌شده دریافت می‌شوند. Learning reviewer integration فقط از طریق HTTP contract نسخه‌دار و اختیاری است. هیچ import مستقیمی از Host، Learning، Research، Storage یا سایر sibling modules در runtime package وجود ندارد.
+
+## تغییرات انجام‌شده
+
+- حذف FastAPI، Pydantic و OpenTelemetry از mandatory runtime dependencies؛ core بدون third-party runtime dependency.
+- انتقال FastAPI/Pydantic و HTTP TestClient به optional `http`/`test` extras.
+- تکمیل setuptools package mapping برای `knowledge.api` و تمام لایه‌های داخلی.
+- اصلاح test-only Host imports در public API، legacy schema و source-index transfer tests.
+- افزودن AST boundary test برای ممنوعیت Host و sibling imports.
+- تفکیک packaging tests به core clean install و optional HTTP install.
+- core smoke test با Python `-I -S`، private DB schema v3، نبود Host و نبود FastAPI/Pydantic/httpx/OpenTelemetry.
+- حفظ benchmark fixtures به‌عنوان package data و بررسی acceptance benchmark در نصب مستقل.
+
+## Database و API
+
+- دیتابیس اختصاصی از طریق `KNOWLEDGE_DB_PATH` و schema version 3.
+- API route factories برای source indexing و factual review؛ FastAPI اختیاری است.
+- source routes از injected ingest/list/search و authentication ports استفاده می‌کنند.
+- factual verification از injected Sandbox، consent، source fetch و Task Runtime fencing ports استفاده می‌کند.
+- Learning reviewer از طریق HTTP client نسخه‌دار و opt-in مصرف می‌شود؛ بدون import یا دسترسی به Learning DB.
+
+## شواهد تست
+
+- Dedicated workflow: [Knowledge Standalone run #48125787143](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787143)
+- Linux: **95 passed**؛ core clean-install smoke test موفق.
+- Windows: **95 passed**؛ core clean-install smoke test موفق.
+- Acceptance benchmark: **10/10 cases passed** در نصب مستقل.
+- Independent Module Tests: job `knowledge (isolated)` موفق در [run #48125787218](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787218).
+- Dependency Audit موفق در [run #48125787081](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787081).
+- job جداگانه Legacy schema registry Host orchestration شکست خورده است: 40 fingerprint یکتا در برابر انتظار 38 و باقی‌ماندن جدول `self_improvement_proposals` در Learning schema. job مستقل Knowledge موفق است.
+- Full-project acceptance suite به علت شکست gate جداگانه Legacy schema registry skip شده است؛ full project test workflow جداگانه هنوز در حال اجراست.
+
+## موارد باقی‌مانده
+
+- [ ] بازبینی legacy Learning factual-data transfer، copy verification و rollback.
+- [ ] تکمیل Host task-ownership cutover و حذف dependencyهای قدیمی به shared Learning DB.
+- [ ] بازبینی injected Sandbox/Task Runtime ports، consent و lease/checkpoint fencing.
+- [ ] بازبینی Learning reviewer HTTP contract و opt-in behavior.
+- [ ] بررسی source-index DNS-pinned HTTPS و freshness behavior در integration واقعی.
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry.
+- [ ] local Windows validation.
+- [ ] بازبینی نهایی diff و PR.
+- [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
+
+## محدودیت ادعا
+
+تست‌های مستقل Linux/Windows و benchmark موفق ثابت می‌کنند Knowledge package بدون Host قابل نصب، import، تست و ارزیابی است. این شواهد به‌تنهایی تکمیل migration از shared Learning database یا پذیرش نهایی Host integration را اثبات نمی‌کند.
