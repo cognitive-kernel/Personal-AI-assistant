@@ -18,7 +18,7 @@ class Background:
 
 
 def test_cleanup_pages_through_all_runs_and_deletes_only_completed_agent_runs(monkeypatch):
-    monkeypatch.setattr(bulk, "_JOBS", {})
+    monkeypatch.setattr(bulk, "_CLEANUP_STATE", {})
     background = Background()
     first_page = [
         {"id": 10, "status": "completed", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
@@ -63,7 +63,7 @@ def test_cleanup_pages_through_all_runs_and_deletes_only_completed_agent_runs(mo
 
 
 def test_cleanup_rechecks_each_run_and_never_deletes_run_that_became_active(monkeypatch):
-    monkeypatch.setattr(bulk, "_JOBS", {})
+    monkeypatch.setattr(bulk, "_CLEANUP_STATE", {})
     background = Background()
     deleted = []
     api = lambda *_args, **_kwargs: {"workflow_runs": [
@@ -88,7 +88,7 @@ def test_cleanup_rechecks_each_run_and_never_deletes_run_that_became_active(monk
 
 
 def test_cleanup_job_is_singleton_and_rejects_second_request(monkeypatch):
-    monkeypatch.setattr(bulk, "_JOBS", {})
+    monkeypatch.setattr(bulk, "_CLEANUP_STATE", {})
     background = Background()
     args = dict(
         gh="gh", github_api_json=lambda *_a, **_k: {"workflow_runs": []},
