@@ -1,0 +1,126 @@
+name: Task Runtime Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/task_runtime/**"
+      - ".github/workflows/task-runtime-standalone.yml"
+  push:
+    branches:
+      - module/task-runtime-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/task_runtime/**"
+      - ".github/workflows/task-runtime-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: task-runtime-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  task-runtime-linux:
+    name: Task Runtime clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Task Runtime outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/task-runtime-standalone"
+          mkdir -p "$destination/app/modules"
+          cp -R "$GITHUB_WORKSPACE/app/modules/task_runtime" "$destination/app/modules/task_runtime"
+          touch "$destination/app/__init__.py" "$destination/app/modules/__init__.py"
+          test ! -e "$destination/app/host"
+          test "$(find "$destination/app/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Task Runtime test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/task-runtime-standalone/app/modules/task_runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Task Runtime-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/task-runtime-standalone/app/modules/task_runtime
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/task-runtime-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/task-runtime-standalone/app/modules/task_runtime"
+          TARGET="$target" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import task_runtime
+          import task_runtime.api
+
+          assert callable(task_runtime.initialize_task_store)
+          for optional in ("fastapi", "pydantic", "uvicorn"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Task Runtime core clean-install smoke test passed on Linux.")
+          PY
+
+  task-runtime-windows:
+    name: Task Runtime clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Task Runtime outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "task-runtime-standalone"
+          $modules = Join-Path $destination "app\modules"
+          New-Item -ItemType Directory -Path $modules -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\task_runtime") -Destination (Join-Path $modules "task_runtime") -Recurse
+          New-Item -ItemType File -Path (Join-Path $destination "app\__init__.py") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $modules "__init__.py") -Force | Out-Null
+          if (Test-Path (Join-Path $destination "app\host")) { throw "Host code must not be present." }
+          if (@(Get-ChildItem -LiteralPath $modules -Directory).Count -ne 1) { throw "Expected only Task Runtime." }
+      - name: Install Task Runtime test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\task-runtime-standalone\app\modules\task_runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Task Runtime-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\task-runtime-standalone\app\modules\task_runtime
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "task-runtime-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\task-runtime-standalone\app\modules\task_runtime"
+          $env:TASK_RUNTIME_CORE_TARGET = $target
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TASK_RUNTIME_CORE_TARGET"])
+          import task_runtime
+          import task_runtime.api
+
+          assert callable(task_runtime.initialize_task_store)
+          for optional in ("fastapi", "pydantic", "uvicorn"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Task Runtime core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
