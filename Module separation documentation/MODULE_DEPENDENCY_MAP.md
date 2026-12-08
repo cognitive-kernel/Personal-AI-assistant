@@ -68,17 +68,19 @@
 | `quality` | SQLite اختصاصی | persistence | تاریخچه اجرای redacted | بله | `QUALITY_DB_PATH` و migration مستقل |
 | legacy runner | Host / Chat / Ollama | in-process imports | مسیر اجرای قدیمی در `scripts/run_answer_quality_eval.py` | خارج از distribution | Host compatibility adapter؛ بسته Quality به آن وابسته نیست |
 
-## یال‌های وابستگی ممیزی‌شده — Storage (branch `module/storage-independence`)
+## یال‌های وابستگی ممیزی‌شده — Storage (PR #914)
 
 | From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
 |---|---|---|---|---|---|
-| `storage` core | Python standard library | runtime | SQLite، migration، checksum، backup/restore، scheduler | بله | تنها dependency هسته |
+| `storage` core | Python standard library | runtime | SQLite، migration، checksum، backup/restore، scheduler | بله | تنها dependency اجباری |
 | `storage.api` | FastAPI و Pydantic | optional | HTTP routes و request validation | بله | در extraهای `http`/`server` |
 | `storage.api.app` | Uvicorn | optional | اجرای standalone loopback API | بله | در extra `server` |
+| test suite | `httpx2` | test-only | HTTP TestClient | بله | `requirements.txt` و test extra؛ نه core runtime |
 | `storage` | `STORAGE_DB_PATH` | configuration | دیتابیس کاتالوگ متعلق به خود ماژول | بله | default مستقل در home کاربر |
 | `storage.backup` | مسیرهای DB settings/learning/cloud_resources/task_runtime | injected file-path contract | تهیه snapshotهای verified | مشروط/مجاز | مسیرها صریح از env/config؛ Storage مالک schema یا connection آن DBها نیست |
 | Host | `storage.api.routes.create_storage_router` | injected ports | embedding و اتصال به Host | بله | implementation و config Host به داخل Storage import نمی‌شوند |
+| Host backup scheduler | Storage scheduler | public API adapter | زمان‌بندی backup | بله | فقط manifest نسخه ۳ با چهار role و metadata معتبر پذیرفته می‌شود |
 
-**شواهد Storage:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام 29 تست و core smoke test موفق در [run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256).
+**شواهد Storage:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **31 تست** و core smoke test موفق در [run #48112964479](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48112964479). Independent Module Tests نیز 31 تست Storage را موفق اجرا کرد.
 
 **محدوده شواهد:** این ماتریس، مرز import داخل package و قراردادهای مشخص‌شده را ثبت می‌کند؛ بررسی همه مصرف‌کننده‌های بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
