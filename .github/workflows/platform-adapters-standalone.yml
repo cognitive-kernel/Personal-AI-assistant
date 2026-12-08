@@ -74,9 +74,7 @@ jobs:
       - name: Verify installed CLI entry points
         shell: bash
         working-directory: ${{ runner.temp }}
-        run: |
-          "$RUNNER_TEMP/platform-adapters-standalone/platform_adapters/.venv/bin/platform-adapters" --help
-        continue-on-error: true
+        run: platform-adapters --help
 
   platform-adapters-windows:
     name: Platform Adapters clean install and isolated tests (Windows)
@@ -129,3 +127,7 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Platform Adapters core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+      - name: Verify installed CLI entry points
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: platform-adapters --help
