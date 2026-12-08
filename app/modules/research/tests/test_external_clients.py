@@ -146,7 +146,7 @@ def test_chat_client_uses_versioned_conversation_endpoints(monkeypatch):
 def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(monkeypatch):
     from research.application import tasks
 
-    captured = {}
+    captured = {"checkpoints": []}
 
     def answer(message, history, *, checkpoint):
         checkpoint({"phase": "answer"})
@@ -154,7 +154,7 @@ def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(m
 
     monkeypatch.setattr(tasks.research_chat, "answer", answer)
     def save_checkpoint(task_id, worker_id, lease_epoch, value):
-        captured["checkpoint"] = (task_id, worker_id, lease_epoch, value)
+        captured["checkpoints"].append((task_id, worker_id, lease_epoch, value))
         return {"status": "running"}
 
     def append_assistant_message(conversation_id, content, task_id=None):
@@ -171,6 +171,9 @@ def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(m
         lease_epoch=3,
     )
 
-    assert captured["checkpoint"] == (14, "worker-1", 3, {"phase": "answer"})
+    assert captured["checkpoints"][0][:3] == (14, "worker-1", 3)
+    assert captured["checkpoints"][0][3]["phase"] == "research_task_started"
+    assert any(item[3]["phase"] == "answer" for item in captured["checkpoints"])
+    assert captured["checkpoints"][-1][3]["phase"] == "research_task_completed"
     assert captured["reply"] == (22, "research answer", 14)
-    assert result["answer"] == "research answer"
+    assert result["reply"] == "research answer"
