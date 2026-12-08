@@ -47,7 +47,7 @@
 | `llm-runtime` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
 | `platform-adapters` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
 | `programming` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
-| `quality` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
+| `quality` | CI نصب/تست مستقل Ubuntu موفق؛ Windows clean install در انتظار | CI تست بسته بدون Host موفق | ۵۲ تست مستقل پاس شدند | CLI و HTTP contract tests موفق | در حال تکمیل | PR #913؛ legacy runner و Windows package-data هنوز باز است |
 | `research` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
 | `sandbox` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
 | `self-improvement` | در انتظار | در انتظار | در انتظار | در انتظار | باز | |
@@ -77,3 +77,12 @@
 - تست‌های یکپارچه:
 - ایرادهای باقی‌مانده:
 - تصمیم نهایی:
+
+
+### شواهد Quality — PR #913
+
+- SHA تست‌شده: `ce0ab2642b1472d50028f834f6a1a0775b78e906`
+- محیط: GitHub Actions، Ubuntu، Python 3.12؛ ماژول در مسیر موقت خارج از checkout کپی شد و فقط همان پوشه نصب شد.
+- نتیجه: `52 passed` در تست‌های ماژول Quality، شامل isolated package install، persistence، HTTP adapters و import boundary.
+- Dependency Audit: موفق.
+- Windows clean install: هنوز اثبات نشده؛ تست کامل ویندوز پروژه جایگزین نصب مستقل خود بسته نیست.
