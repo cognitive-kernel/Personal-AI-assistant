@@ -8,7 +8,7 @@ standalone = false
 package = "portable-experience"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
 optional = []
 
 [capabilities]

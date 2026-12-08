@@ -1,6 +1,6 @@
-"""Compatibility alias for the Host-composed Experience source-check adapter."""
+"""Legacy public source-check shim for the Experience package."""
 import sys
 
-from .host.adapters import experience_source_checks as _host_adapter
+from .modules.experience import source_checks as _implementation
 
-sys.modules[__name__] = _host_adapter
+sys.modules[__name__] = _implementation

@@ -1,6 +1,6 @@
-"""Legacy compatibility shim; Experience composition lives in app.host.adapters."""
+"""Legacy public retrieval shim for the Experience package."""
 import sys
 
-from .host.adapters import experience_retrieval as _host_adapter
+from .modules.experience import retrieval as _implementation
 
-sys.modules[__name__] = _host_adapter._implementation
+sys.modules[__name__] = _implementation

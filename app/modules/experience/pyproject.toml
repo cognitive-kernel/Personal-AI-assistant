@@ -7,14 +7,17 @@ name = "portable-experience"
 version = "0.2.0"
 description = "Portable Experience domain module"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
 
 [tool.setuptools]
 packages = ["experience", "experience.api", "experience.application", "experience.domain", "experience.infrastructure"]
 package-dir = { experience = "." }
 
+[project.scripts]
+experience-api = "experience.api.app:main"
+
 [project.optional-dependencies]
-web = ["fastapi>=0.110", "pydantic>=2.0"]
+web = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
 
 [tool.setuptools.package-data]
 experience = ["assets/ui/*.html", "assets/ui/*.js"]

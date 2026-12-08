@@ -1,6 +1,6 @@
-"""Legacy compatibility shim; Experience composition lives in app.host.adapters."""
+"""Legacy public API shim for the standalone Experience HTTP package."""
 import sys
 
-from .host.adapters import experience_routes as _host_adapter
+from .modules.experience import api as _implementation
 
-sys.modules[__name__] = _host_adapter._implementation
+sys.modules[__name__] = _implementation

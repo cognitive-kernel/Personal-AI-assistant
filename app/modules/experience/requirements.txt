@@ -1,4 +1,5 @@
-# Optional HTTP API dependencies are declared in pyproject.toml.
+# Runtime and Starlette TestClient dependencies are declared in pyproject.toml.
 fastapi>=0.110,<1
 pydantic>=2,<3
 uvicorn[standard]>=0.27,<1
+httpx2>=2,<3
