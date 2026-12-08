@@ -47,7 +47,7 @@ def test_cloud_resources_core_has_no_mandatory_third_party_dependencies():
     manifest = (MODULE_ROOT / "module.toml").read_text(encoding="utf-8")
     assert "dependencies = []" in pyproject
     assert "external = []" in manifest
-    assert 'http = ["fastapi>=0.110,<1", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]' in pyproject
+    assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]' in pyproject
     for package in (
         '"cloud_resources.domain" = "domain"',
         '"cloud_resources.application" = "application"',
