@@ -44,11 +44,11 @@
 | `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
 | `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
 | `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
-| `quality` | `portable-answer-quality-primitives` | PR #913: CLI مستقل و HTTP contracts پیاده‌سازی شده؛ تست CI و Windows validation در انتظار؛ `standalone=false` حفظ شود |
+| `quality` | `portable-answer-quality-primitives` | PR #913: تست مستقل Linux/Windows و Dependency Audit موفق؛ runner قدیمی به‌عنوان Host compatibility adapter خارج از بسته نگه داشته شده؛ `standalone=false` تا بازبینی و دروازه‌های نهایی |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
-| `storage` | `portable-storage-primitives` | بررسی backend ports، migrations و مالکیت persistence |
+| `storage` | `portable-storage-primitives` | در حال تفکیک در `module/storage-independence`؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
 | `task-runtime` | `portable-task-runtime-contracts` | بررسی lifecycle، scheduling و قراردادهای task |
 
 ## برگه پیگیری مستقل هر ماژول
@@ -107,18 +107,33 @@
 - [ ] diff نهایی نسبت به `main` بازبینی شده است.
 - [ ] تأیید نهایی پیش از merge به `main` ثبت شده است.
 
-
-## پیگیری جاری — Quality (فقط همین ماژول)
+## پیگیری جاری — Quality
 
 - [x] تعریف قراردادهای HTTP نسخه‌دار برای answer، audit اختیاری و model inventory
 - [x] افزودن CLI مستقل و console entry point
 - [x] افزودن تست مرز import و تست قراردادهای HTTP
 - [x] تقویت تست نصب ایزوله و بررسی نبود import از `app`
-- [x] ثبت مستند تکمیل و migration log
-- [ ] موفقیت تست مستقل Quality روی HEAD نهایی PR #913
-- [ ] موفقیت کامل تست‌های مرتبط و بازبینی هشدارها
-- [ ] Windows clean install و بررسی package-data
-- [ ] تعیین تکلیف runner قدیمی `scripts/run_answer_quality_eval.py` که هنوز Host/Chat/Ollama را import می‌کند
-- [ ] فقط پس از بستن موارد بالا، تغییر `standalone=false` به `true`
+- [x] تست مستقل Linux و Windows موفق
+- [x] Dependency Audit موفق
+- [x] بررسی runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست
+- [ ] بازبینی نهایی PR #913 و بررسی هم‌ترازی base/integration
+- [ ] اجرای integration gateهای کل پروژه
+- [ ] فقط پس از تکمیل دروازه‌ها، تصمیم درباره تغییر `standalone=false` به `true`
 
-تا زمان تکمیل این موارد، هیچ ماژول دیگری شروع نمی‌شود.
+## پیگیری جاری — Storage
+
+- [x] همسان‌سازی نام distribution در `pyproject.toml` و `module.toml`
+- [x] حذف dependency اجباری استفاده‌نشده و جداسازی HTTP dependencies در extras
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] اصلاح scheduler برای الزام backup کامل چهار-store
+- [x] Linux isolated tests: 29 passed
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: 29 passed
+- [x] Windows core clean-install smoke test
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی کامل diff و consumerهای فعلی Storage
+- [ ] integration tests مربوط به backup/restore و migration
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی و تعیین وضعیت `standalone`
+
+**قاعده پیشروی:** ماژول بعدی پس از موفقیت تست‌های مستقل، clean-install و مرز معماری ماژول جاری می‌تواند آغاز شود؛ اما هیچ ماژولی تا تکمیل دروازه نهایی، `standalone=true` یا آماده merge به `main` اعلام نمی‌شود. تست یکپارچه کل پروژه همچنان شرط نهایی integration است.
