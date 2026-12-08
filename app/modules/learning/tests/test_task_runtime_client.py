@@ -147,7 +147,6 @@ def test_task_control_uses_versioned_public_resource_endpoints(monkeypatch):
     ]
 
 
-def test_task_runtime_configuration_is_false_without_endpoint_or_transport(monkeypatch):
+def test_task_runtime_configuration_is_false_without_external_endpoint(monkeypatch):
     monkeypatch.setattr(client, "_origin", lambda: None)
-    monkeypatch.setattr(client, "_HTTP_TRANSPORT", None)
     assert client.is_configured() is False

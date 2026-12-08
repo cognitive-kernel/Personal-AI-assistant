@@ -23,7 +23,10 @@ def test_learning_claim_coverage_is_exposed_through_public_api():
 
 
 def test_learning_task_runtime_http_client_is_exposed_through_public_api():
-    assert callable(task_runtime_client.configure_http_transport)
+    assert callable(task_runtime_client.create_managed_task)
+    assert callable(task_runtime_client.get_task)
+    assert callable(task_runtime_client.list_tasks)
+    assert callable(task_runtime_client.is_configured)
 
 
 def test_learning_legacy_candidate_migration_is_exposed_through_public_api():
