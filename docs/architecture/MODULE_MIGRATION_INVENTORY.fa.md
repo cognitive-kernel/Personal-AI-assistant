@@ -5,55 +5,65 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۸
 
-آخرین ممیزی کامل و موفق روی SHA cd7520a0e9575bfdd3879bb2cd8f3819f0028c71 انجام شد. پس از آن فقط مستندات Learning تغییر کرده‌اند؛ کد اجرایی در این baseline تغییر نکرده است.
+آخرین ممیزی کامل و موفق روی SHA `5a9cd68d3e7c93a30e9ef76ff0dbedcd485ef65e` انجام شد.
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435108)
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435108/artifacts/16131061824)
-- [Workflow تست مستقل ماژول‌ها و Host composition](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435220)
-- [Workflow ماتریس مستقل همهٔ ماژول‌ها](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976107694)
+- [Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009769)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009769/artifacts/16150186743)
+- [Workflow تست مستقل ماژول‌ها روی SHA شاخه](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022001970)
+- [Workflow تست مستقل Pull Request](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022009779)
 
 ### نتایج ممیزی ماشینی
 
-- ۱٬۶۷۹ فایل tracked در inventory؛ ۱٬۳۷۵ فایل در محدوده‌های اسکن ممیزی تحلیل شده‌اند.
-- صفر فایل tracked بی‌مالک و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
-- ۶٬۷۷۱ یال import ایستا؛ صفر یال کاندید بین‌ماژولی.
+- ۱٬۷۰۴ فایل tracked؛ ۱٬۴۰۰ فایل در محدودهٔ اسکن ممیزی تحلیل شدند.
+- صفر فایل tracked بی‌مالک و صفر فایل اختصاصی ماژول خارج از پوشهٔ مالک.
+- ۶٬۹۹۸ یال import ایستا؛ صفر یال کاندید بین‌ماژولی.
 - ۹۴ فایل دارای dynamic import؛ صفر dynamic import حل‌نشدهٔ تأییدنشده.
-- ۵۶۸ فایل path-sensitive؛ ۰ خطای parse.
-- صفر وابستگی import از ماژول به Host؛ صفر نقض مرز ماژول.
-- ۲۵ فایل UI ماژولی و صفر نقض مرز UI.
-- ۲۷۷ یال اتصال Host به نقاط ورود عمومی ماژول‌ها؛ صفر import داخلی Host از implementation ماژول‌ها.
-- صفر فایل legacy اختصاصی ماژول در Host؛ صفر نامزد منطق دامنه یا coupling داخلی در Host.
-- صفر وابستگی ماژول به Host port؛ صفر dependency از نوع Host port.
+- ۵۸۶ فایل path-sensitive؛ صفر خطای parse.
+- صفر وابستگی import از ماژول به Host؛ صفر نقض مرز ماژول و UI.
+- ۳۰۰ یال اتصال Host به entrypointهای عمومی؛ صفر import داخلی Host از implementation ماژول‌ها طبق قواعد ممیزی.
+- صفر نامزد منطق دامنه، coupling داخلی یا Host port در گزارش ماشینی.
 - ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد.
-- schema خروجی Learning شامل ۲۹ جدول مالک Learning و صفر foreign key بین‌ماژولی است؛ تست schema نیز موفق شد.
-- نتیجهٔ گیت ممیزی: **موفق**؛ فهرست blockerها خالی است.
+- نتیجهٔ گیت ممیزی: **موفق**؛ فهرست blockerهای ماشینی خالی است.
 
-توجه: این ممیزی گراف import و قواعد ایستا را اثبات می‌کند؛ به‌تنهایی استقلال اجرایی، رفتار مقصدهای اختیاری، rollback واقعی همهٔ migrationها یا نبود تمام دسترسی‌های runtime را ثابت نمی‌کند.
+این اعداد فقط نتیجهٔ ممیزی ماشینی‌اند و استقلال کامل runtime، ارتباط واقعی سرویس‌ها، یا نبود تمام callableهای درون‌پردازه‌ای را اثبات نمی‌کنند.
 
-### وضعیت تست‌های مستقل
+### نتایج تست مستقل
 
-- در ماتریس مستقل SHA 7c75cb6706f3bf263ff54d19043e38b98a406b30، تمام ۱۸ پکیج ماژولی تست شدند؛ شکست‌های آن اجرا به دو مورد Learning مربوط بود: تست‌های قدیمی transport تزریقی و تست Host composition که هنوز به transport درون‌پردازه‌ای وابسته بود.
-- این دو مورد اصلاح شدند. در اجرای بعدی SHA cd7520a0e9575bfdd3879bb2cd8f3819f0028c71، تست مستقل Learning، تست Host composition مربوط به Learning و تست schema registry همگی موفق شدند.
-- Research و Task Runtime در ماتریس قبلی موفق بودند؛ تست مستقل Research، Learning و Host composition پس از اصلاحات جداگانه دوباره اجرا شده‌اند.
-- تست کامل پروژه عمداً اجرا نشده است؛ workflow مربوط به آن روی شاخهٔ مهاجرت skip می‌شود. فقط تست‌های مستقل ماژول‌ها و تست‌های محدود Host composition اجرا می‌شوند.
+در اجرای push روی SHA دقیق شاخه:
 
-برای ثبت نتیجهٔ نهایی، اجرای مجدد ماتریس همهٔ ۱۸ ماژول روی یک SHA مشترک پس از پایان تغییرات باقی‌مانده الزامی است.
+- هر ۱۷ ماژول در runner جداگانه کپی، نصب و تست شد؛ تمام ۱۷ job موفق شدند.
+- هر ۴ تست مرزی Host نیز موفق شدند: Autonomous Engineering، Learning، Research و Schema Registry.
+- تست کامل پروژه به‌دلیل فعال نبودن گیت استقلال کامل، **skip** شد.
+- اجرای Pull Request نیز ماتریس ۱۷ ماژول و ۴ مرز Host را با موفقیت گذراند و تست کامل پروژه را skip کرد.
 
-### وضعیت Host
+### گیت اجرای تست کامل
 
-گیت فعلی هیچ import داخلی، Host port، فایل دامنه‌ای یا coupling ایستای باقی‌مانده‌ای در Host گزارش نمی‌کند. Host در این ممیزی فقط ۲۷۷ یال اتصال به API/entrypointهای عمومی را دارد. این نتیجه جایگزین بازبینی دستی lifecycle، startup، endpoint routing و پروتکل‌های runtime نیست.
+در commit `5a9cd68d`، workflow اصلاح شد تا اجرای تست کامل پروژه فقط زمانی مجاز باشد که مقدار `standalone = true` در manifest تمام ماژول‌ها تأیید شود. اکنون هر ۱۷ ماژول `standalone = false` دارند؛ بنابراین تست کامل پروژه نباید اجرا شود. صرف موفقیت تست مستقل هر ماژول به معنی تکمیل تمام معیارهای استقلال نیست.
 
-### وضعیت Learning و انتقال داده
+### بررسی دستی runtime — blocker باقی‌مانده
 
-- Learning مالک دیتابیس خصوصی، connection lifecycle، migrationها، schema history و repositoryهای خود است.
-- کلاینت‌های Learning برای Task Runtime، Research، Knowledge، Experience، Sandbox و Ollama در خود ماژول قرار دارند؛ ارتباط Task Runtime و سایر مقصدها از HTTP و قرارداد نسخه‌دار انجام می‌شود.
-- تزریق transport درون‌پردازه‌ای ASGI از Host حذف شده است. نبود endpoint باعث رفتار کاهش‌یافته می‌شود؛ مقصد فعال باید از طریق HTTP واقعی در تست integration تأیید شود.
-- دادهٔ مهمی در محیط توسعه وجود ندارد؛ با این حال migration/importer موجود غیرمخرب است و دیتابیس legacy را حذف یا تغییر نمی‌دهد.
-- standalone=false برای Learning حفظ می‌شود تا تمام مقصدهای اختیاری، اجرای clean-copy و rollback مستقل به‌طور کامل تأیید شوند.
+بررسی `app/main.py` نشان داد که orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است:
 
-### وضعیت standalone
+- Host هنوز handlerهای callable را از کدهای ریشه‌ای مانند `app.learning_tasks`، `app.learning_review_tasks`، `app.learning_curriculum_tasks`، `app.knowledge_lifecycle_tasks` و `app.learning_knowledge_graph_tasks` می‌سازد.
+- `sandbox_language_handler` و `factual_verification_handler` نیز به‌صورت callable محلی وارد registry می‌شوند.
+- Host هنوز `TaskRuntime` را مستقیماً می‌سازد و callback نگهداری/cleanup را به worker تزریق می‌کند.
+- در نتیجه، گزارش صفر import نقض‌شده، این وابستگی اجرایی را پوشش نداده است. این مسیر باید به endpointهای HTTP نسخه‌دار و کلاینت‌های متعلق به ماژول‌ها تبدیل شود؛ Host فقط endpoint config و lifecycle را مدیریت کند.
+- fallback مربوط به dead-letter نیز نباید با callable محلی اجرا شود؛ باید به سیاست داخلی Task Runtime یا یک قرارداد عمومی تبدیل شود.
 
-تمام ۱۸ ماژول در manifest فعلی standalone = false دارند. موفقیت تست مستقل یا ممیزی import به‌تنهایی برای تغییر این مقدار کافی نیست. هر ماژول باید علاوه بر این موارد، با کپی پوشهٔ خودش در محیط خالی نصب، import، اجرا و تست شود؛ وابستگی‌های اختیاری باید در حالت فعال و غیرفعال آزمایش شوند؛ و migration/rollback و حفظ state باید اثبات شوند.
+### وضعیت Task Runtime
+
+- API مستقل `task_runtime.api.create_app()` و `create_router()` اضافه شده است.
+- اجرای مستقل از طریق `python -m task_runtime` با پیش‌فرض loopback و پورت 8081 فراهم شده است.
+- تست‌های مستقل این ماژول و تست Host composition موفق‌اند.
+- با این وجود، تا حذف handlerهای درون‌پردازه‌ای Host و اثبات اجرای worker فقط با HTTP/CLI/file exchange، مقدار standalone=false باقی می‌ماند.
+
+### وضعیت داده و migration
+
+محیط توسعه دادهٔ مهمی ندارد و بازسازی دادهٔ آزمایشی قابل قبول است. این موضوع مجوز حذف بی‌برنامهٔ schema، migration، قرارداد یا قابلیت rollback نیست؛ migrationها باید همچنان قابل‌تکرار، قابل‌اعتبارسنجی و fail-closed باشند. هیچ دیتابیس عملیاتی یا دادهٔ کاربر در این مرحله هدف تغییر قرار نگرفته است.
+
+### وضعیت نهایی standalone
+
+هر ۱۷ ماژول در manifest فعلی `standalone = false` دارند. موفقیت ماتریس مستقل فقط نصب و تست پوشهٔ ماژول در محیط ایزولهٔ تعریف‌شده در CI را ثابت می‌کند؛ برای تأیید نهایی هنوز باید اجرای clean-copy واقعی، وابستگی‌های اختیاری در حالت فعال/غیرفعال، migration و rollback، مسیرهای runtime، و ارتباطات بیرونی نسخه‌دار تکمیل شوند.
 
 ## تصمیم معماری قطعی
 
