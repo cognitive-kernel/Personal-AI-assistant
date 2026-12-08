@@ -1,6 +1,6 @@
 # Research sources module
 
-Portable Research package with HTTPS-only public source discovery, private-address rejection, redirect validation, DNS-pinned transport, bounded planning and task contracts, checksummed plan-run history, and a FastAPI route factory with injected Host ports.
+Portable Research package with HTTPS-only public source discovery, private-address rejection, redirect validation, DNS-pinned transport, bounded planning and task contracts, checksummed plan-run history, module-owned Chat and Task Runtime HTTP clients, and an independently runnable FastAPI API.
 
 ## Install
 
@@ -8,13 +8,14 @@ Copy this directory into another project and run `python -m pip install .`. Impo
 
 ## APIs
 
-- `discover_sources(query, limit=3)`
-- `fetch_public_document(url, title_hint, max_chars=6000)`
-- `SourceDocument`, `SourceFetchError`, and result metadata types
+- `research.api.create_router()` builds the module-owned Research task and plan API.
+- `research.api.handle_research_task(...)` runs a task using primitive task identity and module-owned external clients.
+- `discover_sources(query, limit=3)` and `fetch_public_document(url, title_hint, max_chars=6000)` provide public-source acquisition.
+- `SourceDocument`, `SourceFetchError`, and result metadata types.
 
 ## Scope
 
-This package owns the Research API route factory as well as source acquisition, planning, task contracts and plan-run history. Chat conversation storage, model inference, task queue/worker and authentication are injected ports; the package does not import Host, Chat, Task Runtime or another module. There is no Research-specific UI; the application shell calls these API routes.
+This package owns source acquisition, planning, task contracts, plan-run history, API validation, loopback authentication, and its own HTTP clients. Chat conversations and Task Runtime task creation, lookup, and checkpoint persistence cross versioned HTTP contracts; local Ollama inference is accessed through a Research-owned client. No Host callback or sibling-module Python import is required for Research runtime behavior. The API can run without Chat or Task Runtime installed; conversation-backed features and task execution return controlled unavailable responses when those services are disabled. There is no Research-specific UI; the application shell calls these API routes.
 
 ## Tests
 
@@ -25,7 +26,7 @@ Run `python -m pytest tests`. The tests use deterministic fakes and do not requi
 
 This module owns its SQLite database path through `RESEARCH_DB_PATH` (default: `~/.research/research.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
 
-The module owns a checksummed `research_plan_runs` table. The Host injects `repository.record_run` into the resumable plan runner; it stores only the goal digest, validated plan, completion counts and status, never the raw goal or answer text. `get_run` and `list_runs` provide bounded retrieval.
+The module owns a checksummed `research_plan_runs` table. The module's private repository stores only the goal digest, validated plan, completion counts and status, never the raw goal or answer text. `get_run` and `list_runs` provide bounded retrieval.
 
 
 ## Research planning
@@ -35,12 +36,12 @@ The module owns a checksummed `research_plan_runs` table. The Host injects `repo
 
 ## Portable task contract
 
-`task_contracts.py` contains bounded research-task payload validation and execution orchestration. It receives checkpoint, answer, and optional conversation-persistence callbacks from the embedding application. It does not import the host task worker, model client, chat history store, or application database. Host-specific retry classification and task-ownership enforcement remain in the host adapter.
+`task_contracts.py` contains bounded research-task payload validation and execution orchestration. The Research application binds checkpoint, answer, and conversation-persistence operations to its own Task Runtime, Ollama, and Chat HTTP clients. The domain contract does not import the host task worker, model client, chat history store, or application database. Host-specific retry classification and task-ownership enforcement remain in the host adapter.
 
 
 ## Resumable research plans
 
-`plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference, source-backed answer generation, task checkpointing, and interruption signals are injected by the Host adapter.
+`plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference and task checkpointing are bound by the Research application through its own clients.
 
 
 ## Internal layout
@@ -49,7 +50,7 @@ The module owns a checksummed `research_plan_runs` table. The Host injects `repo
 - `application/`: resumable plan execution.
 - `adapters/`: public-source acquisition and DNS-pinned HTTP transport.
 - `infrastructure/`: private database, schema and plan-run repository.
-- `api/`: optional HTTP transport with injected Host ports.
+- `api/`: HTTP transport, request validation, loopback/bearer authentication, and public module exports.
 - Root-level modules remain compatibility facades.
 
 
