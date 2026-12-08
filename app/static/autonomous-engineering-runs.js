@@ -268,7 +268,7 @@
     button.disabled = true;
     status.textContent = "در حال ثبت عملیات پاک‌سازی…";
     try {
-      const started = await request("runs/cleanup", {method: "POST"});
+      const started = await request("runs/cleanup?confirm=true", {method: "POST"});
       const jobId = started.job_id;
       if (typeof jobId !== "string" || !jobId) throw new Error("شناسهٔ عملیات پاک‌سازی از سرویس دریافت نشد.");
       let state;
