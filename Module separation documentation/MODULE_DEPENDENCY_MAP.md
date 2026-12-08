@@ -102,3 +102,19 @@
 **شواهد Task Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke test موفق در [run #48114659627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48114659627).
 
 **محدوده شواهد:** package core مستقل است؛ وجود task handlers و maintenance callbacks در Host composition به معنی ناتمام‌بودن استقلال کامل اجرای همه task families است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Platform Adapters (PR #916)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `platform_module` core | Python standard library | runtime | PowerShell discovery، subprocess، hardware parsing، JSON، SQLite | بله | بدون third-party runtime dependency |
+| `platform_module.adapters.hardware` | `psutil` | optional | CPU/RAM telemetry | بله | فقط `metrics` extra؛ در نبود telemetry resource guard fail-closed |
+| `platform_module.cli` | `platform-adapters.diagnostics.v1` | public CLI/JSON contract | ارائه diagnostics مستقل و قابل مصرف | بله | خروجی JSON نسخه‌دار |
+| `platform_module.infrastructure.database` | `PLATFORM_ADAPTERS_DB_PATH` | configuration | private SQLite foundation | بله | schema version 0؛ فعلاً بدون domain tables |
+| Host `app.hardware` compatibility alias | `platform_module` public API | composition adapter | سازگاری importهای قبلی | بله | Host به module وابسته است؛ module از Host import نمی‌کند |
+| LLM Runtime | hardware/resource discovery | duplicated implementation | استقلال و جلوگیری از shared internal dependency | بله، با مالکیت مستقل | نباید Platform Adapters را به‌عنوان private shared package import کند |
+
+**شواهد Platform Adapters:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke/CLI tests موفق در [run #48116488488](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488488). Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل Platform Adapters موفق است؛ job جداگانه Legacy schema registry Host orchestration در همان workflow شکست دارد و متعلق به Learning migration/schema ownership است. بازبینی consumerهای واقعی و integration graph کل مخزن هنوز تکمیل نشده است.
