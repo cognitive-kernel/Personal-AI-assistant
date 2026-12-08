@@ -40,7 +40,7 @@ SANDBOX_LANGUAGE_TASK_TYPE = "sandbox.run_language"
 _IMAGE_REF = re.compile(
     r"^(?:python|docker\.io/library/python):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$"
 )
-_ALLOWED_PAYLOAD_KEYS = {"source_code", "timeout_seconds", "max_output_bytes"}
+_ALLOWED_PAYLOAD_KEYS = {"source_code", "input_data", "timeout_seconds", "max_output_bytes"}
 
 
 def handler_from_environment(
@@ -101,6 +101,15 @@ def handler_from_environment(
             raise ValueError("source_code must be non-empty text.")
         if len(source_code.encode("utf-8")) > 64 * 1024 or "\x00" in source_code:
             raise ValueError("source_code exceeds the allowed size or contains NUL characters.")
+        input_data = payload.get("input_data", "")
+        if (
+            not isinstance(input_data, str)
+            or "\x00" in input_data
+            or len(input_data.encode("utf-8")) > 8192
+        ):
+            raise ValueError("input_data must be NUL-free text of at most 8 KiB.")
+        if language != "python" and input_data:
+            raise ValueError("input_data is supported only for Python sandbox execution.")
 
         timeout_seconds = payload.get("timeout_seconds", 10)
         max_output_bytes = payload.get("max_output_bytes", 32 * 1024)
@@ -165,6 +174,7 @@ def handler_from_environment(
                 max_output_bytes=max_output_bytes,
                 control_check=control_check,
                 task_id=context.task_id,
+                stdin_text=input_data or None,
             )
         evidence = {
             "phase": "sandbox_finished",
