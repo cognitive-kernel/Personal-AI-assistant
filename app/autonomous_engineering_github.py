@@ -35,7 +35,11 @@ def github_api_json(gh: str, path: str, *, timeout: int = 15, run_command, repos
         page = int(match.group(1) or "1")
         if page > 1000:
             raise HTTPException(status_code=422, detail="شمارهٔ صفحهٔ تاریخچه معتبر نیست.")
-        endpoint = f"actions/workflows/autonomous-codex-engineering.yml/runs?per_page=100&page={page}"
+        endpoint = (
+            "actions/workflows/autonomous-codex-engineering.yml/runs?per_page=100"
+            if match.group(1) is None
+            else f"actions/workflows/autonomous-codex-engineering.yml/runs?per_page=100&page={page}"
+        )
     else:
         match = re.fullmatch(r"actions/runs/([1-9][0-9]{0,19})(/jobs\?per_page=100)?", path)
         if match is None:
