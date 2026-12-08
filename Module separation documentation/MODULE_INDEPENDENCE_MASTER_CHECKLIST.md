@@ -186,3 +186,29 @@
 - [ ] بازبینی نهایی PR #916 و تعیین وضعیت `standalone`
 
 **قاعده Platform Adapters:** تست مستقل Linux/Windows موفق است؛ با این حال `standalone=false` تا پایان بازبینی consumerها و integration gateها باقی می‌ماند.
+
+
+## پیگیری جاری — LLM Runtime
+
+- [x] تأیید core runtime بدون third-party runtime dependency
+- [x] نگه‌داشتن psutil و HTTP/server dependencies در extras اختیاری
+- [x] اصلاح test-only legacy schema import به public package
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] افزودن HTTP extra مطابق shared module test runner
+- [x] تقویت isolated packaging smoke test برای نبود Host و optional dependencies
+- [x] تست server extra، API factory و console entrypoint
+- [x] Linux isolated tests: **100 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **100 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: LLM Runtime isolated job موفق، **100 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی consumerهای Host مانند `app.ollama` و `app.usage_metrics`
+- [ ] بازبینی migration fragment قدیمی Learning در Host composition
+- [ ] بررسی remote API security و provider integration واقعی
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #917 و تعیین وضعیت `standalone`
+
+**قاعده LLM Runtime:** package core مستقل و تست‌های اختصاصی Linux/Windows موفق‌اند؛ اما تا بازبینی compatibility adapters، legacy migration surface و integration کل پروژه، `standalone=false` باقی می‌ماند.
