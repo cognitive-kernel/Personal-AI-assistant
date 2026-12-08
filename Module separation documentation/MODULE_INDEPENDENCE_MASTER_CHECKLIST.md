@@ -319,3 +319,32 @@
 - [ ] بازبینی نهایی PR #921 و تعیین وضعیت `standalone`
 
 **قاعده Knowledge:** نصب و تست مستقل Linux/Windows و benchmark موفق‌اند؛ اما تا تکمیل migration و Host integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Learning
+
+- [x] حذف FastAPI/Pydantic/OpenTelemetry از mandatory core runtime
+- [x] تعریف optional HTTP/test extras
+- [x] اصلاح package-dir و package-data برای API، fixtures، docs، prompts، UI assets و scripts
+- [x] اصلاح test-only Host imports در public API، legacy schema، migration، candidate، browser و task tests
+- [x] اصلاح generated-artifact CLI برای public package import
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] core clean-install smoke test با نبود Host/HTTP optional dependencies
+- [x] private SQLite schema v4 و package assets در isolated tests
+- [x] Linux isolated tests: **282 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **282 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Learning isolated job موفق
+- [x] Learning Host composition/review integration موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] اصلاح schema fingerprint baseline: 40 observed در برابر 38 expected
+- [ ] انتقال و حذف `self_improvement_proposals` از Learning legacy schema در Self Improvement ownership migration
+- [ ] بازبینی legacy Learning factual-data transfer/rollback و Host task ownership
+- [ ] بازبینی Sandbox/Task Runtime ports و Learning reviewer HTTP contract
+- [ ] full-project integration پس از رفع blockerهای schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #922 و تعیین وضعیت `standalone`
+
+**قاعده Learning:** package مستقل Linux/Windows و Host composition/review integration موفق‌اند؛ اما legacy schema registry همچنان blocker است. `standalone=false` باقی می‌ماند.
