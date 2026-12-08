@@ -290,3 +290,32 @@
 - [ ] بازبینی نهایی PR #920 و تعیین وضعیت `standalone`
 
 **قاعده Cloud Quota:** تست مستقل Linux/Windows موفق است؛ تا بازبینی Host migration/consumerها و integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Knowledge
+
+- [x] حذف FastAPI/Pydantic/OpenTelemetry از mandatory core runtime
+- [x] تعریف optional HTTP/test extras
+- [x] تکمیل package-dir mapping برای API و تمام لایه‌ها
+- [x] اصلاح Host-only test imports در public API و legacy transfer tests
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تفکیک core clean-install و optional HTTP packaging tests
+- [x] core smoke test با نبود Host/HTTP optional dependencies
+- [x] private SQLite schema v3 و package-data benchmark assets
+- [x] Acceptance benchmark: **10/10**
+- [x] Linux isolated tests: **95 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **95 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Knowledge isolated job موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی legacy Learning factual-data transfer/rollback
+- [ ] تکمیل Host task-ownership cutover
+- [ ] بازبینی Sandbox/Task Runtime injected ports و Learning reviewer HTTP contract
+- [ ] بررسی source-index DNS-pinned HTTPS/freshness در integration واقعی
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #921 و تعیین وضعیت `standalone`
+
+**قاعده Knowledge:** نصب و تست مستقل Linux/Windows و benchmark موفق‌اند؛ اما تا تکمیل migration و Host integration، `standalone=false` باقی می‌ماند.
