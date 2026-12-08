@@ -131,7 +131,7 @@ def test_autonomous_engineering_selector_contract_matches_the_page():
  
 def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_log_safety.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
 
     assert "def sanitize_workflow_log(" in backend
     assert "def workflow_failure_summary(" in backend
@@ -143,7 +143,7 @@ def test_autonomous_engineering_run_log_safety_has_a_single_backend_owner():
 
 def test_autonomous_engineering_run_history_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "run_history.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
 
     for function in (
         "def cached_run_diagnostics(",
@@ -179,7 +179,7 @@ def test_autonomous_engineering_settings_have_a_single_backend_owner():
 
 def test_autonomous_engineering_readiness_payload_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "readiness.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
 
     assert "def build_status_payload(" in backend
     assert "def collect_status(" in facade
@@ -208,7 +208,7 @@ def test_autonomous_engineering_run_log_payload_has_a_single_backend_owner():
 
 def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "pr_preflight.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
 
     assert "def has_open_autonomous_pr(" in backend
     assert "def _has_open_autonomous_pr(" in facade
@@ -220,7 +220,7 @@ def test_autonomous_engineering_pr_preflight_has_a_single_backend_owner():
 def test_autonomous_engineering_progress_projection_is_a_pure_backend():
     backend = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress_projection.py").read_text(encoding="utf-8")
     service = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress_service.py").read_text(encoding="utf-8")
-    facade = (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+    facade = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
 
     assert "def enrich_progress_payload(" in backend
     assert "def enrich_progress_from_github(" in service
@@ -404,7 +404,7 @@ def test_workflow_control_owns_dispatch_queue_clear_and_cancel_implementation():
     import ast
 
     facade = ast.parse(
-        (ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8")
+        (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
     )
     control = ast.parse(
         (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "control.py").read_text(encoding="utf-8")
