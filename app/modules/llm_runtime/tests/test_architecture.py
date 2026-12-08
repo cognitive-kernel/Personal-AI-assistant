@@ -48,5 +48,7 @@ def test_runtime_dependencies_are_optional_and_core_has_no_third_party_runtime()
     manifest = (MODULE_ROOT / "module.toml").read_text(encoding="utf-8")
     assert "dependencies = []" in pyproject
     assert 'hardware = ["psutil>=5.9,<8.0"]' in pyproject
+    assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2.0,<3.0"]' in pyproject
+    assert 'test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2.0,<3.0"]' in pyproject
     assert 'enabled_by_default = false' in manifest.split("[optional_dependencies.psutil]", 1)[1]
     assert 'portable-llm-runtime = "llm_runtime.api.app:main"' in pyproject
