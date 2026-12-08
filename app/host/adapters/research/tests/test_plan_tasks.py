@@ -82,14 +82,15 @@ timeout_ms = 60000
     assert os.environ["TASK_RUNTIME_API_BASE_URL"] == "http://127.0.0.1:8000"
 
 
-def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path):
+def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path, monkeypatch):
     from app.host.module_registry import ModuleRegistryError, discover_task_handlers
 
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     for module_name in ("research", "learning"):
         module_dir = tmp_path / module_name
         module_dir.mkdir()
         (module_dir / "module.toml").write_text(
-            '[task_handlers]\nendpoint="/api/tasks/execute"\ntask_types=["shared.task"]\n',
+            '[task_handlers]\ncontract="module-task-execution"\ncontract_version=1\nendpoint="/api/tasks/execute"\ntask_types=["shared.task"]\n',
             encoding="utf-8",
         )
     with pytest.raises(ModuleRegistryError, match="more than one module"):
