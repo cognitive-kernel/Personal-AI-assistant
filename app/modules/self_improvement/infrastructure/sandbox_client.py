@@ -124,7 +124,10 @@ def is_valid_test_image_reference(value: str) -> bool:
 
 
 def _docker_executable() -> Path:
-    raw = os.environ.get("SELF_IMPROVEMENT_DOCKER_EXECUTABLE", os.environ.get("SANDBOX_DOCKER_EXECUTABLE", "")).strip()
+    raw = (
+        os.environ.get("SELF_IMPROVEMENT_DOCKER_EXECUTABLE", "").strip()
+        or os.environ.get("SANDBOX_DOCKER_EXECUTABLE", "").strip()
+    )
     path = Path(raw).expanduser() if raw else Path()
     if not raw or not path.is_absolute() or not path.is_file():
         raise SandboxUnavailable("Configure an existing absolute Docker executable path.")
@@ -132,11 +135,14 @@ def _docker_executable() -> Path:
 
 
 def _workspace(path: str | Path) -> Path:
+    source = Path(path).expanduser()
+    if source.is_symlink():
+        raise SandboxUnavailable("Candidate workspace cannot be a symbolic link.")
     try:
-        root = Path(path).resolve(strict=True)
+        root = source.resolve(strict=True)
     except OSError as exc:
         raise SandboxUnavailable("Candidate workspace is unavailable.") from exc
-    if not root.is_dir() or root.is_symlink():
+    if not root.is_dir():
         raise SandboxUnavailable("Candidate workspace must be a regular directory.")
     return root
 
@@ -183,6 +189,7 @@ def _run_workspace(
         *command,
     ]
     started = time.monotonic()
+    last_consent_check = started
     try:
         process = subprocess.Popen(
             args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -208,8 +215,10 @@ def _run_workspace(
                         "Container execution exceeded its time limit.",
                     )
                 # Re-check revocable user consent while untrusted candidate code is running.
-                if int(elapsed * 2) != int(max(0.0, elapsed - 0.25) * 2) and not is_enabled():
-                    process.kill()
+                if time.monotonic() - last_consent_check >= 0.5:
+                    last_consent_check = time.monotonic()
+                    if not is_enabled():
+                        process.kill()
                     stdout, stderr = process.communicate()
                     out, _ = _bounded_output(stdout)
                     err, _ = _bounded_output(stderr)
