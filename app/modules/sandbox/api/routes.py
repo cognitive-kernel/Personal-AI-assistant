@@ -10,8 +10,15 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from ..application import consent as sandbox_consent
-from ..application.tasks import SANDBOX_TASK_TYPE, handler_from_environment
-from ..infrastructure.task_runtime_client import create_managed_task
+from ..application.tasks import (
+    SANDBOX_LANGUAGE_TASK_TYPE,
+    SANDBOX_TASK_TYPE,
+    SandboxConsentRevoked,
+    SandboxTaskInterrupted,
+    handle_sandbox_task,
+    handler_from_environment,
+)
+from ..infrastructure import task_runtime_client
 from .security import require_loopback_client
 
 
@@ -26,6 +33,18 @@ class SandboxRunRequest(BaseModel):
     max_output_bytes: StrictInt = Field(default=32768, ge=1, le=65536)
     priority: StrictInt = Field(default=0, ge=-100000, le=100000)
     request_id: UUID | None = None
+    model_config = ConfigDict(extra="forbid")
+
+
+class SandboxExecutionRequest(BaseModel):
+    contract_version: StrictInt = 1
+    task_type: str = Field(min_length=1, max_length=100)
+    task_id: StrictInt = Field(ge=1)
+    worker_id: str = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    payload: dict[str, Any]
+    checkpoint: dict[str, Any] | None = None
+
     model_config = ConfigDict(extra="forbid")
 
 
@@ -64,7 +83,7 @@ def queue_task(
     priority: int,
     dedupe_key: str,
 ) -> dict[str, Any]:
-    task = create_managed_task(SANDBOX_TASK_TYPE, payload, dedupe_key=dedupe_key, priority=priority)
+    task = task_runtime_client.create_managed_task(SANDBOX_TASK_TYPE, payload, dedupe_key=dedupe_key, priority=priority)
     if task is None:
         raise RuntimeError("Task Runtime is disabled or unavailable.")
     return task
@@ -153,5 +172,35 @@ def create_router() -> APIRouter:
             "task": task,
             "message": "Sandbox execution queued. Results are available through the local task API.",
         }
+
+    @router.post("/v1/tasks/execute")
+    def execute_sandbox_task(request: SandboxExecutionRequest) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Sandbox task contract version.")
+        if request.task_type not in {SANDBOX_TASK_TYPE, SANDBOX_LANGUAGE_TASK_TYPE}:
+            raise HTTPException(status_code=422, detail="Task type is not handled by Sandbox.")
+        try:
+            result = handle_sandbox_task(
+                request.payload,
+                request.checkpoint,
+                task_id=request.task_id,
+                worker_id=request.worker_id,
+                lease_epoch=request.lease_epoch,
+                allow_language_runners=request.task_type == SANDBOX_LANGUAGE_TASK_TYPE,
+            )
+        except SandboxTaskInterrupted as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"error_code": "task_interrupted", "message": str(exc)},
+            ) from exc
+        except SandboxConsentRevoked as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except task_runtime_client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Task Runtime is unavailable.") from exc
+        except (ValueError, TypeError, KeyError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail="Sandbox execution runtime failed.") from exc
+        return {"contract_version": 1, "result": result}
 
     return router

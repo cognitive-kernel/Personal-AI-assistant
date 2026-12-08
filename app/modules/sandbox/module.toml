@@ -13,7 +13,7 @@ optional = []
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Task handler still consumes a Task Runtime task context in-process (subprocess cutover pending)", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
 
 [database]
 engine = "sqlite"
@@ -53,3 +53,23 @@ image_env = "SANDBOX_PYTHON_IMAGE"
 max_timeout_seconds = 120
 timeout_ms = 120000
 fallback = "keep_execution_disabled_and_report_runtime_unavailable_without_host_execution"
+
+[api]
+base_path = "/api/sandbox"
+contract_version = 1
+endpoints = ["GET /consent", "POST /consent", "DELETE /consent", "POST /run", "POST /v1/tasks/execute"]
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "SANDBOX_API_TOKEN"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "SANDBOX_TASK_HANDLER_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/sandbox/v1/tasks/execute"
+base_url_env = "SANDBOX_API_BASE_URL"
+task_types = ["sandbox.run_python", "sandbox.run_language"]
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 150000
+fallback = "retry_task_when_sandbox_endpoint_is_unavailable"
