@@ -107,11 +107,11 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
 
     from app.host.module_registry import discover_task_handlers
     from app.modules.research.application import tasks as research_tasks
+    from app.modules.research.api import create_router as create_research_router
+    from app.modules.research.infrastructure import task_runtime_client
     from app.modules.task_runtime.api import create_app as create_task_runtime_app
     from app.modules.task_runtime.application.worker import TaskWorker
     from app.modules.task_runtime import get_task
-    from app.modules.task_runtime.infrastructure import manager as task_manager
-    from app.modules.task_runtime.infrastructure import task_runtime_client
 
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "integration.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "integration.lock"))
@@ -129,10 +129,7 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
     monkeypatch.setenv("TASK_RUNTIME_MODULES_BASE_URL", base_url)
 
     app = create_task_runtime_app()
-    app.include_router(__import__(
-        "app.modules.research.api.routes",
-        fromlist=["create_router"],
-    ).create_router())
+    app.include_router(create_research_router())
 
     server = uvicorn.Server(
         uvicorn.Config(app, host="127.0.0.1", port=port, log_level="critical")
