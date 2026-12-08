@@ -52,7 +52,7 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
             return "Research result over HTTP"
 
         monkeypatch.setattr(research_tasks.research_chat, "answer", answer)
-        modules_root = Path(__file__).resolve().parents[5] / "app" / "modules"
+        modules_root = Path(__file__).resolve().parents[1] / "app" / "modules"
         endpoints = discover_task_handlers(
             module_names={"research"},
             modules_root=modules_root,
