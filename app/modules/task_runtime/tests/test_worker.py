@@ -101,6 +101,7 @@ def test_worker_dispatches_to_a_versioned_http_module_endpoint(tmp_path, monkeyp
     assert opener.request.get_header("Authorization") == "Bearer research-secret"
     body = json.loads(opener.request.data.decode("utf-8"))
     assert body["contract_version"] == 1
+    assert body["task_type"] == "research.answer"
     assert body["task_id"] == task["id"]
     assert body["payload"] == {"message": "find source"}
     assert body["lease_epoch"] == completed["lease_epoch"]

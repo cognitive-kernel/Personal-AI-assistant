@@ -118,8 +118,9 @@ class _NoTaskRedirect(HTTPRedirectHandler):
 
 
 class _HTTPTaskHandler:
-    def __init__(self, endpoint: HTTPTaskEndpoint) -> None:
+    def __init__(self, endpoint: HTTPTaskEndpoint, *, task_type: str) -> None:
         self.endpoint = endpoint
+        self.task_type = task_type
 
     def __call__(
         self,
@@ -129,6 +130,7 @@ class _HTTPTaskHandler:
     ) -> dict[str, Any]:
         body = {
             "contract_version": 1,
+            "task_type": self.task_type,
             "task_id": context.task_id,
             "worker_id": context.worker_id,
             "lease_epoch": context.lease_epoch,
@@ -298,7 +300,7 @@ class TaskWorker:
         ):
             raise ValueError("exclude_task_types must be a non-empty tuple of non-empty strings.")
         self.handlers = {
-            key: (_HTTPTaskHandler(value) if isinstance(value, HTTPTaskEndpoint) else value)
+            key: (_HTTPTaskHandler(value, task_type=key) if isinstance(value, HTTPTaskEndpoint) else value)
             for key, value in handlers.items()
         }
         self.lease_seconds = lease_seconds
