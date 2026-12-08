@@ -23,6 +23,7 @@ class ContractServer:
             "lease_epoch": 3,
             "checkpoint": {"phase": "started"},
             "payload": {"trigger": "manual"},
+            "payload": {"trigger": "manual"},
         }
         self.consent = {"enabled": True, "user_consent": True, "consented_at": "2026-12-08T00:00:00Z"}
 

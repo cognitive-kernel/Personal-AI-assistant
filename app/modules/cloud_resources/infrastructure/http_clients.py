@@ -379,6 +379,8 @@ class CloudQuotaHTTPClient:
             raise CloudQuotaStoreError(f"Cloud Quota request failed (HTTP {exc.code}).") from exc
         except ExternalServiceUnavailable as exc:
             raise CloudQuotaStoreError("Cloud Quota endpoint is disabled or unavailable.") from exc
+        except ExternalServiceUnavailable as exc:
+            raise CloudQuotaStoreError("Cloud Quota endpoint is disabled or unavailable.") from exc
 
     def get_provider_consent(self, provider_id: str = KAGGLE_PROVIDER_ID) -> dict[str, Any]:
         if provider_id != self.KAGGLE_PROVIDER_ID:
