@@ -273,18 +273,14 @@ jobs:
           if ".github/workflows/independent-module-tests.yml" in changed:
               selected = modules
 
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("modules=" + json.dumps(selected) + chr(10))
-          print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
-
           # This branch is the final acceptance branch: validate every module
           # on one shared SHA rather than only path-selected modules.
           if event_name == "push" and os.environ.get("GITHUB_REF_NAME") == "refactor/independent-module-layout":
               selected = modules
-              with open(os.environ["GITHUB_OUTPUT"], "w", encoding="utf-8") as output:
-                  output.write("modules=" + json.dumps(selected) + chr(10))
-              print(f"Acceptance branch: selected all {len(selected)} modules.")
 
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("modules=" + json.dumps(selected) + chr(10))
+          print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
           PY
 
   learning-host-adapter:
