@@ -229,3 +229,17 @@ base_url_env = "OLLAMA_BASE_URL"
 default_base_url = "http://127.0.0.1:11434"
 timeout_ms = 45000
 fallback = "reviewer_unavailable"
+
+
+[task_handlers]
+enabled_by_default = true
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/learning/v1/tasks/execute"
+base_url_env = "LEARNING_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+task_types = ["learning.practical"]
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 180000
+fallback = "retry_when_learning_task_endpoint_or_optional_sandbox_dependency_is_unavailable"
