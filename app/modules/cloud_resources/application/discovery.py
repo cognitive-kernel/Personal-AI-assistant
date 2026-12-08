@@ -34,113 +34,21 @@ from ..domain.candidate_extraction import (
     candidate_source_rank as _candidate_source_rank,
 )
 
-# Optional host integrations are injected through this public runtime contract.
-# Importing this package never imports app/, Host, Task Runtime or Cloud Quota.
-class _RuntimeNotConfigured(RuntimeError):
-    pass
-
-
-def _runtime_unavailable(*args: Any, **kwargs: Any) -> Any:
-    raise CloudResourceError(
-        "Cloud Resources runtime adapter is not configured; inject the required external ports."
-    )
-
+# All optional runtime integrations are owned HTTP clients. The module can be
+# imported and its local functionality used without a Host or sibling package.
+from ..infrastructure import http_clients
 
 defaults: Any | None = None
-task_manager: Any = SimpleNamespace(
-    TaskManagerError=_RuntimeNotConfigured,
-    _timestamp=_runtime_unavailable,
-    get_task=_runtime_unavailable,
-    create_task=_runtime_unavailable,
-    get_task_by_dedupe_key=_runtime_unavailable,
-)
-web_sources: Any = SimpleNamespace(
-    SourceDocument=object,
-    discover_sources=_runtime_unavailable,
-    fetch_public_document=_runtime_unavailable,
-    result_url_identity=lambda url: _module_normalize_source_url(url)[0],
-)
+task_manager = http_clients.task_runtime
+web_sources = http_clients.research_sources
+_cloud_quota = http_clients.cloud_quota
+TaskInterrupted = http_clients.TaskInterrupted
+_runtime_configured = True
 
 
-class _CloudQuotaRuntimeNotConfigured(RuntimeError):
-    pass
-
-
-_cloud_quota: Any = SimpleNamespace(
-    KAGGLE_PROVIDER_ID="kaggle",
-    KAGGLE_QUOTA_CONSENT_VERSION="kaggle-quota-readonly-v1",
-    OCI_PROVIDER_ID="oracle_cloud",
-    OCI_LIMIT_CONSENT_VERSION="oci-readonly-limits-v1",
-    CloudQuotaStoreError=_CloudQuotaRuntimeNotConfigured,
-    import_legacy_cloud_resources=_runtime_unavailable,
-    get_provider_consent=_runtime_unavailable,
-    record_provider_consent=_runtime_unavailable,
-    list_provider_consent_events=_runtime_unavailable,
-    save_provider_quota_snapshot=_runtime_unavailable,
-    list_provider_quota_snapshots=_runtime_unavailable,
-    get_oci_limit_consent=_runtime_unavailable,
-    record_oci_limit_consent=_runtime_unavailable,
-    list_oci_limit_consent_events=_runtime_unavailable,
-    save_oci_limit_snapshot=_runtime_unavailable,
-    list_oci_limit_snapshots=_runtime_unavailable,
-)
-TaskInterrupted = _RuntimeNotConfigured
-_runtime_configured = False
-
-
-def configure_runtime(
-    *,
-    defaults_provider: Any,
-    task_manager_provider: Any,
-    web_sources_provider: Any,
-    task_interrupted_error: type[BaseException],
-    cloud_quota_provider: Any,
-) -> None:
-    """Inject optional Host services through stable ports; never import their implementations."""
-    required = (
-        (defaults_provider, ("cloud_resources_db_path",)),
-        (task_manager_provider, (
-            "TaskManagerError", "_timestamp", "get_task", "create_task",
-            "get_task_by_dedupe_key",
-        )),
-        (web_sources_provider, (
-            "SourceDocument", "discover_sources", "fetch_public_document",
-            "result_url_identity",
-        )),
-        (cloud_quota_provider, (
-            "CloudQuotaStoreError", "KAGGLE_PROVIDER_ID",
-            "KAGGLE_QUOTA_CONSENT_VERSION", "OCI_PROVIDER_ID",
-            "OCI_LIMIT_CONSENT_VERSION", "import_legacy_cloud_resources",
-            "get_provider_consent", "record_provider_consent",
-            "list_provider_consent_events", "save_provider_quota_snapshot",
-            "list_provider_quota_snapshots", "get_oci_limit_consent",
-            "record_oci_limit_consent", "list_oci_limit_consent_events",
-            "save_oci_limit_snapshot", "list_oci_limit_snapshots",
-        )),
-    )
-    for provider, attributes in required:
-        if any(not hasattr(provider, attribute) for attribute in attributes):
-            raise TypeError("Cloud Resources runtime provider is incomplete.")
-    if not isinstance(task_interrupted_error, type) or not issubclass(
-        task_interrupted_error, BaseException
-    ):
-        raise TypeError("task_interrupted_error must be an exception type.")
-
-    global defaults, task_manager, web_sources, TaskInterrupted
-    global _cloud_quota, _runtime_configured, _cloud_resources_service
-    defaults = defaults_provider
-    task_manager = task_manager_provider
-    web_sources = web_sources_provider
-    TaskInterrupted = task_interrupted_error
-    _cloud_quota = cloud_quota_provider
-    cloud_resources_database.configure_database_path(
-        lambda: defaults.cloud_resources_db_path
-    )
-    _cloud_resources_service = CloudResourcesService(
-        enqueue_discovery_task=lambda **kwargs: enqueue_discovery_task(**kwargs),
-        source_identity=web_sources.result_url_identity,
-    )
-    _runtime_configured = True
+def get_service() -> CloudResourcesService:
+    """Return the module-owned service backed by its private repository and HTTP clients."""
+    return _cloud_resources_service
 
 
 def _is_source_document(value: Any) -> bool:
@@ -246,42 +154,21 @@ def _assert_task_ownership(
         assert_current()
 
 
-def _import_legacy_cloud_quota_data() -> dict[str, int]:
-    """Copy legacy quota rows to their owner before Cloud Resources drops old tables."""
-    if not _runtime_configured or defaults is None:
-        return {}
-    source = Path(defaults.cloud_resources_db_path).expanduser().resolve()
-    if not source.is_file():
-        return {}
-    source_uri = source.as_uri() + "?mode=ro"
-    quota_tables = {
-        "provider_access_consents",
-        "provider_access_consent_events",
-        "provider_quota_snapshots",
-        "oci_limit_access_consents",
-        "oci_limit_consent_events",
-        "oci_limit_snapshots",
-    }
-    with closing(sqlite3.connect(source_uri, uri=True, timeout=10)) as connection:
-        existing = {
-            str(row[0])
-            for row in connection.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
-    if not existing.intersection(quota_tables):
-        return {}
-    # Import is idempotent and verifies every copied row against the destination.
-    # The source tables are retained until the following Cloud Resources migration
-    # commits, so a failed migration can be retried without losing legacy data.
-    return _cloud_quota.import_legacy_cloud_resources(str(source))
-
-
 def initialize_store() -> int:
-    """Import legacy quota state, then initialize the private Cloud Resources schema."""
-    _import_legacy_cloud_quota_data()
+    """Initialize only the private Cloud Resources schema.
+
+    Development database contents are disposable. Quota consent and snapshots
+    belong exclusively to Cloud Quota and are never copied between databases.
+    """
     cloud_resources_database.initialize_store(cloud_resources_schema.MIGRATIONS)
     return max(migration.version for migration in cloud_resources_schema.MIGRATIONS)
+
+
+def task_runtime_enabled() -> bool:
+    """Return whether the optional Task Runtime HTTP dependency is enabled."""
+    return os.environ.get("CLOUD_RESOURCES_TASK_RUNTIME_ENABLED", "true").strip().casefold() not in {
+        "0", "false", "no", "off", "disabled"
+    }
 
 
 def _settle_cooperative_discovery_interruption(task_context: Any) -> None:
@@ -293,7 +180,7 @@ def _settle_cooperative_discovery_interruption(task_context: Any) -> None:
         )
     if task["status"] in {"pause_requested", "cancel_requested"}:
         if (
-            task.get("lease_owner") != task_context.worker_id
+            task.get("worker_id", task.get("lease_owner")) != task_context.worker_id
             or not task.get("lease_expires_at")
             or task["lease_expires_at"] <= task_manager._timestamp()
         ):
@@ -323,7 +210,7 @@ def _reconcile_abandoned_discovery_runs() -> int:
     Task state is read through the Task Runtime API; Cloud Resources never opens
     or queries the Task Runtime database directly.
     """
-    if not _runtime_configured:
+    if not task_runtime_enabled():
         return 0
     with closing(_connect()) as connection:
         connection.execute("BEGIN IMMEDIATE")
@@ -340,7 +227,7 @@ def _reconcile_abandoned_discovery_runs() -> int:
             if (
                 task is None
                 or int(task["lease_epoch"]) != int(run["task_lease_epoch"])
-                or task["lease_owner"] != run["task_worker_id"]
+                or task.get("worker_id", task.get("lease_owner")) != run["task_worker_id"]
                 or task["status"] not in {"running", "pause_requested", "cancel_requested"}
                 or task["lease_expires_at"] is None
                 or task["lease_expires_at"] <= now
