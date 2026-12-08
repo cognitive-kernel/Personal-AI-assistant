@@ -17,8 +17,8 @@ from app.task_worker import TaskContext
 def review_store(tmp_path, monkeypatch):
     from tests.module_http_adapters import bridge_learning_experience
     bridge_learning_experience(monkeypatch)
-    # This fixture runs the monolith through its Host-provided in-process ASGI
-    # bridge; an inherited external URL would intentionally select network I/O.
+    # Task Runtime remains disabled by default; tests that need dispatch install
+    # an HTTP-opener fake at the module-owned client boundary. No Host transport is injected.
     monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "legacy-learning.db"))
@@ -32,6 +32,42 @@ def review_store(tmp_path, monkeypatch):
     initialize_learning_store()
     monkeypatch.setattr(db, "learning_connection", learning_database.connection)
     return TestClient(app, client=("127.0.0.1", 12345))
+
+
+
+def _mock_task_runtime_http(monkeypatch):
+    from app.modules.learning.infrastructure import task_runtime_client
+
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8000")
+
+    class Response:
+        def __init__(self, value):
+            self.raw = json.dumps(value).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit=-1):
+            return self.raw
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url == "http://127.0.0.1:8000/api/tasks/v1/managed"
+            assert request.get_header("X-contract-version") == "1"
+            body = json.loads(request.data.decode("utf-8"))
+            task = task_manager.create_task(
+                body["task_type"],
+                body["payload"],
+                priority=body["priority"],
+                max_attempts=body["max_attempts"],
+                dedupe_key=body["dedupe_key"],
+            )
+            return Response(task)
+
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: Opener())
 
 
 def _candidate(*, topic="Python candidate review", content="A temporary lesson with a specific testable claim."):
@@ -367,7 +403,8 @@ def test_peer_provider_rejects_plain_http_non_loopback(review_store, monkeypatch
     assert result["errors"][0]["error"] == "endpoint_must_be_https_or_loopback_without_credentials"
 
 
-def test_candidate_review_queue_is_idempotent_and_hash_gated(review_store):
+def test_candidate_review_queue_is_idempotent_and_hash_gated(review_store, monkeypatch):
+    _mock_task_runtime_http(monkeypatch)
     candidate_id, _job_id = _candidate()
     request = {
         "confirm": True,
@@ -517,6 +554,7 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
 
 
 def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_plan(review_store, monkeypatch, tmp_path):
+    _mock_task_runtime_http(monkeypatch)
     candidate_id, _job_id = _candidate(content="A candidate example.\n\n```python\nprint('safe example')\n```")
     request = {"confirm": True, "request_id": "8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88"}
     path = f"/api/learning/candidates/{candidate_id}/sandbox-test"
@@ -535,31 +573,10 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
     from app.modules.learning.api import sandbox_client as api_sandbox_client
-    from app.modules.learning.infrastructure import task_runtime_client
     monkeypatch.setattr(api_sandbox_client, "execution_status", lambda: {
         "available": True, "consent_enabled": True,
         "runtime_configured": True, "execution_enabled": True,
     })
-
-    class _TaskRuntimeResponse:
-        def __init__(self, value):
-            self._raw = json.dumps(value).encode("utf-8")
-        def __enter__(self): return self
-        def __exit__(self, *_args): return None
-        def read(self, _limit=-1): return self._raw
-
-    def _task_runtime_http(request, _timeout):
-        assert request.full_url == "http://task-runtime.internal/api/tasks/v1/managed"
-        assert request.get_header("X-contract-version") == "1"
-        body = json.loads(request.data.decode("utf-8"))
-        task = task_manager.create_task(
-            body["task_type"], body["payload"],
-            priority=body["priority"], max_attempts=body["max_attempts"],
-            dedupe_key=body["dedupe_key"],
-        )
-        return _TaskRuntimeResponse(task)
-
-    monkeypatch.setattr(task_runtime_client, "_HTTP_TRANSPORT", _task_runtime_http)
 
     queued = review_store.post(path, json=request)
     assert queued.status_code == 202, queued.text
