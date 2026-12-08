@@ -20,7 +20,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _IMAGE_REF = re.compile(
-    r"^(?:python|docker\\.io/library/python):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$"
+    r"^(?:python|docker[.]io/library/python):[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$"
 )
 _MAX_RESPONSE_BYTES = 16 * 1024
 _OUTPUT_LIMIT = 64 * 1024
