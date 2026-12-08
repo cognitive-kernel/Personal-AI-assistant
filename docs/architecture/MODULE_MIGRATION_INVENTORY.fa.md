@@ -2245,3 +2245,52 @@ app/
 Commitهای بعدی `512c25e` و `b0dc014` فقط مستندات ممیزی را به‌روزرسانی کرده‌اند؛ کد آزموده‌شده تغییر نکرده است.
 
 **این نتیجه فقط گیت نصب/import/test مستقل را سبز می‌کند.** هنوز هیچ manifest به `standalone=true` تغییر نکرده است. پیش از فعال‌سازی این وضعیت باید قرارداد تمام وابستگی‌های اختیاری، ارتباط بیرونی نسخه‌دار، timeout، fallback، رفتار مقصد غیرفعال و تست ارتباط مقصد فعال، برای تک‌تک ماژول‌ها بررسی شود.
+
+
+## ممیزی مجدد exact-head — ۲۰۲۶-۱۲-۰۸
+
+- SHA شاخه در زمان ممیزی: `094f67ffb86c56d67c8b9eb3d378a6197dd9817c`.
+- گزارش exact-head: [Module Isolation Audit run 47981350650](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47981350650).
+- اجرای ماتریس تست بسته‌ها و Host composition: [Independent Module Tests run 47981350595](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47981350595).
+- ممیزی روی SHA شاخه اجرا شده و گیت ساختاری موفق بوده است؛ نتیجهٔ PR merge-ref نیز جداگانه موفق گزارش شده است.
+
+### نتایج ممیزی exact-head
+
+| معیار | نتیجه |
+|---|---:|
+| فایل‌های tracked | ۱٬۶۸۹ |
+| فایل‌های تحلیل‌شده | ۱٬۳۸۵ |
+| یال‌های import ایستا | ۶٬۸۶۹ |
+| فایل‌های دارای dynamic import | ۹۴ |
+| فایل‌های حساس به مسیر | ۵۷۸ |
+| خطای parse | ۰ |
+| فایل tracked بدون مالک | ۰ |
+| فایل ماژول‌مالک خارج از پوشهٔ مالک | ۰ |
+| candidate cross-module import edges | ۰ |
+| legacy module-to-Host edges | ۰ |
+| نقض مرز ماژول | ۰ |
+| فایل‌های UI ماژولی / نقض UI | ۲۵ / ۰ |
+| Host composition edges | ۲۹۱ |
+| Host internal coupling candidates | ۰ |
+| Host internal module import edges | ۰ |
+| module Host-port candidates/dependencies | ۰ / ۰ |
+| قراردادهای ساختاری دیتابیس / خطا | ۱۷ / ۰ |
+| گیت ممیزی | موفق |
+
+گزارش فوق ۱۷ فایل manifest ماژولی و ۱۷ قرارداد دیتابیس را در این شاخه پوشش می‌دهد. بنابراین عدد ۱۸ که در یکی از snapshotهای قبلی این سند آمده بود، برای ساختار فعلی معتبر نیست؛ ۱۷ بستهٔ ماژولی در ماتریس تست مستقل وجود دارد.
+
+### تست‌های مستقل روی همین SHA
+
+- ۱۷ job مستقل ماژول، همگی موفق.
+- چهار job مربوط به Host composition و هماهنگی schema نیز موفق.
+- تست‌های audit و schema متعلق به Learning موفق.
+- schema خروجی Learning شامل ۲۹ جدول مالک Learning و صفر foreign key بین‌ماژولی است.
+- اجرای Full test suite پروژه در این شاخه طبق سیاست مهاجرت skip شده است؛ این نتیجه نباید به‌عنوان موفقیت تست کامل پروژه گزارش شود.
+
+### وضعیت پذیرش پس از این ممیزی
+
+این baseline فقط گیت ساختاری import/ownership و ماتریس تست‌های مستقل موجود را سبز می‌کند. هیچ‌یک از ۱۷ manifest به `standalone = true` تغییر نکرده است. هنوز باید برای هر ماژول، clean-copy واقعی، اجرای مستقل، قرارداد تمام وابستگی‌های اختیاری در حالت فعال/غیرفعال، timeout و fallback، و مالکیت کامل state/database/runtime به‌صورت black-box بررسی شود.
+
+در بازبینی کد runtime، قراردادهای مبتنی بر تزریق in-process هنوز در برخی بسته‌ها دیده می‌شوند؛ از جمله Cloud Resources، Experience و Self Improvement. وجود این قراردادها با ممنوعیت تزریق callable/object از Host سازگار نیست و باید با clientهای مستقل HTTP/CLI یا فایل تبادلی نسخه‌دار جایگزین و با تست ارتباط واقعی اثبات شود. این موارد با صفر بودن importهای ممنوع در ممیزی ایستا تناقض ندارند؛ ممیزی ایستا به‌تنهایی این نوع coupling رفتاری را کشف نمی‌کند.
+
+`main` و PR #905 در این مرحله ادغام نشده‌اند. تست کامل پروژه تا تکمیل جداسازی تمام بسته‌ها اجرا نمی‌شود.
