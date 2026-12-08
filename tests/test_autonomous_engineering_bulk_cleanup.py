@@ -20,21 +20,25 @@ class Background:
 def test_cleanup_pages_through_all_runs_and_deletes_only_completed_agent_runs(monkeypatch):
     monkeypatch.setattr(bulk, "_JOBS", {})
     background = Background()
-    pages = {
-        1: [
-            {"id": 10, "status": "completed", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
-            {"id": 11, "status": "in_progress", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
-            {"id": 12, "status": "completed", "path": ".github/workflows/other.yml@refs/heads/main"},
-        ],
-        2: [
-            {"id": 13, "status": "completed", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
-        ],
-    }
+    first_page = [
+        {"id": 10, "status": "completed", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
+        {"id": 11, "status": "in_progress", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
+        {"id": 12, "status": "completed", "path": ".github/workflows/other.yml@refs/heads/main"},
+    ] + [
+        {"id": 1000 + index, "status": "in_progress", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"}
+        for index in range(97)
+    ]
     calls = []
     def api(_gh, path, timeout=20):
         calls.append(path)
         page = int(path.rsplit("page=", 1)[1])
-        return {"workflow_runs": pages[page]}
+        if len(calls) == 1:
+            return {"workflow_runs": first_page}
+        if len(calls) == 2:
+            return {"workflow_runs": [
+                {"id": 13, "status": "completed", "path": bulk._WORKFLOW_PATH + "@refs/heads/main"},
+            ]}
+        return {"workflow_runs": []}
     deleted = []
     def run(command, timeout=20):
         deleted.append(command[-1])
@@ -55,7 +59,7 @@ def test_cleanup_pages_through_all_runs_and_deletes_only_completed_agent_runs(mo
     assert [path.rsplit("/", 1)[1] for path in deleted] == ["10", "13"]
     assert state["status"] == "completed"
     assert state["verified"] == 2
-    assert state["scanned"] == 4
+    assert state["scanned"] == 101
 
 
 def test_cleanup_rechecks_each_run_and_never_deletes_run_that_became_active(monkeypatch):
