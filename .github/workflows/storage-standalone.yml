@@ -1,0 +1,128 @@
+name: Storage Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/storage/**"
+      - ".github/workflows/storage-standalone.yml"
+  push:
+    branches:
+      - module/storage-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/storage/**"
+      - ".github/workflows/storage-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: storage-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  storage-linux:
+    name: Storage clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Storage outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/storage-standalone"
+          mkdir -p "$destination/app/modules"
+          cp -R "$GITHUB_WORKSPACE/app/modules/storage" "$destination/app/modules/storage"
+          touch "$destination/app/__init__.py" "$destination/app/modules/__init__.py"
+          test ! -e "$destination/app/host"
+          test "$(find "$destination/app/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Storage test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/storage-standalone/app/modules/storage
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Storage-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/storage-standalone/app/modules/storage
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/storage-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/storage-standalone/app/modules/storage"
+          TARGET="$target" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import storage
+          from storage import Migration, MigrationRunner
+
+          assert Migration(1, "probe", ("SELECT 1",)).checksum
+          assert MigrationRunner((Migration(1, "probe", ("SELECT 1",)),)).migrations
+          for optional in ("fastapi", "pydantic", "uvicorn", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Storage core clean-install smoke test passed on Linux.")
+          PY
+
+  storage-windows:
+    name: Storage clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Storage outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "storage-standalone"
+          $modules = Join-Path $destination "app\modules"
+          New-Item -ItemType Directory -Path $modules -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\storage") -Destination (Join-Path $modules "storage") -Recurse
+          New-Item -ItemType File -Path (Join-Path $destination "app\__init__.py") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $modules "__init__.py") -Force | Out-Null
+          if (Test-Path (Join-Path $destination "app\host")) { throw "Host code must not be present." }
+          if (@(Get-ChildItem -LiteralPath $modules -Directory).Count -ne 1) { throw "Expected only Storage." }
+      - name: Install Storage test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\storage-standalone\app\modules\storage
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Storage-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\storage-standalone\app\modules\storage
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "storage-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\storage-standalone\app\modules\storage"
+          $env:STORAGE_CORE_TARGET = $target
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["STORAGE_CORE_TARGET"])
+          import storage
+          from storage import Migration, MigrationRunner
+
+          assert Migration(1, "probe", ("SELECT 1",)).checksum
+          assert MigrationRunner((Migration(1, "probe", ("SELECT 1",)),)).migrations
+          for optional in ("fastapi", "pydantic", "uvicorn", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Storage core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
