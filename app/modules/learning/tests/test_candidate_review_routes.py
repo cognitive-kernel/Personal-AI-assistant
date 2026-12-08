@@ -9,7 +9,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.learning.api.candidate_review_routes import create_candidate_review_router
+from learning_module.api.candidate_review_routes import create_candidate_review_router
 
 
 def _connection_factory(path: Path):
