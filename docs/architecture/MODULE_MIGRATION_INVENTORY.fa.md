@@ -3,48 +3,57 @@
 > مبنا: درخت مخزن در شاخهٔ `refactor/independent-module-layout` در زمان تهیهٔ این سند. این سند فهرست اولیهٔ فایل‌های دامنه‌ای است؛ پیش از هر جابه‌جایی باید گراف import و مصرف مسیرهای فایل در همان SHA دوباره تولید شود.
 
 
-## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۷
+## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۸
 
-آخرین ممیزی exact-head روی SHA `777b97663a4e6465ffcea20109cf7fe583be3486` انجام شد.
+آخرین ممیزی کامل و موفق روی SHA cd7520a0e9575bfdd3879bb2cd8f3819f0028c71 انجام شد. پس از آن فقط مستندات Learning تغییر کرده‌اند؛ کد اجرایی در این baseline تغییر نکرده است.
 
-- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47872141243)
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47872141243/artifacts/16084220197)
-- [Workflow تست مستقل ۱۷ ماژول و Host composition](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47872141221)
+- [Workflow ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435108)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435108/artifacts/16131061824)
+- [Workflow تست مستقل ماژول‌ها و Host composition](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976435220)
+- [Workflow ماتریس مستقل همهٔ ماژول‌ها](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/47976107694)
 
-### نتایج ممیزی
+### نتایج ممیزی ماشینی
 
-- ۱٬۶۴۱ فایل tracked در inventory؛ ۱٬۳۳۷ فایل Python در محدوده‌های اسکن ممیزی تحلیل شده‌اند.
-- ۶۷۹ ورودی مالکیت صریح؛ صفر فایل بی‌مالک، صفر خطای manifest و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
-- ۶٬۷۰۴ یال import ایستا؛ صفر یال کاندید بین ماژول‌ها، صفر import از ماژول به Host و صفر نقض مرز ماژول.
-- ۹۵ محل dynamic import و ۱۲۳ فراخوانی؛ ۳ target پویا unresolved هستند و هر سه در allowlist مستند قرار دارند؛ مورد تأییدنشده صفر است.
-- ۸ محل dynamic file load؛ صفر نقض مرز بارگذاری فایل.
-- ۵۵۷ محل path-sensitive و ۶٬۱۷۳ رخداد marker مرتبط با مسیر، DB، lock، checkpoint و lease.
+- ۱٬۶۷۹ فایل tracked در inventory؛ ۱٬۳۷۵ فایل در محدوده‌های اسکن ممیزی تحلیل شده‌اند.
+- صفر فایل tracked بی‌مالک و صفر فایل ماژول‌مالک خارج از پوشهٔ مالک.
+- ۶٬۷۷۱ یال import ایستا؛ صفر یال کاندید بین‌ماژولی.
+- ۹۴ فایل دارای dynamic import؛ صفر dynamic import حل‌نشدهٔ تأییدنشده.
+- ۵۶۸ فایل path-sensitive؛ ۰ خطای parse.
+- صفر وابستگی import از ماژول به Host؛ صفر نقض مرز ماژول.
 - ۲۵ فایل UI ماژولی و صفر نقض مرز UI.
-- ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد؛ این نتیجه جایگزین آزمون migration/rollback اجرایی نیست.
-- صفر خطای parse و صفر فایل بی‌مالک در inventory.
-- هیچ ماژولی در گزارش به‌عنوان standalone تأیید نشده است.
+- ۲۷۷ یال اتصال Host به نقاط ورود عمومی ماژول‌ها؛ صفر import داخلی Host از implementation ماژول‌ها.
+- صفر فایل legacy اختصاصی ماژول در Host؛ صفر نامزد منطق دامنه یا coupling داخلی در Host.
+- صفر وابستگی ماژول به Host port؛ صفر dependency از نوع Host port.
+- ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد.
+- schema خروجی Learning شامل ۲۹ جدول مالک Learning و صفر foreign key بین‌ماژولی است؛ تست schema نیز موفق شد.
+- نتیجهٔ گیت ممیزی: **موفق**؛ فهرست blockerها خالی است.
 
-### موانع باقیمانده در Host
+توجه: این ممیزی گراف import و قواعد ایستا را اثبات می‌کند؛ به‌تنهایی استقلال اجرایی، رفتار مقصدهای اختیاری، rollback واقعی همهٔ migrationها یا نبود تمام دسترسی‌های runtime را ثابت نمی‌کند.
 
-گیت ممیزی همچنان **ناموفق** است؛ دو مورد coupling باقی مانده‌اند:
+### وضعیت تست‌های مستقل
 
-1. `app/host/adapters/autonomous_engineering/router.py`: Host هنوز diagnostics، کنترل صف، orchestration پردازش و routeهای runtime مربوط به Autonomous Engineering را نگه می‌دارد.
-2. `app/host/schema_registry.py`: Host هنوز schemaهای متعلق به ماژول‌ها و هماهنگی انتقال داده‌های legacy بین ماژول‌ها را تعریف می‌کند؛ schema و importerهای اختصاصی باید به مالک هر ماژول منتقل شوند.
+- در ماتریس مستقل SHA 7c75cb6706f3bf263ff54d19043e38b98a406b30، تمام ۱۸ پکیج ماژولی تست شدند؛ شکست‌های آن اجرا به دو مورد Learning مربوط بود: تست‌های قدیمی transport تزریقی و تست Host composition که هنوز به transport درون‌پردازه‌ای وابسته بود.
+- این دو مورد اصلاح شدند. در اجرای بعدی SHA cd7520a0e9575bfdd3879bb2cd8f3819f0028c71، تست مستقل Learning، تست Host composition مربوط به Learning و تست schema registry همگی موفق شدند.
+- Research و Task Runtime در ماتریس قبلی موفق بودند؛ تست مستقل Research، Learning و Host composition پس از اصلاحات جداگانه دوباره اجرا شده‌اند.
+- تست کامل پروژه عمداً اجرا نشده است؛ workflow مربوط به آن روی شاخهٔ مهاجرت skip می‌شود. فقط تست‌های مستقل ماژول‌ها و تست‌های محدود Host composition اجرا می‌شوند.
 
-### پیشرفت Learning
+برای ثبت نتیجهٔ نهایی، اجرای مجدد ماتریس همهٔ ۱۸ ماژول روی یک SHA مشترک پس از پایان تغییرات باقی‌مانده الزامی است.
 
-- schema اختصاصی Learning به migration نسخهٔ ۴ توسعه یافت؛ جدول retained knowledge و جداول staging/review کاندیداها در پایگاه دادهٔ خود Learning قرار گرفتند.
-- وابستگی خارجی از foreign keyهای این schema حذف شده و رابطه‌های داخلی Learning حفظ شده‌اند.
-- تغییر ستون `learning_experiences` در migration مربوط به Learning نگه داشته نشده است، چون مالکیت آن باید جداگانه در ماژول مربوط بررسی شود.
-- تست‌های schema، تکرارپذیری migration و Host composition برای Learning موفق شدند.
+### وضعیت Host
 
-### تست‌های مستقل
+گیت فعلی هیچ import داخلی، Host port، فایل دامنه‌ای یا coupling ایستای باقی‌مانده‌ای در Host گزارش نمی‌کند. Host در این ممیزی فقط ۲۷۷ یال اتصال به API/entrypointهای عمومی را دارد. این نتیجه جایگزین بازبینی دستی lifecycle، startup، endpoint routing و پروتکل‌های runtime نیست.
 
-در اجرای مستقل روی SHA بالا، هر ۱۷ job ماژول موفق شدند. دو job مربوط به Host composition برای Learning و Research نیز موفق بودند. تست کامل پروژه عمداً اجرا نشده است؛ شرط اجرای آن، رفع همهٔ couplingها و سبز شدن گیت‌های استقلال است.
+### وضعیت Learning و انتقال داده
+
+- Learning مالک دیتابیس خصوصی، connection lifecycle، migrationها، schema history و repositoryهای خود است.
+- کلاینت‌های Learning برای Task Runtime، Research، Knowledge، Experience، Sandbox و Ollama در خود ماژول قرار دارند؛ ارتباط Task Runtime و سایر مقصدها از HTTP و قرارداد نسخه‌دار انجام می‌شود.
+- تزریق transport درون‌پردازه‌ای ASGI از Host حذف شده است. نبود endpoint باعث رفتار کاهش‌یافته می‌شود؛ مقصد فعال باید از طریق HTTP واقعی در تست integration تأیید شود.
+- دادهٔ مهمی در محیط توسعه وجود ندارد؛ با این حال migration/importer موجود غیرمخرب است و دیتابیس legacy را حذف یا تغییر نمی‌دهد.
+- standalone=false برای Learning حفظ می‌شود تا تمام مقصدهای اختیاری، اجرای clean-copy و rollback مستقل به‌طور کامل تأیید شوند.
 
 ### وضعیت standalone
 
-هیچ ماژولی هنوز `standalone = true` تأیید نشده است. موفقیت تست‌های مستقل فعلی، به‌تنهایی همهٔ معیارها را اثبات نمی‌کند؛ ارتباط اختیاری مقصد فعال/غیرفعال، اجرای واقعی بدون Host، مالکیت کامل فایل‌ها، migration/rollback و نبود وابستگی‌های پنهان باید برای هر ماژول تکمیل شود.
+تمام ۱۸ ماژول در manifest فعلی standalone = false دارند. موفقیت تست مستقل یا ممیزی import به‌تنهایی برای تغییر این مقدار کافی نیست. هر ماژول باید علاوه بر این موارد، با کپی پوشهٔ خودش در محیط خالی نصب، import، اجرا و تست شود؛ وابستگی‌های اختیاری باید در حالت فعال و غیرفعال آزمایش شوند؛ و migration/rollback و حفظ state باید اثبات شوند.
 
 ## تصمیم معماری قطعی
 
