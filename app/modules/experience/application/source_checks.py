@@ -1,15 +1,18 @@
 """Portable source-evidence revalidation history owned by Experience.
 
-The package receives parent-record and network operations as callables. It does
-not import the host, Research, or any other module.
+Parent records are read through Experience's own service and public pages are
+re-fetched through its versioned Research HTTP client. No Host objects are injected.
 """
 from __future__ import annotations
 
 import hashlib
 from datetime import datetime, timezone
-from typing import Any, Callable
+from typing import Any
+from urllib.parse import urlparse
 
-from ..infrastructure import database, schema
+from ..infrastructure import database, schema, http_clients
+from ..domain.source_urls import normalize_source_url
+from . import service as experience
 
 MAX_SOURCES_PER_REFRESH = 3
 
@@ -55,17 +58,23 @@ def _record(*, experience_id: int, version: int, source_url: str,
     return dict(row)
 
 
-def refresh_experience_sources(
-    experience_id: int, *,
-    get_experience: Callable[[int], dict[str, Any]],
-    normalize_url: Callable[[str], str],
-    validate_url: Callable[[str], Any],
-    fetch_document: Callable[..., Any],
-) -> dict[str, Any]:
-    """Re-fetch at most three saved HTTPS sources and persist fingerprints only."""
+def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
+    """Re-fetch at most three saved HTTPS sources through Research and persist fingerprints only."""
     if isinstance(experience_id, bool) or not isinstance(experience_id, int) or experience_id < 1:
         raise ValueError("experience_id must be a positive integer.")
-    item = get_experience(experience_id)
+    item = experience.get_experience(experience_id)
+    normalize_url = normalize_source_url
+
+    def validate_url(value: str) -> None:
+        parsed = urlparse(value)
+        if (
+            parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None
+            or parsed.port not in (None, 443)
+        ):
+            raise ValueError("Research source URL must be a public HTTPS URL.")
+
+    fetch_document = http_clients.research.fetch_public_document
     if not isinstance(item, dict):
         raise ValueError("Experience record is invalid.")
     evidence = item.get("source_evidence", [])
