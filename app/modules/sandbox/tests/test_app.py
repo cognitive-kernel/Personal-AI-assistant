@@ -22,7 +22,7 @@ def test_standalone_main_binds_to_loopback(monkeypatch):
     assert captured["host"] == "127.0.0.1"
     assert captured["port"] == 8021
     assert captured["log_level"] == "warning"
-    assert any(route.path == "/healthz" for route in captured["app"].routes)
+    assert "/healthz" in captured["app"].openapi()["paths"]
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.0.2.10", "::"])
