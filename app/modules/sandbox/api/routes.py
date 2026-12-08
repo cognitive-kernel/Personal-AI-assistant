@@ -158,10 +158,11 @@ def create_router() -> APIRouter:
                 raise HTTPException(status_code=409, detail="Sandbox execution is not configured.")
             payload = {
                 "source_code": request.source_code,
-                "input_data": request.input_data,
                 "timeout_seconds": request.timeout_seconds,
                 "max_output_bytes": request.max_output_bytes,
             }
+            if request.input_data:
+                payload["input_data"] = request.input_data
             request_id = request.request_id or uuid.uuid4()
             dedupe_key = f"sandbox-api:{request_id}"
             task = queue_task(payload, request.priority, dedupe_key)
