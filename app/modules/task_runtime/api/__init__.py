@@ -10,6 +10,9 @@ __all__ = [
     "create_app",
     "require_loopback_client",
     "get_managed_task_types",
+    "start_workers",
+    "stop_workers",
+    "workers_running",
 ]
 
 
@@ -47,6 +50,9 @@ def __getattr__(name: str):
     elif name == "get_managed_task_types":
         from .config import get_managed_task_types
         value = get_managed_task_types
+    elif name in {"start_workers", "stop_workers", "workers_running"}:
+        from .worker_service import start_workers, stop_workers, workers_running
+        value = {"start_workers": start_workers, "stop_workers": stop_workers, "workers_running": workers_running}[name]
     else:
         raise AttributeError(name)
     globals()[name] = value

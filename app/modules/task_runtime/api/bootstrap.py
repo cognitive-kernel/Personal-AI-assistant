@@ -28,7 +28,13 @@ def create_app(*, title: str = "Task Runtime") -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         task_service.initialize_task_store()
-        yield
+        from .worker_service import start_workers_from_environment, stop_workers
+        workers_started = start_workers_from_environment()
+        try:
+            yield
+        finally:
+            if workers_started:
+                stop_workers(timeout=10.0)
 
     app = FastAPI(title=title, lifespan=lifespan)
     app.include_router(create_router())
