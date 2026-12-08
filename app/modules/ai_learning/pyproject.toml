@@ -3,28 +3,44 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "portable-ai-learning-evaluation"
+name = "portable-ai-learning"
 version = "0.1.0"
-description = "Standalone deterministic AI-learning evaluation primitives and packaged UI assets"
+description = "Portable AI Learning service, evaluation primitives and packaged UI assets"
 requires-python = ">=3.10"
-dependencies = [
-    "fastapi>=0.110,<1",
-    "pydantic>=2,<3",
-]
+dependencies = []
 
 [project.scripts]
 portable-ai-learning = "ai_learning.api.app:main"
 
 [tool.setuptools]
-packages = ["ai_learning", "ai_learning.api", "ai_learning.domain", "ai_learning.application", "ai_learning.adapters", "ai_learning.infrastructure", "ai_learning.infrastructure.database", "ai_learning.infrastructure.database.tests"]
-package-dir = { ai_learning = "." }
+packages = [
+    "ai_learning",
+    "ai_learning.api",
+    "ai_learning.domain",
+    "ai_learning.application",
+    "ai_learning.adapters",
+    "ai_learning.infrastructure",
+    "ai_learning.infrastructure.database",
+    "ai_learning.infrastructure.database.tests",
+]
+package-dir = {
+    ai_learning = ".",
+    "ai_learning.api" = "api",
+    "ai_learning.domain" = "domain",
+    "ai_learning.application" = "application",
+    "ai_learning.adapters" = "adapters",
+    "ai_learning.infrastructure" = "infrastructure",
+    "ai_learning.infrastructure.database" = "infrastructure/database",
+    "ai_learning.infrastructure.database.tests" = "infrastructure/database/tests",
+}
 include-package-data = true
 
 [tool.setuptools.package-data]
 ai_learning = ["assets/browser_extension/*", "assets/dashboard/*"]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "httpx2>=2.0,<3.0"]
-server = ["uvicorn[standard]>=0.27,<1"]
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+web = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
 browser = ["playwright>=1.50,<2.0"]
-web = ["fastapi>=0.110", "pydantic>=2.0"]
