@@ -5,7 +5,10 @@ from fastapi.testclient import TestClient
 
 from app import cloud_resources, db, spaced_repetition
 from app.main import app
-from app.db import learning_connection
+from app.modules.learning.infrastructure.database import (
+    connection as learning_module_connection,
+    ensure_initialized as initialize_learning_module_store,
+)
 
 
 def _setup(tmp_path, monkeypatch):
@@ -13,7 +16,8 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
-    with learning_connection() as connection:
+    initialize_learning_module_store()
+    with learning_module_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("spaced-repetition-test", "Spaced repetition test"),
