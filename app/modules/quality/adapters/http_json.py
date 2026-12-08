@@ -22,12 +22,14 @@ class JsonHttpClient:
         self.endpoint = endpoint
         self.timeout = float(timeout)
 
-    def request(self, *, method: str = "POST", payload: dict[str, Any] | None = None) -> Any:
+    def request(self, *, method: str = "POST", payload: dict[str, Any] | None = None, contract: str | None = None) -> Any:
         body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
-        request = Request(self.endpoint, data=body, method=method.upper(), headers={
-            "Accept": "application/json",
-            **({"Content-Type": "application/json"} if body is not None else {}),
-        })
+        headers = {"Accept": "application/json"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        if contract:
+            headers["X-Quality-Contract"] = contract
+        request = Request(self.endpoint, data=body, method=method.upper(), headers=headers)
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 raw = response.read(2_000_001)
@@ -74,7 +76,7 @@ class HttpModelInventory:
         self.client = JsonHttpClient(endpoint, timeout=timeout)
 
     def __call__(self) -> list[dict[str, Any]]:
-        result = self.client.request(method="GET")
+        result = self.client.request(method="GET", contract="quality.models.v1")
         models = result.get("models") if isinstance(result, dict) else result
         if not isinstance(models, list) or any(not isinstance(item, dict) for item in models):
             raise IntegrationError("model inventory response must be a list of objects")
