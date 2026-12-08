@@ -13,7 +13,7 @@ DEFAULT_MANAGED_TASK_TYPES = frozenset({
     "learning.knowledge_graph_review",
     "knowledge.validate",
     "programming.assist",
-    "cloud_resources.discover",
+    "cloud.discover_resources",
     "sandbox.run_python",
     "sandbox.run_language",
     "experience.test",

@@ -425,6 +425,7 @@ def startup() -> None:
         )
         return
     try:
+        os.environ.setdefault("CLOUD_RESOURCES_DB_PATH", str(defaults.cloud_resources_db_path))
         cloud_resources.initialize_store()
         cloud_resources.ensure_daily_discovery_scheduled()
     except Exception:
@@ -484,9 +485,8 @@ def startup() -> None:
     }
     # Programming's task handler is discovered from module.toml and called over HTTP.
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
-    system_handlers = {
-        cloud_resources.CLOUD_DISCOVERY_TASK_TYPE: cloud_resources.handle_discovery_task,
-    }
+    # Cloud Resources execution is routed through its manifest-declared HTTP contract.
+    system_handlers = discover_task_handlers(module_names={"cloud_resources"})
     # Sandbox task types are dispatched through module-owned HTTP endpoints.
     programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
     sandbox_language_handler = sandbox_tasks.handler_from_environment(allow_language_runners=True, expected_task_type=sandbox_tasks.SANDBOX_LANGUAGE_TASK_TYPE)

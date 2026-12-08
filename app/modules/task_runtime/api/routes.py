@@ -28,6 +28,7 @@ class ManagedTaskCreateRequest(BaseModel):
     dedupe_key: str = Field(min_length=1, max_length=200)
     priority: StrictInt = Field(default=0, ge=-100000, le=100000)
     max_attempts: StrictInt = Field(default=1, ge=1, le=20)
+    scheduled_at: datetime | None = None
     expected_task_type: str | None = Field(default=None, min_length=1, max_length=100)
     expected_payload: dict[str, Any] | None = None
     parent_context: dict[str, Any] | None = None
@@ -290,6 +291,7 @@ def create_task_router(
                 request.payload,
                 priority=request.priority,
                 max_attempts=request.max_attempts,
+                scheduled_at=request.scheduled_at,
                 dedupe_key=request.dedupe_key,
                 task_context=context,
                 expected_task_type=request.expected_task_type,
