@@ -293,6 +293,19 @@ class ExperienceTestRunRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+
+class ExperienceTaskExecutionRequest(BaseModel):
+    contract_version: StrictInt = Field(ge=1, le=1)
+    task_type: StrictStr = Field(min_length=1, max_length=100)
+    task_id: StrictInt = Field(ge=1)
+    worker_id: StrictStr = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    payload: dict[str, Any]
+    checkpoint: dict[str, Any] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
 @router.post("/{experience_id}/run-test", status_code=status.HTTP_202_ACCEPTED)
 def queue_experience_test(
     experience_id: int,
@@ -530,6 +543,39 @@ experience_v1_router = APIRouter(
     tags=["experience-v1"],
     dependencies=[Depends(require_loopback_client), Depends(require_experience_v1)],
 )
+
+
+@experience_v1_router.post("/tasks/execute")
+def execute_experience_task(request: ExperienceTaskExecutionRequest) -> dict[str, Any]:
+    """Versioned Task Runtime worker endpoint using primitive lease identity only."""
+    from ..infrastructure import http_clients as _clients, sandbox_client as _sandbox
+
+    if request.contract_version != 1:
+        raise HTTPException(status_code=422, detail="Unsupported Experience task contract version.")
+    if request.task_type != experience_tasks.EXPERIENCE_TEST_TASK_TYPE:
+        raise HTTPException(status_code=422, detail="Task type is not handled by Experience.")
+    try:
+        result = experience_tasks.handle_experience_test_task(
+            request.payload,
+            request.checkpoint,
+            task_id=request.task_id,
+            worker_id=request.worker_id,
+            lease_epoch=request.lease_epoch,
+        )
+    except _clients.TaskInterrupted as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={"error_code": "task_interrupted", "contract_version": 1},
+        ) from exc
+    except _clients.TaskRuntimeUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Task Runtime lease or checkpoint API is unavailable.") from exc
+    except (_sandbox.SandboxUnavailable, _clients.ResearchUnavailable) as exc:
+        raise HTTPException(status_code=503, detail="Experience optional execution dependency is unavailable.") from exc
+    except (ValueError, TypeError, KeyError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (RuntimeError, OSError) as exc:
+        raise HTTPException(status_code=503, detail="Experience task execution is temporarily unavailable.") from exc
+    return {"contract_version": 1, "result": result}
 
 
 @experience_v1_router.get("/experiences/search")
