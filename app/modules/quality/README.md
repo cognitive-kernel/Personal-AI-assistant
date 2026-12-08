@@ -24,9 +24,9 @@ The wheel exposes the `answer_quality` import package and the `quality-evaluate`
 
 The CLI communicates with external services only through versioned HTTP/JSON contracts. It does not import Host, Chat, Ollama clients, or another internal module.
 
-- Answer generation: POST `quality.answer.v1` with `{ "prompt": "..." }`; response `{ "answer": "..." }`.
-- Audit lookup (optional): POST `quality.audit.v1` with `{ "question": "..." }`; response is an audit metadata object or JSON `null`.
-- Model inventory: GET the configured endpoint; response is either a list of model objects or `{ "models": [...] }`.
+- Answer generation: POST JSON `{ "contract": "quality.answer.v1", "prompt": "..." }`; response `{ "answer": "..." }`.
+- Audit lookup (optional): POST JSON `{ "contract": "quality.audit.v1", "question": "..." }`; response is an audit metadata object or JSON `null`.
+- Model inventory: GET the configured endpoint with `X-Quality-Contract: quality.models.v1`; response is either a list of model objects or `{ "models": [...] }`.
 
 Example:
 
