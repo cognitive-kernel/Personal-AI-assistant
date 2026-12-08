@@ -3,7 +3,23 @@ from __future__ import annotations
 import sqlite3
 from typing import Any, Callable
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field, StrictBool, StrictStr
+from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr
+
+from .. import (
+    CloudResourceConflictError,
+    CloudResourceError,
+    CloudResourceNotFoundError,
+    ResourcePlanningError,
+    build_selection_plan,
+)
+from ..application import discovery
+from ..infrastructure.http_clients import (
+    ExternalServiceUnavailable,
+    RemoteTaskContext,
+    TaskInterrupted,
+    TaskManagerError,
+)
+from .security import require_loopback_client
 
 class ResourcePlanningRequest(BaseModel):
     min_cpu_count: Any = 1
@@ -28,11 +44,33 @@ class ClaimReviewRequest(BaseModel):
     expected_source_content_sha256: str = Field(min_length=64, max_length=64)
     review_status: str = Field(min_length=1, max_length=20)
 
-def create_cloud_resources_router(*, resource_service: Any, planner: Any,
-    require_client: Callable[..., Any], resource_error: type[BaseException],
-    not_found_error: type[BaseException], conflict_error: type[BaseException],
-    planning_error: type[BaseException]) -> APIRouter:
-    """Create discovery/review/planning routes without importing Host or Cloud Quota."""
+class ModuleTaskExecutionRequest(BaseModel):
+    contract_version: StrictInt = 1
+    task_type: StrictStr = Field(min_length=1, max_length=100)
+    task_id: StrictInt = Field(ge=1)
+    worker_id: StrictStr = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    payload: dict[str, Any]
+    checkpoint: dict[str, Any] | None = None
+
+    model_config = {"extra": "forbid"}
+
+def create_cloud_resources_router(*, resource_service: Any | None = None, planner: Any | None = None,
+    require_client: Callable[..., Any] | None = None, resource_error: type[BaseException] | None = None,
+    not_found_error: type[BaseException] | None = None, conflict_error: type[BaseException] | None = None,
+    planning_error: type[BaseException] | None = None) -> APIRouter:
+    """Create the module-owned HTTP API; optional ports exist only for isolated tests."""
+    if resource_service is None:
+        resource_service = discovery.get_service()
+    if planner is None:
+        from types import SimpleNamespace
+        planner = SimpleNamespace(build_selection_plan=build_selection_plan)
+    if require_client is None:
+        require_client = require_loopback_client
+    resource_error = resource_error or CloudResourceError
+    not_found_error = not_found_error or CloudResourceNotFoundError
+    conflict_error = conflict_error or CloudResourceConflictError
+    planning_error = planning_error or ResourcePlanningError
     required = ("latest_discovery_run", "list_candidates", "enqueue_discovery_task",
         "list_resource_selection_plans", "get_resource_selection_plan",
         "save_resource_selection_plan", "add_manual_candidate", "delete_candidate",
@@ -160,7 +198,42 @@ def create_cloud_resources_router(*, resource_service: Any, planner: Any,
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (OSError, RuntimeError, sqlite3.Error) as exc:
             raise HTTPException(status_code=503, detail="Cloud resource claim review storage is unavailable.") from exc
+
+
+    @router.post("/v1/tasks/execute")
+    def execute_discovery_task(request: ModuleTaskExecutionRequest) -> dict[str, Any]:
+        """Run one Cloud Resources task using only primitive lease identity over HTTP."""
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Cloud Resources task contract version.")
+        if request.task_type != discovery.CLOUD_DISCOVERY_TASK_TYPE:
+            raise HTTPException(status_code=422, detail="Task type is not handled by Cloud Resources.")
+        context = RemoteTaskContext(
+            task_id=request.task_id,
+            worker_id=request.worker_id,
+            lease_epoch=request.lease_epoch,
+            checkpoint_data=request.checkpoint,
+        )
+        try:
+            result = discovery.handle_discovery_task(
+                request.payload,
+                request.checkpoint,
+                context,
+            )
+        except TaskInterrupted as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"error_code": "task_interrupted", "contract_version": 1},
+            ) from exc
+        except TaskManagerError as exc:
+            raise HTTPException(status_code=409, detail="Task lease is no longer current.") from exc
+        except (ExternalServiceUnavailable, OSError, RuntimeError, ValueError) as exc:
+            raise HTTPException(status_code=503, detail="Cloud Resources task execution is temporarily unavailable.") from exc
+        return {"contract_version": 1, "result": result}
+
     return router
 
+create_router = create_cloud_resources_router
+
 __all__ = ["ResourcePlanningRequest", "ManualCandidateRequest",
-    "CandidateReviewRequest", "ClaimReviewRequest", "create_cloud_resources_router"]
+    "CandidateReviewRequest", "ClaimReviewRequest", "ModuleTaskExecutionRequest",
+    "create_cloud_resources_router", "create_router"]
