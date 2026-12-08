@@ -137,11 +137,12 @@ def execute_test(
         return _unavailable("Sandbox API endpoint is not configured.")
     body = {
         "source_code": source_code,
-        "input_data": input_data,
         "timeout_seconds": timeout_seconds,
         "max_output_bytes": max_output_bytes,
         "request_id": request_id,
     }
+    if input_data:
+        body["input_data"] = input_data
     request = Request(
         f"{base}/api/sandbox/run",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
