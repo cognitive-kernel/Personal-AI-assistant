@@ -299,14 +299,13 @@ The repository owner has confirmed that this project is still under active devel
 
 ## آخرین وضعیت exact-head شاخه — ۲۰۲۶-۱۲-۰۸
 
-- SHA: `65129aa7ec473a236fb87cdae68a68ec103b75a9`
-- [ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456) — به‌درستی **ناموفق** است، چون coupling اجرایی Task Runtime در Host شناسایی شده است.
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456/artifacts/16151550250)
-- [تست مستقل ۱۷ ماژول و ۴ مرز Host](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022758245) — تمام jobها موفق؛ تست کامل پروژه skip شده است.
+- SHA: `a8ea6f8eb69f485cbbdcd51bbe90be65fd43489b`
+- [ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865) — به‌درستی **ناموفق** است؛ ۸ coupling اجرایی Host ثبت شده‌اند.
+- [تست مستقل ۱۷ ماژول](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024091490) — در حال اجرا؛ نتیجهٔ نهایی باید قبل از اعلام موفقیت ثبت شود.
 
-نتایج ممیزی ماشینی: ۱٬۷۰۴ فایل tracked، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، ۶٬۹۹۸ یال import، صفر نقض import بین‌ماژولی، ۹۴ فایل dynamic-import، ۵۸۶ فایل path-sensitive، ۱۷ قرارداد DB و صفر خطای قرارداد. ممیزی یک blocker دارد: `app/main.py` هنوز Task Runtime را در Host می‌سازد و callableهای دامنه را به worker تزریق می‌کند.
+نتایج ممیزی ماشینی: ۱٬۷۰۴ فایل tracked، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، ۶٬۹۹۸ یال import، صفر نقض import بین‌ماژولی، ۹۴ فایل dynamic-import، ۵۸۶ فایل path-sensitive، ۱۷ قرارداد DB و صفر خطای قرارداد. ممیزی ۸ blocker دارد: `app/main.py` و ۷ adapter مربوط به Learning، Knowledge و Sandbox هنوز handlerهای دامنه را در Host اجرا می‌کنند یا وابستگی‌های Host را به آن‌ها تزریق می‌کنند.
 
-این blocker شامل handlerهای Learning و Knowledge، handlerهای Sandbox/Factual Verification، callbackهای maintenance/cleanup و fallback محلی dead-letter است. این ارتباط باید به HTTP نسخه‌دار، CLI/subprocess یا فایل تبادلی نسخه‌دار منتقل شود. صفر بودن نقض import جایگزین این معیار runtime نیست.
+مسیرهای blocker: `app/main.py`، `app/host/adapters/learning/learning_tasks.py`، `review_tasks.py`، `curriculum_tasks.py`، `knowledge_graph_tasks.py`، `app/host/adapters/knowledge/lifecycle_tasks.py`، `verification_tasks.py` و `app/host/adapters/sandbox_tasks.py`. همه باید به API/CLI/file exchange نسخه‌دار منتقل شوند. صفر بودن نقض import جایگزین این معیار runtime نیست.
 
 در commit `5a9cd68d` گیت workflow اصلاح شد: تست کامل پروژه فقط وقتی اجرا می‌شود که تمام manifestها `standalone = true` باشند. در SHA فعلی هر ۱۷ ماژول `standalone = false` هستند و تست کامل پروژه باید skip بماند.
 

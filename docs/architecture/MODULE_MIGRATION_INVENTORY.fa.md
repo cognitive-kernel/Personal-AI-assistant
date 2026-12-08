@@ -5,12 +5,11 @@
 
 ## ممیزی مجدد و baseline جاری — ۲۰۲۶-۱۲-۰۸
 
-آخرین SHA شاخه: `65129aa7ec473a236fb87cdae68a68ec103b75a9`.
+آخرین SHA شاخه: `a8ea6f8eb69f485cbbdcd51bbe90be65fd43489b`.
 
-- [آخرین Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456)
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456/artifacts/16151550250)
-- [Workflow تست مستقل ماژول‌ها روی push شاخه](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022758245)
-- [Workflow تست مستقل Pull Request](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767442)
+- [آخرین Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865/artifacts/16151900000)
+- [Workflow تست مستقل ماژول‌ها](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024091490)
 
 ### نتایج ممیزی ماشینی
 
@@ -21,12 +20,12 @@
 - ۵۸۶ فایل path-sensitive؛ صفر خطای parse.
 - صفر وابستگی import از ماژول به Host؛ صفر نقض مرز ماژول و UI.
 - ۳۰۰ یال اتصال Host به entrypointهای عمومی؛ صفر import داخلی Host از implementation ماژول‌ها طبق قواعد ممیزی.
-- صفر نامزد منطق دامنه و یک نامزد coupling داخلی Host.
+- صفر نامزد منطق دامنه و ۸ نامزد coupling داخلی Host.
 - ۱۷ قرارداد ساختاری دیتابیس و صفر خطای قرارداد.
 
 **گیت ممیزی مسدود است.**
 
-ممیزی جدید یک blocker را آشکار کرد: `app/main.py` هنوز Task Runtime را درون Host می‌سازد و handlerهای دامنه را به‌صورت callable محلی به worker می‌دهد. گزارش‌های قبلی این مورد را تشخیص نمی‌دادند؛ قاعدهٔ ممیزی و تست آن اصلاح شده‌اند تا تا زمان حذف این wiring، ممیزی موفق اعلام نشود.
+ممیزی جدید ۸ blocker اجرایی را آشکار کرده است: `app/main.py` و ۷ adapter مربوط به Learning، Knowledge و Sandbox هنوز اجرای handlerهای دامنه را درون Host انجام می‌دهند یا وابستگی‌های Host را به handlerهای ماژول تزریق می‌کنند. قواعد ممیزی و تست‌ها اصلاح شده‌اند تا تا زمان حذف این wiringها، ممیزی موفق اعلام نشود.
 
 ### نتایج تست مستقل
 
@@ -43,9 +42,16 @@
 
 ### بررسی دستی runtime — blockerهای اصلی
 
-بررسی `app/main.py` و adapterهای آن نشان داد orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است:
+بررسی `app/main.py` و adapterهای آن نشان داد orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است. ممیزی دستی ۸ مسیر زیر را به‌عنوان blocker ثبت می‌کند:
 
-- Host هنوز handlerهای callable را از adapterهای Learning و Knowledge می‌سازد؛ از جمله اجرای job، curriculum، review، knowledge lifecycle و knowledge graph.
+- `app/main.py`: ساخت workerهای Task Runtime، ثبت callableهای دامنه و تزریق callbackهای maintenance.
+- `app/host/adapters/learning/learning_tasks.py`: تزریق Task Runtime و connection به handlerهای Learning.
+- `app/host/adapters/learning/review_tasks.py`: اجرای درون‌پردازه‌ای handlerهای review.
+- `app/host/adapters/learning/curriculum_tasks.py`: wrapper و monkey-patch اجرای curriculum.
+- `app/host/adapters/learning/knowledge_graph_tasks.py`: اجرای منطق graph در Host.
+- `app/host/adapters/knowledge/lifecycle_tasks.py`: اجرای task اعتبارسنجی Knowledge در Host.
+- `app/host/adapters/knowledge/verification_tasks.py`: ترکیب Knowledge با سرویس‌های Host.
+- `app/host/adapters/sandbox_tasks.py`: تزریق Task Manager متعلق به Host به Sandbox.
 - `sandbox_language_handler` و `factual_verification_handler` نیز به‌صورت callable محلی وارد registry می‌شوند.
 - Host هنوز `TaskRuntime` را مستقیماً می‌سازد و callbackهای maintenance/cleanup را به worker تزریق می‌کند.
 - fallback مربوط به dead-letter نیز با callable محلی ساخته می‌شود.
@@ -55,6 +61,7 @@
 
 - API مستقل `task_runtime.api.create_app()` و `create_router()` اضافه شده است.
 - اجرای مستقل از طریق `python -m task_runtime` با پیش‌فرض loopback و پورت 8081 فراهم شده است.
+- `task_runtime.api.start_workers()` و `stop_workers()` برای مالکیت lifecycle workerها اضافه شده‌اند؛ این API فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callableهای Host را رد می‌کند.
 - تست‌های مستقل این ماژول و تست Host composition موفق‌اند.
 - این قابلیت‌ها هنوز جایگزین worker orchestration درون‌پردازه‌ای `app/main.py` نشده‌اند؛ بنابراین `standalone = false` باقی می‌ماند.
 
