@@ -1,44 +1,68 @@
 # AI Learning module
 
-> **Release status:** `standalone = false`. The package has its own ASGI application, SQLite store, Ollama HTTP client, and optional browser subprocess, but the Host compatibility layer still injects Host database settings and an in-process Ollama callable. Replace that injection with versioned configuration data before standalone acceptance.
+> **Release status:** `standalone = false` until the Host compatibility layer stops injecting Host database settings and an in-process Ollama callable, and all integration gates pass.
 
-This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. The core runtime has no mandatory third-party dependencies. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
+This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, private database, browser automation, API and dashboard assets.
+
+## Package and install
+
+- Distribution: `portable-ai-learning`
+- Import package: `ai_learning`
+- Python: `>=3.10`
+- Core runtime dependencies: none
+
+Install the core from this directory:
+
+```bash
+python -m pip install .
+```
+
+Optional extras:
+- HTTP routes: `python -m pip install '.[http]'`
+- Standalone ASGI server: `python -m pip install '.[server]'`
+- Tests: `python -m pip install '.[test]'`
+- Playwright browser automation: `python -m pip install '.[browser]'`
+
+Playwright/Chromium are not required for package installation, import, evaluation or non-browser service operations. The managed browser bootstrap is used only when visible-browser automation is enabled.
 
 ## Owned resources
 
-- Course, topic, lesson, run, content-version, and source-validation use cases in service.py.
-- Visible browser worker and managed Chromium provisioning in browser_automation.py and browser_runtime.py.
-- Optional FastAPI routes and dashboard UI in routes.py and ui.py, protected by the module-owned loopback security boundary.
-- Bounded chat-context retrieval and query tracing in integration.py.
+- Course, topic, lesson, run, content-version and source-validation use cases.
+- Visible browser worker and managed Chromium provisioning.
+- Optional FastAPI routes and dashboard UI, protected by the module-owned loopback security boundary.
+- Bounded chat-context retrieval and query tracing.
 - Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
-- Private SQLite store, checksummed migrations, and fail-closed schema validation.
+- Private SQLite store, checksummed migrations and fail-closed schema validation.
 - Environment-based feature gates and configurable database path.
-- Module-owned Ollama embedding client using `AI_LEARNING_OLLAMA_BASE_URL`, `AI_LEARNING_OLLAMA_EMBEDDING_MODEL`, and `AI_LEARNING_OLLAMA_TIMEOUT_SECONDS`; defaults target loopback Ollama and fail closed when unavailable.
+- Module-owned Ollama embedding HTTP client using `AI_LEARNING_OLLAMA_BASE_URL`, `AI_LEARNING_OLLAMA_EMBEDDING_MODEL` and `AI_LEARNING_OLLAMA_TIMEOUT_SECONDS`.
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The package owns its FastAPI routes, dashboard UI, and loopback security. FastAPI/Pydantic are optional in the `http` extra (`python -m pip install '.[http]'`); the standalone server uses the `server` extra (`python -m pip install '.[server]'`). Browser automation uses the `browser` extra (`python -m pip install '.[browser]'`) or its documented on-demand Playwright bootstrap. The package owns its FastAPI routes, dashboard UI, and loopback security; the Host only mounts the routers and may configure optional runtime providers. `ai_learning.api.app:create_app` also exposes a Host-free ASGI application, and the optional `server` extra provides the `portable-ai-learning` command bound to loopback. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Host Ollama, or Host network code.
+## Standalone API and security
+
+`ai_learning.api.app:create_app` builds a Host-free ASGI application. The optional `server` extra provides the `portable-ai-learning` command, which binds to `127.0.0.1:8010`; remote binding is unsupported. The module-owned API security dependency rejects non-loopback clients.
+
+The standalone application initializes only the AI Learning-owned SQLite database and uses module-owned environment configuration and Ollama HTTP embedding adapter. The Host compatibility layer still injects legacy settings and an in-process Ollama callable; that compatibility path must be removed or converted to versioned primitive configuration before final standalone acceptance.
 
 ## Database
 
-The module owns its SQLite database. Configure `AI_LEARNING_DB_PATH`; the default is `data/ai_learning.db`. The host adapter may initialize this store, but it must not substitute the host application's general database.
+The module owns its SQLite database. Configure `AI_LEARNING_DB_PATH`; the default is `data/ai_learning.db`. The Host adapter may initialize this store, but it must not substitute the Host application's general database.
 
 ## Install and verify
 
 ```bash
-python -m pip install .
-python -m pytest tests
+python -m pip install '.[test]'
+python -m pytest -q tests
 ```
 
 The package's deterministic evaluation metrics are regression signals, not proof of factual correctness. Browser assets are packaged resources, and Playwright/Chromium are optional runtime requirements only when visible-browser automation is enabled.
-
 
 ## Internal layout
 
 - `domain/`: feature gates and deterministic evaluation.
 - `application/`: learning use cases and retrieval integration ports.
-- `adapters/`: visible browser automation, managed browser runtime and pinned HTTP transport.
+- `adapters/`: visible browser automation, managed browser runtime, Ollama HTTP and pinned network transport.
 - `infrastructure/`: private SQLite store and migrations.
-- `api/`: module-owned HTTP routes and dashboard UI.
+- `api/`: module-owned HTTP routes, standalone ASGI app and dashboard UI.
 - `assets/`: module-owned browser extension and dashboard resources.
 - Root-level modules remain compatibility facades.
