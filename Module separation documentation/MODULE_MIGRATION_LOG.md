@@ -94,3 +94,19 @@
 - موانع integration: Host هنوز Learning job/curriculum/review/sandbox-review، Knowledge validation، Learning knowledge-graph review و factual claim verification را با callable handlers اجرا می‌کند؛ Learning maintenance و sandbox cleanup نیز callbackهای Host هستند. این task handlers باید در ماژول مالک به endpointهای نسخه‌دار منتقل شوند.
 - تصمیم: `standalone=false` باقی می‌ماند؛ Task Runtime package به‌تنهایی مستقل است، اما تمام task families برنامه هنوز از Host جدا نشده‌اند.
 - PR [#915](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/915) باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-08 — Platform Adapters / PR #916
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`.
+- شاخه: `module/platform-adapters-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit کد/CI در این ثبت: `9733c35c1b9f122783bff07492cdd8577f3050cd`.
+- Distribution: `portable-platform-adapters`؛ import: `platform_module`؛ CLI: `platform-adapters` و `python -m platform_module`.
+- تغییرات: افزودن CLI تشخیصی JSON با contract `platform-adapters.diagnostics.v1`؛ افزودن schema_version=0 برای پایگاه داده بدون domain table؛ اختیاری‌کردن psutil در metrics extra؛ test extra؛ اصلاح test import از `app.modules...` به public package؛ AST boundary test؛ dedicated Linux/Windows clean-copy workflow و core smoke test.
+- شواهد: [Platform Adapters Standalone run #48116488488](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488488)؛ Linux **62 passed** و Windows **62 passed**؛ در هر دو سیستم core clean-install و CLI entrypoint موفق.
+- Independent Module Tests: job `platform_adapters (isolated)` موفق با **62 passed** در [run #48116488247](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488247).
+- Dependency Audit موفق در [run #48116488412](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488412).
+- شکست job جداگانه Legacy schema registry مربوط به Learning migration fingerprint و ownership جدول Self Improvement است؛ به‌عنوان نقص Platform Adapters ثبت نمی‌شود.
+- موارد باز: بازبینی consumerهای `app.hardware` و compatibility aliases؛ اطمینان از عدم coupling با LLM Runtime؛ تست عملی PowerShell در Windows؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
+- مستندات: [گزارش تکمیل Platform Adapters](PLATFORM_ADAPTERS_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند تا موارد integration/consumer review تکمیل شوند. PR #916 باز و draft است؛ merge به `main` انجام نشده.
