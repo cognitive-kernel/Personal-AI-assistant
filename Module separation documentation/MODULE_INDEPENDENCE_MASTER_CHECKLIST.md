@@ -49,7 +49,7 @@
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
 | `storage` | `portable-storage-primitives` | PR #914 در حال بازبینی؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
-| `task-runtime` | `portable-task-runtime-contracts` | بررسی lifecycle، scheduling و قراردادهای task |
+| `task-runtime` | `portable-task-runtime-contracts` | PR #915 در حال بازبینی؛ Linux/Windows isolated tests هرکدام 62 passed؛ package core مستقل، ولی task handlerهای in-process و Host maintenance callbacks هنوز blocker هستند |
 
 ## برگه پیگیری مستقل هر ماژول
 
@@ -139,3 +139,25 @@
 - [ ] بازبینی نهایی و تعیین وضعیت `standalone`
 
 **قاعده پیشروی:** ماژول بعدی پس از موفقیت تست‌های مستقل، clean-install و مرز معماری ماژول جاری می‌تواند آغاز شود؛ اما هیچ ماژولی تا تکمیل دروازه نهایی، `standalone=true` یا آماده merge به `main` اعلام نمی‌شود. تست یکپارچه کل پروژه همچنان شرط نهایی integration است.
+
+
+## پیگیری جاری — Task Runtime
+
+- [x] همسان‌سازی distribution metadata و افزودن console script `task-runtime`
+- [x] جداسازی HTTP dependencies در extra اختیاری و test-client در `requirements.txt`
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تقویت clean-install test با `--no-deps`، `-I -S` و بررسی نبود optional dependencies
+- [x] Linux isolated tests: **62 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **62 passed**
+- [x] Windows core clean-install smoke test
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] انتقال Learning job/curriculum/review/sandbox-review handlers به endpointهای مالک
+- [ ] انتقال Knowledge validation و Learning knowledge-graph review به endpointهای مالک
+- [ ] انتقال factual claim verification به endpoint مالک
+- [ ] حذف Host maintenance callbacks از مسیر standalone
+- [ ] cross-process crash/restart و lease recovery validation
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی و تعیین وضعیت `standalone`
+
+**قاعده Task Runtime:** package core مستقل است، اما تا انتقال تمام task handlerهای in-process و maintenance callbacks به قراردادهای نسخه‌دار ماژول‌های مالک، `standalone=false` باقی می‌ماند.
