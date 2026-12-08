@@ -101,6 +101,14 @@ def create_task_router(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
+    def _public_task(task: dict[str, Any]) -> dict[str, Any]:
+        """Expose the versioned worker identity name, not the private DB column."""
+        result = dict(task)
+        if "worker_id" not in result and "lease_owner" in result:
+            result["worker_id"] = result["lease_owner"]
+        result.pop("lease_owner", None)
+        return result
+
 
     @router.post("", status_code=202)
     def create_task(request: TaskCreateRequest) -> dict[str, Any]:
@@ -297,7 +305,7 @@ def create_task_router(
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
-        return {"contract_version": 1, "task": task}
+        return {"contract_version": 1, "task": _public_task(task)}
 
     @router.get("/v1/by-dedupe-key/{dedupe_key}")
     def get_task_by_dedupe_key(dedupe_key: str) -> dict[str, Any]:
@@ -327,7 +335,7 @@ def create_task_router(
             _raise_task_error(exc)
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return {"contract_version": 1, "task": task}
+        return {"contract_version": 1, "task": _public_task(task)}
 
     @router.post("/v1/{task_id}/cancel")
     def cancel_managed_task(task_id: int) -> dict[str, Any]:
