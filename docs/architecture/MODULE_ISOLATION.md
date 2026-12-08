@@ -296,3 +296,17 @@ The repository owner has confirmed that this project is still under active devel
 - Keep structural migration tests: fresh database creation, sequential schema upgrades, transaction rollback on failed migration, checksum validation, and fail-closed behavior for unknown schemas.
 - This policy does not permit deleting source code, manifests, configuration, assets, fixtures, tests, or documentation. It only removes the requirement to preserve disposable runtime/database contents.
 - Do not mark a module standalone until its database and all other dependencies are owned by the module and the isolated-package acceptance tests pass.
+
+## آخرین وضعیت exact-head شاخه — ۲۰۲۶-۱۲-۰۸
+
+- SHA: `65129aa7ec473a236fb87cdae68a68ec103b75a9`
+- [ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456) — به‌درستی **ناموفق** است، چون coupling اجرایی Task Runtime در Host شناسایی شده است.
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022767456/artifacts/16151550250)
+- [تست مستقل ۱۷ ماژول و ۴ مرز Host](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48022758245) — تمام jobها موفق؛ تست کامل پروژه skip شده است.
+
+نتایج ممیزی ماشینی: ۱٬۷۰۴ فایل tracked، صفر فایل بی‌مالک، صفر فایل ماژولی خارج از پوشهٔ مالک، ۶٬۹۹۸ یال import، صفر نقض import بین‌ماژولی، ۹۴ فایل dynamic-import، ۵۸۶ فایل path-sensitive، ۱۷ قرارداد DB و صفر خطای قرارداد. ممیزی یک blocker دارد: `app/main.py` هنوز Task Runtime را در Host می‌سازد و callableهای دامنه را به worker تزریق می‌کند.
+
+این blocker شامل handlerهای Learning و Knowledge، handlerهای Sandbox/Factual Verification، callbackهای maintenance/cleanup و fallback محلی dead-letter است. این ارتباط باید به HTTP نسخه‌دار، CLI/subprocess یا فایل تبادلی نسخه‌دار منتقل شود. صفر بودن نقض import جایگزین این معیار runtime نیست.
+
+در commit `5a9cd68d` گیت workflow اصلاح شد: تست کامل پروژه فقط وقتی اجرا می‌شود که تمام manifestها `standalone = true` باشند. در SHA فعلی هر ۱۷ ماژول `standalone = false` هستند و تست کامل پروژه باید skip بماند.
+
