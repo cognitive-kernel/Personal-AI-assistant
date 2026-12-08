@@ -1,0 +1,58 @@
+# گزارش تفکیک و استقلال ماژول Storage
+
+## وضعیت
+
+- Module: `app/modules/storage`
+- Branch: `module/storage-independence`
+- Base: `refactor/independent-module-layout`
+- Distribution: `portable-storage-primitives`
+- Python import: `storage`
+- CLI: `portable-storage` (در extra اختیاری `server`)
+- وضعیت پذیرش: `IN_PROGRESS`
+- `standalone = false` تا عبور از تمام دروازه‌های پذیرش
+
+## مرز معماری
+
+- هسته Storage فقط از Python standard library استفاده می‌کند.
+- FastAPI، Pydantic و Uvicorn فقط برای API/server و در extra اختیاری `server` تعریف شده‌اند.
+- Storage هیچ importی از Host یا ماژول‌های sibling ندارد؛ این مرز با تست AST کنترل می‌شود.
+- دیتابیس کاتالوگ متعلق به Storage از `STORAGE_DB_PATH` استفاده می‌کند.
+- مسیر دیتابیس‌های سایر قابلیت‌ها به‌صورت صریح از طریق متغیرهای محیطی به backup adapter داده می‌شود؛ Storage مالک connection یا schema آن پایگاه‌ها نیست.
+- API مستقل، filesystem/database-path/restore/loopback-auth adapters خود را داخل ماژول می‌سازد و فقط روی loopback اجرا می‌شود.
+- API factory سطح پایین همچنان portهای موردنیاز را دریافت می‌کند تا Host بتواند بدون import پیاده‌سازی داخلی آن را embed کند.
+- قرارداد backup نسخه ۳ چهار store را شامل می‌شود: settings، learning، cloud_resources و task_runtime. فرمت‌های قدیمی v1 و v2 فقط برای restore سازگار باقی مانده‌اند.
+
+## تغییرات انجام‌شده
+
+- همسان‌سازی نام distribution در `pyproject.toml` و `module.toml`.
+- حذف dependency اجباری OpenTelemetry که در کد اجرایی Storage مصرف نمی‌شد.
+- حفظ dependencyهای HTTP به‌عنوان optional extras.
+- افزودن AST architecture-boundary test برای منع import از Host و ماژول‌های دیگر.
+- اصلاح scheduler تا backup ناقص سه‌store را موفق گزارش نکند و فقط manifest کامل چهار‌store را بپذیرد.
+- افزودن regression tests برای manifest کامل، ناقص و malformed.
+- افزودن clean-copy CI اختصاصی Linux و Windows که فقط پوشه Storage را خارج از checkout نصب و تست می‌کند.
+- افزودن core smoke test با نصب `--no-deps` و Python `-I -S` برای اثبات نبود dependency اختیاری و نبود import از `app`.
+
+## شواهد تست
+
+- Linux isolated job: **29 passed**.
+- Linux core clean-install smoke test: **passed**.
+- Windows isolated job: در انتظار نتیجه نهایی در زمان ثبت این گزارش.
+- Windows core clean-install smoke test: در انتظار.
+- Full-project integration suite و local Windows validation: هنوز به‌عنوان gateهای جداگانه بررسی نشده‌اند.
+
+CI: [Storage Standalone workflow](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/workflows/storage-standalone.yml)
+
+## موارد باقی‌مانده
+
+- [ ] موفقیت کامل Windows isolated tests
+- [ ] موفقیت Windows core clean-install smoke test
+- [ ] بازبینی کامل diff و dependency/contract map
+- [ ] بررسی consumerهای فعلی Storage و سازگاری backward-compatible
+- [ ] اجرای integration tests مرتبط با backup/restore و migration
+- [ ] ثبت وضعیت نهایی در master checklist و migration log
+- [ ] فقط پس از اثبات تمام معیارها، تصمیم درباره تغییر `standalone` به `true`
+
+## محدودیت ادعا
+
+موفقیت تست‌های مستقل، به‌تنهایی به معنی پذیرش نهایی Storage یا موفقیت کل پروژه نیست. تا پایان موارد بالا، این ماژول مستقلِ در حال اعتبارسنجی محسوب می‌شود، نه ماژول نهایی پذیرفته‌شده.
