@@ -261,6 +261,26 @@
 
   $("refresh-runs").addEventListener("click", refreshRuns);
 
+  $("delete-completed-runs").addEventListener("click", async () => {
+    const button = $("delete-completed-runs");
+    const status = $("cleanup-agent-status");
+    if (!window.confirm("تمام اجراهای پایان‌یافتهٔ Workflow عامل مهندسی از تاریخچهٔ GitHub حذف شوند؟ اجراهای فعال/صف‌شده و همهٔ وظایف، Checkpointها و PRها حفظ می‌شوند. این حذف قابل بازگشت نیست.")) return;
+    button.disabled = true;
+    status.textContent = "در حال بررسی وضعیت اجراها و تهیهٔ فهرست کامل سوابق پایان‌یافته…";
+    try {
+      const result = await request("runs?confirm=true", {method: "DELETE"});
+      status.textContent = result.message || (String(result.deleted_count || 0) + " اجرای پایان‌یافته حذف شد.");
+      setMessage(status.textContent, "success");
+      await refreshRuns();
+    } catch (error) {
+      status.textContent = error.message || "حذف گروهی سوابق ناموفق بود.";
+      setMessage(status.textContent, "error");
+      await refreshRuns();
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   $("cleanup-agent-temp").addEventListener("click", async () => {
     const button = $("cleanup-agent-temp");
     const status = $("cleanup-agent-status");
