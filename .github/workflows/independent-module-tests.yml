@@ -276,6 +276,15 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("modules=" + json.dumps(selected) + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
+
+          # This branch is the final acceptance branch: validate every module
+          # on one shared SHA rather than only path-selected modules.
+          if event_name == "push" and os.environ.get("GITHUB_REF_NAME") == "refactor/independent-module-layout":
+              selected = modules
+              with open(os.environ["GITHUB_OUTPUT"], "w", encoding="utf-8") as output:
+                  output.write("modules=" + json.dumps(selected) + chr(10))
+              print(f"Acceptance branch: selected all {len(selected)} modules.")
+
           PY
 
   learning-host-adapter:
@@ -407,3 +416,39 @@ jobs:
               check=True,
           )
           PY
+
+
+  # Full project tests are gated behind every isolated module and Host boundary.
+  full-project-tests:
+    name: Full project acceptance suite (after module isolation)
+    needs:
+      - discover
+      - learning-host-adapter
+      - research-host-adapter
+      - autonomous-engineering-host-adapter
+      - schema-registry-host
+      - module-tests
+    if: needs.discover.outputs.modules != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install complete project and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run the complete project test suite
+        run: python -m pytest -vv --durations=25 -o faulthandler_timeout=60
+      - name: Verify generated Learning artifacts
+        run: python -m app.modules.learning.scripts.generate_learning_artifacts --check
+      - name: Validate repository-local Markdown links
+        run: python scripts/check_markdown_links.py
+      - name: Enforce module import-cycle boundary
+        run: python scripts/check_import_cycles.py --fail-on-cycle
+      - name: Run deterministic lexical retrieval benchmark
+        run: python scripts/evaluate_experience_retrieval.py --lexical-only
+      - name: Run fail-closed claim-to-test coverage benchmark
+        run: python scripts/run_knowledge_acceptance_eval.py
