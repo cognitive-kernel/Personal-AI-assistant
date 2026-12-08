@@ -1,18 +1,27 @@
 [module]
 name = "experience"
-version = "0.1.0"
+version = "0.2.0"
 api_version = 1
 python = ">=3.10"
-entrypoint = "experience"
+entrypoint = "experience.api.create_app"
 standalone = false
 package = "portable-experience"
 
 [dependencies]
-external = []
-optional = ["fastapi>=0.110 (optional HTTP routes)", "pydantic>=2.0 (optional HTTP contracts)"]
+external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+optional = []
 
 [capabilities]
-items = ["Persisted HTTPS source URL validation and normalization", "Module-owned opt-in auto-capture consent and audit history with versioned external export import", "Independent bounded source revalidation history with injected parent and network ports", "Explicit retrieval feedback with injected experience-status lookup and versioned external export import", "Bounded versioned embedding cache with independent persistence and versioned external export/import contract", "Hybrid lexical/vector retrieval with injected settings and embedding provider", "Hypothesis and record lifecycle service with injected LLM, task guard, and retained-knowledge ports", "Controlled sandbox test task handler with injected Task Runtime, consent, and source-fetch ports", "FastAPI routes with injected task queue and sandbox-consent ports", "Module-owned Experience HTML/JavaScript UI assets and task-status API", "Versioned Experience records and snapshots with injected task mutation guard and versioned external export import"]
+items = [
+  "Experience-owned versioned SQLite records, snapshots, rollback and feedback",
+  "Experience-owned bounded embedding cache and hybrid lexical/vector retrieval",
+  "Experience-owned source revalidation history using Research HTTP contract v1",
+  "Experience-owned LLM chat and embedding client using LLM Runtime HTTP contract v1",
+  "Experience-owned Task Runtime HTTP client with primitive lease identity and checkpoint fencing",
+  "Experience-owned Sandbox consent HTTP client and isolated digest-pinned Docker harness runner",
+  "Standalone loopback FastAPI API and task execution endpoint",
+  "Module-owned opt-in auto-capture consent and audit history with versioned external exchange",
+]
 
 [database]
 engine = "sqlite"
@@ -23,21 +32,109 @@ migration_table = "experience_schema_migrations"
 schema_version = 7
 tables = ["experience_auto_capture_consent", "experience_auto_capture_consent_events", "experience_feedback", "experience_source_checks", "experience_embedding_cache", "experience_records", "experience_versions"]
 
-[optional_dependencies.learning_retained_knowledge]
+[api]
+entrypoint = "experience.api.create_app"
+base_path = "/api/experience/v1"
+contract_version = 1
+authentication = "module_owned_loopback_and_optional_bearer"
+token_env = "EXPERIENCE_API_TOKEN"
+task_execution_endpoint = "/api/experience/v1/tasks/execute"
+
+[optional_dependencies.task_runtime]
+target_module = "task_runtime"
 enabled_by_default = true
+enabled_env = "EXPERIENCE_TASK_RUNTIME_ENABLED"
 transport = "http"
-contract = "learning-retained-knowledge/v1"
+contract = "task-runtime-managed-api"
+contract_version = 1
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8081"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+endpoint = "/api/tasks/v1"
+fallback = "fail_closed_for_controlled_mutations_and_do_not_commit_when_lease_or_checkpoint_service_is_unavailable"
+
+[optional_dependencies.research]
+target_module = "research"
+enabled_by_default = true
+enabled_env = "EXPERIENCE_RESEARCH_ENABLED"
+transport = "http"
+contract = "research-sources"
+contract_version = 1
+base_url_env = "EXPERIENCE_RESEARCH_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+token_env = "RESEARCH_API_TOKEN"
+timeout_ms = 15000
+endpoint = "/api/research/v1/sources/fetch"
+fallback = "record_source_as_unavailable_and_never_treat_missing_live_evidence_as_verified"
+
+[optional_dependencies.llm_runtime]
+target_module = "llm_runtime"
+enabled_by_default = true
+enabled_env = "EXPERIENCE_LLM_ENABLED"
+transport = "http"
+contract = "llm-runtime-inference"
+contract_version = 1
+base_url_env = "EXPERIENCE_LLM_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8014"
+token_env = "LLM_RUNTIME_API_TOKEN"
+chat_endpoint = "/api/llm/v1/chat"
+embeddings_endpoint = "/api/llm/v1/embeddings"
+chat_timeout_ms = 120000
+embeddings_timeout_ms = 45000
+fallback = "hypothesis_generation_returns_bounded_unavailable_error_and_retrieval_falls_back_to_lexical_ranking"
+
+[optional_dependencies.sandbox_consent]
+target_module = "sandbox"
+enabled_by_default = false
+enabled_env = "EXPERIENCE_SANDBOX_ENABLED"
+transport = "http"
+contract = "sandbox-consent-status"
+contract_version = 1
+base_url_env = "EXPERIENCE_SANDBOX_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+token_env = "SANDBOX_API_TOKEN"
+endpoint = "/api/sandbox/consent"
+timeout_ms = 2000
+fallback = "refuse_controlled_execution_without_current_explicit_consent_or_when_sandbox_status_is_unavailable"
+
+[optional_dependencies.docker_engine]
+enabled_by_default = false
+enabled_env = "EXPERIENCE_SANDBOX_ENABLED"
+transport = "subprocess"
+contract = "experience-isolated-docker-harness"
+contract_version = 1
+executable_path_env = "EXPERIENCE_SANDBOX_DOCKER_EXECUTABLE"
+fallback_executable_path_env = "SANDBOX_DOCKER_EXECUTABLE"
+image_env = "EXPERIENCE_SANDBOX_TEST_IMAGE"
+fallback_image_env = "SANDBOX_TEST_IMAGE"
+timeout_seconds = 120
+max_timeout_seconds = 120
+fallback = "keep_experience_editable_but_refuse_verification_without_digest_pinned_isolated_runner"
+
+[optional_dependencies.learning_retained_knowledge]
+target_module = "learning"
+enabled_by_default = true
+enabled_env = "EXPERIENCE_LEARNING_ENABLED"
+transport = "http"
+contract = "learning-retained-knowledge"
 contract_version = 1
 endpoint = "/api/learning/v1/retained-knowledge/{knowledge_id}"
 base_url_env = "EXPERIENCE_LEARNING_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
 token_env = "LEARNING_API_TOKEN"
 timeout_ms = 4000
-fallback = "no_retained_knowledge_context"
+fallback = "return_insufficient_evidence_and_do_not_generate_from_unavailable_retained_knowledge"
 
-
-[api.research_client_v1]
-enabled = true
-base_path = "/api/experience/v1"
-contract = "experience-api"
+[task_handlers]
+enabled_by_default = true
+transport = "http"
+contract = "module-task-execution"
 contract_version = 1
-authentication_env = "EXPERIENCE_API_TOKEN"
+endpoint = "/api/experience/v1/tasks/execute"
+base_url_env = "EXPERIENCE_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+task_types = ["experience.run_test"]
+token_env = "EXPERIENCE_API_TOKEN"
+timeout_ms = 180000
+fallback = "retry_when_experience_endpoint_is_unavailable_and_reject_stale_task_leases"

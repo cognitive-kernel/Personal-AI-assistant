@@ -16,7 +16,7 @@ DEFAULT_MANAGED_TASK_TYPES = frozenset({
     "cloud.discover_resources",
     "sandbox.run_python",
     "sandbox.run_language",
-    "experience.test",
+    "experience.run_test",
     "factual.verify",
 })
 
