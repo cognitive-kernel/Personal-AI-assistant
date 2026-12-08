@@ -31,17 +31,17 @@ The module owns a checksummed `research_plan_runs` table. The module's private r
 
 ## Research planning
 
-`planner.py` validates bounded, unique research steps and parses strict JSON plans. `build_plan()` receives a caller-supplied chat callable; it does not import Ollama, Chat, Task Runtime, or Host code. The host task handler remains an adapter that injects the model and source-backed research executor.
+`planner.py` validates bounded, unique research steps and parses strict JSON plans. `build_plan()` receives a caller-supplied chat callable; it does not import Ollama, Chat, Task Runtime, or Host code. The Research application binds model inference, Task Runtime lease validation, checkpointing, and conversation persistence to module-owned clients. Task Runtime workers dispatch to the Research execution endpoint over versioned HTTP; Host only discovers that endpoint from module.toml.
 
 
 ## Portable task contract
 
-`task_contracts.py` contains bounded research-task payload validation and execution orchestration. The Research application binds checkpoint, answer, and conversation-persistence operations to its own Task Runtime, Ollama, and Chat HTTP clients. The domain contract does not import the host task worker, model client, chat history store, or application database. Host-specific retry classification and task-ownership enforcement remain in the host adapter.
+`task_contracts.py` contains bounded research-task payload validation and execution orchestration. The Research application binds checkpoint, answer, and conversation-persistence operations to its own Task Runtime, Ollama, and Chat HTTP clients. The domain contract does not import the host task worker, model client, chat history store, or application database. Retry classification and task-ownership enforcement are implemented inside Research; the Host does not pass TaskContext or callbacks.
 
 
 ## Resumable research plans
 
-`plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference and task checkpointing are bound by the Research application through its own clients.
+`plan_task.py` owns bounded multi-step research-plan execution, checkpoint validation, resume behavior, and progress reporting. Model inference, lease validation, and task checkpointing are bound by the Research application through its own clients. The versioned /api/research/v1/tasks/execute endpoint accepts primitive task identity and returns a versioned result envelope.
 
 
 ## Internal layout

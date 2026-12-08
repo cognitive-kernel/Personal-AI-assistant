@@ -82,7 +82,9 @@ def discover_task_handlers(
         token_env = config.get("token_env")
         timeout_ms = config.get("timeout_ms", 30000)
         if (
-            not isinstance(endpoint, str)
+            config.get("contract") != "module-task-execution"
+            or config.get("contract_version") != 1
+            or not isinstance(endpoint, str)
             or not endpoint.startswith("/")
             or "?" in endpoint
             or "#" in endpoint

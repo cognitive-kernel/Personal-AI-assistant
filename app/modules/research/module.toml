@@ -101,9 +101,13 @@ timeout_ms = 4000
 fallback = "allow_explicit_history_without_conversation_id_and_return_503_for_unavailable_conversation_api"
 
 [task_handlers]
+enabled_by_default = true
+enabled_env = "RESEARCH_TASK_HANDLER_ENABLED"
+transport = "http"
 contract = "module-task-execution"
 contract_version = 1
 endpoint = "/api/research/v1/tasks/execute"
+base_url_env = "RESEARCH_API_BASE_URL"
 task_types = ["research.answer", "research.plan"]
 token_env = "RESEARCH_API_TOKEN"
 timeout_ms = 60000
