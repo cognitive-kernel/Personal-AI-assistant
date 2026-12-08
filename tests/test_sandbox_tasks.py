@@ -5,6 +5,7 @@ import hashlib
 import pytest
 
 from app import db, learning, learning_practical, sandbox_tasks, task_manager
+from app.modules.sandbox.application import tasks as sandbox_module_tasks
 from app.task_worker import TaskContext
 from app.sandbox import SandboxResult
 
@@ -258,7 +259,7 @@ def test_terminal_container_cleanup_uses_only_durable_terminal_task_ids(
         terminal_query["min_terminal_age_seconds"] = min_terminal_age_seconds
         return [12, 18]
 
-    monkeypatch.setattr(sandbox_tasks.task_manager, "list_terminal_task_ids", fake_terminal_ids)
+    monkeypatch.setattr(sandbox_module_tasks.task_runtime_client, "list_terminal_task_ids", fake_terminal_ids)
 
     def fake_cleanup(**kwargs):
         captured.update(kwargs)
