@@ -38,11 +38,11 @@ class ExecutionResult:
     duration_ms: int
     stdout: str = ""
     stderr: str = ""
+    reason: str | None = None
 
 
 # Stable public result name used by module clients and compatibility tests.
 SandboxResult = ExecutionResult
-    reason: str | None = None
 
 
 class _NoRedirect(HTTPRedirectHandler):
