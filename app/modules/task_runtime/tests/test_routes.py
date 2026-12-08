@@ -239,3 +239,33 @@ def test_public_router_factory_does_not_require_host_service_injection():
     paths = {route.path for route in router.routes}
     assert "/api/tasks/v1/managed" in paths
     assert "/api/tasks/v1/{task_id}/checkpoint" in paths
+
+
+def test_versioned_task_contract_exposes_worker_id_not_private_lease_owner():
+    class OwnedTaskService(FakeTaskService):
+        def get_task(self, task_id):
+            return {
+                "id": task_id,
+                "task_type": "research.answer",
+                "status": "running",
+                "lease_owner": "worker-1",
+                "lease_epoch": 8,
+            }
+
+    router = create_task_router(
+        task_service=OwnedTaskService(),
+        require_client=lambda: None,
+        feature_managed_task_types={"research.answer"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    route = next(
+        item for item in router.routes
+        if item.path == "/api/tasks/v1/{task_id}" and "GET" in item.methods
+    )
+    response = route.endpoint(task_id=52)
+
+    assert response["contract_version"] == 1
+    assert response["task"]["worker_id"] == "worker-1"
+    assert response["task"]["lease_epoch"] == 8
+    assert "lease_owner" not in response["task"]
