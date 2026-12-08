@@ -22,9 +22,13 @@ def validate_backup_manifest(manifest: dict[str, Any]) -> None:
     """Reject incomplete or malformed snapshots before reporting success."""
     if not isinstance(manifest, dict):
         raise RuntimeError("Scheduled backup returned an invalid manifest.")
+    if manifest.get("format_version") != 3:
+        raise RuntimeError("Scheduled backup must use manifest format v3.")
     databases = manifest.get("databases")
     if not isinstance(databases, dict) or set(databases) != _REQUIRED_DATABASE_ROLES:
         raise RuntimeError("Scheduled backup did not include all configured stores.")
+    if any(not isinstance(metadata, dict) for metadata in databases.values()):
+        raise RuntimeError("Scheduled backup returned invalid database metadata.")
 
 
 class BackupScheduler:
