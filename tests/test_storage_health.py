@@ -9,6 +9,7 @@ def _configure(tmp_path, monkeypatch):
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
 
 
 def test_storage_health_reports_all_versioned_stores_healthy_without_paths(tmp_path, monkeypatch):
