@@ -255,7 +255,35 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 HOST_INTERNAL_COUPLING_CANDIDATES = {
     "app/main.py": (
         "task_runtime",
-        "Host still constructs TaskRuntime workers and injects in-process domain callables; dispatch must use manifest-declared versioned external endpoints.",
+        "Host still constructs TaskRuntime workers, registers local domain callables and injects maintenance callbacks.",
+    ),
+    "app/host/adapters/learning/learning_tasks.py": (
+        "learning",
+        "Host adapter injects Task Runtime and database objects into Learning domain handlers instead of invoking a module-owned HTTP task endpoint.",
+    ),
+    "app/host/adapters/learning/review_tasks.py": (
+        "learning",
+        "Host adapter invokes Learning review domain handlers in-process; task execution must be exposed through the versioned module endpoint.",
+    ),
+    "app/host/adapters/learning/curriculum_tasks.py": (
+        "learning",
+        "Host adapter wraps and monkey-patches Learning curriculum execution in-process.",
+    ),
+    "app/host/adapters/learning/knowledge_graph_tasks.py": (
+        "learning",
+        "Host adapter executes Learning knowledge-graph domain logic in-process.",
+    ),
+    "app/host/adapters/knowledge/lifecycle_tasks.py": (
+        "knowledge",
+        "Host adapter owns Knowledge candidate-validation task execution instead of the Knowledge module.",
+    ),
+    "app/host/adapters/knowledge/verification_tasks.py": (
+        "knowledge",
+        "Host adapter composes Knowledge verification with Host-owned sandbox, consent, web and database providers.",
+    ),
+    "app/host/adapters/sandbox_tasks.py": (
+        "sandbox",
+        "Host adapter injects Host Task Manager into Sandbox task execution and cleanup.",
     ),
 }
 
