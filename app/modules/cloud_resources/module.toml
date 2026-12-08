@@ -9,7 +9,7 @@ package = "portable-cloud-resource-primitives"
 
 [dependencies]
 external = []
-optional = ["fastapi>=0.110,<1 (HTTP API)"]
+optional = ["fastapi>=0.110,<1 (HTTP API)", "uvicorn[standard]>=0.27,<1 (standalone API server)"]
 
 [capabilities]
 items = [
@@ -34,7 +34,7 @@ legacy_history_adoption = "exact_migration_checksum_schema_integrity"
 tables = ["cloud_resource_candidates", "cloud_resource_claims", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]
 
 [api]
-entrypoint = "cloud_resources.api.create_app"
+entrypoint = "cloud_resources.api.app.create_app"
 base_path = "/api/cloud-resources"
 contract_version = 1
 authentication = "module_owned_loopback_peer_and_optional_bearer"
