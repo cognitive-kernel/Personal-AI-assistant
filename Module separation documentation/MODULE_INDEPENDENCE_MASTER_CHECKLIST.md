@@ -238,3 +238,28 @@
 - [ ] بازبینی نهایی PR #918 و تعیین وضعیت `standalone`
 
 **قاعده Sandbox:** نصب مستقل Linux/Windows و real-Docker integration موفق‌اند؛ اما تا بازبینی consumerها و migration compatibility، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Cloud Resources
+
+- [x] تکمیل package-dir mapping برای تمام subpackages
+- [x] core runtime بدون mandatory third-party dependencies
+- [x] اختیاری‌کردن FastAPI/Pydantic/Uvicorn و HTTP TestClient extras
+- [x] اصلاح test-only Host import به public package
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تقویت core clean-install smoke test برای نبود Host/peer/HTTP dependencies
+- [x] schema version 10 و private repository operations در isolated packaging test
+- [x] Linux isolated tests: **64 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **64 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Cloud Resources isolated job موفق، **64 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Task Runtime/Research/Cloud Quota HTTP contracts و failure handling
+- [ ] بازبینی Host consumers و migration compatibility
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #919 و تعیین وضعیت `standalone`
+
+**قاعده Cloud Resources:** package مستقل در Linux/Windows تست شده؛ تا بازبینی peer contracts و Host integration، `standalone=false` باقی می‌ماند.
