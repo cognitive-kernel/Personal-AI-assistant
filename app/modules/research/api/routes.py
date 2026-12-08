@@ -12,7 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from ..domain import planner, task_contracts
 from ..application.tasks import (
     ResearchTaskInterrupted,
-    ResearchTaskValidationError,
     handle_research_task,
 )
 from ..application.plan_tasks import handle_research_plan_task
@@ -130,7 +129,7 @@ def create_router() -> APIRouter:
                 status_code=409,
                 detail={"error_code": "task_interrupted", "message": str(exc)},
             ) from exc
-        except (ResearchTaskValidationError, ValueError, TypeError) as exc:
+        except (task_contracts.ResearchTaskValidationError, ValueError, TypeError) as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except (task_runtime_client.TaskRuntimeUnavailable, chat_client.ChatUnavailable) as exc:
             raise HTTPException(status_code=503, detail="Research dependency is unavailable.") from exc

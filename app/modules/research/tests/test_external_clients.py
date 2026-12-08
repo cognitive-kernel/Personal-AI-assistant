@@ -153,6 +153,11 @@ def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(m
         return "research answer"
 
     monkeypatch.setattr(tasks.research_chat, "answer", answer)
+    monkeypatch.setattr(
+        tasks.task_runtime_client,
+        "get_task",
+        lambda task_id: {"id": task_id, "status": "running", "worker_id": "worker-1", "lease_epoch": 3},
+    )
     def save_checkpoint(task_id, worker_id, lease_epoch, value):
         captured["checkpoints"].append((task_id, worker_id, lease_epoch, value))
         return {"status": "running"}
