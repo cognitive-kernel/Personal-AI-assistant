@@ -1,75 +1,37 @@
+"""Module-owned, lease-fenced Experience controlled-test task handler."""
 from __future__ import annotations
 
 import ast
 import hashlib
 import re
 from datetime import datetime, timezone
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 from urllib.parse import urlparse
 
 from . import service as experience
+from ..infrastructure import http_clients, sandbox_client
 
 
 class TaskContext(Protocol):
-    def checkpoint(self, payload: dict[str, Any]) -> None: ...
+    task_id: int
+    worker_id: str
+    lease_epoch: int
+
+    def checkpoint(self, payload: dict[str, Any]) -> dict[str, Any]: ...
     def control_status(self) -> str: ...
     def assert_current(
         self,
-        connection: Any,
+        connection: Any = None,
+        *,
+        expected_task_type: str | None = None,
+        expected_payload: dict[str, Any] | None = None,
+    ) -> None: ...
+    def mutation_guard(
+        self,
         *,
         expected_task_type: str,
         expected_payload: dict[str, Any],
-    ) -> None: ...
-
-
-class _UnavailableConsent:
-    @staticmethod
-    def is_enabled() -> bool:
-        return False
-
-
-class _UnavailableSandboxTasks:
-    sandbox_consent = _UnavailableConsent()
-
-    @staticmethod
-    def handler_from_environment(*, expected_task_type: str):
-        return None
-
-
-class _UnavailableWebSources:
-    @staticmethod
-    def fetch_public_document(*_args: Any, **_kwargs: Any):
-        raise RuntimeError("Experience source-fetch provider is not configured.")
-
-
-sandbox_tasks: Any = _UnavailableSandboxTasks()
-sandbox_consent: Any = _UnavailableConsent()
-web_sources: Any = _UnavailableWebSources()
-
-
-def configure_task_runtime(
-    *,
-    sandbox_tasks_provider: Any,
-    web_sources_provider: Any,
-    experience_provider: Any = experience,
-) -> None:
-    """Inject Task Runtime, sandbox, consent, source-fetch, and Experience ports."""
-    if not callable(getattr(sandbox_tasks_provider, "handler_from_environment", None)):
-        raise TypeError("sandbox_tasks_provider must expose handler_from_environment.")
-    consent = getattr(sandbox_tasks_provider, "sandbox_consent", None)
-    if not callable(getattr(consent, "is_enabled", None)):
-        raise TypeError("sandbox_tasks_provider must expose sandbox_consent.is_enabled.")
-    if not callable(getattr(web_sources_provider, "fetch_public_document", None)):
-        raise TypeError("web_sources_provider must expose fetch_public_document.")
-    if not callable(getattr(experience_provider, "get_experience", None)):
-        raise TypeError("experience_provider must expose get_experience.")
-    if not callable(getattr(experience_provider, "update_experience", None)):
-        raise TypeError("experience_provider must expose update_experience.")
-    global sandbox_tasks, sandbox_consent, web_sources, experience
-    sandbox_tasks = sandbox_tasks_provider
-    sandbox_consent = consent
-    web_sources = web_sources_provider
-    experience = experience_provider
+    ): ...
 
 
 EXPERIENCE_TEST_TASK_TYPE = "experience.run_test"
@@ -104,7 +66,7 @@ def validate_test_harness(source_code: str) -> None:
 
 
 def _verify_live_source_evidence(item: dict[str, Any]) -> list[dict[str, Any]]:
-    """Require exact excerpts from current official pages before sandbox execution."""
+    """Require exact excerpts from current official pages via the Research HTTP API."""
     evidence = item.get("source_evidence")
     if not isinstance(evidence, list) or not 1 <= len(evidence) <= 3:
         raise ValueError("Experience needs one to three source evidence excerpts before a test can run.")
@@ -122,9 +84,12 @@ def _verify_live_source_evidence(item: dict[str, Any]) -> list[dict[str, Any]]:
             port = parsed.port
         except ValueError as exc:
             raise ValueError("Experience source URL has an invalid port.") from exc
-        if (parsed.scheme.lower() != "https" or not host or parsed.username is not None
-                or parsed.password is not None or port not in (None, 443)
-                or not any(host == allowed or host.endswith("." + allowed) for allowed in _OFFICIAL_SOURCE_HOSTS)):
+        if (
+            parsed.scheme.lower() != "https" or not host
+            or parsed.username is not None or parsed.password is not None
+            or port not in (None, 443)
+            or not any(host == allowed or host.endswith("." + allowed) for allowed in _OFFICIAL_SOURCE_HOSTS)
+        ):
             raise ValueError("Experience verification requires an allow-listed official HTTPS source.")
         if url in seen_urls:
             raise ValueError("Duplicate source URLs are not accepted in one verification run.")
@@ -134,9 +99,14 @@ def _verify_live_source_evidence(item: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(excerpt, str) or not excerpt.strip() or len(excerpt) > 1000:
             raise ValueError("Every source evidence entry needs an exact excerpt of 1–1000 characters.")
         try:
-            document = web_sources.fetch_public_document(url, "experience source evidence", max_chars=100000)
+            document = http_clients.research.fetch_public_document(
+                url, "experience source evidence", max_chars=100000
+            )
         except Exception as exc:
-            raise ValueError("A source could not be safely fetched live; verification fails closed (" + type(exc).__name__ + ").") from exc
+            raise ValueError(
+                "A source could not be safely fetched live; verification fails closed ("
+                + type(exc).__name__ + ")."
+            ) from exc
         normalize = lambda value: re.sub(r"\s+", " ", value).strip()
         normalized_excerpt = normalize(excerpt)
         if normalized_excerpt not in normalize(document.text):
@@ -168,12 +138,9 @@ def _validate_experience_test(item: dict[str, Any], test_name: str) -> None:
         raise ValueError("test_name must exactly match an item in the saved test plan.")
 
 
-def handler_from_environment() -> Callable[
-    [dict[str, Any], dict[str, Any] | None, TaskContext], dict[str, Any]
-] | None:
-    """Expose the experience runner only when the administrator-configured sandbox exists."""
-    sandbox_handler = sandbox_tasks.handler_from_environment(expected_task_type=EXPERIENCE_TEST_TASK_TYPE)
-    if sandbox_handler is None:
+def handler_from_environment():
+    """Expose the module-owned runner only when consent and a local Docker runner exist."""
+    if not sandbox_client.is_configured():
         return None
 
     def handle(
@@ -195,31 +162,32 @@ def handler_from_environment() -> Callable[
         max_output_bytes = payload.get("max_output_bytes", 32 * 1024)
         if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 120:
             raise ValueError("timeout_seconds must be an integer from 1 to 120.")
-        if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or not 1 <= max_output_bytes <= 65536:
-            raise ValueError("max_output_bytes must be an integer from 1 to 65536.")
-        if not sandbox_consent.is_enabled():
+        if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or not 1024 <= max_output_bytes <= 65536:
+            raise ValueError("max_output_bytes must be an integer from 1024 to 65536.")
+        if not sandbox_client.is_enabled():
             raise ValueError("Sandbox execution requires explicit, current user consent.")
 
         item = experience.get_experience(experience_id)
         _validate_experience_test(item, test_name)
         verified_evidence = _verify_live_source_evidence(item)
+        context.assert_current(
+            expected_task_type=EXPERIENCE_TEST_TASK_TYPE,
+            expected_payload=payload,
+        )
         context.checkpoint({
             "phase": "experience_test_started",
             "experience_id": experience_id,
             "test_name": test_name,
         })
-        result = sandbox_handler(
-            {
-                "source_code": source_code,
-                "timeout_seconds": timeout_seconds,
-                "max_output_bytes": max_output_bytes,
-            },
-            checkpoint,
-            context,
+        result = sandbox_client.run_test_harness(
+            source_code,
+            timeout_seconds=timeout_seconds,
+            max_output_bytes=max_output_bytes,
+            task_context=context,
         )
         if context.control_status() != "running":
             raise RuntimeError("Experience test was stopped before its evidence could be recorded.")
-        if not sandbox_consent.is_enabled():
+        if not sandbox_client.is_enabled():
             raise RuntimeError("Experience test was stopped because sandbox consent was revoked.")
         passed = result.get("execution_status") == "succeeded" and result.get("exit_code") == 0
         actual = (
@@ -236,11 +204,15 @@ def handler_from_environment() -> Callable[
             "exit_code": result.get("exit_code"),
             "duration_ms": result.get("duration_ms"),
             "image": str(result.get("image", "")),
+            "source_evidence": [
+                {
+                    "url": evidence["url"],
+                    "live_content_sha256": evidence["live_content_sha256"],
+                    "excerpt_sha256": evidence["excerpt_sha256"],
+                }
+                for evidence in verified_evidence
+            ],
         }
-        test_result["source_evidence"] = [
-            {"url": evidence["url"], "live_content_sha256": evidence["live_content_sha256"], "excerpt_sha256": evidence["excerpt_sha256"]}
-            for evidence in verified_evidence
-        ]
         all_results = list(item.get("test_results") or []) + [test_result]
         updated = experience.update_experience(
             experience_id,
@@ -272,3 +244,38 @@ def handler_from_environment() -> Callable[
         }
 
     return handle
+
+
+def handle_experience_test_task(
+    payload: dict[str, Any],
+    checkpoint: dict[str, Any] | None,
+    *,
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
+) -> dict[str, Any]:
+    """Run a managed Experience task using only primitive Task Runtime lease identity."""
+    context = http_clients.RemoteTaskContext(
+        task_id=task_id,
+        worker_id=worker_id,
+        lease_epoch=lease_epoch,
+        checkpoint_data=checkpoint,
+    )
+    context.assert_current(
+        expected_task_type=EXPERIENCE_TEST_TASK_TYPE,
+        expected_payload=payload,
+    )
+    handler = handler_from_environment()
+    if handler is None:
+        raise sandbox_client.SandboxUnavailable(
+            "Sandbox consent or its digest-pinned Docker execution runtime is unavailable."
+        )
+    return handler(payload, checkpoint, context)
+
+
+__all__ = [
+    "EXPERIENCE_TEST_TASK_TYPE",
+    "validate_test_harness",
+    "handler_from_environment",
+    "handle_experience_test_task",
+]
