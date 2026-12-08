@@ -30,12 +30,15 @@ class OciLimitConsentRequest(BaseModel):
 
 def create_router(
     *,
-    require_client: Any,
+    require_client: Any = None,
     store: Any = provider_store,
     fetch_kaggle: Any = fetch_quota_snapshot,
     fetch_oci: Any = fetch_service_limits,
 ) -> APIRouter:
-    """Build quota routes from module-owned persistence and injected security ports."""
+    """Build quota routes from module-owned persistence and security defaults."""
+    if require_client is None:
+        from .security import require_loopback_client
+        require_client = require_loopback_client
     if not callable(require_client):
         raise TypeError("require_client must be callable.")
     store_methods = (

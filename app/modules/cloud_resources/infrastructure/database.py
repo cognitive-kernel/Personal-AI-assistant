@@ -19,7 +19,6 @@ _MODULE_NAME = "cloud-resources"
 _DB_ENV = "CLOUD_RESOURCES_DB_PATH"
 _DB_FILENAME = "cloud_resources.sqlite3"
 _MIGRATION_TABLE = "module_schema_migrations"
-_DATABASE_PATH_PROVIDER: Callable[[], str | Path] | None = None
 
 
 class ModuleDatabaseError(RuntimeError):
@@ -60,20 +59,9 @@ class Migration:
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def configure_database_path(provider: Callable[[], str | Path] | None) -> None:
-    """Inject a Host-owned path provider without importing Host configuration."""
-    global _DATABASE_PATH_PROVIDER
-    if provider is not None and not callable(provider):
-        raise TypeError("database path provider must be callable or None.")
-    _DATABASE_PATH_PROVIDER = provider
-
-
 def database_path() -> Path:
     configured = os.getenv(_DB_ENV)
     if configured and configured.strip():
-        return Path(configured).expanduser().resolve()
-    if _DATABASE_PATH_PROVIDER is not None:
-        configured = _DATABASE_PATH_PROVIDER()
         return Path(configured).expanduser().resolve()
     return (Path.home() / ("." + _MODULE_NAME) / _DB_FILENAME).resolve()
 

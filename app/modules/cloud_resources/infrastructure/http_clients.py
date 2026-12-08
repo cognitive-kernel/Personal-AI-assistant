@@ -113,11 +113,14 @@ class TaskRuntimeHTTPClient:
     TaskManagerError = TaskManagerError
 
     def _base(self) -> str:
-        return _origin(
-            "TASK_RUNTIME_API_BASE_URL",
-            "http://127.0.0.1:8000",
-            "CLOUD_RESOURCES_TASK_RUNTIME_ENABLED",
-        )
+        try:
+            return _origin(
+                "TASK_RUNTIME_API_BASE_URL",
+                "http://127.0.0.1:8000",
+                "CLOUD_RESOURCES_TASK_RUNTIME_ENABLED",
+            )
+        except ExternalServiceUnavailable as exc:
+            raise TaskManagerError(str(exc)) from exc
 
     def _request(self, path: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
         return _json_request(
@@ -357,11 +360,14 @@ class CloudQuotaHTTPClient:
     CloudQuotaStoreError = CloudQuotaStoreError
 
     def _base(self) -> str:
-        return _origin(
-            "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL",
-            "http://127.0.0.1:8000",
-            "CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED",
-        )
+        try:
+            return _origin(
+                "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL",
+                "http://127.0.0.1:8000",
+                "CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED",
+            )
+        except ExternalServiceUnavailable as exc:
+            raise CloudQuotaStoreError(str(exc)) from exc
 
     def _request(self, path: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
         try:
