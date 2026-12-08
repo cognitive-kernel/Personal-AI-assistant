@@ -68,10 +68,10 @@ SETTINGS_MIGRATIONS = tuple(
         (
             (1, "settings-initial", (
                 """CREATE TABLE settings (
-                    key TEXT PRIMARY KEY,
-                    value_json TEXT NOT NULL,
-                    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                )""",
+                key TEXT PRIMARY KEY,
+                value_json TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
             )),
             *SANDBOX_LEGACY_MIGRATIONS,
             *EXPERIENCE_LEGACY_MIGRATIONS,
