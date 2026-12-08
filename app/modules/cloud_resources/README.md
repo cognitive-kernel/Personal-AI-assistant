@@ -1,41 +1,43 @@
 # Cloud Resources module
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = false`. Do not change this until all package, runtime-dependency, migration, and CI acceptance gates are independently green.
 
-Portable evidence, policy, planning, private persistence and discovery/review HTTP route factory for Cloud Resources. Remote execution and provisioning are deliberately not authorized by this package.
+The package owns evidence extraction, candidate discovery, review, dry-run planning, its private SQLite database, and its HTTP task execution endpoint. It never authorizes or provisions remote compute resources.
 
-## Install
+## Install and run
 
-Copy this directory into another project and run \`python -m pip install .\`. For the optional FastAPI router, install \`python -m pip install '.[http]'\`. Import the package as \`cloud_resources\`.
+Install the core package with `python -m pip install .`. The core library needs only Python's standard library. To run its optional HTTP service, install `python -m pip install '.[http]'` and execute `cloud-resources-api`. The API binds only to loopback; the default port is 8015.
 
-## Portable APIs
+The module's API and CLI are public entrypoints. Copying this directory into an empty project is sufficient to install, import, initialize its database, plan, and run tests without Host or sibling-module source imports.
 
-- Provider adapters extract evidence-bound compute claims from supplied source documents.
-- Candidate extraction validates HTTPS URLs and builds bounded candidate records.
-- Policy assessment and selection planning fail closed and never authorize remote execution.
-- \`database.py\` owns SQLite connections, transaction lifecycle, checksummed migrations and fail-closed handling of unknown schemas.
-- \`repository.py\` owns validation and persistence for dry-run selection plans.
-- \`api.routes.create_cloud_resources_router\` owns discovery, candidate review and dry-run planning HTTP contracts. It receives service, planner, domain errors and authentication as explicit ports. Kaggle and OCI quota HTTP contracts are owned by `app/modules/cloud_quota/api/routes.py`; the Host only mounts that router and injects authentication, persistence and CLI ports.
-- \`schema.py\` owns the ten-version Cloud Resources schema: candidates, discovery runs, evidence claims, review/freshness, selection plans and task lease metadata. Temporary legacy quota tables are removed by migrations 9–10 because quota persistence belongs to the separate Cloud Quota module.
+## Public APIs
+
+- `cloud_resources.extract_resource_claims`, `assess_candidate`, and `build_selection_plan` provide portable evidence and policy primitives.
+- `cloud_resources.repository` owns candidate and planning persistence.
+- `cloud_resources.discovery` owns the discovery lifecycle and its module-owned HTTP clients.
+- `cloud_resources.api.create_router` / `create_cloud_resources_router` expose the module-owned HTTP API, including `POST /api/cloud-resources/v1/tasks/execute`.
+- `cloud_resources.api.app.create_app` builds the optional standalone ASGI application.
+
+## Optional dependencies
+
+Task Runtime, Research and Cloud Quota are accessed only over HTTP contract version 1. Their independent clients live in `infrastructure/http_clients.py`. Each dependency can be disabled using its manifest environment variable. A disabled or unreachable dependency raises a bounded, typed unavailable error; local storage, candidate review and planning continue to work. A discovery run with unavailable Research can persist a failed/partial diagnostic without crashing the application or writing unverified source records.
+
+| Dependency | Enable flag | Default local API |
+|---|---|---|
+| Task Runtime | `CLOUD_RESOURCES_TASK_RUNTIME_ENABLED` | `http://127.0.0.1:8000` |
+| Research | `CLOUD_RESOURCES_RESEARCH_ENABLED` | `http://127.0.0.1:8000` |
+| Cloud Quota | `CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED` | `http://127.0.0.1:8000` |
+
+Configure each endpoint using the corresponding base URL in `module.toml`. Optional bearer tokens are read from their declared environment variables. Clients enforce bounded timeouts, response-size limits and contract versions; they never import the peer module or access its database.
 
 ## Private database
 
-Set \`CLOUD_RESOURCES_DB_PATH\`; default is \`~/.cloud-resources/cloud_resources.sqlite3\`. The package uses \`module_schema_migrations\`, verifies every migration name and checksum, rejects untracked schemas without modifying them, and applies migrations transactionally.
+Set `CLOUD_RESOURCES_DB_PATH`; the default is `~/.cloud-resources/cloud_resources.sqlite3`. The module owns all connections, transactions, checksummed migrations and fail-closed schema validation. Quota consent and snapshots belong to Cloud Quota's separate database; they are never copied or joined by Cloud Resources.
 
-## Embedding application integration
+## Host composition
 
-\`app/cloud_resources.py\` is a compatibility alias to \`app/modules/cloud_resources/discovery.py\`; domain orchestration and persistence are module-owned. The manifest remains \`standalone = false\` until all module-independence acceptance gates pass: the package installs without Host imports, owns its private database and exposes explicit ports for scheduling, public-source acquisition and Cloud Quota. An embedding application supplies those providers; the module owns discovery, candidate lifecycle, planning and HTTP contracts. The generic UI shell remains outside the domain package.
+Host only discovers the manifest, supplies primitive configuration values and mounts the documented router. Task dispatch uses the versioned HTTP endpoint. No service object, callable, DB connection, repository or sibling-module implementation is injected into Cloud Resources.
 
 ## Tests
 
-Run \`python -m pytest tests\`. Database and repository tests verify the complete schema, migration idempotency, foreign keys, integrity, checksum tampering, fail-closed handling of untracked tables, evidence-screened candidate listing, optimistic content-hash review, stale-evidence rejection, approved-source claim acceptance, manual insertion and deletion safeguards.
-
-
-## Internal layout
-
-- `domain/`: candidate extraction, policy, planning and domain errors.
-- `application/`: discovery orchestration and the portable application service.
-- `adapters/`: provider-specific evidence extraction adapters.
-- `infrastructure/`: private database, schema and repository.
-- `api/`: optional HTTP route factory.
-- Root-level modules remain compatibility facades.
+Run `python -m pytest tests`. The suite covers private schema creation and upgrades, clean-copy installation, module-owned API packaging, optional HTTP clients with active and unavailable peers, and normal local operation when optional peers are disabled.

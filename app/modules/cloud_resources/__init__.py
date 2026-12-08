@@ -10,6 +10,6 @@ from .service import CloudResourcesService
 
 __all__ = ["ExtractedResourceClaim", "GenericPublicPageAdapter", "KaggleCliDocsAdapter", "OracleCloudAlwaysFreeDocsAdapter", "extract_resource_claims", "assess_candidate", "ResourcePlanningError", "build_selection_plan", "CandidateExtractionError", "candidate_record", "normalize_source_url", "resource_signals", "is_recognized_provider_domain", "candidate_source_classification", "candidate_source_rank", "CloudResourceError", "CloudResourceNotFoundError", "CloudResourceConflictError", "repository", "CloudResourcesService", "MIGRATIONS"]
 
-# Portable discovery orchestration; optional Host services are injected explicitly.
+# Public module-owned discovery API; optional peers are reached through versioned HTTP clients.
 from . import discovery
 __all__.append("discovery")

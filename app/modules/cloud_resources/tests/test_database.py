@@ -48,9 +48,6 @@ def test_cloud_resources_database_rejects_changed_migration_checksum(tmp_path, m
 
 def test_cloud_resources_default_database_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("CLOUD_RESOURCES_DB_PATH", raising=False)
-    monkeypatch.setattr(
-        "cloud_resources.database._DATABASE_PATH_PROVIDER", None
-    )
     assert database_path().name == "cloud_resources.sqlite3"
 
 
