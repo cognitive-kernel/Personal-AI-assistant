@@ -63,3 +63,87 @@ def test_programming_route_maps_queue_failure_to_generic_service_error():
     assert response.status_code == 503
     assert response.json()["detail"] == "Programming task could not be queued."
     assert "private path" not in response.text
+
+
+def test_default_programming_router_queues_through_module_owned_task_runtime(monkeypatch):
+    from programming.api import routes
+
+    captured = {}
+    monkeypatch.setattr(
+        routes.task_runtime_client,
+        "create_managed_task",
+        lambda task_type, payload, **kwargs: captured.update(
+            task_type=task_type, payload=payload, kwargs=kwargs
+        ) or {"id": 52, "task_type": task_type, "status": "queued"},
+    )
+    app = FastAPI()
+    app.include_router(create_router())
+    response = TestClient(app, client=("127.0.0.1", 12345)).post(
+        "/api/programming/tasks",
+        json={"instruction": "explain this", "context": "source"},
+    )
+    assert response.status_code == 202
+    assert response.json()["contract_version"] == 1
+    assert captured["task_type"] == "programming.assist"
+    assert captured["kwargs"]["max_attempts"] == 2
+
+
+def test_programming_execution_endpoint_returns_versioned_result(monkeypatch):
+    from programming.api import routes
+
+    captured = {}
+
+    def handler(payload, checkpoint, **identity):
+        captured["request"] = (payload, checkpoint, identity)
+        return {"reply": "suggested code", "execution_performed": False}
+
+    monkeypatch.setattr(routes, "handle_programming_task", handler)
+    app = FastAPI()
+    app.include_router(create_router())
+    response = TestClient(app, client=("127.0.0.1", 12345)).post(
+        "/api/programming/v1/tasks/execute",
+        json={
+            "contract_version": 1,
+            "task_type": "programming.assist",
+            "task_id": 41,
+            "worker_id": "worker-1",
+            "lease_epoch": 3,
+            "payload": {"instruction": "explain", "context": ""},
+            "checkpoint": {"phase": "queued"},
+        },
+    )
+    assert response.status_code == 200
+    assert response.json() == {
+        "contract_version": 1,
+        "result": {"reply": "suggested code", "execution_performed": False},
+    }
+    assert captured["request"][2] == {
+        "task_id": 41,
+        "worker_id": "worker-1",
+        "lease_epoch": 3,
+    }
+
+
+def test_programming_execution_endpoint_returns_task_interrupted_contract(monkeypatch):
+    from programming.api import routes
+
+    monkeypatch.setattr(
+        routes,
+        "handle_programming_task",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(routes.ProgrammingTaskInterrupted("paused")),
+    )
+    app = FastAPI()
+    app.include_router(create_router())
+    response = TestClient(app, client=("127.0.0.1", 12345)).post(
+        "/api/programming/v1/tasks/execute",
+        json={
+            "contract_version": 1,
+            "task_type": "programming.assist",
+            "task_id": 41,
+            "worker_id": "worker-1",
+            "lease_epoch": 3,
+            "payload": {"instruction": "explain", "context": ""},
+        },
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"]["error_code"] == "task_interrupted"
