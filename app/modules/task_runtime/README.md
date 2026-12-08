@@ -9,7 +9,7 @@ Standard-library-only durable task queue, event history, lease/fencing, checkpoi
 - `domain/`: task contracts, status constants, serialization rules, and lease ownership semantics.
 - `application/`: task controls, manager facade, runtime scheduler, mutation guard, and worker orchestration.
 - `infrastructure/`: private SQLite database, migrations, repositories, OS locking, and legacy import.
-- `api/`: optional HTTP route factory with injected queue, policy, and authentication ports.
+- `api/`: standalone versioned HTTP application factory with module-owned queue operations, task-type policy, loopback authentication, and optional bearer-token validation.
 - `scripts/`: module-owned diagnostic and maintenance commands.
 - `tests/`: tests owned exclusively by this module.
 
@@ -27,15 +27,15 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 ## Integration boundary
 
-The portable allow-listed worker and worker-thread scheduler are included. The Host may inject the application-specific handler registry, queue facade, and usage-metrics context through explicit ports; no handler or metrics implementation is imported by this package. The Host worker adapter uses this module's `TaskContext` and private database for ownership/fencing; it does not open the Learning database.
+The worker-thread scheduler and allow-listed worker are included. The standalone API now builds its router from this module's own manager, task-type policy, and authentication; Host no longer injects a queue facade or authentication callback. A remaining migration boundary is the application-specific worker handler registry: the current Host bootstrap still supplies task handlers in-process. That registry must be replaced with versioned HTTP/CLI dispatch before Task Runtime can be marked fully standalone.
 
 The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
 
-The module remains `standalone = false` until all module-independence acceptance gates pass: its queue, worker, API, mutation guard, scripts, tests, and SQLite schema install and run without Host or another module. The Host compatibility layer delegates to this package and injects only application-specific handlers/telemetry. The optional legacy importer remains available for an actual pre-existing Learning queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item, not a package dependency.
+The module remains `standalone = false` until all module-independence acceptance gates pass. Queue storage, API, authentication, mutation guard, scripts, tests, and SQLite schema are module-owned; however, application-specific worker execution still has an in-process Host handler registry and is not yet an approved external transport. The optional legacy importer remains available for a pre-existing queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item.
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `task_runtime.api.routes.create_task_router`. The router receives queue operations, feature-managed task types, optional linked-learning cancellation, error types, and authentication as explicit ports. It does not import Host or feature modules.
+Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. `create_task_router()` remains a lower-level test seam; Host does not inject queue or security objects.
 
 ## Tests
 

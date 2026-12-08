@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [capabilities]
-items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Allow-listed task worker with injected queue and usage ports", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Portable generic task HTTP API with injected queue, feature-policy and authentication ports"]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Allow-listed task worker with injected queue and usage ports", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Standalone versioned Task Runtime HTTP API with module-owned queue, task policy and authentication"]
 
 [database]
 engine = "sqlite"
@@ -23,8 +23,10 @@ migration_table = "module_schema_migrations"
 
 
 [api]
-base_path = "/api/tasks/v1"
+base_path = "/api/tasks"
+entrypoint = "task_runtime.api.create_app"
+router_entrypoint = "task_runtime.api.create_router"
 contract_version = 1
-endpoints = ["POST /managed", "GET /{task_id}", "GET /by-dedupe-key/{dedupe_key}", "POST /{task_id}/cancel", "POST /{task_id}/checkpoint", "GET /terminal-ids"]
+endpoints = ["POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "TASK_RUNTIME_API_TOKEN"
