@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from app.modules.sandbox import handler_from_environment
-from app.modules.sandbox import consent, runner
+from sandbox_runner import handler_from_environment
+from sandbox_runner import consent, runner
 
 
 class Context:
@@ -65,13 +65,14 @@ def test_portable_task_handler_requires_consent_before_checkpoint(tmp_path, monk
 
 
 def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkeypatch):
-    from app.modules.sandbox.application import tasks
+    from sandbox_runner.application import tasks
 
     executable = tmp_path / "docker"
     executable.write_text("test", encoding="utf-8")
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(executable))
     captured = {}
+
     def list_terminal_task_ids(**kwargs):
         captured["query"] = kwargs
         return [17, 18]
@@ -91,7 +92,6 @@ def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkey
 
     assert captured["query"] == {"limit": 1000, "min_terminal_age_seconds": 60}
     assert captured["cleanup"]["terminal_task_ids"] == {17, 18}
-
 
 
 def test_python_handler_forwards_bounded_stdin_data_to_isolated_runner(tmp_path, monkeypatch):
