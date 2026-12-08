@@ -16,7 +16,6 @@ from ..contracts import (
     TERMINAL_STATUSES,
     RETRY_BASE_DELAY_SECONDS,
     RETRY_MAX_DELAY_SECONDS,
-    MAX_TASK_RECORD_BYTES,
     TaskManagerError,
     TaskNotFoundError,
     _json,
@@ -162,7 +161,7 @@ def renew_lease(
 def save_checkpoint(
     task_id: int, worker_id: str, checkpoint: dict[str, Any], *, lease_epoch: int
 ) -> dict[str, Any]:
-    encoded = _json(checkpoint, field_name="Task checkpoint")
+    encoded = _json(checkpoint, max_bytes=_core.MAX_TASK_RECORD_BYTES, field_name="Task checkpoint")
     now = _timestamp()
     with connection() as conn:
         # Hold the write reservation across the ownership check and checkpoint write.
@@ -190,7 +189,7 @@ def save_checkpoint(
 def complete_task(
     task_id: int, worker_id: str, result: dict[str, Any], *, lease_epoch: int
 ) -> dict[str, Any]:
-    encoded = _json(result, field_name="Task result")
+    encoded = _json(result, max_bytes=_core.MAX_TASK_RECORD_BYTES, field_name="Task result")
     now = _timestamp()
     with connection() as conn:
         # A reclaiming worker must not interleave between validation and completion.
