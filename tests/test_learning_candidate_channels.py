@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from app import db, experience, learning_candidate_channels as channels, learning, learning_candidate_experiences as experiences, learning_review_channels as review_channels, task_manager
+from app.modules.learning.infrastructure.database import connection as learning_module_connection
 from app.modules.experience.application import service as experience_service
 from app.modules.learning.infrastructure import experience_client
 from app.task_worker import TaskContext
@@ -39,7 +40,7 @@ def candidate_store(tmp_path, monkeypatch):
     db.init_databases()
     job = learning.create_job("Channel ledger candidate", source_text="Reference text for the candidate.")
     content = "A staged lesson whose channel results must remain auditable."
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         cursor = connection.execute(
             """INSERT INTO temporary_knowledge_candidates(
                    job_id, topic, content, source_kind, source_urls_json,
@@ -148,7 +149,7 @@ def _stale_sandbox_context(candidate_id, content_sha256):
 
 def test_stale_review_task_cannot_write_channel_failure_experience(candidate_store):
     context, payload = _stale_review_context(candidate_store)
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         row = connection.execute(
             "SELECT content_sha256 FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_store,),
@@ -169,7 +170,7 @@ def test_stale_review_task_cannot_write_channel_failure_experience(candidate_sto
 
 
 def test_stale_sandbox_task_cannot_write_test_failure_experience(candidate_store):
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         row = connection.execute(
             "SELECT content_sha256 FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_store,),
@@ -198,7 +199,7 @@ def test_stale_review_task_cannot_write_review_attempt(candidate_store):
             task_context=context, expected_task_type="learning.review_candidate",
             expected_payload=payload,
         )
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM knowledge_review_attempts WHERE candidate_id=?",
             (candidate_store,),
@@ -216,7 +217,7 @@ def test_stale_review_task_cannot_write_review_evidence(candidate_store):
             task_context=context, expected_task_type="learning.review_candidate",
             expected_payload=payload,
         )
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM knowledge_review_evidence WHERE candidate_id=?",
             (candidate_store,),
@@ -233,7 +234,7 @@ def test_stale_review_task_cannot_write_peer_consultation(candidate_store):
             task_context=context, expected_task_type="learning.review_candidate",
             expected_payload=payload,
         )
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM knowledge_peer_consultations WHERE candidate_id=?",
             (candidate_store,),
@@ -250,7 +251,7 @@ def test_channel_run_reservation_is_idempotent_and_does_not_promote(candidate_st
     assert first["id"] == second["id"]
     assert first["status"] == "running"
 
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         candidate = connection.execute(
             "SELECT status, promoted_knowledge_id FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_store,),
@@ -281,7 +282,7 @@ def test_channel_run_terminal_result_is_immutable_and_completion_is_idempotent(c
 
 
 def test_channel_run_blocks_modified_candidate_content(candidate_store):
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET content='tampered' WHERE id=?",
             (candidate_store,),
@@ -324,7 +325,7 @@ def test_channel_reservation_rejects_invalid_keys_channels_and_missing_candidate
 
 def test_duplicate_reservation_remains_idempotent_after_candidate_status_changes(candidate_store):
     first = channels.reserve_channel_run(candidate_store, "research_web", "stable-key")
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET status='passed' WHERE id=?",
             (candidate_store,),
