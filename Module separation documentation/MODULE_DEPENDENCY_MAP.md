@@ -118,3 +118,24 @@
 **شواهد Platform Adapters:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke/CLI tests موفق در [run #48116488488](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488488). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل Platform Adapters موفق است؛ job جداگانه Legacy schema registry Host orchestration در همان workflow شکست دارد و متعلق به Learning migration/schema ownership است. بازبینی consumerهای واقعی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — LLM Runtime (PR #917)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `llm_runtime` core | Python standard library | runtime | HTTP transport، URL policy، context selection، SQLite، usage telemetry | بله | بدون third-party runtime dependency |
+| `llm_runtime.adapters.ollama` | Ollama HTTP API | external service | health، model inventory، chat و embeddings | بله | bounded HTTP client؛ loopback default و timeout |
+| `llm_runtime.adapters.ollama` | OpenAI-compatible HTTPS API | optional external service | provider جایگزین برای chat/embeddings | بله | فقط endpoint امن و credential معتبر |
+| `llm_runtime.adapters.hardware` | `psutil` | optional | CPU/RAM telemetry | بله | `hardware` و `server` extras؛ بدون telemetry لازم inference fail-closed |
+| `llm_runtime.api` | FastAPI/Pydantic | optional | HTTP API نسخه‌دار | بله | `http`/`server` extras |
+| `llm_runtime.api.app` | Uvicorn | optional | اجرای standalone server | بله | `server` extra و console entrypoint |
+| `llm_runtime.infrastructure.database` | `LLM_RUNTIME_DB_PATH` | configuration | ذخیره usage events | بله | private SQLite schema v1؛ table `model_usage_events` |
+| `llm_runtime.application.usage_metrics` | Task ID | external correlation | اتصال رخداد مصرف مدل به task | بله | فقط integer correlation؛ بدون FK یا DB join |
+| Host `app.ollama` | LLM Runtime public API | compatibility/composition adapter | حفظ importهای قبلی و تزریق settings snapshot | بله | Host وابسته به module است؛ module از Host import نمی‌کند |
+| Host `app.usage_metrics` | Host telemetry adapter / LLM Runtime usage contract | compatibility adapter | سازگاری telemetry قدیمی | مشروط | بررسی دقیق مسیر Host adapter و migration لازم |
+| Host legacy migration registry | `llm_runtime.api.learning_legacy_schema.LEGACY_MIGRATIONS` | migration compatibility data | انتقال از shared Learning schema قدیمی | مشروط/مجاز | فقط Host upgrade fragment؛ runtime مستقل LLM Runtime آن را اجرا نمی‌کند |
+
+**شواهد LLM Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **100 تست** و core smoke test موفق در [run #48118556849](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849). Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل LLM Runtime موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
