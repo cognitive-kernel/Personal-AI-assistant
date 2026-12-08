@@ -8,7 +8,7 @@
 آخرین SHA شاخه: `a8ea6f8eb69f485cbbdcd51bbe90be65fd43489b`.
 
 - [آخرین Workflow ممیزی معماری](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865)
-- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865/artifacts/16151900000)
+- [Artifact گزارش ممیزی](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024075865/artifacts/16150637300)
 - [Workflow تست مستقل ماژول‌ها](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48024091490)
 
 ### نتایج ممیزی ماشینی
