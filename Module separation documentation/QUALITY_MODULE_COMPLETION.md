@@ -41,10 +41,10 @@ Quality نسبت به ماژول‌های orchestration و runtime سطح دام
 | public API و benchmark data | موجود | `answer_quality`, `benchmarks/v1/cases.jsonl` |
 | ارتباط بیرونی نسخه‌دار | پیاده‌سازی شد؛ تست CI لازم است | `adapters/http_json.py`, `cli.py` |
 | DB خصوصی و migration | موجود؛ تست CI لازم است | `infrastructure/database.py`, `schema.py`, `repository.py` |
-| منع import داخلی Host | تست معماری اضافه شد؛ اجرای CI لازم است | `tests/test_architecture_boundary.py` |
-| نصب clean environment و import بیرون مخزن | تست موجود تقویت شد؛ اجرای CI لازم است | `tests/test_packaging.py` |
-| تست مستقل ماژول | در انتظار اجرای CI روی HEAD جدید | `app/modules/quality/tests` |
-| Windows clean install | در انتظار runner/اعتبارسنجی ویندوز | گزارش CI و تست محلی |
+| منع import داخلی Host | تست معماری موفق؛ نصب ایزوله بدون import app | `tests/test_architecture_boundary.py` |
+| نصب clean environment و import بیرون مخزن | تست نصب ایزوله موفق | `tests/test_packaging.py` |
+| تست مستقل ماژول | **۵۲ passed** روی commit ce0ab264 | `app/modules/quality/tests` |
+| Windows clean install | هنوز تأیید نشده | گزارش CI و تست محلی |
 | `standalone = true` | عمداً هنوز تنظیم نشده | فقط پس از موفقیت همه گیت‌ها تغییر می‌کند |
 
 ## نکته درباره سازگاری قدیمی
@@ -66,3 +66,16 @@ python -m pytest tests
 ## نتیجه
 
 مرز بسته‌بندی و مسیر مستقل HTTP/CLI برای Quality پیاده‌سازی شده و تست‌های لازم اضافه شده‌اند. وضعیت «استقلال تأییدشده» هنوز اعلام نمی‌شود تا CI روی HEAD نهایی موفق شود و مسیر legacy و اعتبارسنجی ویندوز بسته شوند.
+
+
+## شواهد CI روی HEAD
+
+- تست مستقل ماژول Quality: **۵۲ passed** روی commit `ce0ab2642b1472d50028f834f6a1a0775b78e906`.
+- Dependency Audit: موفق.
+- Workflow کلی Independent Module Tests: ناموفق، اما job خود Quality موفق بود؛ job جداگانه `Legacy schema registry Host orchestration` به‌علت دو خطای خارج از محدوده Quality در `tests/test_schema_registry.py` (fingerprintهای Learning و مالکیت جدول Self Improvement) شکست خورد.
+- Full-project acceptance به‌دلیل بسته‌نشدن گیت standalone اجرا نشد.
+- Windows clean install هنوز تأیید نشده است.
+
+## تصمیم نهایی فعلی
+
+بسته‌بندی، CLI مستقل و قراردادهای بیرونی Quality پیاده‌سازی شده و تست‌های مستقل آن سبز است؛ اما استقلال نهایی هنوز تأیید نمی‌شود. اسکریپت legacy `scripts/run_answer_quality_eval.py` همچنان Host/Chat/Ollama را import می‌کند و Windows packaging باید تأیید شود. بنابراین `standalone=false` حفظ شده و ماژول بعدی شروع نمی‌شود.
