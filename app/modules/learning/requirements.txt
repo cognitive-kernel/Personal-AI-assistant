@@ -1,4 +1,3 @@
-# Standard-library runtime only.
-fastapi>=0.110,<1
-opentelemetry-api>=1.44,<1.46
-pydantic>=2
+# Test-client dependency used by the shared isolated-module workflow.
+# Runtime HTTP API dependencies are declared in the optional [http] extra.
+httpx2>=2,<3
