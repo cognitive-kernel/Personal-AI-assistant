@@ -57,3 +57,96 @@ def delete_run(run_id: int, *, _authenticated_gh, _verified_workflow_run, _run, 
             detail="حذف اجرای GitHub تأیید نشد؛ وضعیت سرویس را بازخوانی کنید.",
         )
     return {"deleted": True, "run_id": trusted_run_id, "message": "اجرای پایان‌یافته از تاریخچهٔ GitHub حذف شد."}
+
+
+def delete_completed_runs(
+    *,
+    confirm: bool,
+    _authenticated_gh,
+    _github_api_json,
+    _verified_workflow_run,
+    _run,
+    _repository,
+    _workflow: str,
+    _require_all_remote_runs_idle,
+) -> dict[str, Any]:
+    """Delete every completed run belonging to this workflow, failing closed."""
+    if confirm is not True:
+        raise HTTPException(status_code=422, detail="برای حذف گروهی سوابق، تأیید صریح لازم است.")
+
+    gh = _authenticated_gh()
+    _require_all_remote_runs_idle(gh, github_api_json=_github_api_json)
+
+    first_page = _github_api_json(
+        gh,
+        f"actions/workflows/{_workflow}/runs?per_page=100&page=1",
+        timeout=20,
+    )
+    total_count = first_page.get("total_count")
+    first_runs = first_page.get("workflow_runs")
+    if type(total_count) is not int or total_count < 0 or not isinstance(first_runs, list):
+        raise HTTPException(status_code=502, detail="تاریخچهٔ کامل اجراهای Workflow قابل تأیید نیست.")
+    page_count = max(1, (total_count + 99) // 100)
+    if page_count > 100:
+        raise HTTPException(status_code=413, detail="تعداد سوابق بیش از سقف امن پاک‌سازی گروهی است؛ تاریخچه را در چند نوبت پاک‌سازی کنید.")
+
+    listed_runs = list(first_runs)
+    for page in range(2, page_count + 1):
+        data = _github_api_json(
+            gh,
+            f"actions/workflows/{_workflow}/runs?per_page=100&page={page}",
+            timeout=20,
+        )
+        page_total = data.get("total_count")
+        page_runs = data.get("workflow_runs")
+        if page_total != total_count or not isinstance(page_runs, list):
+            raise HTTPException(status_code=409, detail="تاریخچه هنگام خواندن تغییر کرده است؛ هیچ اجرایی حذف نشد.")
+        listed_runs.extend(page_runs)
+
+    if len(listed_runs) != total_count:
+        raise HTTPException(status_code=502, detail="فهرست اجراها ناقص است؛ هیچ اجرایی حذف نشد.")
+
+    # Verify every candidate before the first destructive request. This
+    # prevents a malformed or foreign run record from causing partial cleanup.
+    candidates: list[int] = []
+    seen: set[int] = set()
+    for item in listed_runs:
+        if not isinstance(item, dict):
+            raise HTTPException(status_code=502, detail="یکی از رکوردهای تاریخچه معتبر نیست؛ هیچ اجرایی حذف نشد.")
+        run_id = item.get("id")
+        if isinstance(run_id, bool) or not isinstance(run_id, int) or run_id <= 0 or run_id in seen:
+            raise HTTPException(status_code=502, detail="شناسهٔ یکی از اجراهای تاریخچه معتبر نیست؛ هیچ اجرایی حذف نشد.")
+        seen.add(run_id)
+        if item.get("status") != "completed":
+            continue
+        verified = _verified_workflow_run(gh, run_id)
+        if int(verified["id"]) != run_id:
+            raise HTTPException(status_code=409, detail="هویت یکی از اجراها تأیید نشد؛ هیچ اجرایی حذف نشد.")
+        if verified.get("status") == "completed":
+            candidates.append(run_id)
+
+    deleted = 0
+    for run_id in candidates:
+        result = _run(
+            [gh, "api", "--method", "DELETE", f"repos/{_repository()}/actions/runs/{run_id}"],
+            timeout=20,
+        )
+        if not result or result.returncode != 0:
+            _STATUS_LOGGER.warning(
+                "Bulk GitHub run deletion stopped; deleted=%s returncode=%s",
+                deleted,
+                result.returncode if result else None,
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"پاک‌سازی پس از حذف {deleted} اجرا متوقف شد؛ سوابق باقی‌مانده را بازخوانی کنید.",
+            )
+        deleted += 1
+
+    preserved = total_count - deleted
+    return {
+        "deleted": True,
+        "deleted_count": deleted,
+        "preserved_count": preserved,
+        "message": f"{deleted} اجرای پایان‌یافته حذف شد؛ {preserved} رکورد غیرقابل‌حذف یا خارج از وضعیت پایان‌یافته حفظ شد.",
+    }
