@@ -9,15 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
 import sqlite3
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import urlparse
-
-from types import SimpleNamespace
 
 from ..adapters.cloud_provider_adapters import extract_resource_claims
 from ..domain.cloud_resource_policy import assess_candidate
@@ -38,12 +36,10 @@ from ..domain.candidate_extraction import (
 # imported and its local functionality used without a Host or sibling package.
 from ..infrastructure import http_clients
 
-defaults: Any | None = None
 task_manager = http_clients.task_runtime
 web_sources = http_clients.research_sources
 _cloud_quota = http_clients.cloud_quota
 TaskInterrupted = http_clients.TaskInterrupted
-_runtime_configured = True
 
 
 def get_service() -> CloudResourcesService:
@@ -196,7 +192,7 @@ def _settle_cooperative_discovery_interruption(task_context: Any) -> None:
         task is None
         or int(task["lease_epoch"]) != int(task_context.lease_epoch)
         or task["status"] not in {"paused", "cancelled"}
-        or task.get("lease_owner") is not None
+        or task.get("worker_id", task.get("lease_owner")) is not None
         or task.get("lease_expires_at") is not None
     ):
         raise task_manager.TaskManagerError(
