@@ -7,9 +7,9 @@ from typing import Any, Callable
 
 from fastapi import HTTPException
 
-_LOCK = threading.Lock()
-_JOBS: dict[str, dict[str, Any]] = {}
-_MAX_JOBS = 32
+_CLEANUP_GUARD = threading.Lock()
+_CLEANUP_STATE: dict[str, dict[str, Any]] = {}
+_MAX_CLEANUP_STATE = 32
 _WORKFLOW_PATH = ".github/workflows/autonomous-codex-engineering.yml"
 
 
@@ -28,16 +28,16 @@ def start_cleanup(background_tasks, *, gh: str, github_api_json: Callable[..., d
         "skipped": 0, "verified": 0, "message": "درخواست پاک‌سازی ثبت شد.",
         "errors": [], "_deleted_ids": [], "created_at": __import__("time").time(),
     }
-    with _LOCK:
-        active = next((item for item in _JOBS.values() if item["status"] in {"queued", "running"}), None)
+    with _CLEANUP_GUARD:
+        active = next((item for item in _CLEANUP_STATE.values() if item["status"] in {"queued", "running"}), None)
         if active:
             raise HTTPException(status_code=409, detail="یک عملیات پاک‌سازی سوابق در حال اجراست.")
-        _JOBS[job_id] = job
-        for old_id, old in list(_JOBS.items()):
-            if len(_JOBS) <= _MAX_JOBS:
+        _CLEANUP_STATE[job_id] = job
+        for old_id, old in list(_CLEANUP_STATE.items()):
+            if len(_CLEANUP_STATE) <= _MAX_CLEANUP_STATE:
                 break
             if old["status"] in {"completed", "partial", "failed"}:
-                _JOBS.pop(old_id, None)
+                _CLEANUP_STATE.pop(old_id, None)
     background_tasks.add_task(
         execute_cleanup, job_id, gh=gh, github_api_json=github_api_json,
         run_command=run_command, repository=repository,
@@ -47,14 +47,14 @@ def start_cleanup(background_tasks, *, gh: str, github_api_json: Callable[..., d
 
 
 def get_cleanup_status(job_id: str) -> dict[str, Any] | None:
-    with _LOCK:
-        job = _JOBS.get(job_id)
+    with _CLEANUP_GUARD:
+        job = _CLEANUP_STATE.get(job_id)
         return _snapshot(job) if job else None
 
 
 def _update(job_id: str, **values: Any) -> None:
-    with _LOCK:
-        job = _JOBS.get(job_id)
+    with _CLEANUP_GUARD:
+        job = _CLEANUP_STATE.get(job_id)
         if job is not None:
             job.update(values)
 
@@ -101,8 +101,8 @@ def execute_cleanup(job_id: str, *, gh: str, github_api_json: Callable[..., dict
             try:
                 verified = verified_workflow_run(gh, run_id)
                 if verified.get("status") != "completed":
-                    with _LOCK:
-                        _JOBS[job_id]["skipped"] += 1
+                    with _CLEANUP_GUARD:
+                        _CLEANUP_STATE[job_id]["skipped"] += 1
                     continue
                 result = run_command(
                     [gh, "api", "--method", "DELETE",
@@ -111,24 +111,34 @@ def execute_cleanup(job_id: str, *, gh: str, github_api_json: Callable[..., dict
                 )
                 if not result or result.returncode != 0:
                     raise RuntimeError("GitHub حذف را تأیید نکرد.")
-                with _LOCK:
-                    _JOBS[job_id]["deleted"] += 1
-                    _JOBS[job_id]["_deleted_ids"].append(run_id)
+                with _CLEANUP_GUARD:
+                    _CLEANUP_STATE[job_id]["deleted"] += 1
+                    _CLEANUP_STATE[job_id]["_deleted_ids"].append(run_id)
             except Exception as exc:
-                with _LOCK:
-                    _JOBS[job_id]["failed"] += 1
-                    if len(_JOBS[job_id]["errors"]) < 20:
-                        _JOBS[job_id]["errors"].append({"run_id": run_id, "error": str(exc)[:300]})
+                with _CLEANUP_GUARD:
+                    _CLEANUP_STATE[job_id]["failed"] += 1
+                    if len(_CLEANUP_STATE[job_id]["errors"]) < 20:
+                        _CLEANUP_STATE[job_id]["errors"].append({"run_id": run_id, "error": str(exc)[:300]})
         _update(job_id, phase="verifying", message="در حال بازخوانی GitHub برای تأیید نتیجهٔ حذف…")
         remaining = _all_workflow_runs(gh, github_api_json)
-        remaining_ids = {
-            item["id"] for item in remaining
-            if item.get("status") == "completed"
-            and str(item.get("path") or "").split("@", 1)[0] == _WORKFLOW_PATH
-            and type(item.get("id")) is int
-        }
-        with _LOCK:
-            job = _JOBS[job_id]
+        remaining_ids: set[int] = set()
+        for item in remaining:
+            run_id = item.get("id")
+            if (
+                item.get("status") != "completed"
+                or str(item.get("path") or "").split("@", 1)[0] != _WORKFLOW_PATH
+                or type(run_id) is not int
+            ):
+                continue
+            try:
+                current = verified_workflow_run(gh, run_id)
+                if current.get("status") == "completed":
+                    remaining_ids.add(run_id)
+            except Exception:
+                # An unverified run must be treated as remaining, never as deleted.
+                remaining_ids.add(run_id)
+        with _CLEANUP_GUARD:
+            job = _CLEANUP_STATE[job_id]
             deleted_ids = set(job["_deleted_ids"])
             job["verified"] = len(deleted_ids - remaining_ids)
             job["remaining"] = len(remaining_ids)
