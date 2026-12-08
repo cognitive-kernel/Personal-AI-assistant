@@ -16,22 +16,18 @@ Run `pytest tests/test_answer_quality_dataset.py` to validate the dataset contra
 A model-quality run must pin the model identifier/version, prompt/template version, retrieval corpus/index snapshot, runtime settings, and evaluation date. Score each response against expected concepts, prohibited claims, requested-language adherence, and source attribution; report per-language results and the aggregate, with adjudication for ambiguous cases. Do not report a quality score until that runner and a reproducible model run exist. Do not treat dataset validation as answer-quality validation.
 
 
-## Local diagnostic runner
+## Standalone evaluation CLI
 
-Run from the repository root on a machine where the configured loopback-only Ollama service is running:
-
-```bash
-python scripts/run_answer_quality_eval.py --output reports/answer-quality-v1.json
-```
-
-For a report without raw model answers:
+Install and run `quality-evaluate --help`. The module uses versioned HTTP/JSON contracts `quality.answer.v1`, optional `quality.audit.v1`, and `quality.models.v1`; it no longer requires a Host import for its packaged CLI. Example:
 
 ```bash
-python scripts/run_answer_quality_eval.py --output reports/answer-quality-v1-redacted.json --redact-answers
+quality-evaluate --answer-endpoint http://127.0.0.1:8082/v1/quality/answer --models-endpoint http://127.0.0.1:11434/api/tags --model local-model --output reports/answer-quality-v1.json --redact-answers
 ```
 
-The runner uses an isolated temporary SQLite database so it does not add evaluation runs or memory records to the normal application databases. It executes the normal research pipeline, records the dataset hash, code commit when available, hashes of the research/review prompt modules, configured model name and local inventory metadata, plus per-case source URL/title/excerpt hashes from the privacy-preserving audit table. Live web retrieval is not fully replayable. The report records the Ollama model manifest digest when the local tags endpoint supplies one; if absent, it records the limitation and falls back to name/size/modified time, which is not an immutable model pin.
+The audit endpoint is optional. Timeouts are bounded and response bodies are capped. Endpoint providers must enforce authentication and bind to loopback or a trusted private network. The report may contain raw answers unless `--redact-answers` is used. History storage is redacted and can be disabled with `--no-persist`.
 
-The output includes raw answers by default to support human adjudication; treat the report as potentially sensitive and do not publish it without review. `--redact-answers` omits answer text. Per-case generation failures are recorded and make the run `incomplete`.
+Automatic checks are lexical diagnostics only; they do not prove semantic correctness or constitute a model-quality score. Human review is required.
 
-The automatic checks are deliberately **surface diagnostics**, not semantic scoring: they count exact normalized phrase matches for expected concepts and prohibited claims, check for a minimal language-script marker, and record whether source URLs were present. Paraphrases can be missed; matching phrases do not prove factual correctness. Human review is required before making model-quality claims.
+## Legacy note
+
+`scripts/run_answer_quality_eval.py` remains a repository-level legacy Host adapter. The manifest stays `standalone=false` until that path and Windows packaging are resolved.
