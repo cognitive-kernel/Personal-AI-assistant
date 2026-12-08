@@ -9,23 +9,29 @@ package = "portable-platform-adapters"
 
 [dependencies]
 external = []
-optional = ["psutil>=5.9 (enhanced CPU/memory information)"]
+optional = ["psutil>=5.9,<8 (enhanced CPU/memory information)"]
 
 [capabilities]
-items = ["Windows PowerShell executable discovery", "Cross-platform CPU/memory/GPU discovery", "Runtime resource budget calculation"]
+items = ["Windows PowerShell executable discovery", "Cross-platform CPU/memory/GPU discovery", "Runtime resource budget calculation", "Standalone JSON diagnostics CLI"]
 
 [database]
 engine = "sqlite"
 environment = "PLATFORM_ADAPTERS_DB_PATH"
 default = "~/.platform-adapters/platform_adapters.sqlite3"
 owned = true
+schema_version = 0
 migration_table = "module_schema_migrations"
 
 [optional_dependencies.psutil]
-enabled_by_default = true
+enabled_by_default = false
 transport = "python-package"
 package = "psutil>=5.9,<8.0"
 timeout_ms = 100
 contract = "platform-resource-telemetry"
 contract_version = 1
 fallback = "continue_core_hardware_discovery_without_memory_telemetry; resource_guard_fails_closed"
+
+[cli]
+entrypoint = "platform-adapters"
+module_entrypoint = "python -m platform_module"
+output = "application/json"
