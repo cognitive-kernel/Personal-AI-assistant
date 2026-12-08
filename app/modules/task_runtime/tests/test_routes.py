@@ -269,3 +269,43 @@ def test_versioned_task_contract_exposes_worker_id_not_private_lease_owner():
     assert response["task"]["worker_id"] == "worker-1"
     assert response["task"]["lease_epoch"] == 8
     assert "lease_owner" not in response["task"]
+
+
+def test_standalone_cli_starts_the_module_owned_asgi_application(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from app.modules.task_runtime import __main__ as cli
+    from app.modules.task_runtime import api
+
+    calls = {}
+    monkeypatch.setitem(
+        sys.modules,
+        "uvicorn",
+        SimpleNamespace(run=lambda app, **kwargs: calls.update(app=app, **kwargs)),
+    )
+    monkeypatch.setattr(api, "create_app", lambda: "standalone-asgi-app", raising=False)
+    monkeypatch.setenv("TASK_RUNTIME_API_HOST", "127.0.0.1")
+    monkeypatch.setenv("TASK_RUNTIME_API_PORT", "8123")
+    monkeypatch.setenv("TASK_RUNTIME_LOG_LEVEL", "warning")
+
+    cli.main()
+
+    assert calls == {
+        "app": "standalone-asgi-app",
+        "host": "127.0.0.1",
+        "port": 8123,
+        "log_level": "warning",
+    }
+
+
+def test_standalone_cli_rejects_invalid_port(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from app.modules.task_runtime import __main__ as cli
+
+    monkeypatch.setitem(sys.modules, "uvicorn", SimpleNamespace(run=lambda *_args, **_kwargs: None))
+    monkeypatch.setenv("TASK_RUNTIME_API_PORT", "not-a-port")
+    with pytest.raises(SystemExit, match="must be an integer"):
+        cli.main()
