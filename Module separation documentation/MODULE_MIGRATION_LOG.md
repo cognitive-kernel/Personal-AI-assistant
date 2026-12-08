@@ -56,9 +56,11 @@
 
 ### 2026-12-08 — Quality / PR #913
 
-- وضعیت: `IN_PROGRESS / CI_PENDING`
+- وضعیت: `IN_PROGRESS / QUALITY_TESTS_PASS / GLOBAL_GATE_BLOCKED`
 - شاخه: `module/quality-independence`؛ مقصد PR: `refactor/independent-module-layout` (PR #905)
 - تغییرات: HTTP/JSON adapters و قراردادهای `quality.answer.v1`، `quality.audit.v1` و `quality.models.v1`؛ CLI مستقل `quality-evaluate`؛ ثبت package entry point و adapters؛ تست‌های boundary، HTTP و isolated install.
 - مستندات: [گزارش تکمیل Quality](QUALITY_MODULE_COMPLETION.md) و PR [#913](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/913).
 - تست: Dependency Audit موفق؛ Independent Module Tests و تست‌های کامل Linux/Windows در زمان ثبت هنوز در حال اجرا بودند. نتیجه پاس اعلام نمی‌شود تا اجرای نهایی ثبت شود.
 - موارد باز: CI نهایی، Windows package-data، مسیر legacy runner و سپس تصمیم standalone.
+
+- Full-project acceptance اجرا نشد؛ standalone gate همچنان بسته است. مسیر legacy runner هنوز blocker است.
