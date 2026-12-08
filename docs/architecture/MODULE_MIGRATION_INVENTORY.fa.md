@@ -2327,7 +2327,7 @@ Commitهای بعدی `512c25e` و `b0dc014` فقط مستندات ممیزی ر
 
 ### شواهد تست
 
-[Workflow مستقل Linux و Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849):
+[Workflow مستقل Linux و Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48150297145):
 
 - Windows: **۱۰۰ تست موفق**؛ نصب core بدون optional dependencies و smoke test موفق.
 - Ubuntu Linux: **۱۰۰ تست موفق**؛ نصب core بدون optional dependencies و smoke test موفق.
