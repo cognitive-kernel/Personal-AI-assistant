@@ -38,7 +38,7 @@ assert callable(task_handlers.validate_test_harness)
 assert callable(task_handlers.handle_experience_test_task)
 from experience.api import create_app
 app = create_app()
-paths = {{route.path for route in app.routes if hasattr(route, "path")}}
+paths = set(app.openapi()["paths"])
 assert "/healthz" in paths
 assert "/api/experience/v1/tasks/execute" in paths
 from experience.infrastructure import http_clients, sandbox_client
