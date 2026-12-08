@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from app import db, learning, learning_knowledge_graph, learning_knowledge_graph_tasks, task_manager
+from app.modules.learning.infrastructure.database import connection as learning_module_connection
 from app.task_worker import TaskContext, TaskInterrupted
 
 
@@ -21,7 +22,7 @@ def graph_store(tmp_path, monkeypatch):
         ("Transaction visibility", "Retained knowledge about transaction visibility and committed writes."),
     ]
     jobs = [learning.create_job(topic) for topic, _body in entries]
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         for (topic, body), job in zip(entries, jobs, strict=True):
             ids.append(int(connection.execute(
                 """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
@@ -53,7 +54,7 @@ def test_graph_edge_proposal_rejects_invalid_source_authority(graph_store, sourc
             source_url=source_url,
             source_excerpt="The source excerpt is long enough to pass the content bound.",
         )
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_knowledge_graph_edges"
         ).fetchone()[0]
@@ -111,7 +112,7 @@ def test_stale_graph_task_cannot_store_review_result(graph_store):
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         saved = connection.execute(
             "SELECT status, review_json FROM learning_knowledge_graph_edges WHERE id=?",
             (edge["id"],),
@@ -292,7 +293,7 @@ def test_graph_review_honors_pause_after_source_fetch_before_model_calls(graph_s
             context=InterruptingContext(),
         )
 
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         stored = connection.execute(
             "SELECT status, review_json FROM learning_knowledge_graph_edges WHERE id=?",
             (edge["id"],),
@@ -358,7 +359,7 @@ def test_graph_review_honors_cancel_between_two_reviewer_calls(graph_store, monk
         )
 
     assert calls == ["reviewer-one"]
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         stored = connection.execute(
             "SELECT status, review_json FROM learning_knowledge_graph_edges WHERE id=?",
             (edge["id"],),
