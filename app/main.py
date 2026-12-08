@@ -409,7 +409,7 @@ def startup() -> None:
         )
         ollama.configure_runtime(settings=runtime_settings)
         # Learning owns its private candidate store; copy legacy records once and verify them before use.
-        migrate_legacy_candidates()
+        migrate_legacy_candidates(defaults.learning_db_path)
         # Task Runtime owns a separate SQLite database; initialize its schema
         # through the module API before any Host worker can claim queued tasks.
         task_manager.initialize_task_store()
