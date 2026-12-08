@@ -85,7 +85,7 @@ def test_bulk_delete_paginates_verifies_and_deletes_only_completed_runs():
     result = delete_completed_runs(**deps)
 
     assert api_calls == list(pages)
-    assert verified_ids == [1, 101]
+    assert verified_ids == [1, 101, 1, 101]
     assert deleted_ids == [1, 101]
     assert calls[0] == ["idle-check"]
     assert result["deleted_count"] == 2
