@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from app.modules.learning.application import candidate_lifecycle
-from app.modules.learning.domain.candidate_review_policy import registrable_source_domain
+from learning_module.application import candidate_lifecycle
+from learning_module.domain.candidate_review_policy import registrable_source_domain
 
 
 def test_candidate_lifecycle_module_imports_without_host_ports():
