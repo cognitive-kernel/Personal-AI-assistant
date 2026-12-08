@@ -106,8 +106,10 @@ def execute_test(
     context: Any,
     timeout_seconds: int = 10,
     max_output_bytes: int = 8192,
+    input_data: str = "",
 ) -> dict[str, Any]:
     """Queue one sandbox test over HTTP and poll its public Task Runtime resource."""
+
     if not isinstance(source_code, str) or not source_code.strip() or len(source_code.encode("utf-8")) > 64 * 1024:
         raise ValueError("Sandbox source must contain 1–65536 UTF-8 bytes.")
     if not isinstance(request_id, str) or not 1 <= len(request_id) <= 100:
@@ -116,6 +118,12 @@ def execute_test(
         raise ValueError("timeout_seconds must be between 1 and 120.")
     if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or not 1 <= max_output_bytes <= 65536:
         raise ValueError("max_output_bytes must be between 1 and 65536.")
+    if (
+        not isinstance(input_data, str)
+        or "\\x00" in input_data
+        or len(input_data.encode("utf-8")) > 8192
+    ):
+        raise ValueError("input_data must be NUL-free text of at most 8 KiB.")
     if not callable(getattr(context, "checkpoint", None)) or not callable(getattr(context, "control_status", None)):
         raise ValueError("A task context with checkpoint and control_status is required.")
 
@@ -129,6 +137,7 @@ def execute_test(
         return _unavailable("Sandbox API endpoint is not configured.")
     body = {
         "source_code": source_code,
+        "input_data": input_data,
         "timeout_seconds": timeout_seconds,
         "max_output_bytes": max_output_bytes,
         "request_id": request_id,
