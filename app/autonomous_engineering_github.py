@@ -31,7 +31,7 @@ def github_api_json(gh: str, path: str, *, timeout: int = 15, run_command, repos
     }
     if path in active_inventory:
         endpoint = next(value for value in active_inventory if value == path)
-    elif (match := re.fullmatch(r"actions/workflows/autonomous-codex-engineering\\.yml/runs\\?per_page=100(?:&page=([1-9][0-9]{0,3}))?", path)) is not None:
+    elif (match := re.fullmatch(r"actions/workflows/autonomous-codex-engineering\.yml/runs\?per_page=100(?:&page=([1-9][0-9]{0,3}))?", path)) is not None:
         page = int(match.group(1) or "1")
         if page > 1000:
             raise HTTPException(status_code=422, detail="شمارهٔ صفحهٔ تاریخچه معتبر نیست.")
