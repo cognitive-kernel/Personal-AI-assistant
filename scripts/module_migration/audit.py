@@ -1151,11 +1151,11 @@ def main():
     }
     report["audit_gate_blockers"] = audit_gate_blockers(report)
     report["audit_gate_passed"] = not report["audit_gate_blockers"]
-    output = ROOT / args.output
+    output = resolve_output_path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
-        "output": output.relative_to(ROOT).as_posix(),
+        "output": display_output_path(output),
         "tracked_file_count": len(tracked_inventory),
         "tracked_unassigned_count": len(report["tracked_unassigned"]),
         "tracked_module_files_outside_owner_count": len(report["tracked_module_files_outside_owner"]),
