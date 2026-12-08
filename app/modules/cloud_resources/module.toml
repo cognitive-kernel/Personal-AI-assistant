@@ -9,7 +9,7 @@ package = "portable-cloud-resource-primitives"
 
 [dependencies]
 external = []
-optional = ["fastapi>=0.110,<1 (HTTP API)", "uvicorn[standard]>=0.27,<1 (standalone API server)"]
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone API server)"]
 
 [capabilities]
 items = [
