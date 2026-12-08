@@ -123,10 +123,11 @@ def test_execute_test_uses_versioned_sandbox_and_task_runtime_contract(monkeypat
 
     result = sandbox_client.execute_test(
         "print('ok')", request_id="8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88",
-        context=Context(),
+        context=Context(), input_data='{"values":[2,3]}\\n',
     )
     assert captured["url"] == "http://127.0.0.1:8000/api/sandbox/run"
     assert captured["body"]["request_id"] == "8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88"
+    assert captured["body"]["input_data"] == '{"values":[2,3]}\\n'
     assert captured["checkpoint"]["child_task_id"] == 42
     assert result["execution_status"] == "succeeded"
     assert result["stdout"] == "ok"
