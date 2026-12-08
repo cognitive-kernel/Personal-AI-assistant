@@ -104,3 +104,30 @@ def test_sandbox_routes_degrade_when_task_runtime_is_unavailable(monkeypatch):
         "/api/sandbox/run", json={"source_code": "print('safe')"}
     )
     assert response.status_code == 503
+
+
+
+def test_sandbox_routes_forward_bounded_stdin_in_versioned_task_payload(monkeypatch):
+    captured = {}
+    client = TestClient(_app(monkeypatch, captured))
+    response = client.post(
+        "/api/sandbox/run",
+        json={
+            "source_code": "print(input())",
+            "input_data": '{"values":[2,3]}\n',
+            "request_id": "8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88",
+        },
+    )
+    assert response.status_code == 202
+    assert captured["queued"][0]["input_data"] == '{"values":[2,3]}\n'
+
+
+def test_sandbox_routes_reject_oversized_stdin(monkeypatch):
+    captured = {}
+    client = TestClient(_app(monkeypatch, captured))
+    response = client.post(
+        "/api/sandbox/run",
+        json={"source_code": "print(input())", "input_data": "x" * 8193},
+    )
+    assert response.status_code == 422
+    assert "input_data" not in captured.get("queued", ({},))[0]
