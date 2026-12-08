@@ -237,6 +237,23 @@ def build_autonomous_engineering_router(
 
     exports["autonomous_engineering_runs"] = autonomous_engineering_runs
 
+    @router.delete("/runs")
+    def delete_all_autonomous_engineering_runs(confirm: bool = False) -> dict[str, Any]:
+        return resolve_dependency("_run_operations").delete_completed_runs(
+            confirm=confirm,
+            _authenticated_gh=resolve_dependency("_authenticated_gh"),
+            _github_api_json=resolve_dependency("_github_api_json"),
+            _verified_workflow_run=resolve_dependency("_verified_workflow_run"),
+            _run=resolve_dependency("_run"),
+            _repository=resolve_dependency("_repository"),
+            _workflow=resolve_dependency("_WORKFLOW"),
+            _require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
+                "_github_adapter"
+            ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
+        )
+
+    exports["delete_all_autonomous_engineering_runs"] = delete_all_autonomous_engineering_runs
+
     @router.get("/runs/{run_id}/logs")
     def autonomous_engineering_run_logs(run_id: int) -> dict[str, Any]:
         return resolve_dependency("_run_operations").run_logs(
