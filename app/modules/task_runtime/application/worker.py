@@ -278,12 +278,20 @@ class TaskWorker:
             raise ValueError("worker_id must be a non-empty string.")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or lease_seconds < 1:
             raise ValueError("lease_seconds must be a positive integer.")
+        def is_http_endpoint_spec(value: Any) -> bool:
+            return (
+                isinstance(value, dict)
+                and "url" in value
+                and set(value).issubset({"url", "token_env", "timeout_seconds"})
+                and isinstance(value.get("url"), str)
+            )
+
         if not isinstance(handlers, dict) or not handlers or any(
             not isinstance(key, str) or not key.strip()
-            or not (callable(value) or isinstance(value, HTTPTaskEndpoint))
+            or not (callable(value) or isinstance(value, HTTPTaskEndpoint) or is_http_endpoint_spec(value))
             for key, value in handlers.items()
         ):
-            raise ValueError("handlers must map task types to callables or HTTPTaskEndpoint values.")
+            raise ValueError("handlers must map task types to callables or HTTP endpoint configuration.")
         required_queue_methods = (
             "claim_next_task", "renew_lease", "save_checkpoint",
             "get_worker_control", "get_owned_task", "complete_task", "fail_task",
@@ -300,7 +308,14 @@ class TaskWorker:
         ):
             raise ValueError("exclude_task_types must be a non-empty tuple of non-empty strings.")
         self.handlers = {
-            key: (_HTTPTaskHandler(value, task_type=key) if isinstance(value, HTTPTaskEndpoint) else value)
+            key: (
+                _HTTPTaskHandler(
+                    value if isinstance(value, HTTPTaskEndpoint) else HTTPTaskEndpoint(**value),
+                    task_type=key,
+                )
+                if isinstance(value, HTTPTaskEndpoint) or is_http_endpoint_spec(value)
+                else value
+            )
             for key, value in handlers.items()
         }
         self.lease_seconds = lease_seconds

@@ -5,8 +5,7 @@ import os
 import tomllib
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
-
-from app.modules.task_runtime import HTTPTaskEndpoint
+from typing import Any
 
 
 class ModuleRegistryError(RuntimeError):
@@ -42,8 +41,8 @@ def discover_task_handlers(
     module_names: set[str] | frozenset[str] | None = None,
     modules_root: str | Path | None = None,
     base_url: str | None = None,
-) -> dict[str, HTTPTaskEndpoint]:
-    """Build Task Runtime endpoint specs from module.toml without importing modules."""
+) -> dict[str, dict[str, Any]]:
+    """Build plain Task Runtime endpoint configuration from module.toml without importing modules."""
     root = Path(modules_root) if modules_root is not None else Path(__file__).resolve().parents[1] / "modules"
     if not root.is_dir():
         raise ModuleRegistryError("Module directory does not exist.")
@@ -58,7 +57,7 @@ def discover_task_handlers(
         os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", origin).strip() or origin,
     )
 
-    endpoints: dict[str, HTTPTaskEndpoint] = {}
+    endpoints: dict[str, dict[str, Any]] = {}
     for manifest_path in sorted(root.glob("*/module.toml")):
         module_name = manifest_path.parent.name
         if module_names is not None and module_name not in module_names:
@@ -108,9 +107,9 @@ def discover_task_handlers(
             normalized = task_type.strip()
             if normalized in endpoints:
                 raise ModuleRegistryError(f"Task type is registered by more than one module: {normalized}")
-            endpoints[normalized] = HTTPTaskEndpoint(
-                url,
-                token_env=token_env if isinstance(token_env, str) else None,
-                timeout_seconds=timeout_ms / 1000,
-            )
+            endpoints[normalized] = {
+                "url": url,
+                "token_env": token_env if isinstance(token_env, str) else None,
+                "timeout_seconds": timeout_ms / 1000,
+            }
     return endpoints
