@@ -74,3 +74,11 @@
 - موارد باز: بازبینی diff؛ بررسی consumerهای فعلی و سازگاری؛ integration tests برای backup/restore و migrations؛ full-project integration؛ local Windows validation؛ تعیین نهایی standalone.
 - گام بعدی: تکمیل بازبینی Storage و سپس انتخاب `task-runtime` طبق ترتیب پایه‌ها، با استخراج dependency graph واقعی پیش از تغییر.
 
+
+
+### 2026-12-08 — Storage CI follow-up
+
+- Storage isolated job در Independent Module Tests نیز موفق شد: **31 passed**.
+- همان workflow یک job مستقل برای Legacy schema registry Host orchestration دارد که شکست خورد؛ دو assertion گزارش‌شده مربوط به migration fingerprints در Learning (40 مقدار یکتا در برابر انتظار 38) و باقی‌ماندن جدول `self_improvement_proposals` در schema Learning است.
+- این دو شکست در مسیر Host/Schema Registry هستند؛ job خود Storage در همان اجرای CI موفق است و این خطاها به‌عنوان نقص Storage ثبت نمی‌شوند.
+- تست کامل پروژه در زمان ثبت این یادداشت هنوز در حال اجرا بود؛ نتیجه نهایی آن جداگانه ثبت خواهد شد.
