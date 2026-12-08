@@ -1,4 +1,20 @@
 import scripts.module_migration.audit as audit_module
+
+
+def test_audit_output_path_supports_absolute_paths_outside_repository(tmp_path):
+    destination = tmp_path / "artifacts" / "module-isolation-audit.json"
+
+    resolved = audit_module.resolve_output_path(str(destination))
+
+    assert resolved == destination.resolve()
+    assert audit_module.display_output_path(resolved) == str(destination.resolve())
+
+
+def test_audit_output_path_resolves_relative_paths_from_repository_root(tmp_path):
+    destination = audit_module.resolve_output_path("artifacts/audit.json", root=tmp_path)
+
+    assert destination == (tmp_path / "artifacts" / "audit.json").resolve()
+    assert audit_module.display_output_path(destination, root=tmp_path) == "artifacts/audit.json"
 from pathlib import Path
 
 from scripts.module_migration.audit import (
