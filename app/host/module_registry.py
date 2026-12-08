@@ -57,15 +57,36 @@ def discover_task_handlers(
         os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", origin).strip() or origin,
     )
 
-    endpoints: dict[str, dict[str, Any]] = {}
+    manifests: list[tuple[str, dict[str, Any]]] = []
     for manifest_path in sorted(root.glob("*/module.toml")):
         module_name = manifest_path.parent.name
-        if module_names is not None and module_name not in module_names:
-            continue
         try:
             manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise ModuleRegistryError(f"Could not read module manifest: {module_name}") from exc
+        manifests.append((module_name, manifest))
+
+    installed_modules = {name for name, _manifest in manifests}
+    for _module_name, manifest in manifests:
+        optional_dependencies = manifest.get("optional_dependencies")
+        if not isinstance(optional_dependencies, dict):
+            continue
+        for dependency_name, dependency in optional_dependencies.items():
+            if not isinstance(dependency, dict):
+                continue
+            target_module = dependency.get("target_module", dependency_name)
+            base_url_env = dependency.get("base_url_env")
+            if (
+                target_module in installed_modules
+                and isinstance(base_url_env, str)
+                and base_url_env.strip()
+            ):
+                os.environ.setdefault(base_url_env, origin)
+
+    endpoints: dict[str, dict[str, Any]] = {}
+    for module_name, manifest in manifests:
+        if module_names is not None and module_name not in module_names:
+            continue
         config = manifest.get("task_handlers")
         if not isinstance(config, dict):
             continue
@@ -96,6 +117,8 @@ def discover_task_handlers(
         ):
             raise ModuleRegistryError(f"Invalid task handler contract in module: {module_name}")
         module_base_env = config.get("base_url_env")
+        if isinstance(module_base_env, str) and module_base_env.strip():
+            os.environ.setdefault(module_base_env, origin)
         module_base = (
             os.environ.get(module_base_env, "").strip()
             if isinstance(module_base_env, str) and module_base_env.strip()

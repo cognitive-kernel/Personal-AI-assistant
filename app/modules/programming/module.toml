@@ -26,7 +26,7 @@ authentication = "optional_bearer_token_env:LEARNING_API_TOKEN"
 fallback = "empty_unverified_context_without_crash_when_disabled_or_unavailable"
 
 [capabilities]
-items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Module-owned versioned LLM Runtime HTTP client", "Redacted private run history", "Versioned optional Learning context via HTTP only; unverified observations are integrity-checked and labeled untrusted", "Host task checkpoints remain in the Host Task Runtime; module orchestration accepts no Host callbacks"]
+items = ["Programming task type contract", "Bounded untrusted instruction and context validation", "Module-owned versioned LLM Runtime HTTP client", "Redacted private run history", "Versioned optional Learning context via HTTP only; unverified observations are integrity-checked and labeled untrusted", "Module-owned Task Runtime HTTP client validates lease ownership and persists checkpoints without Host TaskContext callbacks"]
 
 [database]
 engine = "sqlite"
@@ -54,3 +54,36 @@ fallback = "return_bounded_retryable_unavailable_error_without_crash_or_partial_
 command = "programming-assist"
 transport = "stdin_stdout_json"
 default_context_limit = 12000
+
+[optional_dependencies.task_runtime]
+optional = true
+enabled_by_default = true
+enabled_env = "PROGRAMMING_TASK_RUNTIME_ENABLED"
+transport = "http"
+endpoint = "/api/tasks/v1"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+timeout_seconds = 4
+contract_version = 1
+authentication = "optional_bearer_token_env:TASK_RUNTIME_API_TOKEN"
+fallback = "return_503_without_crash_when_disabled_or_unavailable"
+
+[api]
+base_path = "/api/programming"
+entrypoint = "programming.api.create_router"
+contract_version = 1
+endpoints = ["POST /tasks", "POST /v1/tasks/execute"]
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "PROGRAMMING_API_TOKEN"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "PROGRAMMING_TASK_HANDLER_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/programming/v1/tasks/execute"
+base_url_env = "PROGRAMMING_API_BASE_URL"
+task_types = ["programming.assist"]
+token_env = "PROGRAMMING_API_TOKEN"
+timeout_ms = 180000
+fallback = "retry_task_when_programming_endpoint_is_unavailable"
