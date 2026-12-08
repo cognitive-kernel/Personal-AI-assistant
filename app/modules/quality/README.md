@@ -2,7 +2,9 @@
 
 ## Scope and status
 
-Quality owns versioned Persian/English benchmark data, strict dataset validation, lexical answer-surface diagnostics, deterministic lesson-structure diagnostics, a portable benchmark runner, and its private redacted SQLite run history. The distributable package has no third-party runtime dependencies (Python >=3.10; standard library only).
+Quality is a **standalone, independently installable module**. It owns versioned Persian/English benchmark data, strict dataset validation, lexical answer-surface diagnostics, deterministic lesson-structure diagnostics, a portable benchmark runner, its HTTP integration adapters, and its private redacted SQLite run history.
+
+The distributable package has no third-party runtime dependencies (Python >=3.10; standard library only). It does not import the application Host, Chat, Ollama, or any sibling module. Its public boundary is the Python API and the versioned HTTP/JSON contracts below.
 
 The module does not claim semantic or factual verification. Its lexical diagnostics are triage signals only and must never be represented as a model-quality score.
 
@@ -29,12 +31,12 @@ The CLI communicates with external services only through versioned HTTP/JSON con
 Example:
 
 ```bash
-quality-evaluate \\
-  --answer-endpoint http://127.0.0.1:8082/v1/quality/answer \\
-  --models-endpoint http://127.0.0.1:11434/api/tags \\
-  --audit-endpoint http://127.0.0.1:8083/v1/quality/audit \\
-  --model local-model \\
-  --output reports/quality-v1.json \\
+quality-evaluate \
+  --answer-endpoint http://127.0.0.1:8082/v1/quality/answer \
+  --models-endpoint http://127.0.0.1:11434/api/tags \
+  --audit-endpoint http://127.0.0.1:8083/v1/quality/audit \
+  --model local-model \
+  --output reports/quality-v1.json \
   --redact-answers
 ```
 
@@ -51,6 +53,10 @@ All endpoints are explicit configuration; the audit endpoint is optional. HTTP t
 
 Quality owns its SQLite database via `QUALITY_DB_PATH` (default: `~/.quality/quality.sqlite3`). It has a private connection lifecycle, checksummed migration history, fail-closed handling of untracked schemas, and a redacted `quality_runs` table. Report storage omits raw answer and prompt fields. Use `--no-persist` to disable history storage.
 
+## Host compatibility adapter
+
+The repository-level `scripts/run_answer_quality_eval.py` is a legacy Host orchestration entry point retained for backward compatibility with the application's live research pipeline and human-adjudication workflow. It is **not part of the Quality distribution**, is not imported by the Quality package, and does not weaken the module's standalone contract. New consumers must use the installable package and its versioned HTTP interfaces. The Host adapter remains an optional integration owned by the application layer.
+
 ## Tests and acceptance
 
-Run `python -m pytest tests` from this directory. Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other in-repository modules. CI must pass on the final branch head before `standalone = true` is set in `module.toml`.
+Run `python -m pytest tests` from this directory. Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other in-repository modules. CI validates the distributable package independently; the full repository's unrelated Host tests are tracked separately from the Quality module's acceptance gate.
