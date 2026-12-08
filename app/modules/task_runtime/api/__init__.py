@@ -1,5 +1,4 @@
-"""Optional HTTP API for Task Runtime, loaded lazily."""
-
+"""Public, lazily-loaded Task Runtime HTTP API."""
 __all__ = [
     "TaskCreateRequest",
     "ManagedTaskCreateRequest",
@@ -7,6 +6,8 @@ __all__ = [
     "TaskPriorityRequest",
     "TaskScheduleRequest",
     "create_task_router",
+    "create_router",
+    "create_app",
     "require_loopback_client",
     "get_managed_task_types",
 ]
@@ -21,16 +22,30 @@ def __getattr__(name: str):
         "TaskScheduleRequest",
         "create_task_router",
     }:
-        from . import routes
-
-        value = getattr(routes, name)
+        from .routes import (
+            TaskCreateRequest,
+            ManagedTaskCreateRequest,
+            TaskCheckpointRequest,
+            TaskPriorityRequest,
+            TaskScheduleRequest,
+            create_task_router,
+        )
+        value = {
+            "TaskCreateRequest": TaskCreateRequest,
+            "ManagedTaskCreateRequest": ManagedTaskCreateRequest,
+            "TaskCheckpointRequest": TaskCheckpointRequest,
+            "TaskPriorityRequest": TaskPriorityRequest,
+            "TaskScheduleRequest": TaskScheduleRequest,
+            "create_task_router": create_task_router,
+        }[name]
+    elif name in {"create_router", "create_app"}:
+        from .bootstrap import create_router, create_app
+        value = {"create_router": create_router, "create_app": create_app}[name]
     elif name == "require_loopback_client":
         from .security import require_loopback_client
-
         value = require_loopback_client
     elif name == "get_managed_task_types":
         from .config import get_managed_task_types
-
         value = get_managed_task_types
     else:
         raise AttributeError(name)

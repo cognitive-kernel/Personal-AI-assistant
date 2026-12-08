@@ -215,3 +215,27 @@ def test_versioned_checkpoint_contract_validates_lease_and_returns_task():
             "checkpoint": {"phase": "research"},
         },
     }
+
+
+def test_standalone_api_app_uses_only_module_owned_services(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+    from app.modules.task_runtime.api import create_app
+
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "standalone.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "standalone.lock"))
+    app = create_app()
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        response = client.get("/api/tasks/v1/terminal-ids")
+
+    assert response.status_code == 200
+    assert response.json() == {"contract_version": 1, "task_ids": []}
+    assert (tmp_path / "standalone.sqlite3").is_file()
+
+
+def test_public_router_factory_does_not_require_host_service_injection():
+    from app.modules.task_runtime.api import create_router
+
+    router = create_router()
+    paths = {route.path for route in router.routes}
+    assert "/api/tasks/v1/managed" in paths
+    assert "/api/tasks/v1/{task_id}/checkpoint" in paths
