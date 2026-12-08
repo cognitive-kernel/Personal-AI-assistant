@@ -6,6 +6,7 @@ import urllib.request
 import pytest
 
 from app import db, learning, web_sources
+from app.modules.learning.infrastructure.database import connection as learning_module_connection
 
 
 def test_search_result_parser_extracts_duckduckgo_redirect_target():
@@ -163,12 +164,12 @@ def test_web_sources_are_saved_with_provenance(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
-    source = web_sources.SourceDocument(
+    source = learning.web_sources.SourceDocument(
         url="https://example.org/python-guide",
         title="Python Guide",
         text="Python source material " * 40,
     )
-    monkeypatch.setattr(web_sources, "discover_sources", lambda _query, limit=3: [source])
+    monkeypatch.setattr(learning.web_sources, "discover_sources", lambda _query, limit=3: [source])
     job = learning.create_job("Python source discovery")
 
     content, source_kind = learning._discover_and_store_sources(job["id"], job["topic"])
@@ -185,12 +186,12 @@ def test_web_sources_are_saved_with_provenance(tmp_path, monkeypatch):
         and item["content_hash"]
         for item in saved["evidence"]
     )
-    with db.learning_connection() as conn:
+    with learning_module_connection() as conn:
         stored = conn.execute(
             "SELECT content FROM learning_source_text WHERE job_id=?", (job["id"],)
         ).fetchone()
     assert stored["content"] == content
-    with db.learning_connection() as conn:
+    with learning_module_connection() as conn:
         evidence_count = conn.execute(
             "SELECT COUNT(*) FROM learning_evidence WHERE job_id=? AND evidence_type='web_page'",
             (job["id"],),
@@ -204,7 +205,7 @@ def test_web_discovery_failure_is_recorded_without_blocking_model_fallback(
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
-    monkeypatch.setattr(web_sources, "discover_sources", lambda _query, limit=3: [])
+    monkeypatch.setattr(learning.web_sources, "discover_sources", lambda _query, limit=3: [])
     job = learning.create_job("Offline learning topic")
 
     content, source_kind = learning._discover_and_store_sources(job["id"], job["topic"])
