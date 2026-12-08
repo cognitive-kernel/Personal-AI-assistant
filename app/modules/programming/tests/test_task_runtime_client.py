@@ -62,3 +62,41 @@ def test_programming_task_runtime_client_uses_versioned_create_get_checkpoint_co
     saved = task_runtime_client.save_checkpoint(10, "worker-1", 2, {"phase": "done"})
     assert saved["checkpoint"] == {"phase": "done"}
     assert checkpoint.requests[0][0].full_url.endswith("/api/tasks/v1/10/checkpoint")
+
+
+
+def test_programming_task_runtime_client_fails_closed_when_disabled_or_unconfigured(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("PROGRAMMING_TASK_RUNTIME_ENABLED", "0")
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8000")
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.create_managed_task(
+            "programming.assist", {"instruction": "explain"}, dedupe_key="disabled"
+        )
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.get_task(10)
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.save_checkpoint(10, "worker-1", 2, {"phase": "done"})
+
+    monkeypatch.setenv("PROGRAMMING_TASK_RUNTIME_ENABLED", "1")
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL")
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.create_managed_task(
+            "programming.assist", {"instruction": "explain"}, dedupe_key="unconfigured"
+        )
+
+
+def test_programming_task_runtime_client_maps_unreachable_peer_to_typed_error(monkeypatch):
+    import pytest
+
+    monkeypatch.setenv("PROGRAMMING_TASK_RUNTIME_ENABLED", "1")
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:1")
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.create_managed_task(
+            "programming.assist", {"instruction": "explain"}, dedupe_key="unreachable"
+        )
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.get_task(10)
+    with pytest.raises(task_runtime_client.TaskRuntimeUnavailable):
+        task_runtime_client.save_checkpoint(10, "worker-1", 2, {"phase": "done"})
