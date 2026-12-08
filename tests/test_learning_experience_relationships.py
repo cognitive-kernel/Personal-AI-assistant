@@ -4,6 +4,7 @@ import json
 import pytest
 
 from app import db, experience, learning, learning_candidate_experiences, task_manager
+from app.modules.learning.infrastructure.database import connection as learning_module_connection
 from app.task_worker import TaskContext
 from app.modules.experience.application import service as experience_service
 from app.modules.learning.infrastructure import experience_client
@@ -36,7 +37,7 @@ def candidate_store(tmp_path, monkeypatch):
     db.init_databases()
     job = learning.create_job("Relationship test", source_text="Reference text.")
     content = "A staged lesson whose failures remain auditable."
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         cursor = connection.execute(
             """INSERT INTO temporary_knowledge_candidates(
                    job_id, topic, content, source_kind, source_urls_json,
@@ -127,7 +128,7 @@ def test_test_failure_rejects_invalid_relationship_ids(candidate_store, field, v
 
 def test_failure_experience_auto_links_to_same_job_lesson(candidate_store):
     candidate_id, content = candidate_store
-    with db.learning_connection() as connection:
+    with learning_module_connection() as connection:
         job_id = connection.execute(
             "SELECT job_id FROM temporary_knowledge_candidates WHERE id=?", (candidate_id,)
         ).fetchone()["job_id"]
