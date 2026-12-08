@@ -6,6 +6,7 @@ If local Ollama embeddings are unavailable, retrieval fails soft to lexical rank
 from __future__ import annotations
 
 import math
+import os
 import re
 import threading
 import time
@@ -17,41 +18,19 @@ from . import embedding_cache, feedback as experience_feedback, records
 
 
 
-class EmbeddingProviderUnavailable(RuntimeError):
-    """Raised when a standalone consumer has not configured an embedding provider."""
+from ..infrastructure import http_clients
 
-
-class _UnavailableEmbeddingProvider:
-    OllamaError = EmbeddingProviderUnavailable
-
-    @staticmethod
-    def embed(_texts: list[str], *, model: str) -> list[list[float]]:
-        raise EmbeddingProviderUnavailable("Experience embedding provider is not configured.")
-
-
-_SETTINGS_PROVIDER = None
-ollama = _UnavailableEmbeddingProvider()
-
-
-def configure_runtime(*, settings_provider, ollama_provider) -> None:
-    """Inject Host settings and embedding provider without importing Host modules."""
-    if not callable(settings_provider):
-        raise TypeError("settings_provider must be callable.")
-    if not callable(getattr(ollama_provider, "embed", None)):
-        raise TypeError("ollama_provider must expose a callable embed method.")
-    error_type = getattr(ollama_provider, "OllamaError", None)
-    if not isinstance(error_type, type) or not issubclass(error_type, BaseException):
-        raise TypeError("ollama_provider must expose its provider error type.")
-    global _SETTINGS_PROVIDER, ollama
-    _SETTINGS_PROVIDER = settings_provider
-    ollama = ollama_provider
+EmbeddingProviderUnavailable = http_clients.LLMUnavailable
+ollama = http_clients.llm_runtime
 
 
 def get_settings() -> dict[str, Any]:
-    if _SETTINGS_PROVIDER is None:
-        return {}
-    settings = _SETTINGS_PROVIDER()
-    return settings if isinstance(settings, dict) else {}
+    """Read module-owned environment settings without consulting Host configuration."""
+    return {
+        "ollama_embedding_model": os.environ.get(
+            "EXPERIENCE_EMBEDDING_MODEL", "nomic-embed-text"
+        ).strip(),
+    }
 
 
 def list_experiences(*, status: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
