@@ -8,7 +8,8 @@ standalone = false
 package = "portable-learning"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)"]
 
 [optional_dependencies.knowledge_claim_review]
 enabled_by_default = false
