@@ -161,3 +161,28 @@
 - [ ] بازبینی نهایی و تعیین وضعیت `standalone`
 
 **قاعده Task Runtime:** package core مستقل است، اما تا انتقال تمام task handlerهای in-process و maintenance callbacks به قراردادهای نسخه‌دار ماژول‌های مالک، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Platform Adapters
+
+- [x] یکسان‌سازی distribution و import package
+- [x] افزودن CLI مستقل `platform-adapters` و `python -m platform_module`
+- [x] تعریف قرارداد JSON تشخیصی `platform-adapters.diagnostics.v1`
+- [x] ثبت schema_version=0 و مالکیت private SQLite foundation
+- [x] اختیاری‌کردن psutil در metrics extra؛ core runtime بدون dependency ثالث
+- [x] اصلاح تست database برای استفاده از public package به‌جای import از `app`
+- [x] افزودن AST import-boundary test
+- [x] Linux isolated tests: **62 passed**
+- [x] Linux core clean-install smoke test و CLI entrypoint
+- [x] Windows isolated tests: **62 passed**
+- [x] Windows core clean-install smoke test و CLI entrypoint
+- [x] Independent Module Tests: Platform Adapters isolated job موفق، **62 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی consumerهای فعلی `app.hardware` و compatibility aliases
+- [ ] بررسی عدم coupling با LLM Runtime و سایر مصرف‌کننده‌ها
+- [ ] تست عملی PowerShell در Windows؛ فراتر از mocked capability tests
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی PR #916 و تعیین وضعیت `standalone`
+
+**قاعده Platform Adapters:** تست مستقل Linux/Windows موفق است؛ با این حال `standalone=false` تا پایان بازبینی consumerها و integration gateها باقی می‌ماند.
