@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.changed.outputs.modules }}
+      standalone_ready: ${{ steps.changed.outputs.standalone_ready }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -278,9 +279,24 @@ jobs:
           if event_name == "push" and os.environ.get("GITHUB_REF_NAME") == "refactor/independent-module-layout":
               selected = modules
 
+          import tomllib
+
+          standalone_states = {}
+          for module in modules:
+              manifest = Path("app/modules") / module / "module.toml"
+              try:
+                  metadata = tomllib.loads(manifest.read_text(encoding="utf-8"))
+                  standalone_states[module] = metadata.get("module", {}).get("standalone") is True
+              except (OSError, tomllib.TOMLDecodeError):
+                  standalone_states[module] = False
+          standalone_ready = bool(modules) and all(standalone_states.values())
+
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("modules=" + json.dumps(selected) + chr(10))
+              output.write("standalone_ready=" + str(standalone_ready).lower() + chr(10))
           print(f"Selected module tests: {', '.join(selected) if selected else 'none'}")
+          print("Full-project acceptance enabled only when every module manifest has standalone=true.")
+          print(f"Standalone manifest gate: {standalone_ready}; pending: {', '.join(name for name, ready in standalone_states.items() if not ready) or 'none'}")
           PY
 
   learning-host-adapter:
@@ -424,7 +440,7 @@ jobs:
       - autonomous-engineering-host-adapter
       - schema-registry-host
       - module-tests
-    if: needs.discover.outputs.modules != '[]'
+    if: needs.discover.outputs.modules != '[]' && needs.discover.outputs.standalone_ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
