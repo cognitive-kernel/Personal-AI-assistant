@@ -10,7 +10,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from ..domain import planner, task_contracts
-from ..infrastructure import chat_client, task_runtime_client
+from ..application.tasks import (
+    ResearchTaskInterrupted,
+    ResearchTaskValidationError,
+    handle_research_task,
+)
+from ..application.plan_tasks import handle_research_plan_task
+from ..infrastructure import chat_client, ollama_client, task_runtime_client
 from .security import require_loopback_client
 
 
@@ -25,6 +31,18 @@ class ResearchTaskRequest(BaseModel):
 class ResearchPlanRequest(BaseModel):
     goal: str = Field(min_length=1, max_length=12000)
     max_steps: StrictInt = Field(default=4, ge=2, le=5)
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class ResearchExecutionRequest(BaseModel):
+    contract_version: StrictInt = 1
+    task_type: str = Field(min_length=1, max_length=100)
+    task_id: StrictInt = Field(ge=1)
+    worker_id: str = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    payload: dict[str, Any]
+    checkpoint: dict[str, Any] | None = None
 
     model_config = ConfigDict(extra="forbid")
 
@@ -84,6 +102,42 @@ def create_router() -> APIRouter:
         tags=["research-tasks"],
         dependencies=[Depends(require_loopback_client)],
     )
+
+    @router.post("/v1/tasks/execute")
+    def execute_research_task(request: ResearchExecutionRequest) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Research task execution contract version.")
+        try:
+            if request.task_type == RESEARCH_TASK_TYPE:
+                result = handle_research_task(
+                    request.payload,
+                    task_id=request.task_id,
+                    worker_id=request.worker_id,
+                    lease_epoch=request.lease_epoch,
+                )
+            elif request.task_type == RESEARCH_PLAN_TASK_TYPE:
+                result = handle_research_plan_task(
+                    request.payload,
+                    request.checkpoint,
+                    task_id=request.task_id,
+                    worker_id=request.worker_id,
+                    lease_epoch=request.lease_epoch,
+                )
+            else:
+                raise HTTPException(status_code=422, detail="Task type is not handled by Research.")
+        except ResearchTaskInterrupted as exc:
+            raise HTTPException(
+                status_code=409,
+                detail={"error_code": "task_interrupted", "message": str(exc)},
+            ) from exc
+        except (ResearchTaskValidationError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (task_runtime_client.TaskRuntimeUnavailable, chat_client.ChatUnavailable) as exc:
+            raise HTTPException(status_code=503, detail="Research dependency is unavailable.") from exc
+        except ollama_client.OllamaUnavailable as exc:
+            status = 503 if getattr(exc, "retryable", False) else 422
+            raise HTTPException(status_code=status, detail="Research model request failed.") from exc
+        return {"contract_version": 1, "result": result}
 
     @router.post("/v1/tasks", status_code=202)
     @router.post("/tasks", status_code=202, include_in_schema=False)

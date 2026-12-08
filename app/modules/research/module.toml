@@ -38,7 +38,7 @@ tables = ["research_plan_runs"]
 [api]
 base_path = "/api/research/v1"
 contract_version = 1
-endpoints = ["/sources/discover", "/sources/fetch", "/tasks", "/plans", "/plans/{task_id}"]
+endpoints = ["/sources/discover", "/sources/fetch", "/tasks", "/tasks/execute", "/plans", "/plans/{task_id}"]
 auth = "loopback_client_and_optional_bearer_token"
 token_env = "RESEARCH_API_TOKEN"
 
@@ -99,3 +99,12 @@ base_url_env = "CHAT_API_BASE_URL"
 token_env = "CHAT_API_TOKEN"
 timeout_ms = 4000
 fallback = "allow_explicit_history_without_conversation_id_and_return_503_for_unavailable_conversation_api"
+
+[task_handlers]
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/research/v1/tasks/execute"
+task_types = ["research.answer", "research.plan"]
+token_env = "RESEARCH_API_TOKEN"
+timeout_ms = 60000
+fallback = "retry_task_when_research_endpoint_is_unavailable"

@@ -15,6 +15,8 @@ _EXPORTS = {
     "create_source_router": (".source_routes", "create_source_router"),
     "create_router": (".routes", "create_router"),
     "handle_research_task": ("..application.tasks", "handle_research_task"),
+    "handle_research_plan_task": ("..application.plan_tasks", "handle_research_plan_task"),
+    "assert_task_owner": ("..application.tasks", "assert_task_owner"),
     "ResearchTaskInterrupted": ("..application.tasks", "ResearchTaskInterrupted"),
     "ResearchTaskValidationError": ("..domain.task_contracts", "ResearchTaskValidationError"),
     "TaskRuntimeUnavailable": ("..infrastructure.task_runtime_client", "TaskRuntimeUnavailable"),

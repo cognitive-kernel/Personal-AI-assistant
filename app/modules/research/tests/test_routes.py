@@ -105,3 +105,72 @@ def test_research_routes_fail_closed_when_conversation_is_missing(monkeypatch):
         json={"message": "query", "conversation_id": 12},
     )
     assert response.status_code == 404
+
+
+def test_versioned_task_execution_endpoint_dispatches_only_owned_research_task_types(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(routes, "handle_research_task", lambda payload, **identity: captured.setdefault(
+        "answer", (payload, identity)
+    ) or {"answer": "ok"})
+    monkeypatch.setattr(routes, "handle_research_plan_task", lambda payload, checkpoint, **identity: {
+        "plan": payload["goal"], "checkpoint": checkpoint, "identity": identity
+    })
+    app = FastAPI()
+    app.include_router(routes.create_router())
+    client = TestClient(app, client=("127.0.0.1", 12345))
+
+    answer = client.post(
+        "/api/research/v1/tasks/execute",
+        json={
+            "contract_version": 1,
+            "task_type": "research.answer",
+            "task_id": 41,
+            "worker_id": "worker-1",
+            "lease_epoch": 3,
+            "payload": {"message": "query", "history": []},
+        },
+    )
+    plan = client.post(
+        "/api/research/v1/tasks/execute",
+        json={
+            "contract_version": 1,
+            "task_type": "research.plan",
+            "task_id": 42,
+            "worker_id": "worker-2",
+            "lease_epoch": 4,
+            "payload": {"goal": "compare", "max_steps": 2},
+            "checkpoint": {"phase": "plan_created"},
+        },
+    )
+
+    assert answer.status_code == 200
+    assert answer.json() == {"contract_version": 1, "result": {"answer": "ok"}}
+    assert captured["answer"] == (
+        {"message": "query", "history": []},
+        {"task_id": 41, "worker_id": "worker-1", "lease_epoch": 3},
+    )
+    assert plan.status_code == 200
+    assert plan.json()["result"]["checkpoint"] == {"phase": "plan_created"}
+
+
+def test_versioned_task_execution_endpoint_returns_retryable_interruption_contract(monkeypatch):
+    monkeypatch.setattr(
+        routes,
+        "handle_research_task",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(routes.ResearchTaskInterrupted("paused")),
+    )
+    app = FastAPI()
+    app.include_router(routes.create_router())
+    response = TestClient(app, client=("127.0.0.1", 12345)).post(
+        "/api/research/v1/tasks/execute",
+        json={
+            "contract_version": 1,
+            "task_type": "research.answer",
+            "task_id": 41,
+            "worker_id": "worker-1",
+            "lease_epoch": 3,
+            "payload": {"message": "query", "history": []},
+        },
+    )
+    assert response.status_code == 409
+    assert response.json()["detail"]["error_code"] == "task_interrupted"
