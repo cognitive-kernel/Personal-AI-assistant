@@ -194,3 +194,21 @@
 **شواهد Cloud Quota:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **63 تست** و core smoke test موفق در [run #48124157002](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48124157002). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل Cloud Quota موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Knowledge (PR #921)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `knowledge` core | Python standard library | runtime | factual policy، source index، SQLite، metrics و benchmark | بله | بدون third-party runtime dependency |
+| `knowledge.api` | FastAPI/Pydantic | optional | source و factual review routes | بله | `http` extra |
+| `knowledge.infrastructure.learning_review_client` | Learning reviewer HTTP contract v1 | optional service | semantic/factual review metadata | بله | HTTP-only؛ no import/DB access |
+| `knowledge.services.verification` | Sandbox HTTP/runner port | injected port | اجرای factual verification در sandbox | بله | callable/port injection؛ no Sandbox import |
+| `knowledge.services.verification` | Task Runtime lease/checkpoint port | injected port | fencing و task lifecycle | بله | primitive contract؛ no Task Runtime import |
+| `knowledge.services.verification` | consent/source fetch ports | injected ports | explicit authorization و evidence validation | بله | Host supplies adapters; module has no Host dependency |
+| `knowledge.infrastructure.database` | `KNOWLEDGE_DB_PATH` | persistence | claims، evidence، revisions، reviews و source index | بله | private SQLite schema v3 |
+| Host legacy migration registry | `knowledge.api.learning_legacy_schema.LEGACY_MIGRATIONS` | migration compatibility data | migration from legacy shared Learning schema | مشروط/مجاز | فقط Host upgrade fragment؛ runtime Knowledge از shared Learning DB استفاده نمی‌کند |
+
+**شواهد Knowledge:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **95 تست** و core smoke test موفق در [run #48125787143](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787143). Acceptance benchmark **10/10**؛ Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل Knowledge موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی کامل legacy transfer و integration graph کل مخزن هنوز تکمیل نشده است.
