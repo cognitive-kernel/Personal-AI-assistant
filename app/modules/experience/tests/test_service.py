@@ -8,9 +8,6 @@ from experience import service
 
 
 class FakeProvider:
-    class OllamaError(RuntimeError):
-        pass
-
     def chat(self, *_args, **_kwargs):
         return json.dumps({
             "hypotheses": [{
@@ -26,16 +23,15 @@ class FakeProvider:
             }]
         })
 
-    def embed(self, _texts, *, model):
-        return []
 
-
-def test_experience_uses_injected_retained_knowledge_protocol(tmp_path, monkeypatch):
+def test_experience_uses_module_owned_llm_and_learning_http_clients(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
-    service.configure_runtime(
-        ollama_provider=FakeProvider(),
-        settings_provider=lambda: {},
-        retained_knowledge_provider=lambda knowledge_id: {
+    provider = FakeProvider()
+    monkeypatch.setattr(service.ollama, "chat", provider.chat)
+    monkeypatch.setattr(
+        service.learning_client,
+        "get_retained_knowledge_item",
+        lambda knowledge_id: {
             "id": knowledge_id,
             "topic": "Runtime",
             "content": "A retained, reviewed observation.",
@@ -54,9 +50,15 @@ def test_experience_uses_injected_retained_knowledge_protocol(tmp_path, monkeypa
 
 def test_experience_rejects_non_retained_knowledge_before_llm(tmp_path, monkeypatch):
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.sqlite3"))
-    service.configure_runtime(
-        ollama_provider=FakeProvider(),
-        retained_knowledge_provider=lambda _knowledge_id: {
+
+    def unexpected_llm_call(*_args, **_kwargs):
+        raise AssertionError("LLM must not run for unretained knowledge.")
+
+    monkeypatch.setattr(service.ollama, "chat", unexpected_llm_call)
+    monkeypatch.setattr(
+        service.learning_client,
+        "get_retained_knowledge_item",
+        lambda _knowledge_id: {
             "id": 72, "topic": "Runtime", "content": "Draft",
             "version": 1, "status": "unverified",
         },

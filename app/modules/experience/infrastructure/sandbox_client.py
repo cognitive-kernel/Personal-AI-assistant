@@ -222,6 +222,25 @@ def run_test_harness(
                         }
                     if time.monotonic() - last_consent_check >= 0.5:
                         last_consent_check = time.monotonic()
+                        if task_context is not None:
+                            try:
+                                task_status = task_context.control_status()
+                            except Exception:
+                                task_status = "lease_unavailable"
+                            if task_status != "running":
+                                process.kill()
+                                stdout, stderr = process.communicate()
+                                out, _ = _bounded_output(stdout)
+                                err, _ = _bounded_output(stderr)
+                                return {
+                                    "execution_status": "task_interrupted",
+                                    "exit_code": process.returncode,
+                                    "duration_ms": int((time.monotonic() - started) * 1000),
+                                    "stdout": out,
+                                    "stderr": err,
+                                    "source_sha256": source_sha256,
+                                    "image": image,
+                                }
                         if not is_enabled():
                             process.kill()
                             stdout, stderr = process.communicate()

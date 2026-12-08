@@ -426,8 +426,8 @@ def get_experience_source_checks(
     limit: int = Query(default=30, ge=1, le=100),
 ) -> dict[str, Any]:
     try:
-        checks = experience.get_experience(experience_id)
-        experience_source_checks.list_source_checks(experience_id, limit=limit)
+        experience.get_experience(experience_id)
+        checks = experience_source_checks.list_source_checks(experience_id, limit=limit)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="Experience not found.") from exc
     except Exception as exc:
