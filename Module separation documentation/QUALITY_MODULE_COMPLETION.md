@@ -67,3 +67,16 @@ quality-evaluate --answer-endpoint http://127.0.0.1:8082/v1/quality/answer --mod
 PR #913 به‌صورت draft ساخته شد و سپس برای اجرای CI آماده بازبینی شد؛ مقصد آن PR #905 است و به `main` اشاره نمی‌کند. در snapshot اولیه، Dependency Audit موفق بود و تست مستقل Quality و تست‌های کامل Linux/Windows در حال اجرا بودند. نتیجه سبز تا مشاهده نتیجه نهایی اعلام نمی‌شود.
 
 پس از موفقیت تست‌های ماژول، بررسی Windows و تعیین تکلیف legacy runner، manifest می‌تواند در تغییر جداگانه به `standalone=true` تغییر کند. تا آن زمان Quality در وضعیت `IN_PROGRESS` می‌ماند و شروع ماژول بعدی متوقف است.
+
+
+## شواهد CI روی HEAD
+
+- تست مستقل ماژول Quality: **۵۲ passed** روی commit `ce0ab2642b1472d50028f834f6a1a0775b78e906`.
+- Dependency Audit: موفق.
+- Workflow کلی Independent Module Tests: ناموفق، اما job خود Quality موفق بود؛ job جداگانه `Legacy schema registry Host orchestration` به‌علت دو خطای خارج از محدوده Quality در `tests/test_schema_registry.py` (fingerprintهای Learning و مالکیت جدول Self Improvement) شکست خورد.
+- Full-project acceptance به‌دلیل بسته‌نشدن گیت standalone اجرا نشد.
+- Windows clean install هنوز تأیید نشده است.
+
+## تصمیم نهایی فعلی
+
+بسته‌بندی، CLI مستقل و قراردادهای بیرونی Quality پیاده‌سازی شده و تست‌های مستقل آن سبز است؛ اما استقلال نهایی هنوز تأیید نمی‌شود. اسکریپت legacy `scripts/run_answer_quality_eval.py` همچنان Host/Chat/Ollama را import می‌کند و Windows packaging باید تأیید شود. بنابراین `standalone=false` حفظ شده و ماژول بعدی شروع نمی‌شود.
