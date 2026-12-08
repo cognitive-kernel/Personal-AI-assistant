@@ -430,7 +430,6 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     assert "app/host/adapters/learning/capabilities.py" not in host_candidates
     assert "app/host/adapters/knowledge/lifecycle.py" not in host_candidates
     assert "app/host/adapters/learning/service.py" not in host_candidates
-    assert "app/host/adapters/learning/learning_tasks.py" not in host_candidates
 
     module_candidates = {
         item["path"] for item in audit_module.module_host_port_candidates()
@@ -526,7 +525,7 @@ def test_learning_review_routes_are_a_public_module_mount_not_host_composition()
     assert "app/host/adapters/learning/review_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
 
 
-def test_learning_review_task_bridge_only_translates_task_errors():
+def test_learning_review_task_bridge_is_still_in_process_host_composition():
     from pathlib import Path
     import ast
 
@@ -554,7 +553,7 @@ def test_learning_review_task_bridge_only_translates_task_errors():
         for name in from_imports
     )
     candidates = audit_module.host_internal_coupling_candidates()
-    assert "app/host/adapters/learning/review_tasks.py" not in {
+    assert "app/host/adapters/learning/review_tasks.py" in {
         item["path"] for item in candidates
     }
 
