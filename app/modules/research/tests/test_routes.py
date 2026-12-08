@@ -109,9 +109,12 @@ def test_research_routes_fail_closed_when_conversation_is_missing(monkeypatch):
 
 def test_versioned_task_execution_endpoint_dispatches_only_owned_research_task_types(monkeypatch):
     captured = {}
-    monkeypatch.setattr(routes, "handle_research_task", lambda payload, **identity: captured.setdefault(
-        "answer", (payload, identity)
-    ) or {"answer": "ok"})
+
+    def handle_answer(payload, **identity):
+        captured["answer"] = (payload, identity)
+        return {"answer": "ok"}
+
+    monkeypatch.setattr(routes, "handle_research_task", handle_answer)
     monkeypatch.setattr(routes, "handle_research_plan_task", lambda payload, checkpoint, **identity: {
         "plan": payload["goal"], "checkpoint": checkpoint, "identity": identity
     })
