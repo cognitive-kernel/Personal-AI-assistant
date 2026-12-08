@@ -1,16 +1,13 @@
-"""Host composition adapter for the portable Self Improvement service."""
+"""Host compatibility alias for the public Self Improvement module package.
+
+Optional Sandbox integration is owned by Self Improvement and uses its versioned
+HTTP consent client plus its own bounded subprocess adapter; Host objects are not
+injected into the module.
+"""
 import sys
 
-from ... import sandbox as _sandbox
-from ... import sandbox_consent as _sandbox_consent
-from ... import sandbox_tasks as _sandbox_tasks
-from ...modules.self_improvement import service as _implementation
+from ...modules import self_improvement as _module
 
-_implementation.configure_runtime(
-    sandbox_provider=_sandbox,
-    consent_provider=_sandbox_consent,
-    task_provider=_sandbox_tasks,
-)
-
-# Preserve the legacy app.self_improvement module identity for old callers.
+_implementation = _module.service
 sys.modules["app.self_improvement"] = _implementation
+sys.modules[__name__] = _implementation
