@@ -18,12 +18,13 @@ class _FakeWait:
 
 def _complete_manifest():
     return {
+        "format_version": 3,
         "databases": {
             "settings": {},
             "learning": {},
             "cloud_resources": {},
             "task_runtime": {},
-        }
+        },
     }
 
 
