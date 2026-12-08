@@ -127,3 +127,21 @@
 - موارد باز: بازبینی consumerهای `app.ollama` و `app.usage_metrics`؛ migration fragment قدیمی؛ remote API security/provider integration؛ full-project integration پس از رفع Learning schema؛ local Windows validation و بازبینی نهایی PR.
 - مستندات: [گزارش تکمیل LLM Runtime](LLM_RUNTIME_MODULE_COMPLETION.md).
 - تصمیم: `standalone=false` باقی می‌ماند. PR #917 باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-08 — Sandbox / PR #918
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / REAL_DOCKER_PASS / HOST_INTEGRATION_REVIEW_PENDING`.
+- شاخه: `module/sandbox-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit ثبت‌شده: `329697ff9225acd0903e4508e76849602a9ecddb`.
+- Distribution: `portable-sandbox-runner`؛ import: `sandbox_runner`؛ server command: `sandbox-server`.
+- تغییرات: حذف mandatory FastAPI/Pydantic/OpenTelemetry؛ تعریف HTTP/server/test extras؛ اصلاح Host-only test imports؛ افزودن AST boundary test؛ standalone FastAPI app factory و loopback-only server؛ core/http/server packaging tests؛ dedicated Linux/Windows clean-copy workflow.
+- شواهد: [Sandbox Standalone run #48120908075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908075)؛ Linux **65 passed** و Windows **65 passed**؛ core clean-install smoke test در هر دو موفق.
+- Independent Module Tests: job `sandbox (isolated)` موفق با **65 passed** در [run #48120907969](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120907969).
+- Real Docker integration CI موفق با digest-pinned official Python image در [run #48120907989](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120907989).
+- Dependency Audit موفق در [run #48120908003](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908003).
+- Migration compatibility: `api/legacy_schema.py` فقط fragment برای Host upgrade از Settings DB قدیمی است؛ runtime Sandbox آن را اجرا نمی‌کند.
+- شکست job جداگانه Legacy schema registry مربوط به Learning migration fingerprint و ownership جدول Self Improvement است؛ به‌عنوان نقص Sandbox ثبت نمی‌شود.
+- موارد باز: بازبینی consumerها؛ Task Runtime HTTP contract و lease/checkpoint؛ Settings consent migration؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
+- مستندات: [گزارش تکمیل Sandbox](SANDBOX_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند. PR #918 باز و draft است؛ merge به `main` انجام نشده.
