@@ -282,3 +282,65 @@ def test_experience_rejects_mutable_or_non_official_test_images():
     assert not sandbox_client.is_valid_image_reference(
         "evil.example/python:3.12@sha256:" + "a" * 64
     )
+
+
+def test_learning_retained_knowledge_http_contract_active(monkeypatch):
+    state = {"requests": []}
+
+    class LearningHandler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            state["requests"].append(self.path)
+            payload = json.dumps({
+                "contract_version": 1,
+                "item": {
+                    "id": 71,
+                    "topic": "Runtime",
+                    "content": "A retained, reviewed observation.",
+                    "version": 4,
+                    "status": "retained_after_review",
+                },
+            }).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), LearningHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        from experience.infrastructure import learning_client
+        monkeypatch.setenv("EXPERIENCE_LEARNING_ENABLED", "1")
+        monkeypatch.setenv(
+            "EXPERIENCE_LEARNING_API_BASE_URL",
+            f"http://127.0.0.1:{server.server_port}",
+        )
+        item = learning_client.get_retained_knowledge_item(71)
+        assert item == {
+            "id": 71,
+            "topic": "Runtime",
+            "content": "A retained, reviewed observation.",
+            "version": 4,
+            "status": "retained_after_review",
+        }
+        assert state["requests"] == ["/api/learning/v1/retained-knowledge/71"]
+    finally:
+        server.shutdown()
+        thread.join(timeout=2)
+        server.server_close()
+
+
+def test_learning_retained_knowledge_http_contract_disabled_and_unavailable(monkeypatch):
+    from experience.infrastructure import learning_client
+    monkeypatch.setenv("EXPERIENCE_LEARNING_ENABLED", "0")
+    monkeypatch.setenv(
+        "EXPERIENCE_LEARNING_API_BASE_URL", "http://127.0.0.1:1"
+    )
+    assert learning_client.get_retained_knowledge_item(71) is None
+
+    monkeypatch.setenv("EXPERIENCE_LEARNING_ENABLED", "1")
+    assert learning_client.get_retained_knowledge_item(71) is None
