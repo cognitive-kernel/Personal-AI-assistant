@@ -63,7 +63,7 @@ def database_path() -> Path:
     configured = os.getenv(_DB_ENV)
     if configured and configured.strip():
         return Path(configured).expanduser().resolve()
-    return (Path.home() / ("." + _MODULE_NAME) / _DB_FILENAME).resolve()
+    return (Path(__file__).resolve().parents[1] / _DB_FILENAME).resolve()
 
 
 def connect() -> sqlite3.Connection:
