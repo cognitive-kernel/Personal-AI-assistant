@@ -20,24 +20,7 @@ import urllib.request
 from typing import Any
 
 from ..infrastructure import repository as proposal_repository
-
-sandbox: Any | None = None
-sandbox_consent: Any | None = None
-sandbox_tasks: Any | None = None
-
-
-def configure_runtime(*, sandbox_provider: Any, consent_provider: Any, task_provider: Any) -> None:
-    """Inject optional Sandbox execution/consent adapters without importing Host code."""
-    required = (
-        (sandbox_provider, ("is_valid_test_image_reference", "run_workspace_syntax_check", "run_workspace_tests")),
-        (consent_provider, ("is_enabled",)),
-        (task_provider, ("handler_from_environment",)),
-    )
-    for provider, methods in required:
-        if any(not callable(getattr(provider, method, None)) for method in methods):
-            raise TypeError("Self Improvement runtime provider is incomplete.")
-    global sandbox, sandbox_consent, sandbox_tasks
-    sandbox, sandbox_consent, sandbox_tasks = sandbox_provider, consent_provider, task_provider
+from ..infrastructure import sandbox_client
 
 _MAX_PATCH_BYTES = 256 * 1024
 _MAX_FILES = 20
@@ -376,22 +359,17 @@ def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
         raise ProposalError("Only a patch that passed the Git applicability check can be syntax-checked.")
     if proposal["validation_report"].get("apply_check") != "passed":
         raise ProposalError("The patch applicability check has not passed.")
-    if sandbox_consent is None or sandbox_tasks is None or sandbox is None:
-        raise ProposalError("Self-improvement sandbox runtime ports are not configured.")
-    if not sandbox_consent.is_enabled():
-        raise ProposalError("Sandbox consent is disabled; grant local sandbox consent first.")
-    try:
-        configured_handler = sandbox_tasks.handler_from_environment()
-    except ValueError as exc:
-        raise ProposalError("Sandbox configuration is invalid.") from exc
-    if configured_handler is None:
-        raise ProposalError("Sandbox is disabled or not configured.")
+    if not sandbox_client.is_enabled():
+        raise ProposalError("Sandbox consent is disabled or unavailable; configure the local versioned Sandbox API and grant explicit consent.")
     test_image = os.getenv("SANDBOX_TEST_IMAGE", "").strip()
-    if not sandbox.is_valid_test_image_reference(test_image):
+    if not sandbox_client.is_valid_test_image_reference(test_image):
         raise ProposalError(
-            "Configure SANDBOX_TEST_IMAGE as an immutable sha256 image ID/reference with pytest and project dependencies installed."
+            "Configure SANDBOX_TEST_IMAGE as an official Python image pinned by SHA-256 digest."
         )
-    docker_executable = os.getenv("SANDBOX_DOCKER_EXECUTABLE", "").strip()
+    docker_executable = os.getenv(
+        "SELF_IMPROVEMENT_DOCKER_EXECUTABLE",
+        os.getenv("SANDBOX_DOCKER_EXECUTABLE", ""),
+    ).strip()
     image = os.getenv("SANDBOX_PYTHON_IMAGE", "").strip()
 
     meta = validate_patch_format(proposal["patch"])
@@ -426,7 +404,7 @@ def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
                 report["diagnostic"] = (applied.stderr or applied.stdout).strip()[:1000]
                 report["syntax_check"] = "patch_apply_failed"
             else:
-                result = sandbox.run_workspace_syntax_check(
+                result = sandbox_client.run_workspace_syntax_check(
                     workspace,
                     docker_executable=docker_executable,
                     image=image,
@@ -448,7 +426,7 @@ def static_check_proposal(proposal_id: int, *, confirm: bool) -> dict[str, Any]:
                     if parsed.get("status") == "passed" and isinstance(parsed.get("files_checked"), int) and parsed["files_checked"] > 0:
                         report["syntax_check"] = "passed"
                         report["files_checked"] = parsed["files_checked"]
-                        behavioral = sandbox.run_workspace_tests(
+                        behavioral = sandbox_client.run_workspace_tests(
                             workspace,
                             docker_executable=docker_executable,
                             image=test_image,
