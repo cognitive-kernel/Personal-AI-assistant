@@ -60,7 +60,8 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
         env={
             **env,
             "SELF_IMPROVEMENT_DB_PATH": str(database),
-            "SELF_IMPROVEMENT_REPO_ROOT": str(repository),\n            "SELF_IMPROVEMENT_SANDBOX_ENABLED": "0",
+            "SELF_IMPROVEMENT_REPO_ROOT": str(repository),
+            "SELF_IMPROVEMENT_SANDBOX_ENABLED": "0",
         },
     )
     assert database.is_file()
