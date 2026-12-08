@@ -185,6 +185,9 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "cached_run_diagnostics": "app.autonomous_engineering_run_history",
         "run_logs": "app.autonomous_engineering_run_operations",
         "delete_run": "app.autonomous_engineering_run_operations",
+        "start_cleanup": "app.autonomous_engineering_bulk_cleanup",
+        "execute_cleanup": "app.autonomous_engineering_bulk_cleanup",
+        "get_cleanup_status": "app.autonomous_engineering_bulk_cleanup",
         "cleanup_shared_state": "app.autonomous_engineering_cleanup",
         "ensure_no_active_workflow": "app.autonomous_engineering_cleanup",
         "stage_native_state_migration": "app.autonomous_engineering_migration_service",
@@ -645,6 +648,8 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         "autonomous_engineering_runs",
         "autonomous_engineering_run_logs",
         "delete_autonomous_engineering_run",
+        "start_autonomous_engineering_runs_cleanup",
+        "autonomous_engineering_runs_cleanup_status",
         "cleanup_autonomous_engineering_temporary_data",
     }
     expected_paths = {
@@ -663,6 +668,8 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         "/api/autonomous-engineering/runs",
         "/api/autonomous-engineering/runs/{run_id}/logs",
         "/api/autonomous-engineering/runs/{run_id}",
+        "/api/autonomous-engineering/runs/cleanup",
+        "/api/autonomous-engineering/runs/cleanup/{job_id}",
         "/api/autonomous-engineering/cleanup",
     }
     assert set(exports) == expected_routes

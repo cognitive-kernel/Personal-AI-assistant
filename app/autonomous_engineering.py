@@ -84,6 +84,7 @@ from . import autonomous_engineering_run_history as _run_history
 from . import autonomous_engineering_settings as _settings_backend
 from . import autonomous_engineering_readiness as _readiness_backend
 from . import autonomous_engineering_run_operations as _run_operations
+from . import autonomous_engineering_bulk_cleanup as _bulk_cleanup
 from . import autonomous_engineering_pr_preflight as _pr_preflight
 from . import autonomous_engineering_progress_projection as _progress_projection
 
