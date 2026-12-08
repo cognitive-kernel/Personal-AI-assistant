@@ -21,25 +21,28 @@
 - API مستقل، filesystem/database-path/restore/loopback-auth adapters خود را داخل ماژول می‌سازد و فقط روی loopback اجرا می‌شود.
 - API factory سطح پایین همچنان portهای موردنیاز را دریافت می‌کند تا Host بتواند بدون import پیاده‌سازی داخلی آن را embed کند.
 - قرارداد backup نسخه ۳ چهار store را شامل می‌شود: settings، learning، cloud_resources و task_runtime. فرمت‌های قدیمی v1 و v2 فقط برای restore سازگار باقی مانده‌اند.
+- scheduler فقط manifest نسخه ۳ با چهار role دقیق و metadata معتبر را موفق اعلام می‌کند.
 
 ## تغییرات انجام‌شده
 
 - همسان‌سازی نام distribution در `pyproject.toml` و `module.toml`.
 - حذف dependency اجباری OpenTelemetry که در کد اجرایی Storage مصرف نمی‌شد.
-- حفظ dependencyهای HTTP به‌عنوان optional extras.
+- نگه‌داشتن فقط test-client در `requirements.txt`؛ HTTP/server dependencies در extras اختیاری هستند.
 - افزودن AST architecture-boundary test برای منع import از Host و ماژول‌های دیگر.
-- اصلاح scheduler تا backup ناقص سه‌store را موفق گزارش نکند و فقط manifest کامل چهار‌store را بپذیرد.
-- افزودن regression tests برای manifest کامل، ناقص و malformed.
+- اصلاح scheduler برای الزام manifest نسخه ۳ و چهار store کامل.
+- افزودن regression tests برای manifest کامل، ناقص، قدیمی و malformed.
 - افزودن clean-copy CI اختصاصی Linux و Windows که فقط پوشه Storage را خارج از checkout نصب و تست می‌کند.
 - افزودن core smoke test با نصب `--no-deps` و Python `-I -S` برای اثبات نبود dependency اختیاری و نبود import از `app`.
+- به‌روزرسانی Host scheduler regression fixtures برای قرارداد backup v3.
 
 ## شواهد تست
 
-- Linux isolated job: **29 passed**.
+- Linux isolated job: **31 passed**.
 - Linux core clean-install smoke test: **passed**.
-- Windows isolated job: **29 passed**.
+- Windows isolated job: **31 passed**.
 - Windows core clean-install smoke test: **passed**.
-- اجرای دقیق workflow روی commit `38659ed65b907e697ff450a3a4e68521dc25825f`: [run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256) — هر دو job موفق.
+- Independent Module Tests: ماژول `storage (isolated)` موفق، **31 passed**.
+- اجرای dedicated workflow روی commit `49b80c64f27dfac9654d40464a840895c67e7a8b`: [run #48112964479](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48112964479) — هر دو job موفق.
 - Full-project integration suite و local Windows validation هنوز به‌عنوان gateهای جداگانه بررسی نشده‌اند.
 
 CI: [Storage Standalone workflow](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/workflows/storage-standalone.yml)
