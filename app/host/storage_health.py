@@ -5,6 +5,7 @@ paths. It reports enough state to guide recovery without exposing database conte
 """
 from __future__ import annotations
 
+import os
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -210,10 +211,14 @@ def _inspect_cloud_resources_database(raw_path: str) -> dict[str, Any]:
 
 def check_storage_health() -> dict[str, Any]:
     """Inspect configured stores without creating files or changing schema/data."""
+    cloud_resources_path = (
+        os.environ.get("CLOUD_RESOURCES_DB_PATH", "").strip()
+        or defaults.cloud_resources_db_path
+    )
     databases = [
         _inspect_database("settings", defaults.settings_db_path, SETTINGS_MIGRATIONS),
         _inspect_database("learning", defaults.learning_db_path, LEARNING_MIGRATIONS),
-        _inspect_cloud_resources_database(defaults.cloud_resources_db_path),
+        _inspect_cloud_resources_database(cloud_resources_path),
     ]
     all_healthy = all(database["status"] == "ok" for database in databases)
     return {
