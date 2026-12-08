@@ -38,7 +38,7 @@
 
 ## شواهد تست تأییدشده
 
-Workflow اختصاصی: [LLM Runtime Standalone](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849)
+Workflow اختصاصی: [LLM Runtime Standalone](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48150297145)
 
 | سیستم‌عامل | تست‌های ماژول | نصب core بدون optional dependencies | نتیجه |
 |---|---:|---|---|
