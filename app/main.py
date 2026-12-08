@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
 from . import backup_scheduler, assessment_review, browser_learning, chat_history, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, sandbox_tasks, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
+from .modules.learning.api.task_execution import router as learning_task_execution_router
 from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from . import learning_review_tasks, learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
@@ -72,6 +73,7 @@ app.include_router(llm_runtime_api_router)
 
 app.include_router(task_router)
 app.include_router(learning_task_router)
+app.include_router(learning_task_execution_router)
 app.include_router(learning_review_api_router)
 app.include_router(cloud_resource_router)
 app.include_router(sandbox_router)
@@ -497,6 +499,8 @@ def startup() -> None:
         knowledge_lifecycle_tasks.KNOWLEDGE_VALIDATE_TASK_TYPE: knowledge_lifecycle_tasks.handle_validate_candidate,
         learning_knowledge_graph_tasks.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE: learning_knowledge_graph_tasks.handle_review_graph_edge,
     }
+    # Learning-owned practical assessment is dispatched through its versioned HTTP endpoint.
+    learning_handlers.update(discover_task_handlers(module_names={"learning"}))
     # Programming's task handler is discovered from module.toml and called over HTTP.
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
     # Cloud Resources execution is routed through its manifest-declared HTTP contract.
