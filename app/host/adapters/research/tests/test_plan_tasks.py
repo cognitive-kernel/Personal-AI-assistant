@@ -46,3 +46,50 @@ def test_host_handler_maps_module_validation_error_to_permanent_task_error(monke
             None,
             object(),
         )
+
+
+def test_host_registry_discovers_module_task_handlers_without_importing_modules(tmp_path, monkeypatch):
+    from app.host.module_registry import discover_task_handlers
+    from app.modules.task_runtime import HTTPTaskEndpoint
+
+    module_dir = tmp_path / "research"
+    module_dir.mkdir()
+    (module_dir / "module.toml").write_text(
+        """
+[task_handlers]
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/research/v1/tasks/execute"
+task_types = ["research.answer", "research.plan"]
+token_env = "RESEARCH_API_TOKEN"
+timeout_ms = 60000
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
+    handlers = discover_task_handlers(
+        modules_root=tmp_path,
+        base_url="http://127.0.0.1:8000",
+    )
+
+    assert set(handlers) == {"research.answer", "research.plan"}
+    assert handlers["research.answer"] == HTTPTaskEndpoint(
+        "http://127.0.0.1:8000/api/research/v1/tasks/execute",
+        token_env="RESEARCH_API_TOKEN",
+        timeout_seconds=60,
+    )
+    assert os.environ["TASK_RUNTIME_API_BASE_URL"] == "http://127.0.0.1:8000"
+
+
+def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path):
+    from app.host.module_registry import ModuleRegistryError, discover_task_handlers
+
+    for module_name in ("research", "learning"):
+        module_dir = tmp_path / module_name
+        module_dir.mkdir()
+        (module_dir / "module.toml").write_text(
+            '[task_handlers]\nendpoint="/api/tasks/execute"\ntask_types=["shared.task"]\n',
+            encoding="utf-8",
+        )
+    with pytest.raises(ModuleRegistryError, match="more than one module"):
+        discover_task_handlers(modules_root=tmp_path, base_url="http://127.0.0.1:8000")
