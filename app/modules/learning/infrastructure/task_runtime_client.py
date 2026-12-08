@@ -7,29 +7,12 @@ import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
-from typing import Any, Callable
+from typing import Any
 
 _TIMEOUT_SECONDS = 4.0
 _MAX_BYTES = 1024 * 1024
 _PAGE_SIZE = 100
 _MAX_PAGES = 20
-_HTTP_TRANSPORT: Callable[[Any, float], Any] | None = None
-
-
-def configure_http_transport(transport: Callable[[Any, float], Any] | None) -> None:
-    """Install an HTTP-protocol transport supplied by the application composition root."""
-    global _HTTP_TRANSPORT
-    if transport is not None and not callable(transport):
-        raise TypeError("HTTP transport must be callable or None.")
-    _HTTP_TRANSPORT = transport
-
-
-def _open_request(request: Any, timeout: float):
-    if _HTTP_TRANSPORT is not None and _origin() is None:
-        return _HTTP_TRANSPORT(request, timeout)
-    return build_opener(_NoRedirect()).open(request, timeout=timeout)
-
-
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -62,7 +45,7 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
     """Return bounded task records; unavailable Task Runtime degrades to no usage metrics."""
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 2000:
         return []
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return []
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -82,7 +65,7 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
                 },
                 method="GET",
             )
-            with _open_request(request, _TIMEOUT_SECONDS) as response:
+            with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
                 raw = response.read(_MAX_BYTES + 1)
             if len(raw) > _MAX_BYTES:
                 return []
@@ -169,7 +152,7 @@ def create_managed_task(
             "lease_epoch": lease_epoch,
         }
 
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -196,7 +179,7 @@ def create_managed_task(
         method="POST",
     )
     try:
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -218,7 +201,7 @@ def create_managed_task(
 
 
 def _get_task(url: str) -> dict[str, Any] | None:
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -232,7 +215,7 @@ def _get_task(url: str) -> dict[str, Any] | None:
         method="GET",
     )
     try:
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -269,7 +252,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
 
 def is_configured() -> bool:
     """Whether a Task Runtime HTTP endpoint or explicit transport is configured."""
-    return _origin() is not None or _HTTP_TRANSPORT is not None
+    return _origin() is not None
 
 
 def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
@@ -277,7 +260,7 @@ def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
         return None
     if action not in {"pause", "resume", "cancel"}:
         raise ValueError("Unsupported Task Runtime action.")
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -291,7 +274,7 @@ def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
         method="POST",
     )
     try:
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -326,7 +309,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
     """Cancel the active Task Runtime record for a Learning job, if available."""
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         raise ValueError("job_id must be a positive integer.")
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -345,7 +328,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
                 method="GET",
             )
             try:
-                with _open_request(request, _TIMEOUT_SECONDS) as response:
+                with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
                     raw = response.read(_MAX_BYTES + 1)
             except HTTPError as exc:
                 if exc.code == 404:
@@ -375,7 +358,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
             headers=headers,
             method="POST",
         )
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -390,7 +373,7 @@ def request_cancel(task_id: int) -> dict[str, Any] | None:
     """Request cancellation of one Task Runtime task through its public API."""
     if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
         raise ValueError("task_id must be a positive integer.")
-    base = _origin() or ("http://task-runtime.internal" if _HTTP_TRANSPORT is not None else None)
+    base = _origin()
     if base is None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
@@ -404,7 +387,7 @@ def request_cancel(task_id: int) -> dict[str, Any] | None:
         method="POST",
     )
     try:
-        with _open_request(request, _TIMEOUT_SECONDS) as response:
+        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
