@@ -122,7 +122,7 @@ def test_worker_retries_when_an_external_module_endpoint_is_unavailable(tmp_path
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "http-retry.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "http-retry.lock"))
     initialize_store()
-    task = create_task("research.answer", {"message": "retry me"})
+    task = create_task("research.answer", {"message": "retry me"}, max_attempts=3)
 
     class Opener:
         def open(self, *_args, **_kwargs):
