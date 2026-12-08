@@ -4,7 +4,7 @@ import sqlite3
 import tomllib
 from pathlib import Path
 
-from app.modules.learning.infrastructure.migrations import (
+from learning_module.infrastructure.migrations import (
     LEARNING_MIGRATIONS,
     initialize_learning_store,
 )
