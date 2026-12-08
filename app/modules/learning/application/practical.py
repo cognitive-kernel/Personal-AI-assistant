@@ -7,6 +7,7 @@ records only case outcomes and never sends expected values into the sandbox.
 from __future__ import annotations
 
 from ..infrastructure.database import learning_connection as _learning_connection, ensure_initialized as _initialize_learning_store
+from ..infrastructure import sandbox_client, task_runtime_client
 
 import copy
 import hashlib
@@ -369,6 +370,12 @@ def record_practical_attempt(
                    updated_at=CURRENT_TIMESTAMP WHERE id=?""",
                 (score, int(mastery), int(path_topic_id)),
             )
+        if task_context is not None:
+            task_context.assert_current(
+                conn,
+                expected_task_type=expected_task_type,
+                expected_payload=expected_payload,
+            )
     return {
         "attempt_id": attempt_id,
         "job_id": job_id,
@@ -387,3 +394,227 @@ def record_practical_attempt(
         "idempotent_replay": False,
         "note": note,
     }
+
+
+
+LEARNING_PRACTICAL_TASK_TYPE = "learning.practical"
+
+
+class PracticalTaskInterrupted(RuntimeError):
+    """The parent Task Runtime lease was paused, cancelled, or reclaimed."""
+
+
+class PracticalTaskRuntimeUnavailable(RuntimeError):
+    """The parent Task Runtime could not be validated or checkpointed."""
+
+
+class _RemotePracticalTaskContext:
+    """Learning-owned lease-fenced context backed only by Task Runtime HTTP v1."""
+
+    def __init__(self, *, task_id: int, worker_id: str, lease_epoch: int) -> None:
+        if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
+            raise ValueError("task_id must be a positive integer.")
+        if not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 200:
+            raise ValueError("worker_id must contain 1–200 characters.")
+        if isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1:
+            raise ValueError("lease_epoch must be a positive integer.")
+        self.task_id = task_id
+        self.worker_id = worker_id.strip()
+        self.lease_epoch = lease_epoch
+
+    def _current(
+        self,
+        *,
+        expected_task_type: str | None = None,
+        expected_payload: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        task = task_runtime_client.get_task(self.task_id)
+        if not isinstance(task, dict):
+            raise PracticalTaskRuntimeUnavailable("Task Runtime task resource is unavailable.")
+        if (
+            task.get("worker_id", task.get("lease_owner")) != self.worker_id
+            or task.get("lease_epoch") != self.lease_epoch
+        ):
+            raise PracticalTaskRuntimeUnavailable("Task Runtime lease ownership changed.")
+        if expected_task_type is not None and (
+            task.get("task_type") != expected_task_type
+            or task.get("payload") != expected_payload
+        ):
+            raise PracticalTaskRuntimeUnavailable("Task Runtime task contract changed.")
+        state = task.get("status")
+        if state != "running":
+            if state in {"pause_requested", "paused", "cancel_requested", "cancelled"}:
+                raise PracticalTaskInterrupted(f"Practical task control state is {state}.")
+            raise PracticalTaskRuntimeUnavailable("Practical task is not actively running.")
+        return task
+
+    def assert_current(
+        self,
+        _connection: Any = None,
+        *,
+        expected_task_type: str | None = None,
+        expected_payload: dict[str, Any] | None = None,
+    ) -> None:
+        self._current(
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
+
+    def checkpoint(self, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            task = task_runtime_client.save_checkpoint(
+                self.task_id, self.worker_id, self.lease_epoch, value
+            )
+        except task_runtime_client.TaskRuntimeUnavailable as exc:
+            raise PracticalTaskRuntimeUnavailable("Task Runtime checkpoint service is unavailable.") from exc
+        if task.get("status") in {"paused", "cancelled"}:
+            raise PracticalTaskInterrupted(f"Practical task {task['status']} at checkpoint.")
+        return task
+
+    def control_status(self) -> str:
+        task = task_runtime_client.get_task(self.task_id)
+        if not isinstance(task, dict):
+            return "control_unavailable"
+        if (
+            task.get("worker_id", task.get("lease_owner")) != self.worker_id
+            or task.get("lease_epoch") != self.lease_epoch
+        ):
+            return "lease_lost"
+        return str(task.get("status", "control_unavailable"))
+
+
+def sandbox_execution_status() -> dict[str, bool]:
+    """Expose Learning's bounded Sandbox HTTP readiness contract."""
+    return sandbox_client.execution_status()
+
+
+def enqueue_practical_task(
+    job_id: int,
+    exercise_id: str,
+    source_code: str,
+) -> dict[str, Any]:
+    """Queue practical assessment through Learning's Task Runtime HTTP client."""
+    validate_practical_job(job_id, exercise_id)
+    build_grader_source(exercise_id, source_code)
+    status = sandbox_execution_status()
+    if status.get("execution_enabled") is not True:
+        raise RuntimeError("Practical assessment requires available Sandbox consent and runtime.")
+    source_hash = hashlib.sha256(source_code.encode("utf-8")).hexdigest()
+    task = task_runtime_client.create_managed_task(
+        LEARNING_PRACTICAL_TASK_TYPE,
+        {
+            "job_id": job_id,
+            "exercise_id": exercise_id,
+            "source_code": source_code,
+            "timeout_seconds": 15,
+            "max_output_bytes": 8192,
+        },
+        dedupe_key=f"learning-practical:{job_id}:{exercise_id}:{source_hash}",
+        priority=0,
+        max_attempts=1,
+    )
+    if task is None:
+        raise RuntimeError("Task Runtime is unavailable; practical assessment remains unqueued.")
+    return task
+
+
+def handle_practical_task(
+    payload: dict[str, Any],
+    checkpoint: dict[str, Any] | None,
+    *,
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
+) -> dict[str, Any]:
+    """Execute a Learning practical assessment through Sandbox and Task Runtime HTTP APIs."""
+    allowed = {"job_id", "exercise_id", "source_code", "timeout_seconds", "max_output_bytes"}
+    if not isinstance(payload, dict) or set(payload) - allowed:
+        raise ValueError("Learning practical task payload contains unsupported fields.")
+    job_id = payload.get("job_id")
+    exercise_id = payload.get("exercise_id")
+    source_code = payload.get("source_code")
+    timeout_seconds = payload.get("timeout_seconds", 15)
+    max_output_bytes = payload.get("max_output_bytes", 8192)
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        raise ValueError("job_id must be a positive integer.")
+    if not isinstance(exercise_id, str) or exercise_id not in EXERCISES:
+        raise ValueError("exercise_id is not a supported practical exercise.")
+    build_grader_source(exercise_id, source_code)
+    if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, int) or not 1 <= timeout_seconds <= 120:
+        raise ValueError("timeout_seconds must be between 1 and 120.")
+    if isinstance(max_output_bytes, bool) or not isinstance(max_output_bytes, int) or not 1024 <= max_output_bytes <= 65536:
+        raise ValueError("max_output_bytes must be between 1024 and 65536.")
+
+    context = _RemotePracticalTaskContext(
+        task_id=task_id,
+        worker_id=worker_id,
+        lease_epoch=lease_epoch,
+    )
+    context.assert_current(
+        expected_task_type=LEARNING_PRACTICAL_TASK_TYPE,
+        expected_payload=payload,
+    )
+    validate_practical_job(job_id, exercise_id)
+    readiness = sandbox_execution_status()
+    if readiness.get("execution_enabled") is not True:
+        raise RuntimeError("Sandbox consent or execution runtime is unavailable.")
+
+    case_results: list[dict[str, Any]] = []
+    cases = get_test_cases(exercise_id)
+    for index, case in enumerate(cases, start=1):
+        context.assert_current(
+            expected_task_type=LEARNING_PRACTICAL_TASK_TYPE,
+            expected_payload=payload,
+        )
+        result = sandbox_client.execute_test(
+            source_code,
+            request_id=f"learning-practical:{task_id}:{case['id']}",
+            context=context,
+            timeout_seconds=timeout_seconds,
+            max_output_bytes=max_output_bytes,
+            input_data=json.dumps(case["input"], ensure_ascii=False) + "\n",
+        )
+        state = result.get("execution_status")
+        if state in {"paused", "cancelled"}:
+            raise PracticalTaskInterrupted("Practical assessment was interrupted by Task Runtime control.")
+        if state == "unavailable":
+            raise PracticalTaskRuntimeUnavailable("Sandbox or Task Runtime became unavailable.")
+        passed = grade_case_output(
+            exercise_id,
+            case["id"],
+            str(state),
+            result.get("exit_code"),
+            str(result.get("stdout", "")),
+        )
+        case_results.append({"case_id": case["id"], "passed": bool(passed)})
+        context.checkpoint({
+            "phase": "practical_case_finished",
+            "case_id": case["id"],
+            "completed_cases": index,
+            "total_cases": len(cases),
+            "passed_cases": sum(1 for item in case_results if item["passed"]),
+        })
+
+    report = build_grade_report(exercise_id, case_results)
+    context.assert_current(
+        expected_task_type=LEARNING_PRACTICAL_TASK_TYPE,
+        expected_payload=payload,
+    )
+    recorded = record_practical_attempt(
+        job_id,
+        exercise_id,
+        report,
+        source_code,
+        idempotency_key=f"learning-practical-task:{task_id}",
+        task_context=context,
+        expected_task_type=LEARNING_PRACTICAL_TASK_TYPE,
+        expected_payload=payload,
+    )
+    context.checkpoint({
+        "phase": "practical_assessment_recorded",
+        "attempt_id": recorded["attempt_id"],
+        "score": recorded["score"],
+        "passed_tests": recorded["passed_tests"],
+        "total_tests": recorded["total_tests"],
+    })
+    return recorded
