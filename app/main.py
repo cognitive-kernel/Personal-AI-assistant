@@ -529,7 +529,7 @@ def startup() -> None:
             programming_handlers,
             int(settings.get("programming_max_concurrent_jobs", 1)),
             "programming-worker",
-            sandbox_tasks.cleanup_terminal_containers if sandbox_handler is not None else None,
+            sandbox_tasks.cleanup_terminal_containers if sandbox_language_handler is not None else None,
         ))
 
     _task_runtimes = []
