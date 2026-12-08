@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from typing import Any, Callable
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 
 from .autonomous_engineering_contracts import (
     CancelRequest,
@@ -263,7 +263,11 @@ def build_autonomous_engineering_router(
     exports["delete_autonomous_engineering_run"] = delete_autonomous_engineering_run
 
     @router.post("/runs/cleanup", status_code=202)
-    def start_autonomous_engineering_runs_cleanup(background_tasks: BackgroundTasks) -> dict[str, Any]:
+    def start_autonomous_engineering_runs_cleanup(
+        background_tasks: BackgroundTasks, confirm: bool = Query(default=False),
+    ) -> dict[str, Any]:
+        if not confirm:
+            raise HTTPException(status_code=422, detail="برای حذف گروهی باید تأیید صریح ارسال شود.")
         gh = resolve_dependency("_authenticated_gh")()
         return resolve_dependency("_bulk_cleanup").start_cleanup(
             background_tasks,
