@@ -87,6 +87,15 @@ def handler_from_environment(
         language = payload.get("language", "python")
         if not isinstance(language, str) or language not in ({"python", "sqlite", "javascript", "rust"} if allow_language_runners else {"python"}):
             raise ValueError("Unsupported sandbox language.")
+        input_data = payload.get("input_data", "")
+        if (
+            not isinstance(input_data, str)
+            or "\x00" in input_data
+            or len(input_data.encode("utf-8")) > 8192
+        ):
+            raise ValueError("input_data must be NUL-free text of at most 8 KiB.")
+        if language != "python" and input_data:
+            raise ValueError("input_data is supported only for Python sandbox execution.")
         selected_image = image
         if language == "javascript":
             selected_image = node_image
@@ -101,15 +110,6 @@ def handler_from_environment(
             raise ValueError("source_code must be non-empty text.")
         if len(source_code.encode("utf-8")) > 64 * 1024 or "\x00" in source_code:
             raise ValueError("source_code exceeds the allowed size or contains NUL characters.")
-        input_data = payload.get("input_data", "")
-        if (
-            not isinstance(input_data, str)
-            or "\x00" in input_data
-            or len(input_data.encode("utf-8")) > 8192
-        ):
-            raise ValueError("input_data must be NUL-free text of at most 8 KiB.")
-        if language != "python" and input_data:
-            raise ValueError("input_data is supported only for Python sandbox execution.")
 
         timeout_seconds = payload.get("timeout_seconds", 10)
         max_output_bytes = payload.get("max_output_bytes", 32 * 1024)
