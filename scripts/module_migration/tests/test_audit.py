@@ -415,7 +415,7 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     host_candidates = {
         item["path"] for item in audit_module.host_internal_coupling_candidates()
     }
-    assert host_candidates == set()
+    assert host_candidates == {"app/main.py"}
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
     assert "app/host/adapters/learning/chat_candidates.py" not in host_candidates
     assert "app/host/adapters/learning/capabilities.py" not in host_candidates
@@ -489,7 +489,7 @@ standalone = false
 def test_audit_gate_blocks_host_runtime_coupling_and_optional_host_ports():
     report = {
         "host_internal_module_import_edge_count": 3,
-        "host_internal_coupling_candidate_count": 2,
+        "host_internal_coupling_candidate_count": 3,
         "module_host_port_candidate_count": 1,
         "module_host_port_dependency_count": 1,
         "standalone_documentation_mismatch_count": 1,
@@ -497,7 +497,7 @@ def test_audit_gate_blocks_host_runtime_coupling_and_optional_host_ports():
     blockers = audit_module.audit_gate_blockers(report)
     assert blockers == [
         {"metric": "host_internal_module_import_edges", "count": 3},
-        {"metric": "host_internal_coupling_candidates", "count": 2},
+        {"metric": "host_internal_coupling_candidates", "count": 3},
         {"metric": "module_host_port_candidates", "count": 1},
         {"metric": "module_host_port_dependencies", "count": 1},
         {"metric": "standalone_documentation_mismatches", "count": 1},

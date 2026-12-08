@@ -252,7 +252,12 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 # Manual review candidates discovered by inspecting actual runtime wiring and the
 # legacy SQLite migration registry. These are tracked separately from AST import
 # violations because Host-to-module imports can be valid only at public boundaries.
-HOST_INTERNAL_COUPLING_CANDIDATES = {}
+HOST_INTERNAL_COUPLING_CANDIDATES = {
+    "app/main.py": (
+        "task_runtime",
+        "Host still constructs TaskRuntime workers and injects in-process domain callables; dispatch must use manifest-declared versioned external endpoints.",
+    ),
+}
 
 
 def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]:
