@@ -1,0 +1,129 @@
+name: Cloud Quota Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/cloud_quota/**"
+      - ".github/workflows/cloud-quota-standalone.yml"
+  push:
+    branches:
+      - module/cloud-quota-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/cloud_quota/**"
+      - ".github/workflows/cloud-quota-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-quota-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  cloud-quota-linux:
+    name: Cloud Quota clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Cloud Quota outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/cloud-quota-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/cloud_quota" "$destination/cloud_quota"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/cloud-quota-standalone/cloud_quota
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Cloud Quota-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/cloud-quota-standalone/cloud_quota
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/cloud-quota-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/cloud-quota-standalone/cloud_quota"
+          TARGET="$target" CLOUD_QUOTA_DB_PATH="$RUNNER_TEMP/cloud-quota-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import cloud_quota
+          from cloud_quota import provider_store
+
+          assert callable(cloud_quota.parse_quota_csv)
+          assert callable(cloud_quota.parse_limits_json)
+          provider_store.initialize_store()
+          assert provider_store.get_provider_consent()["enabled"] is False
+          assert provider_store.get_oci_limit_consent()["enabled"] is False
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Cloud Quota core clean-install smoke test passed on Linux.")
+          PY
+
+  cloud-quota-windows:
+    name: Cloud Quota clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Cloud Quota outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "cloud-quota-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\cloud_quota") -Destination (Join-Path $destination "cloud_quota") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Cloud Quota." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\cloud-quota-standalone\cloud_quota
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Cloud Quota-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\cloud-quota-standalone\cloud_quota
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "cloud-quota-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\cloud-quota-standalone\cloud_quota"
+          $env:CLOUD_QUOTA_CORE_TARGET = $target
+          $env:CLOUD_QUOTA_DB_PATH = Join-Path $env:RUNNER_TEMP "cloud-quota-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["CLOUD_QUOTA_CORE_TARGET"])
+          import cloud_quota
+          from cloud_quota import provider_store
+
+          assert callable(cloud_quota.parse_quota_csv)
+          assert callable(cloud_quota.parse_limits_json)
+          provider_store.initialize_store()
+          assert provider_store.get_provider_consent()["enabled"] is False
+          assert provider_store.get_oci_limit_consent()["enabled"] is False
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Cloud Quota core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
