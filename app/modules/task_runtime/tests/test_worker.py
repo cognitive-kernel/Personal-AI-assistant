@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from app.modules.task_runtime.migrations import initialize_store
 from app.modules.task_runtime.manager import create_task, get_task
 from app.modules.task_runtime.worker import TaskWorker
