@@ -1137,6 +1137,7 @@ def main():
         "database_contract_failures": len(report["database_contract_failures"]),
         "audit_gate_passed": report["audit_gate_passed"],
         "audit_gate_blockers": report["audit_gate_blockers"],
+        "unapproved_unresolved_module_dynamic_import_details": report["unapproved_unresolved_module_dynamic_imports"],
     }, ensure_ascii=False, indent=2))
     if report["audit_gate_blockers"]:
         raise SystemExit(1)
