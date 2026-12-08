@@ -24,6 +24,7 @@ from ..infrastructure import sandbox_client
 
 # Stable module-level name retained for callers that inject consent behavior in tests.
 sandbox_consent = sandbox_client
+sandbox = sandbox_client
 
 _MAX_PATCH_BYTES = 256 * 1024
 _MAX_FILES = 20
