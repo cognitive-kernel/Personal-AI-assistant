@@ -16,6 +16,17 @@ class _FakeWait:
         pass
 
 
+def _complete_manifest():
+    return {
+        "databases": {
+            "settings": {},
+            "learning": {},
+            "cloud_resources": {},
+            "task_runtime": {},
+        }
+    }
+
+
 def test_backup_scheduler_is_disabled_by_default(monkeypatch, tmp_path):
     monkeypatch.setattr(defaults, "database_backup_interval_hours", 0)
     monkeypatch.setattr(defaults, "database_backup_dir", str(tmp_path))
@@ -48,7 +59,7 @@ def test_backup_scheduler_creates_complete_bundle_after_interval(monkeypatch, tm
 
     def fake_backup(destination):
         calls.append(destination)
-        return {"databases": {"settings": {}, "learning": {}, "cloud_resources": {}}}
+        return _complete_manifest()
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", fake_backup)
     scheduler._run()
@@ -67,7 +78,7 @@ def test_backup_scheduler_logs_failure_and_keeps_running(monkeypatch, tmp_path, 
         calls.append(destination)
         if len(calls) == 1:
             raise OSError("simulated disk failure")
-        return {"databases": {"settings": {}, "learning": {}, "cloud_resources": {}}}
+        return _complete_manifest()
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", fake_backup)
     with caplog.at_level(logging.ERROR):
@@ -83,7 +94,6 @@ def test_backup_interval_config_validation():
         Defaults(database_backup_interval_hours=-1)
     with pytest.raises(ValueError, match="must be 0"):
         Defaults(database_backup_interval_hours=169)
-
 
 
 def test_scheduler_shutdown_during_snapshot_reports_timeout_then_stops_cleanly(monkeypatch, tmp_path):
@@ -113,13 +123,7 @@ def test_scheduler_shutdown_during_snapshot_reports_timeout_then_stops_cleanly(m
         backup_started.set()
         if not allow_backup_to_finish.wait(2):
             raise TimeoutError("test backup release timed out")
-        return {
-            "databases": {
-                "settings": {},
-                "learning": {},
-                "cloud_resources": {},
-            }
-        }
+        return _complete_manifest()
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", blocked_backup)
     scheduler.start()
