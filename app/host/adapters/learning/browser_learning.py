@@ -1,10 +1,6 @@
-"""Host composition for the Learning browser-course worker."""
-from importlib import import_module
-import sys
+"""Host compatibility alias for the public Learning browser worker."""
+import sys as _sys
 
-from app import db
-from app.modules.learning.api.ports import configure_port
+from app.modules.learning.api import browser_learning as _implementation
 
-configure_port("db", db)
-_implementation = import_module("app.modules.learning.api.browser_learning")
-sys.modules[__name__] = _implementation
+_sys.modules[__name__] = _implementation
