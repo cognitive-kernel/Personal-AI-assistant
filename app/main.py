@@ -425,7 +425,21 @@ def startup() -> None:
         )
         return
     try:
+        # Host passes only primitive endpoint/database configuration. The module
+        # owns all Task Runtime, Research and Cloud Quota HTTP clients.
         os.environ.setdefault("CLOUD_RESOURCES_DB_PATH", str(defaults.cloud_resources_db_path))
+        os.environ.setdefault(
+            "TASK_RUNTIME_API_BASE_URL",
+            os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", "http://127.0.0.1:8000"),
+        )
+        os.environ.setdefault(
+            "CLOUD_RESOURCES_RESEARCH_API_BASE_URL",
+            os.environ.get("RESEARCH_API_BASE_URL", "http://127.0.0.1:8000"),
+        )
+        os.environ.setdefault(
+            "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL",
+            os.environ.get("CLOUD_QUOTA_API_BASE_URL", "http://127.0.0.1:8000"),
+        )
         cloud_resources.initialize_store()
         cloud_resources.ensure_daily_discovery_scheduled()
     except Exception:

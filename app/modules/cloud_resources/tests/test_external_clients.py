@@ -291,3 +291,55 @@ def test_research_unknown_contract_version_is_rejected(monkeypatch):
         monkeypatch.setenv("CLOUD_RESOURCES_RESEARCH_API_BASE_URL", origin)
         with pytest.raises(http_clients.ExternalServiceUnavailable):
             http_clients.research_sources.discover_sources("compute", limit=1)
+
+
+def test_module_owned_http_clients_use_declared_bounded_timeouts(monkeypatch):
+    calls = []
+
+    class Response:
+        def __init__(self, value):
+            self.payload = json.dumps(value).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit):
+            return self.payload
+
+    class Opener:
+        def open(self, request, *, timeout):
+            calls.append((request.full_url, timeout))
+            if "/api/tasks/v1/7" in request.full_url:
+                return Response({
+                    "contract_version": 1,
+                    "task": {
+                        "id": 7, "task_type": "cloud.discover_resources",
+                        "status": "running", "worker_id": "w", "lease_epoch": 1,
+                    },
+                })
+            if "/api/research/v1/sources/discover" in request.full_url:
+                return Response({
+                    "contract_version": 1, "sources": [], "diagnostics": {},
+                })
+            if "/api/cloud-resources/kaggle-quota" in request.full_url:
+                return Response({
+                    "consent": {"enabled": False}, "snapshots": [], "consent_events": [],
+                })
+            raise AssertionError(request.full_url)
+
+    monkeypatch.setattr(http_clients, "build_opener", lambda *_args: Opener())
+    monkeypatch.setenv("CLOUD_RESOURCES_TASK_RUNTIME_ENABLED", "1")
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8081")
+    monkeypatch.setenv("CLOUD_RESOURCES_RESEARCH_ENABLED", "1")
+    monkeypatch.setenv("CLOUD_RESOURCES_RESEARCH_API_BASE_URL", "http://127.0.0.1:8000")
+    monkeypatch.setenv("CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED", "1")
+    monkeypatch.setenv("CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL", "http://127.0.0.1:8012")
+
+    http_clients.task_runtime.get_task(7)
+    http_clients.research_sources.discover_sources("compute", limit=1)
+    http_clients.cloud_quota.get_provider_consent()
+
+    assert [timeout for _url, timeout in calls] == [4.0, 15.0, 15.0]

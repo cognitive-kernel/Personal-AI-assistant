@@ -116,7 +116,7 @@ class TaskRuntimeHTTPClient:
         try:
             return _origin(
                 "TASK_RUNTIME_API_BASE_URL",
-                "http://127.0.0.1:8000",
+                "http://127.0.0.1:8081",
                 "CLOUD_RESOURCES_TASK_RUNTIME_ENABLED",
             )
         except ExternalServiceUnavailable as exc:
@@ -363,7 +363,7 @@ class CloudQuotaHTTPClient:
         try:
             return _origin(
                 "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL",
-                "http://127.0.0.1:8000",
+                "http://127.0.0.1:8012",
                 "CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED",
             )
         except ExternalServiceUnavailable as exc:

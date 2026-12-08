@@ -10,7 +10,7 @@ from ...modules.cloud_resources.api import (
     ResourcePlanningRequest,
     create_cloud_resources_router,
 )
-from ...modules.cloud_quota.api.routes import (
+from ...modules.cloud_quota.api import (
     OciLimitConsentRequest,
     ProviderQuotaConsentRequest,
     create_router as create_cloud_quota_router,
