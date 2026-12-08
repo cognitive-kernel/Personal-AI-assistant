@@ -123,10 +123,13 @@ class TaskRuntimeHTTPClient:
             raise TaskManagerError(str(exc)) from exc
 
     def _request(self, path: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
-        return _json_request(
-            self._base(), path, method=method, payload=payload,
-            token_env="TASK_RUNTIME_API_TOKEN", timeout_seconds=4.0,
-        )
+        try:
+            return _json_request(
+                self._base(), path, method=method, payload=payload,
+                token_env="TASK_RUNTIME_API_TOKEN", timeout_seconds=4.0,
+            )
+        except ExternalServiceUnavailable as exc:
+            raise TaskManagerError("Task Runtime is unavailable.") from exc
 
     @staticmethod
     def _task(value: dict[str, Any], *, envelope: bool = False) -> dict[str, Any]:
