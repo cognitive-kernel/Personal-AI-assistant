@@ -9,7 +9,7 @@ package = "portable-self-improvement-ledger"
 
 [dependencies]
 external = []
-services = ["Git CLI >=2.30 (repository validation and worktree operations)", "GitHub REST API (optional; requires explicit token and repository configuration)", "Sandbox execution provider (optional; injected by Host or embedding application)"]
+services = ["Git CLI >=2.30 (repository validation and worktree operations)", "GitHub REST API (optional; requires explicit token and repository configuration)", "Docker Engine/CLI (optional; required only for explicitly confirmed isolated proposal tests)"]
 optional = ["fastapi>=0.110,<1 (HTTP API)"]
 
 [database]
@@ -22,4 +22,29 @@ schema_version = 1
 tables = ["self_improvement_proposals", "self_improvement_events"]
 
 [capabilities]
-items = ["Private proposal ledger", "Portable Git/GitHub proposal orchestration with injected Sandbox execution ports", "Module-owned repository with compare-and-swap lifecycle transitions and immutable event history", "Checksummed schema migration", "Fail-closed schema validation", "Exact SQLite schema-drift, integrity and foreign-key validation", "Deterministic unified-diff validation with strict path and patch limits", "Portable proposal HTTP route factory with injected service and authentication ports"]
+items = ["Private proposal ledger", "Portable Git/GitHub proposal orchestration", "Module-owned Docker subprocess adapter and versioned Sandbox consent HTTP client", "Module-owned repository with compare-and-swap lifecycle transitions and immutable event history", "Checksummed schema migration", "Fail-closed schema validation", "Exact SQLite schema-drift, integrity and foreign-key validation", "Deterministic unified-diff validation with strict path and patch limits", "Portable proposal HTTP route factory with injected service and authentication ports"]
+
+[optional_dependencies.sandbox_consent]
+enabled_by_default = true
+transport = "http"
+contract = "sandbox-consent-status/v1"
+contract_version = 1
+endpoint = "/api/sandbox/consent"
+base_url_env = "SELF_IMPROVEMENT_SANDBOX_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 2000
+fallback = "fail_closed_and_refuse_candidate_execution_when_consent_or_runtime_status_is_unavailable"
+
+[optional_dependencies.docker_engine]
+enabled_by_default = false
+enabled_env = "SELF_IMPROVEMENT_SANDBOX_ENABLED"
+transport = "subprocess"
+contract = "self-improvement-isolated-docker-execution/v1"
+contract_version = 1
+command_path_env = "SELF_IMPROVEMENT_DOCKER_EXECUTABLE"
+fallback_command_path_env = "SANDBOX_DOCKER_EXECUTABLE"
+image_env = "SANDBOX_TEST_IMAGE"
+timeout_seconds = 120
+max_timeout_seconds = 180
+fallback = "refuse_static_and_behavioral_checks_without_an_available_digest_pinned_container_runtime"
