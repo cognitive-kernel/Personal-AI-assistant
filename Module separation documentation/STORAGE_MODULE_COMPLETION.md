@@ -37,19 +37,20 @@
 
 - Linux isolated job: **29 passed**.
 - Linux core clean-install smoke test: **passed**.
-- Windows isolated job: در انتظار نتیجه نهایی در زمان ثبت این گزارش.
-- Windows core clean-install smoke test: در انتظار.
-- Full-project integration suite و local Windows validation: هنوز به‌عنوان gateهای جداگانه بررسی نشده‌اند.
+- Windows isolated job: **29 passed**.
+- Windows core clean-install smoke test: **passed**.
+- اجرای دقیق workflow روی commit `38659ed65b907e697ff450a3a4e68521dc25825f`: [run #48111143256](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48111143256) — هر دو job موفق.
+- Full-project integration suite و local Windows validation هنوز به‌عنوان gateهای جداگانه بررسی نشده‌اند.
 
 CI: [Storage Standalone workflow](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/workflows/storage-standalone.yml)
 
 ## موارد باقی‌مانده
 
-- [ ] موفقیت کامل Windows isolated tests
-- [ ] موفقیت Windows core clean-install smoke test
 - [ ] بازبینی کامل diff و dependency/contract map
 - [ ] بررسی consumerهای فعلی Storage و سازگاری backward-compatible
 - [ ] اجرای integration tests مرتبط با backup/restore و migration
+- [ ] اجرای full-project integration suite در شاخه integration
+- [ ] اعتبارسنجی محلی Windows
 - [ ] ثبت وضعیت نهایی در master checklist و migration log
 - [ ] فقط پس از اثبات تمام معیارها، تصمیم درباره تغییر `standalone` به `true`
 
