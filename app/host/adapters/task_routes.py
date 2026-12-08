@@ -20,7 +20,6 @@ from ... import (
     sandbox_tasks,
     task_manager,
 )
-from ...learning_tasks import cancel_learning_job
 from ...task_manager import TaskManagerError, TaskNotFoundError
 from ...modules.task_runtime.api.routes import (
     TaskCreateRequest,
@@ -65,7 +64,6 @@ router = create_task_router(
     feature_managed_task_types=FEATURE_MANAGED_TASK_TYPES,
     task_manager_error=TaskManagerError,
     task_not_found_error=TaskNotFoundError,
-    cancel_linked_learning_job=cancel_learning_job,
 )
 
 # Preserve the legacy endpoint-function imports for integrations and tests.
