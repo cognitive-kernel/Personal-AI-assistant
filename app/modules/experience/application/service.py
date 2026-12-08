@@ -10,47 +10,10 @@ from ..infrastructure import schema
 STATUSES = records.STATUSES
 
 
-class ProviderUnavailableError(RuntimeError):
-    """Raised when a standalone consumer has not configured the LLM provider."""
+from ..infrastructure import http_clients, learning_client
 
-
-class _UnavailableLLMProvider:
-    OllamaError = ProviderUnavailableError
-
-    @staticmethod
-    def chat(*_args: Any, **_kwargs: Any) -> str:
-        raise ProviderUnavailableError("Experience LLM provider is not configured.")
-
-
-ollama = _UnavailableLLMProvider()
-_TASK_GUARD_FACTORY: Callable[..., Any] | None = None
-_RETAINED_KNOWLEDGE_PROVIDER: Callable[[int], Mapping[str, Any] | None] | None = None
-
-
-def configure_runtime(
-    *,
-    ollama_provider: Any,
-    settings_provider: Callable[[], dict[str, Any]] | None = None,
-    task_guard_factory: Callable[..., Any] | None = None,
-    retained_knowledge_provider: Callable[[int], Mapping[str, Any] | None] | None = None,
-) -> None:
-    """Inject LLM, task-ownership, and retained-knowledge ports from the Host."""
-    if not callable(getattr(ollama_provider, "chat", None)):
-        raise TypeError("ollama_provider must expose a callable chat method.")
-    if settings_provider is not None and not callable(settings_provider):
-        raise TypeError("settings_provider must be callable.")
-    if task_guard_factory is not None and not callable(task_guard_factory):
-        raise TypeError("task_guard_factory must be callable.")
-    if retained_knowledge_provider is not None and not callable(retained_knowledge_provider):
-        raise TypeError("retained_knowledge_provider must be callable.")
-    global ollama, _TASK_GUARD_FACTORY, _RETAINED_KNOWLEDGE_PROVIDER
-    ollama = ollama_provider
-    _TASK_GUARD_FACTORY = task_guard_factory
-    _RETAINED_KNOWLEDGE_PROVIDER = retained_knowledge_provider
-    retrieval.configure_runtime(
-        settings_provider=settings_provider or (lambda: {}),
-        ollama_provider=ollama_provider,
-    )
+ProviderUnavailableError = http_clients.LLMUnavailable
+ollama = http_clients.llm_runtime
 
 
 def task_mutation_guard(
@@ -59,10 +22,11 @@ def task_mutation_guard(
     expected_task_type: str,
     expected_payload: dict[str, Any],
 ):
-    if _TASK_GUARD_FACTORY is None:
-        raise RuntimeError("Experience task-ownership guard is not configured.")
-    return _TASK_GUARD_FACTORY(
-        task_context,
+    """Use a module-owned RemoteTaskContext and its HTTP-backed lease fence."""
+    mutation_guard = getattr(task_context, "mutation_guard", None)
+    if not callable(mutation_guard):
+        raise TypeError("Experience requires its module-owned HTTP Task Runtime context.")
+    return mutation_guard(
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
     )
@@ -214,9 +178,7 @@ def propose_hypotheses_from_retained_knowledge(
     if not isinstance(problem, str) or not problem.strip() or len(problem.strip()) > 6000:
         raise ValueError("problem must contain 1–6000 characters.")
     init_experience_tables()
-    if _RETAINED_KNOWLEDGE_PROVIDER is None:
-        raise RuntimeError("Retained-knowledge provider is not configured.")
-    knowledge = _RETAINED_KNOWLEDGE_PROVIDER(knowledge_id)
+    knowledge = learning_client.get_retained_knowledge_item(knowledge_id)
     if knowledge is None:
         raise KeyError(knowledge_id)
     if knowledge["status"] != "retained_after_review":
