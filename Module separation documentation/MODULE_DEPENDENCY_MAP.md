@@ -139,3 +139,21 @@
 **شواهد LLM Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **100 تست** و core smoke test موفق در [run #48118556849](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل LLM Runtime موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Sandbox (PR #918)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `sandbox_runner` core | Python standard library | runtime | subprocess، SQLite، filesystem validation، timeouts و bounded IO | بله | بدون third-party runtime dependency |
+| `sandbox_runner.adapters.runner` | Docker Engine/CLI | optional external service | اجرای workload داخل container | بله | image digest ثابت، network disabled، read-only mounts، resource limits؛ بدون Host fallback |
+| `sandbox_runner.infrastructure.task_runtime_client` | Task Runtime HTTP contract v1 | optional service | managed task creation، lease/checkpoint و terminal task IDs | بله | HTTP client متعلق به Sandbox؛ بدون import از Task Runtime |
+| `sandbox_runner.api.routes` | FastAPI/Pydantic | optional | HTTP route factory و request validation | بله | `http`/`server` extras |
+| `sandbox_runner.api.app` | Uvicorn | optional | standalone server | بله | `server` extra؛ loopback-only bind |
+| `sandbox_runner.application.consent` | `SANDBOX_DB_PATH` | persistence | consent state و append-only audit events | بله | private SQLite schema v1 |
+| Host legacy migration registry | `sandbox_runner.api.legacy_schema.LEGACY_MIGRATIONS` | migration compatibility data | انتقال consent از Settings DB قدیمی | مشروط/مجاز | فقط Host upgrade fragment؛ runtime Sandbox آن را اجرا نمی‌کند |
+| Learning | Sandbox versioned HTTP API | service contract | اجرای grading و sandbox tasks | بله | Learning orchestrates؛ Sandbox هیچ import از Learning ندارد |
+
+**شواهد Sandbox:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **65 تست** و core smoke test موفق در [run #48120908075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908075). Real Docker integration و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل Sandbox و real-Docker integration موفق‌اند؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
