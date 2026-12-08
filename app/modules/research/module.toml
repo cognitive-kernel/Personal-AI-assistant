@@ -89,6 +89,7 @@ timeout_ms = 4000
 fallback = "return_503_without_crashing_or_creating_partial_task"
 
 [optional_dependencies.chat_conversations]
+target_module = "chat"
 enabled_by_default = false
 enabled_env = "RESEARCH_CHAT_ENABLED"
 transport = "http"

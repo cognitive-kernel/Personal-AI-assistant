@@ -53,8 +53,19 @@ def test_host_registry_discovers_module_task_handlers_without_importing_modules(
     from app.host.module_registry import discover_task_handlers
     module_dir = tmp_path / "research"
     module_dir.mkdir()
+    (tmp_path / "chat").mkdir()
+    (tmp_path / "task_runtime").mkdir()
+    (tmp_path / "chat" / "module.toml").write_text('[module]\nname="chat"\n', encoding="utf-8")
+    (tmp_path / "task_runtime" / "module.toml").write_text('[module]\nname="task_runtime"\n', encoding="utf-8")
     (module_dir / "module.toml").write_text(
         """
+[optional_dependencies.chat_conversations]
+target_module = "chat"
+base_url_env = "CHAT_API_BASE_URL"
+
+[optional_dependencies.task_runtime]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+
 [task_handlers]
 contract = "module-task-execution"
 contract_version = 1
@@ -66,6 +77,7 @@ timeout_ms = 60000
         encoding="utf-8",
     )
     monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
+    monkeypatch.delenv("CHAT_API_BASE_URL", raising=False)
     handlers = discover_task_handlers(
         modules_root=tmp_path,
         base_url="http://127.0.0.1:8000",
@@ -78,6 +90,7 @@ timeout_ms = 60000
         "timeout_seconds": 60,
     }
     assert os.environ["TASK_RUNTIME_API_BASE_URL"] == "http://127.0.0.1:8000"
+    assert os.environ["CHAT_API_BASE_URL"] == "http://127.0.0.1:8000"
 
 
 def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path, monkeypatch):
