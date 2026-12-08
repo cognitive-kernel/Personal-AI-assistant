@@ -46,5 +46,6 @@ def test_cloud_resources_api_is_composed_from_module_ports():
         "/api/cloud-resources/{candidate_id}",
         "/api/cloud-resources/{candidate_id}/review",
         "/api/cloud-resources/{candidate_id}/claims/{claim_id}/review",
+        "/api/cloud-resources/v1/tasks/execute",
     }
     assert router.dependencies

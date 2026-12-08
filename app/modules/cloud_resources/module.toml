@@ -91,3 +91,10 @@ task_types = ["cloud.discover_resources"]
 token_env = "CLOUD_RESOURCES_API_TOKEN"
 timeout_ms = 300000
 fallback = "Task Runtime retries when Cloud Resources endpoint is unavailable; stale lease requests are rejected and no task-owned database mutation is committed"
+
+[runtime]
+command = "cloud-resources-api"
+requires_extra = "http"
+default_host = "127.0.0.1"
+default_port = 8015
+remote_bind = false
