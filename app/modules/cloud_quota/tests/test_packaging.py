@@ -35,4 +35,4 @@ def test_cloud_quota_manifest_keeps_standalone_disabled_until_all_gates_pass():
     assert "external = [\"fastapi>=0.110,<1\", \"pydantic>=2\"]" in manifest
     assert "[optional_dependencies.kaggle_cli]" in manifest
     assert "[optional_dependencies.oci_cli]" in manifest
-    assert 'authentication = "module_owned_loopback_peer_check"' in manifest
+    assert 'authentication = "module_owned_loopback_peer_and_optional_bearer"' in manifest
