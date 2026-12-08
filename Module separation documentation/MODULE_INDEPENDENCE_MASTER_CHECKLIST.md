@@ -212,3 +212,29 @@
 - [ ] بازبینی نهایی PR #917 و تعیین وضعیت `standalone`
 
 **قاعده LLM Runtime:** package core مستقل و تست‌های اختصاصی Linux/Windows موفق‌اند؛ اما تا بازبینی compatibility adapters، legacy migration surface و integration کل پروژه، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Sandbox
+
+- [x] حذف mandatory third-party runtime dependencies از core package
+- [x] جداسازی FastAPI/Pydantic/Uvicorn در extras اختیاری
+- [x] حذف OpenTelemetry dependency استفاده‌نشده
+- [x] اصلاح test imports برای public package و حذف Host-only test coupling
+- [x] افزودن AST import-boundary test
+- [x] افزودن standalone FastAPI app و server entrypoint
+- [x] enforce کردن loopback-only bind و رد non-loopback hosts
+- [x] Linux isolated tests: **65 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **65 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Sandbox isolated job موفق، **65 passed**
+- [x] Real Docker integration CI موفق با digest-pinned image
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Task Runtime HTTP contract و lease/checkpoint semantics
+- [ ] بازبینی Host consumers و Settings legacy consent migration
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #918 و تعیین وضعیت `standalone`
+
+**قاعده Sandbox:** نصب مستقل Linux/Windows و real-Docker integration موفق‌اند؛ اما تا بازبینی consumerها و migration compatibility، `standalone=false` باقی می‌ماند.
