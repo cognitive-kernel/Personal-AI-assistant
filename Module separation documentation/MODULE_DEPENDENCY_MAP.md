@@ -84,3 +84,21 @@
 **شواهد Storage:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **31 تست** و core smoke test موفق در [run #48112964479](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48112964479). Independent Module Tests نیز 31 تست Storage را موفق اجرا کرد.
 
 **محدوده شواهد:** این ماتریس، مرز import داخل package و قراردادهای مشخص‌شده را ثبت می‌کند؛ بررسی همه مصرف‌کننده‌های بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Task Runtime (PR #915)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `task_runtime` core | Python standard library | runtime | SQLite، queue، lease، lock، scheduler، HTTP client و serialization | بله | بدون third-party runtime dependency |
+| `task_runtime.api` | FastAPI و Pydantic | optional | HTTP routes و validation | بله | HTTP extra |
+| `task_runtime.__main__` | Uvicorn | optional | standalone ASGI server | بله | HTTP extra و console script |
+| `task_runtime` | `TASK_RUNTIME_DB_PATH` | configuration | صف و event store متعلق به ماژول | بله | private SQLite DB و migration history |
+| `task_runtime.api.worker_service` | versioned external HTTP task endpoints | port/contract | اجرای task handlerهای ماژول‌های مالک | بله | فقط endpoint map؛ callable handlerها رد می‌شوند |
+| Host adapters | `task_runtime` public API | composition adapter | اتصال queue/worker به Host | بله | dependency یک‌طرفه از Host به module |
+| Host task registry | Learning/Knowledge callable handlers | transitional in-process | چند task family هنوز خارج از HTTP endpoint است | موقتاً | blocker برای `standalone=true`؛ باید به owner-module endpoints منتقل شود |
+| Host runtime | Learning/sandbox maintenance callbacks | injected callback | lifecycle نگهداری در composition root | موقتاً | باید با endpoint یا lifecycle contract نسخه‌دار جایگزین شود |
+
+**شواهد Task Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke test موفق در [run #48114659627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48114659627).
+
+**محدوده شواهد:** package core مستقل است؛ وجود task handlers و maintenance callbacks در Host composition به معنی ناتمام‌بودن استقلال کامل اجرای همه task families است.
