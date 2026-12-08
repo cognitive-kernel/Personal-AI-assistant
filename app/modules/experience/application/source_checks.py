@@ -6,6 +6,7 @@ re-fetched through its versioned Research HTTP client. No Host objects are injec
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
@@ -67,12 +68,21 @@ def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
 
     def validate_url(value: str) -> None:
         parsed = urlparse(value)
+        host = (parsed.hostname or "").casefold().rstrip(".")
         if (
-            parsed.scheme != "https" or not parsed.hostname
+            parsed.scheme != "https" or not host
             or parsed.username is not None or parsed.password is not None
             or parsed.port not in (None, 443)
+            or host == "localhost" or host.endswith(".localhost")
+            or host.endswith(".local")
         ):
             raise ValueError("Research source URL must be a public HTTPS URL.")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            address = None
+        if address is not None and not address.is_global:
+            raise ValueError("Research source URL must not resolve to a non-public IP address.")
 
     fetch_document = http_clients.research.fetch_public_document
     if not isinstance(item, dict):

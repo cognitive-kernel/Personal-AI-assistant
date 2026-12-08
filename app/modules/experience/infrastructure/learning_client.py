@@ -41,7 +41,10 @@ def get_retained_knowledge_item(knowledge_id: int) -> dict[str, Any] | None:
     """Fetch one retained Learning record; disabled or unavailable service returns None."""
     if isinstance(knowledge_id, bool) or not isinstance(knowledge_id, int) or knowledge_id < 1:
         return None
-    base = _origin(os.environ.get("EXPERIENCE_LEARNING_API_BASE_URL", "").strip())
+    enabled = os.environ.get("EXPERIENCE_LEARNING_ENABLED", "true").strip().casefold()
+    if enabled in {"0", "false", "no", "off", "disabled"}:
+        return None
+    base = _origin(os.environ.get("EXPERIENCE_LEARNING_API_BASE_URL", "http://127.0.0.1:8000").strip())
     if base is None:
         return None
     token = os.environ.get("LEARNING_API_TOKEN", "").strip()

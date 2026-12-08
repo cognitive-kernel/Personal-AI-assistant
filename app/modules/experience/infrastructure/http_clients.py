@@ -379,12 +379,12 @@ class ResearchHTTPClient:
             raise ValueError("source URL must contain 1–2048 characters.")
         if isinstance(max_chars, bool) or not isinstance(max_chars, int) or not 500 <= max_chars <= 100000:
             raise ValueError("max_chars must be between 500 and 100000.")
-        origin = _origin(
-            base_url_env="EXPERIENCE_RESEARCH_API_BASE_URL",
-            default="http://127.0.0.1:8000",
-            enabled_env="EXPERIENCE_RESEARCH_ENABLED",
-        )
         try:
+            origin = _origin(
+                base_url_env="EXPERIENCE_RESEARCH_API_BASE_URL",
+                default="http://127.0.0.1:8000",
+                enabled_env="EXPERIENCE_RESEARCH_ENABLED",
+            )
             result = _request_json(
                 origin,
                 "/api/research/v1/sources/fetch",
