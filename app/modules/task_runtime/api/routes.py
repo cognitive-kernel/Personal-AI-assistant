@@ -204,15 +204,6 @@ def create_task_router(
 
     @router.post("/{task_id}/cancel")
     def cancel_task(task_id: int) -> dict[str, Any]:
-        task = task_service.get_task(task_id)
-        if task is None:
-            raise HTTPException(status_code=404, detail="Task not found.")
-        try:
-            linked_result = _cancel_linked_job_if_needed(task, queued_only=False)
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        if linked_result is not None:
-            return linked_result
         try:
             return task_service.request_cancel(task_id)
         except task_manager_error as exc:
@@ -349,6 +340,6 @@ def create_task_router(
 
 
 __all__ = [
-    "TaskCreateRequest", "ManagedTaskCreateRequest", "TaskPriorityRequest", "TaskScheduleRequest",
+    "TaskCreateRequest", "ManagedTaskCreateRequest", "TaskCheckpointRequest", "TaskPriorityRequest", "TaskScheduleRequest",
     "create_task_router",
 ]
