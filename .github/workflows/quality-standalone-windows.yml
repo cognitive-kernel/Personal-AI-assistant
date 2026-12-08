@@ -60,13 +60,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pytest
           python -m pip install .
-        working-directory: ${{ env.RUNNER_TEMP }}\quality-standalone\app\modules\quality
+        working-directory: ${{ runner.temp }}\quality-standalone\app\modules\quality
 
       - name: Run Quality-owned tests on Windows
         shell: pwsh
         run: |
           python -m pytest -q tests
-        working-directory: ${{ env.RUNNER_TEMP }}\quality-standalone\app\modules\quality
+        working-directory: ${{ runner.temp }}\quality-standalone\app\modules\quality
 
       - name: Verify installed package imports outside the checkout
         shell: pwsh
