@@ -110,3 +110,20 @@
 - موارد باز: بازبینی consumerهای `app.hardware` و compatibility aliases؛ اطمینان از عدم coupling با LLM Runtime؛ تست عملی PowerShell در Windows؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
 - مستندات: [گزارش تکمیل Platform Adapters](PLATFORM_ADAPTERS_MODULE_COMPLETION.md).
 - تصمیم: `standalone=false` باقی می‌ماند تا موارد integration/consumer review تکمیل شوند. PR #916 باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-08 — LLM Runtime / PR #917
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`.
+- شاخه: `module/llm-runtime-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit ثبت‌شده: `94e7c13a21cf26330d267f8d0c7fd97191c949fc`.
+- Distribution: `portable-llm-runtime`؛ import: `llm_runtime`؛ server command: `portable-llm-runtime`.
+- تغییرات: اصلاح test-only legacy schema import؛ AST boundary test؛ optional dependency metadata برای psutil؛ افزودن HTTP extra مطابق shared module test runner؛ clean-install smoke test برای نبود Host/optional packages؛ بررسی server extra و console entrypoint؛ dedicated Linux/Windows workflow.
+- شواهد: [LLM Runtime Standalone run #48118556849](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849)؛ Linux **100 passed** و Windows **100 passed**؛ core clean-install smoke test در هر دو موفق.
+- Independent Module Tests: job `llm_runtime (isolated)` موفق با **100 passed** در [run #48118556821](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556821).
+- Dependency Audit موفق در [run #48118556750](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556750).
+- Migration compatibility: `api/learning_legacy_schema.py` فقط fragment نسخه‌دار برای Host upgrade از schema مشترک قدیمی Learning است؛ runtime مستقل LLM Runtime از آن استفاده نمی‌کند.
+- شکست job جداگانه Legacy schema registry مربوط به Learning است: 40 fingerprint یکتا در برابر انتظار 38 و باقی‌ماندن جدول `self_improvement_proposals` در Learning schema. این شکست به job مستقل LLM Runtime مربوط نیست.
+- موارد باز: بازبینی consumerهای `app.ollama` و `app.usage_metrics`؛ migration fragment قدیمی؛ remote API security/provider integration؛ full-project integration پس از رفع Learning schema؛ local Windows validation و بازبینی نهایی PR.
+- مستندات: [گزارش تکمیل LLM Runtime](LLM_RUNTIME_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند. PR #917 باز و draft است؛ merge به `main` انجام نشده.
