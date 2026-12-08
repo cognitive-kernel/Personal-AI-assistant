@@ -82,3 +82,15 @@
 - همان workflow یک job مستقل برای Legacy schema registry Host orchestration دارد که شکست خورد؛ دو assertion گزارش‌شده مربوط به migration fingerprints در Learning (40 مقدار یکتا در برابر انتظار 38) و باقی‌ماندن جدول `self_improvement_proposals` در schema Learning است.
 - این دو شکست در مسیر Host/Schema Registry هستند؛ job خود Storage در همان اجرای CI موفق است و این خطاها به‌عنوان نقص Storage ثبت نمی‌شوند.
 - تست کامل پروژه در زمان ثبت این یادداشت هنوز در حال اجرا بود؛ نتیجه نهایی آن جداگانه ثبت خواهد شد.
+
+
+### 2026-12-08 — Task Runtime / PR #915
+
+- وضعیت: `PACKAGE_BOUNDARY_PASS / HOST_INTEGRATION_PENDING`
+- شاخه: `module/task-runtime-independence`؛ base: `refactor/independent-module-layout`.
+- Distribution: `portable-task-runtime-contracts`؛ import: `task_runtime`؛ CLI: `task-runtime` و `python -m task_runtime`.
+- تغییرات: افزودن console script؛ نگه‌داشتن FastAPI/Uvicorn در HTTP extra؛ test-client تنها dependency در `requirements.txt`؛ AST boundary test؛ تقویت clean-install test با `--no-deps` و `-I -S)؛ clean-copy CI اختصاصی Linux و Windows.
+- شواهد اولیه روی commit `9f659dbfc6785e7cc1fbbe62b0555862bedb8c5d`: [Task Runtime Standalone run #48114659627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48114659627)؛ Linux **62 passed** و core smoke موفق؛ Windows **62 passed** و core smoke موفق.
+- موانع integration: Host هنوز Learning job/curriculum/review/sandbox-review، Knowledge validation، Learning knowledge-graph review و factual claim verification را با callable handlers اجرا می‌کند؛ Learning maintenance و sandbox cleanup نیز callbackهای Host هستند. این task handlers باید در ماژول مالک به endpointهای نسخه‌دار منتقل شوند.
+- تصمیم: `standalone=false` باقی می‌ماند؛ Task Runtime package به‌تنهایی مستقل است، اما تمام task families برنامه هنوز از Host جدا نشده‌اند.
+- PR [#915](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/915) باز و draft است؛ merge به `main` انجام نشده.
