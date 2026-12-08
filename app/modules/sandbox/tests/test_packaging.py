@@ -78,7 +78,7 @@ def test_server_extra_exposes_loopback_app_and_console_entrypoint(tmp_path):
         "entries = distribution('portable-sandbox-runner').entry_points; "
         "assert any(entry.group == 'console_scripts' and entry.name == 'sandbox-server' for entry in entries); "
         "from sandbox_runner.api.app import create_app; "
-        "paths = {route.path for route in create_app().routes}; "
+        "paths = set(create_app().openapi()['paths']); "
         "assert '/healthz' in paths and '/api/sandbox/consent' in paths"
     )
     subprocess.run(
