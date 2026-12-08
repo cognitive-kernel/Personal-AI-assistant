@@ -263,3 +263,30 @@
 - [ ] بازبینی نهایی PR #919 و تعیین وضعیت `standalone`
 
 **قاعده Cloud Resources:** package مستقل در Linux/Windows تست شده؛ تا بازبینی peer contracts و Host integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Cloud Quota
+
+- [x] حذف FastAPI/Pydantic از mandatory core runtime
+- [x] تعریف HTTP/server/test extras
+- [x] تکمیل package-dir mapping برای API/domain/adapters/infrastructure
+- [x] اصلاح Host-only test imports به public package
+- [x] افزودن AST import-boundary test
+- [x] تفکیک core، HTTP extra و server extra packaging tests
+- [x] core clean-install smoke test با نبود Host و optional dependencies
+- [x] schema v2/private provider store و consent initialization
+- [x] Linux isolated tests: **63 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **63 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Cloud Quota isolated job موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Host consumers و legacy Cloud Resources migration
+- [ ] تست عملی active/unavailable/timeout behavior برای provider CLIها
+- [ ] بازبینی loopback API security و token configuration
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #920 و تعیین وضعیت `standalone`
+
+**قاعده Cloud Quota:** تست مستقل Linux/Windows موفق است؛ تا بازبینی Host migration/consumerها و integration، `standalone=false` باقی می‌ماند.
