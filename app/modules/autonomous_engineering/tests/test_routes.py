@@ -27,5 +27,8 @@ def test_autonomous_engineering_routes_are_host_composed():
     assert "/api/autonomous-engineering/broker/setup" in paths
     assert "/api/autonomous-engineering/dispatch" in paths
     assert "/api/autonomous-engineering/runs/{run_id}/logs" in paths
+    assert "/api/autonomous-engineering/runs" in paths
+    assert "DELETE" in next(route.methods for route in router.routes if route.path == "/api/autonomous-engineering/runs")
+    assert "delete_all_autonomous_engineering_runs" in exports
     assert "autonomous_engineering_status" in exports
     assert "autonomous_engineering_setup_broker" in exports
