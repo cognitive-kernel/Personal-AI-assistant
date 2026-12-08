@@ -219,14 +219,14 @@ def _run_workspace(
                     last_consent_check = time.monotonic()
                     if not is_enabled():
                         process.kill()
-                    stdout, stderr = process.communicate()
-                    out, _ = _bounded_output(stdout)
-                    err, _ = _bounded_output(stderr)
-                    return ExecutionResult(
-                        "unavailable", process.returncode,
-                        int((time.monotonic() - started) * 1000), out, err,
-                        "Sandbox consent was revoked or became unavailable.",
-                    )
+                        stdout, stderr = process.communicate()
+                        out, _ = _bounded_output(stdout)
+                        err, _ = _bounded_output(stderr)
+                        return ExecutionResult(
+                            "unavailable", process.returncode,
+                            int((time.monotonic() - started) * 1000), out, err,
+                            "Sandbox consent was revoked or became unavailable.",
+                        )
         out, out_overflow = _bounded_output(stdout)
         err, err_overflow = _bounded_output(stderr)
         duration = int((time.monotonic() - started) * 1000)
