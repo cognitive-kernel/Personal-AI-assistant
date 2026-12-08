@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Sequence
 
 from .adapters.http_json import HttpAnswerGenerator, HttpAuditLookup, HttpModelInventory
-from .domain.answer_quality_dataset import DATASET_VERSION, DEFAULT_DATASET, load_cases
 from .application.runner import run_evaluation
+from .domain.answer_quality_dataset import DATASET_VERSION, DEFAULT_DATASET, load_cases
 from .infrastructure.repository import save_report
 
 
@@ -51,7 +51,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             report_store=None if args.no_persist else save_report,
         )
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     except (ValueError, OSError, RuntimeError) as exc:
         print(f"Quality evaluation failed ({type(exc).__name__}): {exc}", file=sys.stderr)
         return 2
