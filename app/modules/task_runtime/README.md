@@ -17,7 +17,7 @@ The former root imports remain compatibility aliases. Implementations live in th
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import the package as `task_runtime`.
+Run `python -m pip install .` from this directory. Import the package as `task_runtime`. To install the optional HTTP server, run `python -m pip install '.[http]'`.
 
 ## Database ownership
 
@@ -35,7 +35,7 @@ The module remains `standalone = false` until all module-independence acceptance
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. `create_task_router()` remains a lower-level test seam; Host does not inject queue or security objects.
+Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. Run `python -m task_runtime` to start the standalone HTTP service; it listens on `127.0.0.1:8081` by default and accepts `TASK_RUNTIME_API_HOST` / `TASK_RUNTIME_API_PORT` overrides. `create_task_router()` remains a lower-level test seam; Host does not inject queue or security objects.
 
 ## Tests
 

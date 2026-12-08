@@ -14,4 +14,4 @@ packages = ["task_runtime", "task_runtime.api", "task_runtime.application", "tas
 package-dir = { task_runtime = ".", "task_runtime.api" = "api", "task_runtime.application" = "application", "task_runtime.domain" = "domain", "task_runtime.infrastructure" = "infrastructure", "task_runtime.scripts" = "scripts" }
 
 [project.optional-dependencies]
-http = ["fastapi>=0.110,<1"]
+http = ["fastapi>=0.110,<1", "uvicorn>=0.27,<1"]
