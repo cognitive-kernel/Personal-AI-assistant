@@ -176,3 +176,21 @@
 **شواهد Cloud Resources:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **64 تست** و core smoke test موفق در [run #48122298073](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122298073). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** job مستقل Cloud Resources موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Cloud Quota (PR #920)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `cloud_quota` core | Python standard library | runtime | CSV/JSON parsing، subprocess، SQLite و consent persistence | بله | بدون third-party runtime dependency |
+| `cloud_quota.api` | FastAPI/Pydantic | optional | HTTP routes و request validation | بله | `http`/`server` extras |
+| `cloud_quota.api.app` | Uvicorn | optional | standalone loopback API | بله | `server` extra و `portable-cloud-quota` CLI |
+| `cloud_quota.adapters.kaggle_quota_client` | Kaggle CLI | optional external executable | read-only quota CSV query | بله | explicit consent، fixed args، shell=False، allow-listed env و timeout |
+| `cloud_quota.adapters.oci_quota_client` | OCI CLI | optional external executable | read-only compute service-limit JSON query | بله | explicit consent، fixed args، shell=False، allow-listed env و timeout |
+| `cloud_quota.infrastructure.provider_store` | `CLOUD_QUOTA_DB_PATH` | persistence | Kaggle/OCI consent، audit و snapshots | بله | private SQLite schema v2 |
+| Host legacy Cloud Resources routes/store | Cloud Quota public API/HTTP | compatibility integration | migration از provider quota storage قدیمی | مشروط | بررسی و انتقال consumerها/legacy migration باقی است |
+| Cloud Resources | Cloud Quota API | service contract | quota snapshots/consent read | بله | HTTP-only؛ no import/DB access |
+
+**شواهد Cloud Quota:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **63 تست** و core smoke test موفق در [run #48124157002](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48124157002). Independent Module Tests و Dependency Audit نیز موفق‌اند.
+
+**محدوده شواهد:** job مستقل Cloud Quota موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
