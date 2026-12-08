@@ -29,6 +29,7 @@ class ConsentGrantRequest(BaseModel):
 
 class SandboxRunRequest(BaseModel):
     source_code: str = Field(min_length=1, max_length=65536)
+    input_data: str = Field(default="", max_length=8192)
     timeout_seconds: StrictInt = Field(default=10, ge=1, le=120)
     max_output_bytes: StrictInt = Field(default=32768, ge=1, le=65536)
     priority: StrictInt = Field(default=0, ge=-100000, le=100000)
@@ -157,6 +158,7 @@ def create_router() -> APIRouter:
                 raise HTTPException(status_code=409, detail="Sandbox execution is not configured.")
             payload = {
                 "source_code": request.source_code,
+                "input_data": request.input_data,
                 "timeout_seconds": request.timeout_seconds,
                 "max_output_bytes": request.max_output_bytes,
             }
