@@ -44,7 +44,7 @@
 | `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
 | `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
 | `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
-| `quality` | `portable-answer-quality-primitives` | بررسی قراردادهای ارزیابی و dependencies |
+| `quality` | `portable-answer-quality-primitives` | PR #913: CLI مستقل و HTTP contracts پیاده‌سازی شده؛ تست CI و Windows validation در انتظار؛ `standalone=false` حفظ شود |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
@@ -106,3 +106,19 @@
 - [ ] CI شاخه integration سبز است.
 - [ ] diff نهایی نسبت به `main` بازبینی شده است.
 - [ ] تأیید نهایی پیش از merge به `main` ثبت شده است.
+
+
+## پیگیری جاری — Quality (فقط همین ماژول)
+
+- [x] تعریف قراردادهای HTTP نسخه‌دار برای answer، audit اختیاری و model inventory
+- [x] افزودن CLI مستقل و console entry point
+- [x] افزودن تست مرز import و تست قراردادهای HTTP
+- [x] تقویت تست نصب ایزوله و بررسی نبود import از `app`
+- [x] ثبت مستند تکمیل و migration log
+- [ ] موفقیت تست مستقل Quality روی HEAD نهایی PR #913
+- [ ] موفقیت کامل تست‌های مرتبط و بازبینی هشدارها
+- [ ] Windows clean install و بررسی package-data
+- [ ] تعیین تکلیف runner قدیمی `scripts/run_answer_quality_eval.py` که هنوز Host/Chat/Ollama را import می‌کند
+- [ ] فقط پس از بستن موارد بالا، تغییر `standalone=false` به `true`
+
+تا زمان تکمیل این موارد، هیچ ماژول دیگری شروع نمی‌شود.
