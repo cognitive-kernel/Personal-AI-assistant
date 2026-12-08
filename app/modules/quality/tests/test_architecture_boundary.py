@@ -29,6 +29,15 @@ def test_quality_manifest_and_distribution_metadata_agree():
     manifest = (ROOT / "module.toml").read_text(encoding="utf-8")
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'package = "portable-answer-quality-primitives"' in manifest
+    assert "standalone = true" in manifest
     assert 'name = "portable-answer-quality-primitives"' in project
     assert 'quality-evaluate = "answer_quality.cli:main"' in project
     assert 'transport = "http"' in manifest
+
+
+def test_host_compatibility_entrypoint_is_outside_the_distributable_package():
+    project_root = ROOT.parents[2]
+    legacy_adapter = project_root / "scripts" / "run_answer_quality_eval.py"
+    assert legacy_adapter.is_file()
+    assert legacy_adapter.resolve().is_relative_to(project_root.resolve())
+    assert not legacy_adapter.resolve().is_relative_to(ROOT.resolve())
