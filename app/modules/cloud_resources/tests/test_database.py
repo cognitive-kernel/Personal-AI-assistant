@@ -1,4 +1,5 @@
 import sqlite3
+from pathlib import Path
 
 import pytest
 
@@ -49,6 +50,7 @@ def test_cloud_resources_database_rejects_changed_migration_checksum(tmp_path, m
 def test_cloud_resources_default_database_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("CLOUD_RESOURCES_DB_PATH", raising=False)
     assert database_path().name == "cloud_resources.sqlite3"
+    assert database_path().parent == Path(__file__).resolve().parents[1]
 
 
 def test_cloud_resources_private_schema_is_complete_and_idempotent(tmp_path, monkeypatch):
