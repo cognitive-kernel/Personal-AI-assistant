@@ -125,8 +125,14 @@ def delete_completed_runs(
         if verified.get("status") == "completed":
             candidates.append(run_id)
 
+    # Recheck global activity and each candidate immediately before deletion;
+    # a completed workflow may have been manually rerun while the inventory was read.
+    _require_all_remote_runs_idle(gh, github_api_json=_github_api_json)
     deleted = 0
     for run_id in candidates:
+        latest = _verified_workflow_run(gh, run_id)
+        if latest.get("status") != "completed":
+            continue
         result = _run(
             [gh, "api", "--method", "DELETE", f"repos/{_repository()}/actions/runs/{run_id}"],
             timeout=20,
