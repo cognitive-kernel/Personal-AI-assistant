@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: ai-learning-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   ai-learning-linux:
