@@ -23,17 +23,17 @@ packages = [
     "ai_learning.infrastructure.database",
     "ai_learning.infrastructure.database.tests",
 ]
-package-dir = {
-    ai_learning = ".",
-    "ai_learning.api" = "api",
-    "ai_learning.domain" = "domain",
-    "ai_learning.application" = "application",
-    "ai_learning.adapters" = "adapters",
-    "ai_learning.infrastructure" = "infrastructure",
-    "ai_learning.infrastructure.database" = "infrastructure/database",
-    "ai_learning.infrastructure.database.tests" = "infrastructure/database/tests",
-}
 include-package-data = true
+
+[tool.setuptools.package-dir]
+ai_learning = "."
+"ai_learning.api" = "api"
+"ai_learning.domain" = "domain"
+"ai_learning.application" = "application"
+"ai_learning.adapters" = "adapters"
+"ai_learning.infrastructure" = "infrastructure"
+"ai_learning.infrastructure.database" = "infrastructure/database"
+"ai_learning.infrastructure.database.tests" = "infrastructure/database/tests"
 
 [tool.setuptools.package-data]
 ai_learning = ["assets/browser_extension/*", "assets/dashboard/*"]
