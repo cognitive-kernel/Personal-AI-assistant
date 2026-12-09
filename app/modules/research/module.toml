@@ -8,8 +8,8 @@ standalone = false
 package = "portable-research"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "opentelemetry-api>=1.44,<1.46"]
-optional = []
+external = []
+optional = ["FastAPI/Pydantic (HTTP API)", "Uvicorn (standalone ASGI server)", "OpenTelemetry API (only if an embedding application enables instrumentation)"]
 
 [optional_dependencies.knowledge]
 enabled_by_default = false
