@@ -39,6 +39,15 @@ def local_client(tmp_path, monkeypatch):
         "run_python",
         lambda source, **kwargs: SandboxResult("succeeded", 0, "ok", "", 1),
     )
+    from app.modules.sandbox.infrastructure import task_runtime_client
+    monkeypatch.setattr(
+        task_runtime_client,
+        "create_managed_task",
+        lambda task_type, payload, **kwargs: {
+            "id": 1, "task_type": task_type, "status": "queued",
+            "payload": payload, "max_attempts": 1,
+        },
+    )
 
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
         yield client

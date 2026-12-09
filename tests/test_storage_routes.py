@@ -10,6 +10,7 @@ def _isolate_app(tmp_path, monkeypatch):
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setattr(db.defaults, "database_backup_dir", str(tmp_path / "backups"))
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task_runtime.db"))
     monkeypatch.setattr(
