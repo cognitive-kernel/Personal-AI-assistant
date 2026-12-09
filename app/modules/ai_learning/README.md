@@ -1,6 +1,6 @@
 # AI Learning module
 
-> **Release status:** `standalone = false` until the Host compatibility layer stops injecting Host database settings and an in-process Ollama callable, and all integration gates pass.
+> **Release status:** `standalone = false` pending repository-level legacy schema migration and final Host composition acceptance. The Host compatibility shim is outside this package; it copies serializable Ollama settings into the module environment. The core package does not import Host code or require an in-process Host embedding callable.
 
 This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, private database, browser automation, API and dashboard assets.
 
@@ -42,7 +42,7 @@ Playwright/Chromium are not required for package installation, import, evaluatio
 
 `ai_learning.api.app:create_app` builds a Host-free ASGI application. The optional `server` extra provides the `portable-ai-learning` command, which binds to `127.0.0.1:8010`; remote binding is unsupported. The module-owned API security dependency rejects non-loopback clients.
 
-The standalone application initializes only the AI Learning-owned SQLite database and uses module-owned environment configuration and Ollama HTTP embedding adapter. The Host compatibility layer still injects legacy settings and an in-process Ollama callable; that compatibility path must be removed or converted to versioned primitive configuration before final standalone acceptance.
+The standalone application initializes only the AI Learning-owned SQLite database and uses module-owned environment configuration and Ollama HTTP embedding adapter. The Host compatibility shim in `app/ai_learning` copies serializable Ollama settings from Host configuration into `AI_LEARNING_OLLAMA_*` environment variables; it does not pass a Host embedding callable into the package. The optional `service.configure_runtime` dependency-injection hook remains available to external consumers, but is not required for standalone operation.
 
 ## Database
 
