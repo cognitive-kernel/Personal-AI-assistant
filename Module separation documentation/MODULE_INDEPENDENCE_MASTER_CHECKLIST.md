@@ -432,3 +432,25 @@
 - [ ] بازبینی نهایی PR و تعیین وضعیت `standalone`
 
 **تصمیم:** دروازه تست مستقل Experience در Linux و Windows پاس شده و اجازه انتخاب ماژول بعدی وجود دارد؛ این موضوع به‌تنهایی به معنی standalone کامل یا مجوز merge نیست.
+
+
+## ماژول بعدی — Research
+
+- [x] Experience Linux isolated tests: **64 passed** و core smoke موفق
+- [x] Experience Windows isolated tests: **64 passed** و core smoke موفق
+- [x] ثبت شواهد Experience در گزارش و migration log
+- [x] انتخاب Research بر اساس ممیزی اولیه metadata و peer/security boundaries
+- [x] ایجاد branch `module/research-independence` از `refactor/independent-module-layout`
+- [x] ایجاد گزارش برنامه: `RESEARCH_MODULE_STATUS.md`
+- [ ] ممیزی dependency/import graph و source security
+- [ ] تفکیک core و optional extras
+- [ ] architecture/import boundary tests
+- [ ] private DB migration/rollback tests
+- [ ] peer HTTP contract and fail-closed tests
+- [ ] SSRF/DNS pinning/redirect/TLS/response-bound tests
+- [ ] clean-copy workflow Linux/Windows
+- [ ] Linux isolated tests و core clean-install
+- [ ] Windows isolated tests و core clean-install
+- [ ] مستندسازی شواهد قبل از انتخاب ماژول بعدی
+
+**قاعده Research:** فقط پس از موفقیت dedicated Linux و Windows test jobs، ماژول بعدی انتخاب می‌شود. `standalone=false` تا تکمیل Host integration و full-project acceptance باقی می‌ماند.
