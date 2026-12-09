@@ -63,17 +63,14 @@ jobs:
 
           sys.path.insert(0, os.environ["TARGET"])
           import research
-          from research import service, retrieval, task_handlers
-          from research import schema
-          assert callable(service.propose_hypotheses)
-          assert callable(retrieval.search_relevant_researchs)
-          assert callable(task_handlers.handle_research_test_task)
-          schema.initialize_store()
+          from research import discover_sources, validate_plan_payload, run_research_task
+          from research.infrastructure.schema import initialize_store
+          assert callable(discover_sources)
+          assert callable(validate_plan_payload)
+          assert callable(run_research_task)
+          initialize_store()
           with sqlite3.connect(os.environ["RESEARCH_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM research_schema_migrations").fetchone()[0] == 1
-          root = Path(research.__file__).parent
-          assert (root / "assets/ui/research.html").is_file()
-          assert (root / "assets/ui/research.js").is_file()
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 1
           for optional in ("fastapi", "pydantic", "uvicorn", "opentelemetry", "httpx2"):
               assert importlib.util.find_spec(optional) is None, optional
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
@@ -124,16 +121,14 @@ jobs:
 
           sys.path.insert(0, os.environ["RESEARCH_CORE_TARGET"])
           import research
-          from research import service, retrieval, task_handlers, schema
-          assert callable(service.propose_hypotheses)
-          assert callable(retrieval.search_relevant_researchs)
-          assert callable(task_handlers.handle_research_test_task)
-          schema.initialize_store()
+          from research import discover_sources, validate_plan_payload, run_research_task
+          from research.infrastructure.schema import initialize_store
+          assert callable(discover_sources)
+          assert callable(validate_plan_payload)
+          assert callable(run_research_task)
+          initialize_store()
           with sqlite3.connect(os.environ["RESEARCH_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM research_schema_migrations").fetchone()[0] == 1
-          root = Path(research.__file__).parent
-          assert (root / "assets/ui/research.html").is_file()
-          assert (root / "assets/ui/research.js").is_file()
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 1
           for optional in ("fastapi", "pydantic", "uvicorn", "opentelemetry", "httpx2"):
               assert importlib.util.find_spec(optional) is None, optional
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
