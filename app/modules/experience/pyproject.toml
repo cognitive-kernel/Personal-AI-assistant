@@ -20,13 +20,7 @@ packages = [
     "experience.domain",
     "experience.infrastructure",
 ]
-package-dir = {
-    experience = ".",
-    "experience.api" = "api",
-    "experience.application" = "application",
-    "experience.domain" = "domain",
-    "experience.infrastructure" = "infrastructure",
-}
+package-dir = { experience = ".", "experience.api" = "api", "experience.application" = "application", "experience.domain" = "domain", "experience.infrastructure" = "infrastructure" }
 include-package-data = true
 
 [tool.setuptools.package-data]
