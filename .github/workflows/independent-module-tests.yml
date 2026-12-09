@@ -440,7 +440,7 @@ jobs:
       - autonomous-engineering-host-adapter
       - schema-registry-host
       - module-tests
-    if: needs.discover.outputs.modules != '[]' && needs.discover.outputs.standalone_ready == 'true'
+    if: always() && needs.discover.outputs.modules != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
