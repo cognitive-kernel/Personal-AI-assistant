@@ -45,7 +45,6 @@ jobs:
         run: python scripts/run_knowledge_acceptance_eval.py
 
   windows-full-suite:
-    if: github.ref != 'refs/heads/refactor/independent-module-layout' && (github.event_name != 'pull_request' || github.event.pull_request.head.ref != 'refactor/independent-module-layout')
     name: Full test suite (Windows)
     permissions:
       contents: read
@@ -62,7 +61,6 @@ jobs:
         run: python -m pytest -vv --durations=25 -o faulthandler_timeout=60
 
   windows-storage-regressions:
-    if: github.event_name != 'pull_request' && github.ref != 'refs/heads/refactor/independent-module-layout'
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
