@@ -80,3 +80,13 @@ Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین �
 - این خطا از اجرای واقعی Docker نیست؛ تست روی Windows، مسیر mock مربوط به اجرای subprocess را به شکلی ناسازگار با Windows فراخوانی می‌کند. باید خود تست و قرارداد mock با رفتار واقعی `subprocess.Popen` در Windows هم‌راستا شود؛ تا بررسی کد، اصلاح دقیق قطعی اعلام نمی‌شود.
 - وضعیت تصمیم: **Experience هنوز gate تست مستقل Linux/Windows را پاس نکرده است. ماژول بعدی انتخاب نمی‌شود.**
 - هیچ تغییری در `main` انجام نشده و `standalone=false` حفظ می‌شود.
+
+
+## اصلاح پس از شکست Windows — 2026-12-09
+
+- تست `test_experience_docker_runner_uses_hardened_flags_and_current_consent` به‌روزرسانی شد.
+- مشکل قبلی: تست یک فایل اجرایی POSIX با shebang می‌ساخت و آن را از طریق `subprocess.Popen` اجرا می‌کرد؛ Windows آن را با `WinError 193` رد می‌کرد.
+- اصلاح: اجرای فایل جعلی حذف و `subprocess.Popen` با fake process قابل‌کنترل جایگزین شد. تست همچنان آرگومان‌های امنیتی Docker، shell=False و ورودی استاندارد غیرفعال را بررسی می‌کند؛ رفتار production تغییر نکرده است.
+- Commit اصلاح: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- اجرای مجدد: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
+- وضعیت زمان ثبت: Linux و Windows هر دو در حال اجرا؛ نتیجه نهایی هنوز تأیید نشده است.
