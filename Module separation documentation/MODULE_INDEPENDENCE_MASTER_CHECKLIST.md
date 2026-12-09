@@ -406,3 +406,12 @@
 - [ ] اجرای core clean-install smoke test ویندوز پس از رفع شکست
 - [ ] انتخاب ماژول بعدی؛ تا سبز شدن هر دو سیستم مسدود است
 - [x] ثبت وضعیت واقعی در `EXPERIENCE_MODULE_STATUS.md` و `MODULE_MIGRATION_LOG.md`
+
+
+### Experience — اصلاح تست Windows و اجرای مجدد (2026-12-09)
+
+- [x] ثبت علت شکست Windows قبلی: اجرای POSIX shebang script در subprocess
+- [x] اصلاح تست با fake process مستقل از سیستم‌عامل؛ production code تغییر نکرد
+- [x] ثبت commit اصلاح: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`
+- [ ] اجرای مجدد Linux/Windows: run #48248876857؛ در زمان ثبت هر دو job در حال اجرا
+- [ ] انتخاب ماژول بعدی تا تأیید موفقیت نهایی هر دو سیستم ممنوع است
