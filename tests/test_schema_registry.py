@@ -987,9 +987,17 @@ def test_release_watch_migration_seeds_existing_researched_curricula_without_cha
 
 
 
-def test_learning_database_no_longer_owns_self_improvement_tables():
-    with sqlite3.connect(":memory:") as connection:
-        MigrationRunner(LEARNING_MIGRATIONS).apply(connection)
+def test_learning_module_private_database_no_longer_owns_self_improvement_tables(tmp_path, monkeypatch):
+    from app.modules.learning.infrastructure.database import connect, initialize_store
+    from app.modules.learning.infrastructure.migrations import (
+        LEARNING_MIGRATIONS as PRIVATE_LEARNING_MIGRATIONS,
+    )
+
+    monkeypatch.setenv(
+        "LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.sqlite3")
+    )
+    initialize_store(PRIVATE_LEARNING_MIGRATIONS)
+    with closing(connect()) as connection:
         tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
