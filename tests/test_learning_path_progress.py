@@ -7,12 +7,12 @@ from app import db, learning, learning_practical
 
 def _init_learning_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.db"))
     db.init_databases()
 
 
 def _create_path(*, topics):
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         cursor = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("test-learning-path", "Test learning path"),
@@ -47,7 +47,7 @@ def test_learning_path_blocks_topic_until_previous_topic_is_completed(tmp_path, 
     with pytest.raises(ValueError, match="Prerequisite topic is not completed: First topic"):
         learning.create_job("Second topic", path_topic_id=topic_ids[1])
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_path_topics SET status='completed' WHERE id=?",
             (topic_ids[0],),
@@ -60,7 +60,7 @@ def test_passing_assessment_completes_topic_and_updates_progress_score(tmp_path,
     _init_learning_db(tmp_path, monkeypatch)
     _path_id, topic_ids = _create_path(topics=["Assessment topic"])
     job = learning.create_job("Assessment topic", path_topic_id=topic_ids[0])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', assessment_json=? WHERE id=?",
             (json.dumps(_assessment()), job["id"]),
@@ -69,7 +69,7 @@ def test_passing_assessment_completes_topic_and_updates_progress_score(tmp_path,
     result = learning.submit_assessment(job["id"], ["A1", "A2", "A3"])
     assert result["score"] == 100
     assert result["path_topic_status"] == "completed"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         topic = connection.execute(
             "SELECT status, latest_score FROM learning_path_topics WHERE id=?",
             (topic_ids[0],),
@@ -82,7 +82,7 @@ def test_below_threshold_assessment_keeps_topic_in_progress(tmp_path, monkeypatc
     _init_learning_db(tmp_path, monkeypatch)
     _path_id, topic_ids = _create_path(topics=["Assessment topic"])
     job = learning.create_job("Assessment topic", path_topic_id=topic_ids[0])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', assessment_json=? WHERE id=?",
             (json.dumps(_assessment()), job["id"]),
@@ -91,7 +91,7 @@ def test_below_threshold_assessment_keeps_topic_in_progress(tmp_path, monkeypatc
     result = learning.submit_assessment(job["id"], ["A1", "wrong", "wrong"])
     assert result["score"] == pytest.approx(33.33)
     assert result["path_topic_status"] == "in_progress"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         topic = connection.execute(
             "SELECT status, latest_score FROM learning_path_topics WHERE id=?",
             (topic_ids[0],),
@@ -104,7 +104,7 @@ def _create_practical_assessment(tmp_path, monkeypatch, *, passing_cases):
     _init_learning_db(tmp_path, monkeypatch)
     path_id, topic_ids = _create_path(topics=["Python lists"])
     job = learning.create_job("Python lists", path_topic_id=topic_ids[0])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed' WHERE id=?",
             (job["id"],),
@@ -129,7 +129,7 @@ def test_practical_assessment_persists_provenance_and_uses_shared_completion_gat
     assert result["score"] == 75.0
     assert result["mastery_achieved"] is True
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         topic = connection.execute(
             "SELECT status, latest_score, latest_score_source FROM learning_path_topics WHERE id=?",
             (topic_id,),
@@ -154,7 +154,7 @@ def test_practical_assessment_below_threshold_cannot_be_manually_completed(tmp_p
     assert result["score"] == 50.0
     assert result["mastery_achieved"] is False
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         topic = connection.execute(
             "SELECT status, latest_score, latest_score_source FROM learning_path_topics WHERE id=?",
             (topic_id,),
@@ -185,7 +185,7 @@ def test_practical_attempt_is_idempotent_for_durable_task_retry(tmp_path, monkey
     assert replay["attempt_id"] == first["attempt_id"]
     assert replay["score"] == first["score"]
     assert replay["mastery_achieved"] == first["mastery_achieved"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM assessment_attempts WHERE job_id=? AND idempotency_key=?",
             (job_id, key),
@@ -213,7 +213,7 @@ def test_practical_attempt_idempotency_key_rejects_different_payload(tmp_path, m
         learning_practical.record_practical_attempt(
             job_id, "python-json-sum-v1", report, "print(1 + 3)", idempotency_key=key
         )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM assessment_attempts WHERE job_id=? AND idempotency_key=?",
             (job_id, key),
