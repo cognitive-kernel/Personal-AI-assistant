@@ -45,3 +45,13 @@
 - موارد باز: بررسی Host composition/route registration؛ Ollama HTTP و pinned network contracts؛ API security؛ migration upgrade/rollback؛ browser subprocess lifecycle؛ رفع legacy schema gate؛ full-project acceptance؛ final diff review و local Windows validation.
 - مستندات: [گزارش تکمیل AI Learning](AI_LEARNING_MODULE_COMPLETION.md).
 - تصمیم: `standalone=false` باقی می‌ماند؛ هیچ merge به `main` انجام نشده.
+
+
+### انتخاب ماژول بعدی — Experience
+
+- شرط انتخاب برقرار شد: AI Learning در dedicated workflow، Linux و Windows هرکدام **225 passed** و core clean-install smoke test موفق داشته‌اند.
+- ماژول انتخاب‌شده: `experience`؛ شاخه جدید `module/experience-independence` از `refactor/independent-module-layout` ایجاد شد.
+- دلیل اولویت: ماژول شامل domain/application/infrastructure/api، پایگاه داده خصوصی schema v7، UI، API و چند peer integration نسخه‌دار است؛ بنابراین برای بررسی استقلال و مرزهای ارتباط بین‌ماژولی گزینه مناسب بعدی است.
+- ریسک اولیه قابل بررسی: `module.toml` فعلی FastAPI/Pydantic/Uvicorn/httpx2 را در `external` اجباری اعلام می‌کند، در حالی که README می‌گوید peerها با HTTP قراردادمحور و قابل غیرفعال‌سازی هستند. ابتدا dependency و import graph، packaging و تست‌های موجود ممیزی می‌شوند؛ هیچ فرضی درباره مستقل بودن کامل بر اساس README پذیرفته نیست.
+- کار بعدی: package install/core extras، Host/sibling import boundary، migration ownership، peer HTTP contracts، Sandbox/Docker isolation، Linux/Windows clean-copy workflow و Host composition.
+- قاعده: تا تکمیل تست مستقل Linux و Windows و ثبت شواهد، ماژول بعدی انتخاب نمی‌شود.
