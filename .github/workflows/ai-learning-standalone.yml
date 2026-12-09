@@ -1,0 +1,153 @@
+name: AI Learning Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/ai_learning/**"
+      - ".github/workflows/ai-learning-standalone.yml"
+  push:
+    branches:
+      - module/ai-learning-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/ai_learning/**"
+      - ".github/workflows/ai-learning-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-learning-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ai-learning-linux:
+    name: AI Learning clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only AI Learning outside repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/ai-learning-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/ai_learning" "$destination/ai_learning"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/ai-learning-standalone/ai_learning
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run AI Learning-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/ai-learning-standalone/ai_learning
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/ai-learning-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/ai-learning-standalone/ai_learning"
+          TARGET="$target" AI_LEARNING_DB_PATH="$RUNNER_TEMP/ai-learning-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import ai_learning
+          from ai_learning import service, browser_automation, integration
+          from ai_learning.infrastructure.database import initialize_store
+
+          assert callable(ai_learning.evaluate_answer)
+          assert callable(service.create_course)
+          assert callable(service.configure_runtime)
+          assert callable(browser_automation.start_outline)
+          assert callable(browser_automation.start_lesson_run)
+          assert callable(integration.retrieve_context)
+          initialize_store()
+          with sqlite3.connect(os.environ["AI_LEARNING_DB_PATH"]) as connection:
+              assert connection.execute("SELECT MAX(version) FROM ai_learning_migrations").fetchone()[0] == 7
+          root = Path(ai_learning.__file__).parent
+          assert (root / "assets/dashboard/index.html").is_file()
+          assert (root / "assets/dashboard/app.js").is_file()
+          assert (root / "assets/browser_extension/manifest.json").is_file()
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx", "playwright"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          assert not any(name.startswith("ai_learning.api") for name in sys.modules)
+          print("AI Learning core clean-install smoke test passed on Linux.")
+          PY
+
+  ai-learning-windows:
+    name: AI Learning clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only AI Learning outside repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "ai-learning-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\ai_learning") -Destination (Join-Path $destination "ai_learning") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only AI Learning." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\ai-learning-standalone\ai_learning
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run AI Learning-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\ai-learning-standalone\ai_learning
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "ai-learning-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\ai-learning-standalone\ai_learning"
+          $env:AI_LEARNING_CORE_TARGET = $target
+          $env:AI_LEARNING_DB_PATH = Join-Path $env:RUNNER_TEMP "ai-learning-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, os.environ["AI_LEARNING_CORE_TARGET"])
+          import ai_learning
+          from ai_learning import service, browser_automation, integration
+          from ai_learning.infrastructure.database import initialize_store
+
+          assert callable(ai_learning.evaluate_answer)
+          assert callable(service.create_course)
+          assert callable(service.configure_runtime)
+          assert callable(browser_automation.start_outline)
+          assert callable(browser_automation.start_lesson_run)
+          assert callable(integration.retrieve_context)
+          initialize_store()
+          with sqlite3.connect(os.environ["AI_LEARNING_DB_PATH"]) as connection:
+              assert connection.execute("SELECT MAX(version) FROM ai_learning_migrations").fetchone()[0] == 7
+          root = Path(ai_learning.__file__).parent
+          assert (root / "assets/dashboard/index.html").is_file()
+          assert (root / "assets/dashboard/app.js").is_file()
+          assert (root / "assets/browser_extension/manifest.json").is_file()
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx", "playwright"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          assert not any(name.startswith("ai_learning.api") for name in sys.modules)
+          print("AI Learning core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
