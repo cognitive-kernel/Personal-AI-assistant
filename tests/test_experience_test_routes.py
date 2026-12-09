@@ -42,7 +42,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
         "handler_from_environment",
         lambda: (lambda *_args, **_kwargs: {}),
     )
-    monkeypatch.setattr(experience_routes.sandbox_consent, "is_enabled", lambda: False)
+    monkeypatch.setattr(experience_routes.routes.sandbox_consent, "is_enabled", lambda: False)
     captured = {}
     monkeypatch.setattr(
         task_manager,
@@ -63,7 +63,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
         blocked = client.post(f"/api/experiences/{experience_id}/run-test", json=body)
         assert blocked.status_code == 409
 
-        monkeypatch.setattr(experience_routes.sandbox_consent, "is_enabled", lambda: True)
+        monkeypatch.setattr(experience_routes.routes.sandbox_consent, "is_enabled", lambda: True)
         queued = client.post(f"/api/experiences/{experience_id}/run-test", json=body)
         assert queued.status_code == 202
         assert queued.json()["task"]["id"] == 987
@@ -88,7 +88,7 @@ def test_experience_test_route_rejects_unplanned_test_and_missing_confirmation(
         "handler_from_environment",
         lambda: (lambda *_args, **_kwargs: {}),
     )
-    monkeypatch.setattr(experience_routes.sandbox_consent, "is_enabled", lambda: True)
+    monkeypatch.setattr(experience_routes.routes.sandbox_consent, "is_enabled", lambda: True)
     monkeypatch.setattr(task_manager, "create_task", lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("must not queue")))
     body = {
         "confirm": True,

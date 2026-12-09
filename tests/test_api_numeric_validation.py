@@ -15,6 +15,7 @@ def api_client(tmp_path, monkeypatch):
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
     db.init_databases()
+    task_manager.initialize_task_store()
     monkeypatch.setattr(main, "_startup_storage_error", None)
     return TestClient(main.app, client=("127.0.0.1", 12345))
 
