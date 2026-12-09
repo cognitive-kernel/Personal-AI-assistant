@@ -90,3 +90,16 @@ Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین �
 - Commit اصلاح: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
 - اجرای مجدد: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
 - وضعیت زمان ثبت: Linux و Windows هر دو در حال اجرا؛ نتیجه نهایی هنوز تأیید نشده است.
+
+
+## نتیجه نهایی تست مستقل — 2026-12-09
+
+<escape></escape>- Workflow: [Experience Standalone run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857)
+- Commit ماژول آزمایش‌شده: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- Linux: **64 passed**؛ core clean-install smoke test موفق.
+- Windows: **64 passed**؛ core clean-install smoke test موفق.
+- هر دو job با conclusion برابر `success` خاتمه یافتند.
+- اصلاح تست Docker runner در Windows با fake process مستقل از سیستم‌عامل انجام شد؛ کد production مربوط به sandbox تغییر نکرد.
+- نتیجه: شرط تست مستقل دو سیستم‌عامل برای Experience پاس شد.
+- محدودیت: این نتیجه به معنی تأیید کامل Host composition، migration ownership یا full-project acceptance نیست؛ موارد یکپارچه‌سازی باز همچنان باید جداگانه بررسی شوند.
+- `standalone=false` تا تکمیل acceptance gates حفظ می‌شود؛ هیچ merge به `main` انجام نشده.
