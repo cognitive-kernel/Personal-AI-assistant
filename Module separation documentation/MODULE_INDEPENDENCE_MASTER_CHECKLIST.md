@@ -376,3 +376,21 @@
 - [ ] بازبینی نهایی diff و تعیین وضعیت `standalone`
 
 **قاعده AI Learning:** تست مستقل Linux و Windows سبز است؛ این شرط اجازه انتخاب ماژول بعدی را می‌دهد. با این حال repository-wide schema gate و general test failures جداگانه باز هستند؛ `standalone=false` باقی می‌ماند.
+
+
+## ماژول بعدی انتخاب‌شده — Experience
+
+- [x] شرط ورود برقرار: AI Learning dedicated Linux/Windows هرکدام 225 تست موفق
+- [x] انتخاب `experience` بر اساس مرزهای domain/application/API، DB خصوصی و peer contracts
+- [x] ایجاد شاخه `module/experience-independence` از `refactor/independent-module-layout`
+- [ ] ممیزی کامل import/dependency graph و package metadata
+- [ ] تفکیک core از HTTP/server/test/browser/Docker extras در صورت نیاز
+- [ ] بررسی Host/sibling imports و حذف couplingهای مستقیم
+- [ ] بررسی private DB ownership و schema migration/rollback
+- [ ] بررسی Research/LLM Runtime/Learning/Task Runtime HTTP contracts
+- [ ] بررسی Sandbox consent و Docker isolation
+- [ ] افزودن architecture/package tests و clean-copy workflow
+- [ ] Linux isolated tests و clean-install smoke test
+- [ ] Windows isolated tests و clean-install smoke test
+- [ ] Host composition و full-project acceptance
+- [ ] مستندسازی شواهد و موانع پیش از انتخاب ماژول بعدی
