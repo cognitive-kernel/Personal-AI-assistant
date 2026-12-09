@@ -70,7 +70,7 @@ jobs:
           assert callable(task_handlers.handle_experience_test_task)
           schema.initialize_store()
           with sqlite3.connect(os.environ["EXPERIENCE_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 7
+              assert connection.execute("SELECT MAX(version) FROM experience_schema_migrations").fetchone()[0] == 7
           root = Path(experience.__file__).parent
           assert (root / "assets/ui/experience.html").is_file()
           assert (root / "assets/ui/experience.js").is_file()
@@ -130,7 +130,7 @@ jobs:
           assert callable(task_handlers.handle_experience_test_task)
           schema.initialize_store()
           with sqlite3.connect(os.environ["EXPERIENCE_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 7
+              assert connection.execute("SELECT MAX(version) FROM experience_schema_migrations").fetchone()[0] == 7
           root = Path(experience.__file__).parent
           assert (root / "assets/ui/experience.html").is_file()
           assert (root / "assets/ui/experience.js").is_file()
