@@ -364,7 +364,8 @@ def test_registry_exposes_reviewable_canonical_fingerprints():
     assert len({settings_fingerprint, settings_v2, settings_v3, settings_v4, settings_v5}) == 5
     assert len(learning_v1) == len(learning_v2) == len(learning_v3) == len(learning_v4) == len(learning_v5) == len(learning_v6) == len(learning_v7) == 64
     assert len(learning_v20) == len(learning_v21) == len(learning_v22) == len(learning_v23) == len(learning_v24) == len(learning_v25) == len(learning_v26) == len(learning_v27) == len(learning_v28) == len(learning_v29) == len(learning_v30) == len(learning_v31) == len(learning_v32) == len(learning_v33) == len(learning_v34) == len(learning_v35) == len(learning_v36) == len(learning_v37) == len(learning_v38) == len(learning_v39) == len(learning_v40) == 64
-    assert len({learning_v1, learning_v2, learning_v3, learning_v4, learning_v5, learning_v6, learning_v7, learning_v8, learning_v9, learning_v10, learning_v11, learning_v12, learning_v13, learning_v14, learning_v15, learning_v16, learning_v17, learning_v18, learning_v19, learning_v20, learning_v21, learning_v22, learning_v23, learning_v24, learning_v25, learning_v26, learning_v27, learning_v28, learning_v29, learning_v30, learning_v31, learning_v32, learning_v33, learning_v34, learning_v35, learning_v36, learning_v37, learning_v38, learning_v39, learning_v40}) == 38
+    # Versions 39 and 40 add distinct schema changes; all 40 canonical states must differ.
+    assert len({learning_v1, learning_v2, learning_v3, learning_v4, learning_v5, learning_v6, learning_v7, learning_v8, learning_v9, learning_v10, learning_v11, learning_v12, learning_v13, learning_v14, learning_v15, learning_v16, learning_v17, learning_v18, learning_v19, learning_v20, learning_v21, learning_v22, learning_v23, learning_v24, learning_v25, learning_v26, learning_v27, learning_v28, learning_v29, learning_v30, learning_v31, learning_v32, learning_v33, learning_v34, learning_v35, learning_v36, learning_v37, learning_v38, learning_v39, learning_v40}) == 40
 
 
 
@@ -987,9 +988,17 @@ def test_release_watch_migration_seeds_existing_researched_curricula_without_cha
 
 
 
-def test_learning_database_no_longer_owns_self_improvement_tables():
-    with sqlite3.connect(":memory:") as connection:
-        MigrationRunner(LEARNING_MIGRATIONS).apply(connection)
+def test_learning_module_private_database_no_longer_owns_self_improvement_tables(tmp_path, monkeypatch):
+    from app.modules.learning.infrastructure.database import connect, initialize_store
+    from app.modules.learning.infrastructure.migrations import (
+        LEARNING_MIGRATIONS as PRIVATE_LEARNING_MIGRATIONS,
+    )
+
+    monkeypatch.setenv(
+        "LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.sqlite3")
+    )
+    initialize_store(PRIVATE_LEARNING_MIGRATIONS)
+    with closing(connect()) as connection:
         tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
