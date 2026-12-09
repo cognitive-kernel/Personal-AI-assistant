@@ -71,11 +71,11 @@ Job جداگانه `Legacy schema registry Host orchestration` هنوز شکست
 
 - [ ] تکمیل migration مالکیت `self_improvement_proposals` در Self Improvement.
 - [ ] اصلاح و بازبینی baseline fingerprintهای legacy schema (40 در برابر 38).
-- [ ] بازبینی Host compatibility adapter و قرارداد تزریق تنظیمات/embedding provider.
+- [ ] بازبینی Host compatibility adapter و route composition؛ adapter فعلی خارج از بسته است و تنظیمات Ollama را به‌صورت مقادیر serializable در environment ماژول قرار می‌دهد. Host از in-process embedding callable استفاده نمی‌کند.
 - [ ] بازبینی مسیرهای UI و API در Host composition و احراز هویت loopback.
 - [ ] اجرای full-project acceptance suite پس از رفع blockerهای legacy schema.
 - [ ] بازبینی نهایی diff و تصمیم درباره `standalone`.
 
 ## تصمیم
 
-تست مستقل Linux و Windows برای AI Learning موفق است و بسته بدون Host به‌صورت clean install قابل نصب و اجراست. به‌علت باقی‌ماندن migrationهای legacy در Host registry و بازبینی نهایی Host adapter، مقدار `standalone=false` حفظ می‌شود. PR #923 باز و draft باقی می‌ماند؛ ادغام به `main` انجام نشده است.
+تست مستقل Linux و Windows برای AI Learning موفق است و بسته بدون Host به‌صورت clean install قابل نصب و اجراست. به‌علت باقی‌ماندن migrationهای legacy در Host registry و بازبینی نهایی Host adapter و route composition، مقدار `standalone=false` حفظ می‌شود. PR #923 باز و draft باقی می‌ماند؛ ادغام به `main` انجام نشده است.
