@@ -1,0 +1,471 @@
+# چک‌لیست اصلی استقلال ۱۷ ماژول
+
+## تعریف استقلال
+
+یک ماژول زمانی مستقل است که بتوان آن را در محیط تمیز و بدون نصب کل Host نصب، import، پیکربندی، اجرا و تست کرد. وابستگی‌های runtime آن باید صریح و حداقلی باشند؛ قراردادهای تعامل با Host روشن باشند؛ و ماژول به مسیرها، state، تنظیمات یا چرخه‌عمر خصوصی Host وابستگی پنهان نداشته باشد.
+
+وجود `module.toml`، `pyproject.toml` یا پوشه `tests` به‌تنهایی استقلال را اثبات نمی‌کند.
+
+## معیارهای پذیرش اجباری برای هر ماژول
+
+- [ ] `module.toml` معتبر و کامل است: شناسه، نسخه، وضعیت، قابلیت‌ها و قراردادهای لازم.
+- [ ] `pyproject.toml` بسته قابل نصب مستقل تعریف می‌کند.
+- [ ] نام توزیع و نام import مستند و قابل پیش‌بینی است.
+- [ ] تمام runtime dependencies در بخش صحیح و با نسخه/محدوده مناسب تعریف شده‌اند.
+- [ ] وابستگی‌های اختیاری به‌درستی در extras تعریف شده‌اند و در مسیر اصلی پنهان نیستند.
+- [ ] نصب در virtualenv تمیز بدون نصب کل برنامه موفق است.
+- [ ] import از working directory خارج از ریشه مخزن موفق است.
+- [ ] ماژول entry point یا smoke test مستقل دارد.
+- [ ] تست‌های ماژول به‌تنهایی قابل collection و اجرا هستند.
+- [ ] تست‌ها در محیط تمیز پاس می‌شوند؛ skipها و دلیلشان ثبت شده است.
+- [ ] قراردادهای ورودی/خروجی، خطاها و API عمومی مستند و در صورت نیاز versioned هستند.
+- [ ] دسترسی به قابلیت‌های Host فقط از طریق ports/interfaces و dependency injection انجام می‌شود.
+- [ ] ماژول به private internals یا فایل‌های اجرایی Host import وابسته ندارد.
+- [ ] چرخه import و وابستگی ناخواسته بین ماژول‌ها وجود ندارد.
+- [ ] مالکیت داده، فایل، cache، migration و تنظیمات روشن است.
+- [ ] مسیرهای فایل و package data در سیستم‌عامل‌های پشتیبانی‌شده درست بسته‌بندی شده‌اند.
+- [ ] اسرار، مجوزها، دسترسی شبکه و اجرای subprocess حداقلی و صریح هستند.
+- [ ] تست architecture fitness/dependency boundary وجود دارد.
+- [ ] مستندات نصب، پیکربندی، اجرا، تست و محدودیت‌ها کامل است.
+- [ ] مقدار `standalone` فقط بعد از اثبات معیارهای لازم به `true` تغییر می‌کند.
+
+## فهرست ۱۷ ماژول و اقدام اولیه
+
+| ماژول | نام بسته | وضعیت اولیه/اولویت بررسی |
+|---|---|---|
+| `ai-learning` | `portable-ai-learning` | بررسی dependencies، extras، clean install، import و تست مستقل |
+| `autonomous-engineering` | `portable-autonomous-engineering-primitives` | طبق بررسی قبلی `standalone=false`؛ انتقال orchestration و GitHub/Codex/Ollama/Host lifecycle به ports؛ رفع هشدارهای package-data |
+| `chat` | `portable-chat-module` | بررسی مرز Host، public API و dependencies |
+| `cloud-quota` | `portable-cloud-quota-module` | بررسی runtime dependencies و قراردادهای quota |
+| `cloud-resources` | `portable-cloud-resource-primitives` | بررسی adapters و مالکیت منابع |
+| `experience` | `portable-experience` | بررسی API و runtime dependencies |
+| `knowledge` | `portable-knowledge-primitives` | بررسی storage ports و قراردادهای داده دانش |
+| `learning` | `portable-learning` | بررسی مرز مسئولیت با `ai-learning` |
+| `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
+| `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
+| `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
+| `quality` | `portable-answer-quality-primitives` | PR #913: تست مستقل Linux/Windows و Dependency Audit موفق؛ runner قدیمی به‌عنوان Host compatibility adapter خارج از بسته نگه داشته شده؛ `standalone=false` تا بازبینی و دروازه‌های نهایی |
+| `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
+| `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
+| `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
+| `storage` | `portable-storage-primitives` | PR #914 در حال بازبینی؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
+| `task-runtime` | `portable-task-runtime-contracts` | PR #915 در حال بازبینی؛ Linux/Windows isolated tests هرکدام 62 passed؛ package core مستقل، ولی task handlerهای in-process و Host maintenance callbacks هنوز blocker هستند |
+
+## برگه پیگیری مستقل هر ماژول
+
+برای هر ماژول یک نسخه از این بخش تکمیل شود:
+
+### نام ماژول: `TBD`
+
+- مسئول/مالک:
+- وضعیت: `NOT_STARTED` / `IN_PROGRESS` / `BLOCKED` / `DONE`
+- branch و آخرین commit:
+- وابستگی‌های مستقیم:
+- وابستگی‌های اختیاری:
+- ماژول‌ها/Host ports موردنیاز:
+- مشکلات معماری و فنی:
+- PRها یا commitهای مرتبط:
+
+**معیارهای پذیرش**
+- [ ] manifest و بسته‌بندی
+- [ ] dependencies و extras
+- [ ] نصب clean environment
+- [ ] import خارج از مخزن
+- [ ] entry point / smoke test
+- [ ] تست‌های مستقل و نتیجه بدون خطای غیرموجه
+- [ ] ports/contracts و نبود Host coupling
+- [ ] نبود cycle و dependency غیرمجاز
+- [ ] data/config ownership
+- [ ] Windows validation در صورت پشتیبانی
+- [ ] مستندات تکمیل‌شده
+- [ ] مقدار `standalone` با شواهد به‌روزرسانی شده
+
+- شواهد/لینک CI:
+- موارد انجام‌شده:
+- موارد باقی‌مانده:
+- گام بعدی:
+- تاریخ تأیید استقلال:
+
+## ترتیب اجرای پیشنهادی
+
+این ترتیب اولیه است و پس از استخراج dependency graph واقعی باید بازبینی شود:
+
+1. پایه‌ها: `storage`، `task-runtime`، `platform-adapters`
+2. runtime و زیرساخت: `llm-runtime`، `sandbox`، `cloud-resources`، `cloud-quota`
+3. قابلیت‌های دامنه: `knowledge`، `learning`، `ai-learning`، `chat`، `programming`، `research`، `quality`، `experience`
+4. orchestration و بهبود: `autonomous-engineering`، `self-improvement`
+
+## دروازه نهایی تفکیک
+
+- [ ] معیارهای اجباری تمام ۱۷ ماژول پاس شده‌اند.
+- [ ] هیچ import cycle یا dependency غیرمجاز باقی نمانده است.
+- [ ] نصب و تست مستقل تمام ماژول‌ها در محیط تمیز موفق است.
+- [ ] smoke/contract testها موفق هستند.
+- [ ] تست یکپارچه کل پروژه موفق است.
+- [ ] مستندات و migration log کامل‌اند.
+- [ ] CI شاخه integration سبز است.
+- [ ] diff نهایی نسبت به `main` بازبینی شده است.
+- [ ] تأیید نهایی پیش از merge به `main` ثبت شده است.
+
+## پیگیری جاری — Quality
+
+- [x] تعریف قراردادهای HTTP نسخه‌دار برای answer، audit اختیاری و model inventory
+- [x] افزودن CLI مستقل و console entry point
+- [x] افزودن تست مرز import و تست قراردادهای HTTP
+- [x] تقویت تست نصب ایزوله و بررسی نبود import از `app`
+- [x] تست مستقل Linux و Windows موفق
+- [x] Dependency Audit موفق
+- [x] بررسی runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست
+- [ ] بازبینی نهایی PR #913 و بررسی هم‌ترازی base/integration
+- [ ] اجرای integration gateهای کل پروژه
+- [ ] فقط پس از تکمیل دروازه‌ها، تصمیم درباره تغییر `standalone=false` به `true`
+
+## پیگیری جاری — Storage
+
+- [x] همسان‌سازی نام distribution در `pyproject.toml` و `module.toml`
+- [x] حذف dependency اجباری استفاده‌نشده و جداسازی HTTP dependencies در extras
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] اصلاح scheduler برای الزام manifest نسخه ۳ با چهار store و metadata معتبر
+- [x] Linux isolated tests: **31 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **31 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Storage isolated job موفق، **31 passed**
+- [x] Host scheduler regression fixtures با قرارداد backup v3 هم‌تراز شدند
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی کامل diff و consumerهای فعلی Storage
+- [ ] integration tests مربوط به backup/restore و migration
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی و تعیین وضعیت `standalone`
+
+**قاعده پیشروی:** ماژول بعدی پس از موفقیت تست‌های مستقل، clean-install و مرز معماری ماژول جاری می‌تواند آغاز شود؛ اما هیچ ماژولی تا تکمیل دروازه نهایی، `standalone=true` یا آماده merge به `main` اعلام نمی‌شود. تست یکپارچه کل پروژه همچنان شرط نهایی integration است.
+
+
+## پیگیری جاری — Task Runtime
+
+- [x] همسان‌سازی distribution metadata و افزودن console script `task-runtime`
+- [x] جداسازی HTTP dependencies در extra اختیاری و test-client در `requirements.txt`
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تقویت clean-install test با `--no-deps`، `-I -S` و بررسی نبود optional dependencies
+- [x] Linux isolated tests: **62 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **62 passed**
+- [x] Windows core clean-install smoke test
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] انتقال Learning job/curriculum/review/sandbox-review handlers به endpointهای مالک
+- [ ] انتقال Knowledge validation و Learning knowledge-graph review به endpointهای مالک
+- [ ] انتقال factual claim verification به endpoint مالک
+- [ ] حذف Host maintenance callbacks از مسیر standalone
+- [ ] cross-process crash/restart و lease recovery validation
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی و تعیین وضعیت `standalone`
+
+**قاعده Task Runtime:** package core مستقل است، اما تا انتقال تمام task handlerهای in-process و maintenance callbacks به قراردادهای نسخه‌دار ماژول‌های مالک، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Platform Adapters
+
+- [x] یکسان‌سازی distribution و import package
+- [x] افزودن CLI مستقل `platform-adapters` و `python -m platform_module`
+- [x] تعریف قرارداد JSON تشخیصی `platform-adapters.diagnostics.v1`
+- [x] ثبت schema_version=0 و مالکیت private SQLite foundation
+- [x] اختیاری‌کردن psutil در metrics extra؛ core runtime بدون dependency ثالث
+- [x] اصلاح تست database برای استفاده از public package به‌جای import از `app`
+- [x] افزودن AST import-boundary test
+- [x] Linux isolated tests: **62 passed**
+- [x] Linux core clean-install smoke test و CLI entrypoint
+- [x] Windows isolated tests: **62 passed**
+- [x] Windows core clean-install smoke test و CLI entrypoint
+- [x] Independent Module Tests: Platform Adapters isolated job موفق، **62 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی consumerهای فعلی `app.hardware` و compatibility aliases
+- [ ] بررسی عدم coupling با LLM Runtime و سایر مصرف‌کننده‌ها
+- [ ] تست عملی PowerShell در Windows؛ فراتر از mocked capability tests
+- [ ] full-project integration و local Windows validation
+- [ ] بازبینی نهایی PR #916 و تعیین وضعیت `standalone`
+
+**قاعده Platform Adapters:** تست مستقل Linux/Windows موفق است؛ با این حال `standalone=false` تا پایان بازبینی consumerها و integration gateها باقی می‌ماند.
+
+
+## پیگیری جاری — LLM Runtime
+
+- [x] تأیید core runtime بدون third-party runtime dependency
+- [x] نگه‌داشتن psutil و HTTP/server dependencies در extras اختیاری
+- [x] اصلاح test-only legacy schema import به public package
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] افزودن HTTP extra مطابق shared module test runner
+- [x] تقویت isolated packaging smoke test برای نبود Host و optional dependencies
+- [x] تست server extra، API factory و console entrypoint
+- [x] Linux isolated tests: **100 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **100 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: LLM Runtime isolated job موفق، **100 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی consumerهای Host مانند `app.ollama` و `app.usage_metrics`
+- [ ] بازبینی migration fragment قدیمی Learning در Host composition
+- [ ] بررسی remote API security و provider integration واقعی
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #917 و تعیین وضعیت `standalone`
+
+**قاعده LLM Runtime:** package core مستقل و تست‌های اختصاصی Linux/Windows موفق‌اند؛ اما تا بازبینی compatibility adapters، legacy migration surface و integration کل پروژه، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Sandbox
+
+- [x] حذف mandatory third-party runtime dependencies از core package
+- [x] جداسازی FastAPI/Pydantic/Uvicorn در extras اختیاری
+- [x] حذف OpenTelemetry dependency استفاده‌نشده
+- [x] اصلاح test imports برای public package و حذف Host-only test coupling
+- [x] افزودن AST import-boundary test
+- [x] افزودن standalone FastAPI app و server entrypoint
+- [x] enforce کردن loopback-only bind و رد non-loopback hosts
+- [x] Linux isolated tests: **65 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **65 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Sandbox isolated job موفق، **65 passed**
+- [x] Real Docker integration CI موفق با digest-pinned image
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Task Runtime HTTP contract و lease/checkpoint semantics
+- [ ] بازبینی Host consumers و Settings legacy consent migration
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #918 و تعیین وضعیت `standalone`
+
+**قاعده Sandbox:** نصب مستقل Linux/Windows و real-Docker integration موفق‌اند؛ اما تا بازبینی consumerها و migration compatibility، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Cloud Resources
+
+- [x] تکمیل package-dir mapping برای تمام subpackages
+- [x] core runtime بدون mandatory third-party dependencies
+- [x] اختیاری‌کردن FastAPI/Pydantic/Uvicorn و HTTP TestClient extras
+- [x] اصلاح test-only Host import به public package
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تقویت core clean-install smoke test برای نبود Host/peer/HTTP dependencies
+- [x] schema version 10 و private repository operations در isolated packaging test
+- [x] Linux isolated tests: **64 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **64 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Cloud Resources isolated job موفق، **64 passed**
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Task Runtime/Research/Cloud Quota HTTP contracts و failure handling
+- [ ] بازبینی Host consumers و migration compatibility
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #919 و تعیین وضعیت `standalone`
+
+**قاعده Cloud Resources:** package مستقل در Linux/Windows تست شده؛ تا بازبینی peer contracts و Host integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Cloud Quota
+
+- [x] حذف FastAPI/Pydantic از mandatory core runtime
+- [x] تعریف HTTP/server/test extras
+- [x] تکمیل package-dir mapping برای API/domain/adapters/infrastructure
+- [x] اصلاح Host-only test imports به public package
+- [x] افزودن AST import-boundary test
+- [x] تفکیک core، HTTP extra و server extra packaging tests
+- [x] core clean-install smoke test با نبود Host و optional dependencies
+- [x] schema v2/private provider store و consent initialization
+- [x] Linux isolated tests: **63 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **63 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Cloud Quota isolated job موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی Host consumers و legacy Cloud Resources migration
+- [ ] تست عملی active/unavailable/timeout behavior برای provider CLIها
+- [ ] بازبینی loopback API security و token configuration
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #920 و تعیین وضعیت `standalone`
+
+**قاعده Cloud Quota:** تست مستقل Linux/Windows موفق است؛ تا بازبینی Host migration/consumerها و integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Knowledge
+
+- [x] حذف FastAPI/Pydantic/OpenTelemetry از mandatory core runtime
+- [x] تعریف optional HTTP/test extras
+- [x] تکمیل package-dir mapping برای API و تمام لایه‌ها
+- [x] اصلاح Host-only test imports در public API و legacy transfer tests
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] تفکیک core clean-install و optional HTTP packaging tests
+- [x] core smoke test با نبود Host/HTTP optional dependencies
+- [x] private SQLite schema v3 و package-data benchmark assets
+- [x] Acceptance benchmark: **10/10**
+- [x] Linux isolated tests: **95 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **95 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Knowledge isolated job موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] بازبینی legacy Learning factual-data transfer/rollback
+- [ ] تکمیل Host task-ownership cutover
+- [ ] بازبینی Sandbox/Task Runtime injected ports و Learning reviewer HTTP contract
+- [ ] بررسی source-index DNS-pinned HTTPS/freshness در integration واقعی
+- [ ] full-project integration پس از رفع blockerهای Learning schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #921 و تعیین وضعیت `standalone`
+
+**قاعده Knowledge:** نصب و تست مستقل Linux/Windows و benchmark موفق‌اند؛ اما تا تکمیل migration و Host integration، `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — Learning
+
+- [x] حذف FastAPI/Pydantic/OpenTelemetry از mandatory core runtime
+- [x] تعریف optional HTTP/test extras
+- [x] اصلاح package-dir و package-data برای API، fixtures، docs، prompts، UI assets و scripts
+- [x] اصلاح test-only Host imports در public API، legacy schema، migration، candidate، browser و task tests
+- [x] اصلاح generated-artifact CLI برای public package import
+- [x] افزودن AST import-boundary test برای منع Host/sibling imports
+- [x] core clean-install smoke test با نبود Host/HTTP optional dependencies
+- [x] private SQLite schema v4 و package assets در isolated tests
+- [x] Linux isolated tests: **282 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **282 passed**
+- [x] Windows core clean-install smoke test
+- [x] Independent Module Tests: Learning isolated job موفق
+- [x] Learning Host composition/review integration موفق
+- [x] Dependency Audit موفق
+- [x] ثبت گزارش تکمیل و شواهد CI
+- [ ] اصلاح schema fingerprint baseline: 40 observed در برابر 38 expected
+- [ ] انتقال و حذف `self_improvement_proposals` از Learning legacy schema در Self Improvement ownership migration
+- [ ] بازبینی legacy Learning factual-data transfer/rollback و Host task ownership
+- [ ] بازبینی Sandbox/Task Runtime ports و Learning reviewer HTTP contract
+- [ ] full-project integration پس از رفع blockerهای schema registry
+- [ ] local Windows validation
+- [ ] بازبینی نهایی PR #922 و تعیین وضعیت `standalone`
+
+**قاعده Learning:** package مستقل Linux/Windows و Host composition/review integration موفق‌اند؛ اما legacy schema registry همچنان blocker است. `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — AI Learning
+
+- [x] Distribution مستقل `portable-ai-learning` و import package `ai_learning`
+- [x] حذف dependencyهای اجباری third-party از core
+- [x] تعریف extras مجزای HTTP، server، test و browser
+- [x] package mapping صریح برای domain/application/adapters/infrastructure/api
+- [x] تعریف CLI مستقل و package-data برای dashboard و browser extension
+- [x] AST boundary test برای جلوگیری از Host و sibling imports
+- [x] core packaging test بدون optional dependencies و repository imports
+- [x] optional HTTP/server packaging tests
+- [x] Dedicated GitHub Actions برای Linux و Windows
+- [x] Linux isolated: **225 passed** و core clean-install موفق
+- [x] Windows isolated: **225 passed** و core clean-install موفق
+- [x] Independent Module Tests: `ai_learning (isolated)` موفق
+- [x] Dependency Audit موفق
+- [x] گزارش تکمیل و migration log ثبت شد
+- [ ] بازبینی Host composition و route registration
+- [ ] تکمیل Ollama HTTP و DNS-pinned network contract tests
+- [ ] بازبینی API loopback security و remote bind denial
+- [ ] بازبینی migration upgrade/rollback و عدم دسترسی به Host DB
+- [ ] بازبینی browser subprocess lifecycle/recovery روی Linux و Windows
+- [ ] رفع Legacy schema registry Host-orchestration blocker
+- [ ] full-project acceptance پس از رفع schema gate
+- [ ] بازبینی نهایی diff و تعیین وضعیت `standalone`
+
+**قاعده AI Learning:** تست مستقل Linux و Windows سبز است؛ این شرط اجازه انتخاب ماژول بعدی را می‌دهد. با این حال repository-wide schema gate و general test failures جداگانه باز هستند؛ `standalone=false` باقی می‌ماند.
+
+
+## ماژول بعدی انتخاب‌شده — Experience
+
+- [x] شرط ورود برقرار: AI Learning dedicated Linux/Windows هرکدام 225 تست موفق
+- [x] انتخاب `experience` بر اساس مرزهای domain/application/API، DB خصوصی و peer contracts
+- [x] ایجاد شاخه `module/experience-independence` از `refactor/independent-module-layout`
+- [ ] ممیزی کامل import/dependency graph و package metadata
+- [ ] تفکیک core از HTTP/server/test/browser/Docker extras در صورت نیاز
+- [ ] بررسی Host/sibling imports و حذف couplingهای مستقیم
+- [ ] بررسی private DB ownership و schema migration/rollback
+- [ ] بررسی Research/LLM Runtime/Learning/Task Runtime HTTP contracts
+- [ ] بررسی Sandbox consent و Docker isolation
+- [ ] افزودن architecture/package tests و clean-copy workflow
+- [x] Linux isolated tests و clean-install smoke test (job موفق)
+- [ ] Windows isolated tests و clean-install smoke test (63 passed, 1 failed؛ core smoke هنوز اجرا نشده)
+- [ ] Host composition و full-project acceptance
+- [x] مستندسازی شواهد و مانع فعلی در Experience status و migration log
+- [ ] رفع WinError 193 در تست Docker runner و اجرای مجدد Windows
+- [ ] انتخاب ماژول بعدی فقط پس از موفقیت تست مستقل هر دو سیستم
+
+
+### Experience — آخرین checkpoint (2026-12-09)
+
+- [x] Linux dedicated job موفق در run #48234831075
+- [ ] Windows dedicated job موفق؛ نتیجه فعلی 63 passed / 1 failed
+- [ ] اصلاح تست `test_experience_docker_runner_uses_hardened_flags_and_current_consent`؛ خطای فعلی `WinError 193` در mock subprocess
+- [ ] اجرای core clean-install smoke test ویندوز پس از رفع شکست
+- [ ] انتخاب ماژول بعدی؛ تا سبز شدن هر دو سیستم مسدود است
+- [x] ثبت وضعیت واقعی در `EXPERIENCE_MODULE_STATUS.md` و `MODULE_MIGRATION_LOG.md`
+
+
+### Experience — اصلاح تست Windows و اجرای مجدد (2026-12-09)
+
+- [x] ثبت علت شکست Windows قبلی: اجرای POSIX shebang script در subprocess
+- [x] اصلاح تست با fake process مستقل از سیستم‌عامل؛ production code تغییر نکرد
+- [x] ثبت commit اصلاح: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`
+- [ ] اجرای مجدد Linux/Windows: run #48248876857؛ در زمان ثبت هر دو job در حال اجرا
+- [ ] انتخاب ماژول بعدی تا تأیید موفقیت نهایی هر دو سیستم ممنوع است
+
+
+### Experience — نتیجه نهایی تست مستقل (2026-12-09)
+
+- [x] Linux isolated tests: **64 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **64 passed**
+- [x] Windows core clean-install smoke test
+- [x] رفع ناسازگاری POSIX mock در تست Docker runner
+- [x] ثبت نتیجه run #48248876857 در گزارش ماژول و migration log
+- [ ] Host composition و route registration
+- [ ] schema migration/rollback و ownership
+- [ ] peer HTTP contract و Sandbox/Docker integration
+- [ ] full-project acceptance و local Windows validation
+- [ ] بازبینی نهایی PR و تعیین وضعیت `standalone`
+
+**تصمیم:** دروازه تست مستقل Experience در Linux و Windows پاس شده و اجازه انتخاب ماژول بعدی وجود دارد؛ این موضوع به‌تنهایی به معنی standalone کامل یا مجوز merge نیست.
+
+
+## ماژول بعدی — Research
+
+- [x] Experience Linux isolated tests: **64 passed** و core smoke موفق
+- [x] Experience Windows isolated tests: **64 passed** و core smoke موفق
+- [x] ثبت شواهد Experience در گزارش و migration log
+- [x] انتخاب Research بر اساس ممیزی اولیه metadata و peer/security boundaries
+- [x] ایجاد branch `module/research-independence` از `refactor/independent-module-layout`
+- [x] ایجاد گزارش برنامه: `RESEARCH_MODULE_STATUS.md`
+- [ ] ممیزی dependency/import graph و source security
+- [ ] تفکیک core و optional extras
+- [ ] architecture/import boundary tests
+- [ ] private DB migration/rollback tests
+- [ ] peer HTTP contract and fail-closed tests
+- [ ] SSRF/DNS pinning/redirect/TLS/response-bound tests
+- [ ] clean-copy workflow Linux/Windows
+- [ ] Linux isolated tests و core clean-install
+- [ ] Windows isolated tests و core clean-install
+- [ ] مستندسازی شواهد قبل از انتخاب ماژول بعدی
+
+**قاعده Research:** فقط پس از موفقیت dedicated Linux و Windows test jobs، ماژول بعدی انتخاب می‌شود. `standalone=false` تا تکمیل Host integration و full-project acceptance باقی می‌ماند.
+
+
+### Research — اجرای اولیه تفکیک
+
+- [x] Core dependencies خالی و extras مستقل تعریف شدند.
+- [x] README و راهنمای نصب optional extras به‌روزرسانی شدند.
+- [x] Core clean-install و optional API packaging tests بازنویسی شدند.
+- [x] AST import-boundary test اضافه شد.
+- [x] Dedicated Linux/Windows clean-copy workflow اضافه شد.
+- [ ] ممیزی dependency/import graph واقعی و تأیید نیازهای telemetry
+- [ ] تست private database migration/checksum/rollback
+- [ ] تکمیل security و HTTP peer contract tests
+- [ ] Linux isolated workflow موفق
+- [ ] Windows isolated workflow موفق
+- [ ] رفع تمام CI failures و ثبت شواهد قبل از انتخاب ماژول بعدی
