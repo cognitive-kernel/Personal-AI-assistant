@@ -1,7 +1,7 @@
 import json
 import sqlite3
 
-from app.modules.experience.api import legacy_import
+from experience.api import legacy_import
 
 
 def test_experience_legacy_import_owns_record_export(tmp_path, monkeypatch):
