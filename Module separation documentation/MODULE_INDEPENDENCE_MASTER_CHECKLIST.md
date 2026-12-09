@@ -348,3 +348,31 @@
 - [ ] بازبینی نهایی PR #922 و تعیین وضعیت `standalone`
 
 **قاعده Learning:** package مستقل Linux/Windows و Host composition/review integration موفق‌اند؛ اما legacy schema registry همچنان blocker است. `standalone=false` باقی می‌ماند.
+
+
+## پیگیری جاری — AI Learning
+
+- [x] Distribution مستقل `portable-ai-learning` و import package `ai_learning`
+- [x] حذف dependencyهای اجباری third-party از core
+- [x] تعریف extras مجزای HTTP، server، test و browser
+- [x] package mapping صریح برای domain/application/adapters/infrastructure/api
+- [x] تعریف CLI مستقل و package-data برای dashboard و browser extension
+- [x] AST boundary test برای جلوگیری از Host و sibling imports
+- [x] core packaging test بدون optional dependencies و repository imports
+- [x] optional HTTP/server packaging tests
+- [x] Dedicated GitHub Actions برای Linux و Windows
+- [x] Linux isolated: **225 passed** و core clean-install موفق
+- [x] Windows isolated: **225 passed** و core clean-install موفق
+- [x] Independent Module Tests: `ai_learning (isolated)` موفق
+- [x] Dependency Audit موفق
+- [x] گزارش تکمیل و migration log ثبت شد
+- [ ] بازبینی Host composition و route registration
+- [ ] تکمیل Ollama HTTP و DNS-pinned network contract tests
+- [ ] بازبینی API loopback security و remote bind denial
+- [ ] بازبینی migration upgrade/rollback و عدم دسترسی به Host DB
+- [ ] بازبینی browser subprocess lifecycle/recovery روی Linux و Windows
+- [ ] رفع Legacy schema registry Host-orchestration blocker
+- [ ] full-project acceptance پس از رفع schema gate
+- [ ] بازبینی نهایی diff و تعیین وضعیت `standalone`
+
+**قاعده AI Learning:** تست مستقل Linux و Windows سبز است؛ این شرط اجازه انتخاب ماژول بعدی را می‌دهد. با این حال repository-wide schema gate و general test failures جداگانه باز هستند؛ `standalone=false` باقی می‌ماند.
