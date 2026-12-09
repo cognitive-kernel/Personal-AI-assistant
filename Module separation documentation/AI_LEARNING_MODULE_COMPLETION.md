@@ -43,7 +43,7 @@
 
 ## شواهد تست مستقل
 
-Workflow: [AI Learning Standalone — run #48219720608](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48219720608)
+Workflow: [AI Learning Standalone — run #48220237889](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220237889)
 
 | آزمون | Linux | Windows |
 |---|---:|---:|
@@ -56,8 +56,8 @@ Workflow: [AI Learning Standalone — run #48219720608](https://github.com/cogni
 | بررسی نبود Host/HTTP/browser imports در core | موفق | موفق |
 
 Independent Module Tests:
-- job `ai_learning (isolated)` موفق در [run #48219685001](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48219685001).
-- Dependency Audit موفق در [run #48219685492](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48219685492).
+- job `ai_learning (isolated)` موفق در [run #48220242660](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220242660).
+- Dependency Audit موفق در [run #48220242653](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220242653).
 
 ## موانع پذیرش یکپارچه مخزن
 
