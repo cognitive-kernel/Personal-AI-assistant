@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.experience.api.routes import router, experience_v1_router
-from app.modules.experience.application import service, consent
+from experience.api.routes import router, experience_v1_router
+from experience.application import service, consent
 
 
 def _client():
