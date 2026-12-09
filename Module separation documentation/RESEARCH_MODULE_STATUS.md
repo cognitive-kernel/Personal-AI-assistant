@@ -64,3 +64,49 @@
 - [ ] Linux isolated tests و core clean-install.
 - [ ] Windows isolated tests و core clean-install.
 - [ ] ثبت نتیجه نهایی و انتخاب ماژول بعدی.
+
+
+## پیشرفت پیاده‌سازی — 2026-12-09
+
+### تغییرات انجام‌شده در شاخه `module/research-independence`
+
+- [x] تبدیل dependencies اجباری در `pyproject.toml` به `dependencies = []`.
+- [x] تعریف extras مستقل `http`، `server`، `observability` و `test`.
+- [x] اصلاح package mapping به TOML معتبر تک‌خطی برای `package-dir`.
+- [x] تبدیل `requirements.txt` به راهنمای نصب extras تا نصب core وابستگی اضافه تحمیل نکند.
+- [x] بازنویسی README برای تفکیک core و API اختیاری و توضیح entrypoints و نصب.
+- [x] بازنویسی `tests/test_packaging.py`:
+  - نصب core با `--no-deps` در target مستقل.
+  - اجرای core probe با `python -I -S`.
+  - بررسی عدم حضور FastAPI/Pydantic/Uvicorn/OpenTelemetry در محیط core.
+  - استفاده از private SQLite history و بررسی API اختیاری با test dependencies.
+- [x] افزودن `tests/test_architecture.py` برای منع import مستقیم Host و sibling modules و الزام core dependency خالی.
+- [x] افزودن `.github/workflows/research-standalone.yml` با clean-copy خارج از checkout و jobهای Linux/Windows.
+- [x] اصلاح smoke test workflow برای استفاده از public core API و جدول migration واقعی `module_schema_migrations` نسخه 1.
+
+### Commitها
+
+- `e846918b8370be1c57898854c827a8410f99dcca` — optional dependency extras
+- `091d6cf421129f83401893acf5380dad969a3e25` — TOML package mapping fix
+- `5b167068bd045f7d631274b6066819d843339483` — packaging tests
+- `f7a39c05f632e6a5ab0df9f16acd07116d3e70dc` — architecture tests
+- `59c7e012add0a23b15d5cfd383c8ad0c5ed4a542` — isolated workflow
+- `c5f5c9622e4c2144ce0041f727cd1795d705a9c8` — workflow smoke-test correction
+
+### CI
+
+- [Research Standalone run #48249873741](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48249873741)
+- وضعیت زمان ثبت: `pending`; نتیجه تست Linux/Windows هنوز موجود نیست.
+- هیچ ادعایی درباره موفقیت تست‌های Research ثبت نمی‌شود تا نتیجه واقعی هر دو job دریافت شود.
+
+### ممیزی‌های باقی‌مانده
+
+- [ ] تأیید dependency/import graph واقعی؛ به‌خصوص بررسی نیاز احتمالی کد به OpenTelemetry خارج از core.
+- [ ] بررسی تمام test imports و API contracts.
+- [ ] تست کامل private DB migration، checksum، corruption و rollback.
+- [ ] بررسی SSRF/DNS pinning/redirect/TLS/response-size/timeout boundaries.
+- [ ] بررسی HTTP peer clients و خطاهای unavailable/retry/auth.
+- [ ] رفع شکست‌های احتمالی CI و تکرار تا Linux و Windows سبز شوند.
+- [ ] بررسی Host composition و full-project acceptance.
+
+**وضعیت فعلی:** پیاده‌سازی اولیه package boundary و workflow انجام شده؛ استقلال Research هنوز تأیید نشده است. تا سبز شدن هر دو سیستم، ماژول دیگری انتخاب نمی‌شود و `standalone=false` باقی می‌ماند.
