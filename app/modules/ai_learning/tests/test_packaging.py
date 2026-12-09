@@ -79,12 +79,13 @@ def test_http_extra_exposes_host_free_api_and_ui(tmp_path):
         "assert '/ai-learning' in paths; "
         "assert routes.router is not None and ui.router is not None"
     )
-    subprocess.run(
+    completed = subprocess.run(
         [sys.executable, "-I", "-c", probe],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def test_server_extra_exposes_standalone_console_entrypoint(tmp_path):
@@ -100,12 +101,13 @@ def test_server_extra_exposes_standalone_console_entrypoint(tmp_path):
         "from ai_learning.api.app import create_app; "
         "assert '/healthz' in create_app().openapi()['paths']"
     )
-    subprocess.run(
+    completed = subprocess.run(
         [sys.executable, "-I", "-c", probe],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
 def test_optional_browser_runtime_contract_is_declared():
