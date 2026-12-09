@@ -454,3 +454,18 @@
 - [ ] مستندسازی شواهد قبل از انتخاب ماژول بعدی
 
 **قاعده Research:** فقط پس از موفقیت dedicated Linux و Windows test jobs، ماژول بعدی انتخاب می‌شود. `standalone=false` تا تکمیل Host integration و full-project acceptance باقی می‌ماند.
+
+
+### Research — اجرای اولیه تفکیک
+
+- [x] Core dependencies خالی و extras مستقل تعریف شدند.
+- [x] README و راهنمای نصب optional extras به‌روزرسانی شدند.
+- [x] Core clean-install و optional API packaging tests بازنویسی شدند.
+- [x] AST import-boundary test اضافه شد.
+- [x] Dedicated Linux/Windows clean-copy workflow اضافه شد.
+- [ ] ممیزی dependency/import graph واقعی و تأیید نیازهای telemetry
+- [ ] تست private database migration/checksum/rollback
+- [ ] تکمیل security و HTTP peer contract tests
+- [ ] Linux isolated workflow موفق
+- [ ] Windows isolated workflow موفق
+- [ ] رفع تمام CI failures و ثبت شواهد قبل از انتخاب ماژول بعدی
