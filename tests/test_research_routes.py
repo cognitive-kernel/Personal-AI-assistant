@@ -1,7 +1,8 @@
 from fastapi.testclient import TestClient
 
-from app import chat_history, cloud_resources, db, research_routes, task_manager
+from app import chat_history, cloud_resources, db
 from app.main import app
+from app.modules.research.infrastructure import chat_client, task_runtime_client
 
 
 def _setup(tmp_path, monkeypatch):
@@ -21,8 +22,8 @@ def test_research_route_queues_validated_persistent_task(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     captured = {}
     monkeypatch.setattr(
-        task_manager,
-        "create_task",
+        task_runtime_client,
+        "create_managed_task",
         lambda task_type, payload, **kwargs: captured.update(
             task_type=task_type, payload=payload, options=kwargs
         ) or {"id": 120, "status": "queued", "task_type": task_type},
@@ -46,7 +47,7 @@ def test_research_route_queues_validated_persistent_task(tmp_path, monkeypatch):
 
     assert captured["task_type"] == "research.answer"
     assert captured["payload"]["message"] == "How do SQL execution plans work?"
-    assert captured["options"]["max_attempts"] == 1
+    assert captured["options"]["max_attempts"] == 2
 
 
 def test_chat_conversation_delete_api_removes_messages_and_returns_404_afterward(tmp_path, monkeypatch):
@@ -79,7 +80,10 @@ def test_chat_conversation_api_keeps_old_conversations_and_persists_user_turn(tm
         captured.update(task_type=task_type, payload=payload, options=kwargs)
         return {"id": 321, "status": "queued", "task_type": task_type}
 
-    monkeypatch.setattr(task_manager, "create_task", fake_create_task)
+    monkeypatch.setattr(task_runtime_client, "create_managed_task", fake_create_task)
+    monkeypatch.setattr(chat_client, "append_user_message", chat_history.append_user_message)
+    monkeypatch.setattr(chat_client, "get_conversation", chat_history.get_conversation)
+    monkeypatch.setattr(chat_client, "get_recent_history", chat_history.get_recent_history)
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
         first = client.post("/api/conversations")
         assert first.status_code == 201
