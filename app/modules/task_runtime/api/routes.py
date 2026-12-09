@@ -146,7 +146,7 @@ def create_task_router(
 
     @router.get("/v1/terminal-ids")
     def list_terminal_task_ids(
-        limit: int = Query(default=1000, ge=1, le=1000),
+        limit: int = Query(default=500, ge=1, le=500),
         min_terminal_age_seconds: int = Query(default=60, ge=0, le=86400),
     ) -> dict[str, Any]:
         list_ids = getattr(task_service, "list_terminal_task_ids", None)

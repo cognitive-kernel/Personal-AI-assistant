@@ -27,7 +27,7 @@ def test_browser_learning_api_rejects_boolean_lesson_count(api_client, monkeypat
     )
 
     assert response.status_code == 422
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM browser_learning_courses"
         ).fetchone()[0]
@@ -36,7 +36,7 @@ def test_browser_learning_api_rejects_boolean_lesson_count(api_client, monkeypat
 
 def test_lesson_review_api_rejects_boolean_rating_without_mutation(api_client):
     job = learning.create_job("Strict review rating")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', assessment_json=? WHERE id=?",
             (json.dumps({"learning_outcomes": ["one"]}), job["id"]),
@@ -48,7 +48,7 @@ def test_lesson_review_api_rejects_boolean_rating_without_mutation(api_client):
     )
 
     assert response.status_code == 422
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM lesson_reviews WHERE job_id=?", (job["id"],)
         ).fetchone()[0]
@@ -56,7 +56,7 @@ def test_lesson_review_api_rejects_boolean_rating_without_mutation(api_client):
 
 
 def test_learning_path_api_rejects_boolean_score_without_mutation(api_client):
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("strict-score-test", "Strict score test"),
@@ -72,7 +72,7 @@ def test_learning_path_api_rejects_boolean_score_without_mutation(api_client):
     )
 
     assert response.status_code == 422
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         score = connection.execute(
             "SELECT latest_score FROM learning_path_topics WHERE id=?", (topic_id,)
         ).fetchone()["latest_score"]
