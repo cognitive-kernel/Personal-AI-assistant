@@ -55,3 +55,17 @@
 - ریسک اولیه قابل بررسی: `module.toml` فعلی FastAPI/Pydantic/Uvicorn/httpx2 را در `external` اجباری اعلام می‌کند، در حالی که README می‌گوید peerها با HTTP قراردادمحور و قابل غیرفعال‌سازی هستند. ابتدا dependency و import graph، packaging و تست‌های موجود ممیزی می‌شوند؛ هیچ فرضی درباره مستقل بودن کامل بر اساس README پذیرفته نیست.
 - کار بعدی: package install/core extras، Host/sibling import boundary، migration ownership، peer HTTP contracts، Sandbox/Docker isolation، Linux/Windows clean-copy workflow و Host composition.
 - قاعده: تا تکمیل تست مستقل Linux و Windows و ثبت شواهد، ماژول بعدی انتخاب نمی‌شود.
+
+
+### 2026-12-09 — Experience CI checkpoint
+
+- وضعیت: `LINUX_ISOLATED_PASS / WINDOWS_ISOLATED_TEST_FAILURE`.
+- شاخه: `module/experience-independence`؛ base: `refactor/independent-module-layout`.
+- Commit آزمایش‌شده: `cc2021d67f39f66a00e614e96223dc3fb59e0254`.
+- شواهد: [Experience Standalone run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075).
+- Linux job: تمام مراحل موفق؛ شامل اجرای تست‌های Experience و core clean-install smoke test.
+- Windows job: **63 passed, 1 failed**؛ نصب test extras موفق؛ شکست در `tests/test_runtime_clients.py::test_experience_docker_runner_uses_hardened_flags_and_current_consent`.
+- علت: mock تست در Windows هنگام اجرای `subprocess.Popen` به `WinError 193` منتهی شده و runner آن را به `SandboxUnavailable` تبدیل کرده است. باید قرارداد mock و invocation تست برای Windows اصلاح و سپس همان workflow مجدداً اجرا شود.
+- core smoke test ویندوز به دلیل fail شدن مرحله تست اجرا نشده است؛ بنابراین نتیجه clean-install ویندوز هنوز تأیید نشده.
+- اقدام بعدی: اصلاح فقط همین تست/مسیر مرتبط پس از بازبینی کد و اجرای مجدد Linux/Windows.
+- تصمیم: Experience هنوز gate را پاس نکرده؛ ماژول بعدی انتخاب نمی‌شود. `standalone=false) و عدم merge به `main` پابرجاست.
