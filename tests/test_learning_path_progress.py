@@ -7,6 +7,7 @@ from app import db, learning, learning_practical
 
 def _init_learning_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.db"))
     db.init_databases()
 
