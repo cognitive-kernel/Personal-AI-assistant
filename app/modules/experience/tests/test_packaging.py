@@ -58,7 +58,7 @@ with database.connection() as conn:
     assert "experience_records" in tables
     assert "experience_source_checks" in tables
     assert "experience_embedding_cache" in tables
-    assert "module_schema_migrations" in tables
+    assert "experience_schema_migrations" in tables
 assert all(importlib.util.find_spec(name) is None for name in ("fastapi", "pydantic", "uvicorn", "httpx2"))
 assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
 """
