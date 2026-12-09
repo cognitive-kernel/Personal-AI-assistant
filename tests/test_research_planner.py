@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from app import chat_research, ollama, research_planner
+from app import chat_research, research_planner
+from app.modules.research.infrastructure import ollama_client as research_ollama
 
 
 def _plan():
@@ -50,8 +51,9 @@ def test_plan_response_requires_bounded_unique_structured_steps():
 
 def test_build_plan_uses_bounded_research_plan_inference(monkeypatch):
     captured = {}
+    monkeypatch.setenv("RESEARCH_OLLAMA_MODEL", "test-research-model")
     monkeypatch.setattr(
-        ollama,
+        research_ollama,
         "chat",
         lambda message, **kwargs: captured.update(
             message=json.loads(message), kwargs=kwargs
