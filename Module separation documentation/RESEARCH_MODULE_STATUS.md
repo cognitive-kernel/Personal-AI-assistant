@@ -110,3 +110,14 @@
 - [ ] بررسی Host composition و full-project acceptance.
 
 **وضعیت فعلی:** پیاده‌سازی اولیه package boundary و workflow انجام شده؛ استقلال Research هنوز تأیید نشده است. تا سبز شدن هر دو سیستم، ماژول دیگری انتخاب نمی‌شود و `standalone=false` باقی می‌ماند.
+
+
+### تکمیل ممیزی importهای runtime — 2026-12-09
+
+- فایل‌های اصلی source acquisition، application orchestration و peer clients بررسی شدند.
+- importهای شبکه و source acquisition بر پایه standard library هستند: `urllib`، `http.client`، `socket`، `ipaddress` و `ssl`/transportهای مرتبط.
+- peer clients برای Chat، Experience، Knowledge، Ollama و Task Runtime از HTTP clientهای متعلق به خود Research و standard library استفاده می‌کنند.
+- در فایل‌های runtime بررسی‌شده، import مستقیم Host یا sibling module مشاهده نشد؛ architecture test کل درخت Python شامل tests را enforce می‌کند.
+- OpenTelemetry در importهای runtime بررسی‌شده استفاده نشده؛ در `module.toml` نیز به‌عنوان قابلیت optional و نه dependency اجباری ثبت شد.
+- `module.toml` اکنون `external = []) دارد و third-party HTTP/server packages را optional اعلام می‌کند.
+- توجه: ممیزی این مرحله، جایگزین تست‌های security و integration کامل نیست.
