@@ -7,17 +7,32 @@ name = "portable-experience"
 version = "0.2.0"
 description = "Portable Experience domain module"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
-
-[tool.setuptools]
-packages = ["experience", "experience.api", "experience.application", "experience.domain", "experience.infrastructure"]
-package-dir = { experience = "." }
+dependencies = []
 
 [project.scripts]
 experience-api = "experience.api.app:main"
 
-[project.optional-dependencies]
-web = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+[tool.setuptools]
+packages = [
+    "experience",
+    "experience.api",
+    "experience.application",
+    "experience.domain",
+    "experience.infrastructure",
+]
+package-dir = {
+    experience = ".",
+    "experience.api" = "api",
+    "experience.application" = "application",
+    "experience.domain" = "domain",
+    "experience.infrastructure" = "infrastructure",
+}
+include-package-data = true
 
 [tool.setuptools.package-data]
 experience = ["assets/ui/*.html", "assets/ui/*.js"]
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
