@@ -69,3 +69,13 @@
 - core smoke test ویندوز به دلیل fail شدن مرحله تست اجرا نشده است؛ بنابراین نتیجه clean-install ویندوز هنوز تأیید نشده.
 - اقدام بعدی: اصلاح فقط همین تست/مسیر مرتبط پس از بازبینی کد و اجرای مجدد Linux/Windows.
 - تصمیم: Experience هنوز gate را پاس نکرده؛ ماژول بعدی انتخاب نمی‌شود. `standalone=false) و عدم merge به `main` پابرجاست.
+
+
+### 2026-12-09 — Experience Windows test correction
+
+- علت شکست قبلی Windows در run #48234831075 بررسی شد: تست Docker runner یک فایل POSIX shebang را مستقیماً با `subprocess.Popen` اجرا می‌کرد؛ Windows خطای `WinError 193` می‌داد.
+- تست اصلاح شد تا `Popen` را با fake process جایگزین کند و همچنان آرگومان‌های امنیتی Docker را اعتبارسنجی کند؛ production sandbox implementation دست‌نخورده ماند.
+- Commit: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- اجرای مجدد dedicated workflow: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
+- وضعیت هنگام ثبت: هر دو job Linux و Windows در حال اجرا؛ هنوز هیچ نتیجه موفقیت نهایی ثبت نشده است.
+- قاعده انتخاب ماژول بعدی بدون تغییر است: هر دو job باید کامل و سبز شوند.
