@@ -390,7 +390,19 @@
 - [ ] بررسی Research/LLM Runtime/Learning/Task Runtime HTTP contracts
 - [ ] بررسی Sandbox consent و Docker isolation
 - [ ] افزودن architecture/package tests و clean-copy workflow
-- [ ] Linux isolated tests و clean-install smoke test
-- [ ] Windows isolated tests و clean-install smoke test
+- [x] Linux isolated tests و clean-install smoke test (job موفق)
+- [ ] Windows isolated tests و clean-install smoke test (63 passed, 1 failed؛ core smoke هنوز اجرا نشده)
 - [ ] Host composition و full-project acceptance
-- [ ] مستندسازی شواهد و موانع پیش از انتخاب ماژول بعدی
+- [x] مستندسازی شواهد و مانع فعلی در Experience status و migration log
+- [ ] رفع WinError 193 در تست Docker runner و اجرای مجدد Windows
+- [ ] انتخاب ماژول بعدی فقط پس از موفقیت تست مستقل هر دو سیستم
+
+
+### Experience — آخرین checkpoint (2026-12-09)
+
+- [x] Linux dedicated job موفق در run #48234831075
+- [ ] Windows dedicated job موفق؛ نتیجه فعلی 63 passed / 1 failed
+- [ ] اصلاح تست `test_experience_docker_runner_uses_hardened_flags_and_current_consent`؛ خطای فعلی `WinError 193` در mock subprocess
+- [ ] اجرای core clean-install smoke test ویندوز پس از رفع شکست
+- [ ] انتخاب ماژول بعدی؛ تا سبز شدن هر دو سیستم مسدود است
+- [x] ثبت وضعیت واقعی در `EXPERIENCE_MODULE_STATUS.md` و `MODULE_MIGRATION_LOG.md`
