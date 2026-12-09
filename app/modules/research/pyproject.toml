@@ -38,11 +38,4 @@ packages = [
     "research.adapters",
     "research.infrastructure",
 ]
-package-dir = {
-    research = ".",
-    "research.api" = "api",
-    "research.domain" = "domain",
-    "research.application" = "application",
-    "research.adapters" = "adapters",
-    "research.infrastructure" = "infrastructure",
-}
+package-dir = { research = ".", "research.api" = "api", "research.domain" = "domain", "research.application" = "application", "research.adapters" = "adapters", "research.infrastructure" = "infrastructure" }
