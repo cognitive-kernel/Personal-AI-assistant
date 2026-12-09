@@ -7,11 +7,42 @@ name = "portable-research-sources"
 version = "0.1.0"
 description = "Portable SSRF-resistant Research acquisition, planning, persistence and API routes"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
+dependencies = []
 
 [project.optional-dependencies]
-http = ["fastapi>=0.110,<1"]
+http = [
+    "fastapi>=0.110,<1",
+    "pydantic>=2,<3",
+]
+server = [
+    "fastapi>=0.110,<1",
+    "pydantic>=2,<3",
+    "uvicorn>=0.27,<1",
+]
+observability = [
+    "opentelemetry-api>=1.44,<1.46",
+]
+test = [
+    "pytest>=8",
+    "fastapi>=0.110,<1",
+    "pydantic>=2,<3",
+    "httpx2>=2,<3",
+]
 
 [tool.setuptools]
-packages = ["research", "research.api", "research.domain", "research.application", "research.adapters", "research.infrastructure"]
-package-dir = { research = ".", "research.api" = "api", "research.domain" = "domain", "research.application" = "application", "research.adapters" = "adapters", "research.infrastructure" = "infrastructure" }
+packages = [
+    "research",
+    "research.api",
+    "research.domain",
+    "research.application",
+    "research.adapters",
+    "research.infrastructure",
+]
+package-dir = {
+    research = ".",
+    "research.api" = "api",
+    "research.domain" = "domain",
+    "research.application" = "application",
+    "research.adapters" = "adapters",
+    "research.infrastructure" = "infrastructure",
+}
