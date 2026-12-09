@@ -63,7 +63,9 @@ def test_cloud_resources_api_is_composed_without_host_objects():
 
 def test_standalone_api_app_exposes_health_and_versioned_task_contract():
     app = create_app()
-    paths = {route.path for route in app.routes}
+    # FastAPI may expose internal router wrappers in app.routes; the OpenAPI
+    # document is the stable public contract for the mounted HTTP endpoints.
+    paths = set(app.openapi()["paths"])
     assert "/healthz" in paths
     assert "/api/cloud-resources/v1/tasks/execute" in paths
 
