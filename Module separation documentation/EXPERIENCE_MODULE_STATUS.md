@@ -36,10 +36,11 @@
 - [x] architecture test برای منع Host/sibling imports اضافه شد.
 - [x] dedicated Linux/Windows workflow با کپی فقط پوشه Experience بیرون checkout اضافه شد.
 - [x] smoke test migration table canonical به `experience_schema_migrations` اصلاح شد.
+- [x] خطای TOML ناشی از multiline inline-table در `package-dir` از خروجی CI شناسایی و در commit `cc2021d67f39f66a00e614e96223dc3fb59e0254` اصلاح شد.
 
 ## اعتبارسنجی طراحی‌شده
 
-Dedicated workflow: `.github/workflows/experience-standalone.yml`
+Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین اجرای پس از اصلاح TOML در انتظار/در حال اجرا است: [run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075).
 
 در هر سیستم Linux و Windows:
 1. فقط پوشه Experience خارج از repository checkout کپی می‌شود.
