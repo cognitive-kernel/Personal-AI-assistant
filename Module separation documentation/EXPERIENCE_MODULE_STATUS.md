@@ -8,7 +8,7 @@
 - Distribution: `portable-experience`
 - Import package: `experience`
 - Python: `>=3.10`
-- وضعیت تست مستقل: در انتظار اجرای GitHub Actions
+- وضعیت تست مستقل: Linux موفق؛ Windows ناموفق در یک تست Docker runner
 - وضعیت انتشار: `standalone=false`
 
 ## ممیزی اولیه
@@ -40,7 +40,7 @@
 
 ## اعتبارسنجی طراحی‌شده
 
-Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین اجرای پس از اصلاح TOML در انتظار/در حال اجرا است: [run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075).
+Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین اجرای پس از اصلاح TOML: [run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075)؛ Linux موفق و Windows با یک شکست تستی پایان یافته است.
 
 در هر سیستم Linux و Windows:
 1. فقط پوشه Experience خارج از repository checkout کپی می‌شود.
@@ -52,8 +52,8 @@ Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین �
 
 ## کارهای باقی‌مانده
 
-- [ ] اجرای workflow و رفع خطاهای Linux.
-- [ ] اجرای workflow و رفع خطاهای Windows.
+- [x] اجرای workflow مستقل Linux؛ job موفق.
+- [ ] اجرای workflow مستقل Windows؛ 63 تست موفق و یک تست ناموفق، نیازمند اصلاح.
 - [ ] بازبینی کامل runtime imports و dynamic imports.
 - [ ] تکمیل contract tests برای Task Runtime lease/checkpoint، Research source freshness، LLM Runtime chat/embeddings و Learning retained knowledge.
 - [ ] بازبینی DNS/URL validation، redirect denial، response-size limits و token handling.
@@ -67,3 +67,16 @@ Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین �
 ## دروازه انتخاب ماژول بعدی
 
 ماژول بعدی انتخاب نمی‌شود تا dedicated workflow هر دو سیستم Linux و Windows موفق شود و نتیجه دقیق تست‌ها در همین گزارش، migration log و master checklist ثبت شود. شکست هر تست ابتدا در همین ماژول رفع می‌شود.
+
+
+## نتیجه واقعی اجرای CI — 2026-12-09
+
+- Workflow: [Experience Standalone run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075)
+- Commit آزمایش‌شده: `cc2021d67f39f66a00e614e96223dc3fb59e0254`.
+- Linux: تمام مراحل job موفق؛ شامل نصب تست، اجرای تست‌های ماژول و core clean-install smoke test.
+- Windows: نصب dependencies موفق؛ تست‌ها با نتیجه **63 passed, 1 failed** خاتمه یافتند؛ core smoke test به دلیل توقف job اجرا نشد.
+- تست شکست‌خورده: `tests/test_runtime_clients.py::test_experience_docker_runner_uses_hardened_flags_and_current_consent`.
+- علت ثبت‌شده در log: اجرای mock‌شده Docker executable با `OSError: [WinError 193] %1 is not a valid Win32 application` و تبدیل آن به `SandboxUnavailable: Docker could not be started.`.
+- این خطا از اجرای واقعی Docker نیست؛ تست روی Windows، مسیر mock مربوط به اجرای subprocess را به شکلی ناسازگار با Windows فراخوانی می‌کند. باید خود تست و قرارداد mock با رفتار واقعی `subprocess.Popen` در Windows هم‌راستا شود؛ تا بررسی کد، اصلاح دقیق قطعی اعلام نمی‌شود.
+- وضعیت تصمیم: **Experience هنوز gate تست مستقل Linux/Windows را پاس نکرده است. ماژول بعدی انتخاب نمی‌شود.**
+- هیچ تغییری در `main` انجام نشده و `standalone=false` حفظ می‌شود.
