@@ -415,3 +415,20 @@
 - [x] ثبت commit اصلاح: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`
 - [ ] اجرای مجدد Linux/Windows: run #48248876857؛ در زمان ثبت هر دو job در حال اجرا
 - [ ] انتخاب ماژول بعدی تا تأیید موفقیت نهایی هر دو سیستم ممنوع است
+
+
+### Experience — نتیجه نهایی تست مستقل (2026-12-09)
+
+- [x] Linux isolated tests: **64 passed**
+- [x] Linux core clean-install smoke test
+- [x] Windows isolated tests: **64 passed**
+- [x] Windows core clean-install smoke test
+- [x] رفع ناسازگاری POSIX mock در تست Docker runner
+- [x] ثبت نتیجه run #48248876857 در گزارش ماژول و migration log
+- [ ] Host composition و route registration
+- [ ] schema migration/rollback و ownership
+- [ ] peer HTTP contract و Sandbox/Docker integration
+- [ ] full-project acceptance و local Windows validation
+- [ ] بازبینی نهایی PR و تعیین وضعیت `standalone`
+
+**تصمیم:** دروازه تست مستقل Experience در Linux و Windows پاس شده و اجازه انتخاب ماژول بعدی وجود دارد؛ این موضوع به‌تنهایی به معنی standalone کامل یا مجوز merge نیست.
