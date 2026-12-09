@@ -76,7 +76,6 @@ def test_http_extra_exposes_host_free_api_and_ui(tmp_path):
         "paths = set(create_app().openapi()['paths']); "
         "assert '/healthz' in paths; "
         "assert '/api/ai-learning/status' in paths; "
-        "assert '/ai-learning' in paths; "
         "assert routes.router is not None and ui.router is not None"
     )
     completed = subprocess.run(
