@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from app import browser_learning, db
+from app import browser_learning, db, learning
 
 
 def _init(tmp_path, monkeypatch):
@@ -75,7 +75,7 @@ def test_browser_learning_course_persists_without_marking_content_verified(tmp_p
     course = browser_learning.create_course("SQL Server 2002", "http://127.0.0.1:9222", 12)
     assert course["status"] == "queued"
     assert course["topic"] == "SQL Server 2002"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses SET title=?, outline_json=?, status='running' WHERE id=?""",
             ("SQL Server", json.dumps({"topics": ["Indexes"]}), course["id"]),
@@ -104,7 +104,7 @@ def test_only_one_browser_learning_course_can_be_active(tmp_path, monkeypatch):
 def test_retry_resets_incomplete_lessons_but_keeps_completed_content(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Course", "http://127.0.0.1:9222", 2)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses SET status='failed', title='Saved title',
                outline_json=? WHERE id=?""",
@@ -122,7 +122,7 @@ def test_retry_resets_incomplete_lessons_but_keeps_completed_content(tmp_path, m
         )
     result = browser_learning.retry_course(course["id"])
     assert result["status"] == "queued"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lessons = conn.execute(
             "SELECT position, status, content, error FROM browser_learning_lessons WHERE course_id=? ORDER BY position",
             (course["id"],),
@@ -252,13 +252,13 @@ def test_startup_recovery_queues_interrupted_work_and_preserves_completed_lesson
     _init(tmp_path, monkeypatch)
     monkeypatch.setattr(browser_learning, "_ACTIVE_COURSE_ID", None)
     course = browser_learning.create_course("Recover a course", "http://127.0.0.1:9222", 2)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='interrupted' WHERE id=?",
             (course["id"],),
         )
     queued_course = browser_learning.create_course("Already queued course", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses SET status='running', title='Saved course',
                outline_json=? WHERE id=?""",
@@ -286,7 +286,7 @@ def test_startup_recovery_queues_interrupted_work_and_preserves_completed_lesson
     assert recovered["retry_count"] == 1
     assert recovered["next_retry_at"] is not None
     assert browser_learning.get_course(queued_course["id"])["status"] == "queued"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lease = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()
@@ -297,10 +297,10 @@ def test_dispatch_resumes_oldest_interrupted_course_and_drains_queue(monkeypatch
     _init(tmp_path, monkeypatch)
     monkeypatch.setattr(browser_learning, "_ACTIVE_COURSE_ID", None)
     first = browser_learning.create_course("First interrupted", "http://127.0.0.1:9222", 2)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE browser_learning_courses SET status='interrupted' WHERE id=?", (first["id"],))
     second = browser_learning.create_course("Second interrupted", "http://127.0.0.1:9222", 2)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE browser_learning_courses SET status='interrupted' WHERE id=?", (second["id"],))
 
     launched = []
@@ -317,7 +317,7 @@ def test_dispatch_resumes_oldest_interrupted_course_and_drains_queue(monkeypatch
     monkeypatch.setattr(browser_learning.threading, "Thread", FakeThread)
     def complete_fake_course(course_id):
         executed.append(course_id)
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE browser_learning_courses SET status='completed' WHERE id=?",
                 (course_id,),
@@ -346,7 +346,7 @@ def test_dispatch_resumes_oldest_interrupted_course_and_drains_queue(monkeypatch
 def test_recovery_does_not_mark_a_live_in_process_course_interrupted(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Live course", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE browser_learning_courses SET status='running' WHERE id=?", (course["id"],))
     monkeypatch.setattr(browser_learning, "_ACTIVE_COURSE_ID", course["id"])
 
@@ -381,14 +381,14 @@ def test_browser_learning_worker_lease_blocks_another_owner_and_allows_expired_r
     assert browser_learning._acquire_course_worker_lease("owner-a", now=1000.0) is True
     assert browser_learning._acquire_course_worker_lease("owner-b", now=1001.0) is False
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_worker_lease SET lease_until=? WHERE lease_name='browser-learning'",
             (1000.0,),
         )
 
     assert browser_learning._acquire_course_worker_lease("owner-b", now=1001.0) is True
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         row = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()
@@ -398,7 +398,7 @@ def test_browser_learning_worker_lease_blocks_another_owner_and_allows_expired_r
 def test_startup_recovery_does_not_rewrite_another_process_live_course(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Another process is running", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='running' WHERE id=?",
             (course["id"],),
@@ -416,7 +416,7 @@ def test_startup_recovery_does_not_rewrite_another_process_live_course(tmp_path,
 def test_dispatch_does_not_start_a_second_process_worker_when_lease_is_held(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Lease held", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """INSERT INTO browser_learning_worker_lease(lease_name, owner_token, lease_until)
                VALUES ('browser-learning', 'other-process', ?)""",
@@ -431,7 +431,7 @@ def test_dispatch_does_not_start_a_second_process_worker_when_lease_is_held(tmp_
 def test_worker_stops_before_persisting_when_lease_owner_changes(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     assert browser_learning._acquire_course_worker_lease() is True
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_worker_lease SET owner_token='replacement-owner' WHERE lease_name='browser-learning'"
         )
@@ -485,7 +485,7 @@ def test_dispatch_releases_lease_when_heartbeat_thread_cannot_start(tmp_path, mo
     assert result == {"status": "interrupted", "course_id": course["id"]}
     assert browser_learning.get_course(course["id"])["status"] == "interrupted"
     assert browser_learning._ACTIVE_COURSE_ID is None
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lease = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()
@@ -495,7 +495,7 @@ def test_dispatch_releases_lease_when_heartbeat_thread_cannot_start(tmp_path, mo
 def test_retryable_course_failure_schedules_backoff_and_preserves_completed_lessons(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Retry transient failure", "http://127.0.0.1:9222", 3)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='running' WHERE id=?",
             (course["id"],),
@@ -526,7 +526,7 @@ def test_retryable_course_failure_schedules_backoff_and_preserves_completed_less
 def test_course_failure_becomes_terminal_after_bounded_automatic_retries(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Retry limit", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses
                SET status='running', retry_count=? WHERE id=?""",
@@ -545,7 +545,7 @@ def test_course_failure_becomes_terminal_after_bounded_automatic_retries(tmp_pat
 def test_course_failure_that_requires_user_action_is_not_retried_automatically(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Manual action required", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='running' WHERE id=?",
             (course["id"],),
@@ -562,7 +562,7 @@ def test_course_failure_that_requires_user_action_is_not_retried_automatically(t
 def test_dispatch_waits_for_retry_deadline_without_starting_worker(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Respect retry deadline", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses
                SET status='interrupted', retry_count=1,
@@ -588,7 +588,7 @@ def test_dispatch_waits_for_retry_deadline_without_starting_worker(tmp_path, mon
     assert result["course_id"] == course["id"]
     assert launched == []
     assert browser_learning.get_course(course["id"])["status"] == "interrupted"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lease = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()
@@ -598,7 +598,7 @@ def test_dispatch_waits_for_retry_deadline_without_starting_worker(tmp_path, mon
 def test_due_retry_dispatches_persisted_course_without_creating_new_work(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Due retry", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses
                SET status='interrupted', retry_count=1,
@@ -630,13 +630,13 @@ def test_due_retry_dispatches_persisted_course_without_creating_new_work(tmp_pat
 def test_retry_scheduler_does_not_skip_fifo_head_or_failed_course(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     first = browser_learning.create_course("First course failed", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='failed' WHERE id=?",
             (first["id"],),
         )
     second = browser_learning.create_course("Second queued course", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses
                SET status='interrupted', next_retry_at=datetime(CURRENT_TIMESTAMP, '-1 second')
@@ -660,7 +660,7 @@ def test_retry_scheduler_does_not_skip_fifo_head_or_failed_course(tmp_path, monk
 def test_manual_retry_can_requeue_failed_fifo_head_ahead_of_existing_queue(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     failed = browser_learning.create_course("Failed course", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE browser_learning_courses
                SET status='failed', retry_count=3, next_retry_at=NULL WHERE id=?""",
@@ -679,7 +679,7 @@ def test_manual_retry_can_requeue_failed_fifo_head_ahead_of_existing_queue(tmp_p
 def test_late_failure_cannot_overwrite_a_completed_course(tmp_path, monkeypatch):
     _init(tmp_path, monkeypatch)
     course = browser_learning.create_course("Already completed", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE browser_learning_courses SET status='completed' WHERE id=?",
             (course["id"],),
@@ -699,7 +699,7 @@ def test_idle_maintenance_does_not_create_or_delete_worker_lease(tmp_path, monke
     assert browser_learning.recover_interrupted_courses() == 0
     assert browser_learning.dispatch_next_course() == {"status": "idle"}
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lease = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()
@@ -710,7 +710,7 @@ def test_startup_recovery_releases_lease_when_recovery_transaction_fails(tmp_pat
     _init(tmp_path, monkeypatch)
     monkeypatch.setattr(browser_learning, "_ACTIVE_COURSE_ID", None)
     course = browser_learning.create_course("Recovery transaction failure", "http://127.0.0.1:9222", 1)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE browser_learning_courses SET status='running' WHERE id=?", (course["id"],))
 
     def fail_schedule(*_args, **_kwargs):
@@ -722,7 +722,7 @@ def test_startup_recovery_releases_lease_when_recovery_transaction_fails(tmp_pat
         browser_learning.recover_interrupted_courses()
 
     assert browser_learning.get_course(course["id"])["status"] == "running"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         lease = conn.execute(
             "SELECT owner_token FROM browser_learning_worker_lease WHERE lease_name='browser-learning'"
         ).fetchone()

@@ -12,6 +12,7 @@ from typing import Any
 from app import chat_research, ollama
 from app.modules.research.api import (
     ResearchTaskValidationError,
+    validate_payload as _validate_payload,
     run_research_task as _run_research_task,
 )
 from app.modules.task_runtime import (
@@ -21,6 +22,11 @@ from app.modules.task_runtime import (
 )
 
 RESEARCH_TASK_TYPE = "research.answer"
+
+
+def validate_payload(payload: dict[str, Any]):
+    """Keep the Host validation import while using Research's public contract."""
+    return _validate_payload(payload)
 
 
 def handle_research_task(

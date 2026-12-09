@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, learning, main, task_manager
+from app.modules.task_runtime.database import connection as task_runtime_connection
 
 
 @pytest.fixture
@@ -83,7 +84,7 @@ def test_learning_path_api_rejects_boolean_score_without_mutation(api_client):
 def test_learning_path_api_preserves_valid_integer_and_float_scores(
     api_client, score
 ):
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("valid-score-test", "Valid score test"),
@@ -128,7 +129,7 @@ def test_task_create_api_rejects_boolean_integer_fields_atomically(
     )
 
     assert response.status_code == 422
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=?",
             ("api.numeric-validation",),
@@ -158,7 +159,7 @@ def test_research_api_rejects_boolean_conversation_id_without_mutation(api_clien
 
     assert response.status_code == 422
     assert main.chat_history.list_messages(conversation["id"]) == []
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type='research.answer'"
         ).fetchone()[0]
@@ -172,7 +173,7 @@ def test_research_plan_api_rejects_fractional_step_count_without_mutation(api_cl
     )
 
     assert response.status_code == 422
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type='research.plan'"
         ).fetchone()[0]

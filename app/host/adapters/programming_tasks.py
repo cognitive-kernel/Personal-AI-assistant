@@ -6,6 +6,7 @@ LLM work, and persistence to Programming's public API.
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from app import db
@@ -18,6 +19,11 @@ from app.modules.programming.api import (
     validate_payload as _validate_payload,
 )
 from app.modules.task_runtime import PermanentTaskError, RetryableTaskError
+
+
+def _learning_enabled_from_environment() -> bool:
+    value = os.getenv("PROGRAMMING_LEARNING_API_ENABLED", "0").strip().casefold()
+    return value in {"1", "true", "yes", "on"}
 
 
 def _configured_source_limit() -> int:
