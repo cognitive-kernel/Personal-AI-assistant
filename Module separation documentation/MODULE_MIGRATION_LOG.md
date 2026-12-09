@@ -79,3 +79,16 @@
 - اجرای مجدد dedicated workflow: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
 - وضعیت هنگام ثبت: هر دو job Linux و Windows در حال اجرا؛ هنوز هیچ نتیجه موفقیت نهایی ثبت نشده است.
 - قاعده انتخاب ماژول بعدی بدون تغییر است: هر دو job باید کامل و سبز شوند.
+
+
+### 2026-12-09 — Experience isolated test gate passed
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_ACCEPTANCE_PENDING`.
+- Branch: `module/experience-independence`; tested commit: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- Dedicated workflow: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
+- Linux: **64 passed** و core clean-install smoke test موفق.
+- Windows: **64 passed** و core clean-install smoke test موفق.
+- Windows-safe mock اصلاح‌شده، تست Docker flags را بدون اجرای POSIX executable بررسی می‌کند.
+- تصمیم: شرط انتخاب ماژول بعدی (تست مستقل Linux و Windows) برقرار شد.
+- موارد باز Experience: Host composition، schema migration/rollback، peer HTTP contracts، Sandbox/Docker integration واقعی، full-project acceptance و local Windows validation.
+- `standalone=false` باقی می‌ماند؛ PR/branch merge نشده و `main` تغییر نکرده.
