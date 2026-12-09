@@ -104,3 +104,15 @@
 - مستند انتخاب و برنامه: `RESEARCH_MODULE_STATUS.md`.
 - وضعیت: فقط branch ایجاد شده و هنوز سورس Research تغییر نکرده است.
 - قاعده: تا موفقیت تست مستقل Linux و Windows، ماژول دیگری انتخاب نمی‌شود؛ `standalone=false) و عدم merge به `main` پابرجاست.
+
+
+### 2026-12-09 — Research initial implementation checkpoint
+
+- Branch: `module/research-independence`; base: `refactor/independent-module-layout`.
+- Core package dependencies set to empty; HTTP/server/observability/test dependencies moved to optional extras.
+- README and requirements guide updated; package mapping corrected to valid TOML.
+- Packaging tests now probe dependency-free core with `python -I -S`, private SQLite plan history and optional HTTP imports.
+- AST architecture test added for Host/sibling import boundaries.
+- Dedicated clean-copy Linux/Windows workflow added and smoke probes corrected to use Research public APIs and actual migration table.
+- CI: [run #48249873741](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48249873741), pending at documentation time.
+- Research remains in progress; no Linux/Windows pass is claimed yet.
