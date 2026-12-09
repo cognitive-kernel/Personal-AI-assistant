@@ -30,3 +30,18 @@
 - موارد باز: schema fingerprint baseline؛ Self Improvement legacy transfer/drop؛ Learning factual-data transfer/rollback؛ Host task ownership cutover؛ injected Sandbox/Task Runtime ports؛ Learning reviewer HTTP contract؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
 - مستندات: [گزارش تکمیل Learning](LEARNING_MODULE_COMPLETION.md).
 - تصمیم: `standalone=false` باقی می‌ماند. PR #922 باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-09 — AI Learning
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / REPOSITORY_LEGACY_SCHEMA_GATE_BLOCKED`.
+- شاخه: `module/ai-learning-independence`؛ base: `refactor/independent-module-layout`.
+- Distribution: `portable-ai-learning`؛ import: `ai_learning`؛ schema: v7.
+- تغییرات: core با `dependencies=[]`؛ extras مجزای http/server/test/browser/web؛ package-dir صریح برای تمام لایه‌ها؛ CLI entrypoint؛ package-data برای dashboard و browser extension؛ AST architecture boundary test؛ packaging tests برای core/http/server؛ README استقلال و پیکربندی مستقل.
+- Dedicated workflow: [run #48220462690](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462690)؛ Linux **225 passed** و Windows **225 passed**؛ core clean-install smoke test در هر دو موفق.
+- Independent Module Tests: `ai_learning (isolated)` موفق در [run #48220462696](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462696).
+- Dependency Audit: موفق در [run #48220462627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462627).
+- کل مخزن هنوز سبز نیست: Legacy schema registry Host orchestration در run #48220462696 شکست خورده و full-project acceptance skip شده؛ general test run #48220462762 نیز روی Linux/Windows شکست دارد. این‌ها از dedicated module tests تفکیک می‌شوند.
+- موارد باز: بررسی Host composition/route registration؛ Ollama HTTP و pinned network contracts؛ API security؛ migration upgrade/rollback؛ browser subprocess lifecycle؛ رفع legacy schema gate؛ full-project acceptance؛ final diff review و local Windows validation.
+- مستندات: [گزارش تکمیل AI Learning](AI_LEARNING_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند؛ هیچ merge به `main` انجام نشده.
