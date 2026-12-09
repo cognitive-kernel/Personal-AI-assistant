@@ -245,20 +245,37 @@ def test_optional_peers_unreachable_return_typed_unavailable_errors(monkeypatch)
 def test_experience_docker_runner_uses_hardened_flags_and_current_consent(tmp_path, monkeypatch):
     capture = tmp_path / "docker-args.json"
     executable = tmp_path / "fake-docker"
-    executable.write_text(
-        f"#!{sys.executable}\n"
-        "import json, os, sys\n"
-        "from pathlib import Path\n"
-        "Path(os.environ['EXPERIENCE_TEST_CAPTURE']).write_text(json.dumps(sys.argv[1:]))\n"
-        "print('harness completed')\n",
-        encoding="utf-8",
-    )
-    executable.chmod(0o755)
+    # The executable is only a validated path in this unit test. Do not run a
+    # POSIX shebang script: Windows cannot execute that file format.
+    executable.write_text("test double", encoding="utf-8")
+
+    class FakeProcess:
+        returncode = 0
+
+        def communicate(self, timeout=None):
+            return b"harness completed\\n", b""
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self):
+            self.returncode = -9
+
+        def wait(self):
+            return self.returncode
+
+    def fake_popen(args, **kwargs):
+        capture.write_text(json.dumps(args[1:]), encoding="utf-8")
+        assert kwargs["shell"] is False
+        assert kwargs["stdin"] == sandbox_client.subprocess.DEVNULL
+        return FakeProcess()
+
+    monkeypatch.setattr(sandbox_client.subprocess, "Popen", fake_popen)
+
     with _peer_server() as (origin, _state):
         _enable_all(monkeypatch, origin)
         monkeypatch.setenv("EXPERIENCE_SANDBOX_DOCKER_EXECUTABLE", str(executable))
         monkeypatch.setenv("EXPERIENCE_SANDBOX_TEST_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-        monkeypatch.setenv("EXPERIENCE_TEST_CAPTURE", str(capture))
         assert sandbox_client.is_configured()
         result = sandbox_client.run_test_harness("assert 2 + 2 == 4", timeout_seconds=5)
         assert result["execution_status"] == "succeeded"
