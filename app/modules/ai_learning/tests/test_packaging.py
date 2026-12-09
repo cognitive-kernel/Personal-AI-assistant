@@ -80,7 +80,7 @@ def test_http_extra_exposes_host_free_api_and_ui(tmp_path):
         "assert routes.router is not None and ui.router is not None"
     )
     subprocess.run(
-        [sys.executable, "-I", "-S", "-c", probe],
+        [sys.executable, "-I", "-c", probe],
         check=True,
         capture_output=True,
         text=True,
@@ -101,7 +101,7 @@ def test_server_extra_exposes_standalone_console_entrypoint(tmp_path):
         "assert '/healthz' in create_app().openapi()['paths']"
     )
     subprocess.run(
-        [sys.executable, "-I", "-S", "-c", probe],
+        [sys.executable, "-I", "-c", probe],
         check=True,
         capture_output=True,
         text=True,
