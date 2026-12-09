@@ -92,3 +92,15 @@
 - تصمیم: شرط انتخاب ماژول بعدی (تست مستقل Linux و Windows) برقرار شد.
 - موارد باز Experience: Host composition، schema migration/rollback، peer HTTP contracts، Sandbox/Docker integration واقعی، full-project acceptance و local Windows validation.
 - `standalone=false` باقی می‌ماند؛ PR/branch merge نشده و `main` تغییر نکرده.
+
+
+### 2026-12-09 — انتخاب ماژول بعدی: Research
+
+- شرط انتخاب برقرار شد: Experience در [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857) در Linux و Windows هرکدام **64 passed** و core clean-install smoke test موفق داشت.
+- ماژول بعدی: `research`.
+- شاخه کاری: `module/research-independence`؛ base: `refactor/independent-module-layout`.
+- ممیزی اولیه: README core را standard-library-only معرفی می‌کند، اما `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را اجباری کرده است. همچنین peer contracts نسخه‌دار با Knowledge، Chat، Experience، Ollama و Task Runtime و مسیرهای امنیتی SSRF/DNS-pinning باید در کد واقعی بررسی شوند.
+- هدف: portable package با core بدون third-party dependencies، extras اختیاری، import boundary tests، private SQLite migration ownership، HTTP peer contracts، امنیت source acquisition و clean-copy Linux/Windows workflow.
+- مستند انتخاب و برنامه: `RESEARCH_MODULE_STATUS.md`.
+- وضعیت: فقط branch ایجاد شده و هنوز سورس Research تغییر نکرده است.
+- قاعده: تا موفقیت تست مستقل Linux و Windows، ماژول دیگری انتخاب نمی‌شود؛ `standalone=false) و عدم merge به `main` پابرجاست.
