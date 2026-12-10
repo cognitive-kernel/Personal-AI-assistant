@@ -15,11 +15,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, chat_history, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, sandbox_tasks, storage_health, storage_routes, task_manager
+from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, sandbox_tasks, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
-from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
-from . import learning_review_tasks, learning_curriculum_tasks
+from .modules.learning.api.task_lifecycle import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
+from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
 from .task_runtime import TaskRuntime
 from .config import defaults
@@ -39,7 +39,8 @@ from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
 from .modules.chat.api.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
-from .host.adapters.learning.chat_candidates import migrate_legacy_candidates, router as learning_chat_candidate_router
+from .host.adapters.learning.chat_candidates import router as learning_chat_candidate_router
+from .modules.learning import migrate_legacy_chat_candidates
 from .learning_review_routes import router as learning_review_router
 from .learning_source_sync_routes import router as learning_source_sync_router
 from .knowledge_base_routes import router as knowledge_base_router
@@ -413,7 +414,7 @@ def startup() -> None:
         )
         ollama.configure_runtime(settings=runtime_settings)
         # Learning owns its private candidate store; copy legacy records once and verify them before use.
-        migrate_legacy_candidates(defaults.learning_db_path)
+        migrate_legacy_chat_candidates(defaults.learning_db_path)
         # Task Runtime owns a separate SQLite database; initialize its schema
         # through the module API before any Host worker can claim queued tasks.
         task_manager.initialize_task_store()
@@ -493,16 +494,8 @@ def startup() -> None:
     settings = db.get_settings()
     # Module task handlers are discovered from module.toml and called only over HTTP.
     chat_handlers = discover_task_handlers(module_names={"research"})
-    learning_handlers = {
-        LEARNING_TASK_TYPE: handle_learning_job,
-        learning_curriculum_tasks.CURRICULUM_TASK_TYPE: learning_curriculum_tasks.handle_curriculum_task,
-        learning_review_tasks.LEARNING_REVIEW_TASK_TYPE: learning_review_tasks.handle_candidate_review,
-        learning_review_tasks.LEARNING_SANDBOX_REVIEW_TASK_TYPE: learning_review_tasks.handle_candidate_sandbox_review,
-        knowledge_lifecycle_tasks.KNOWLEDGE_VALIDATE_TASK_TYPE: knowledge_lifecycle_tasks.handle_validate_candidate,
-        learning_knowledge_graph_tasks.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE: learning_knowledge_graph_tasks.handle_review_graph_edge,
-    }
-    # Learning-owned practical assessment is dispatched through its versioned HTTP endpoint.
-    learning_handlers.update(discover_task_handlers(module_names={"learning"}))
+    # Every Learning task type is dispatched through the module-owned versioned HTTP endpoint.
+    learning_handlers = discover_task_handlers(module_names={"learning"})
     # Programming's task handler is discovered from module.toml and called over HTTP.
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
     # Cloud Resources execution is routed through its manifest-declared HTTP contract.
