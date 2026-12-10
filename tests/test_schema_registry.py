@@ -11,6 +11,7 @@ from app.schema_registry import (
     LEGACY_LEARNING_SCHEMA_FINGERPRINT,
     SETTINGS_MIGRATIONS,
     fingerprint_for_version,
+    fingerprint_for_learning_post_self_improvement_cutover,
     initialize_connection,
     initialize_database_file,
     restore_database_backup,
@@ -488,7 +489,7 @@ def test_current_application_schema_matches_registered_baseline(tmp_path, monkey
             SETTINGS_MIGRATIONS, SETTINGS_MIGRATIONS[-1].version
         )
     with db.learning_connection() as connection:
-        assert schema_fingerprint(connection) == fingerprint_for_version(LEARNING_MIGRATIONS, LEARNING_MIGRATIONS[-1].version)
+        assert schema_fingerprint(connection) == fingerprint_for_learning_post_self_improvement_cutover()
 
 
 
