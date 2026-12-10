@@ -53,6 +53,100 @@ def _append_event(conn: Any, proposal_id: int, event_type: str, details: dict[st
     )
 
 
+
+def import_legacy_proposals_export(payload: dict[str, Any]) -> dict[str, int]:
+    """Import the versioned proposal ledger from the former Learning database."""
+    proposal_columns = (
+        "id", "title", "rationale", "patch_text", "patch_sha256", "status",
+        "base_commit_sha", "validation_report_json", "static_check_json",
+        "static_checked_at", "created_at", "updated_at", "validated_at",
+        "approved_at", "rejected_at",
+    )
+    event_columns = (
+        "id", "proposal_id", "event_type", "actor", "details_json", "created_at",
+    )
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != {"format", "version", "proposals", "events", "sequences"}
+        or payload.get("format") != "self-improvement-proposals-export"
+        or payload.get("version") != 1
+        or not isinstance(payload.get("proposals"), list)
+        or not isinstance(payload.get("events"), list)
+        or not isinstance(payload.get("sequences"), dict)
+    ):
+        raise ValueError("Self-improvement legacy export contract is invalid.")
+
+    def normalize(rows: list[Any], columns: tuple[str, ...]) -> list[tuple[Any, ...]]:
+        normalized = []
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != set(columns):
+                raise ValueError("Self-improvement legacy export contains an invalid row.")
+            identifier = row.get("id")
+            if isinstance(identifier, bool) or not isinstance(identifier, int) or identifier < 1:
+                raise ValueError("Self-improvement legacy export contains an invalid identifier.")
+            normalized.append(tuple(row[column] for column in columns))
+        if len({row[0] for row in normalized}) != len(normalized):
+            raise ValueError("Self-improvement legacy export contains duplicate identifiers.")
+        return normalized
+
+    proposals = normalize(payload["proposals"], proposal_columns)
+    events = normalize(payload["events"], event_columns)
+    sequences = payload["sequences"]
+    normalized_sequences = {}
+    for table in ("self_improvement_proposals", "self_improvement_events"):
+        value = sequences.get(table, 0)
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError("Self-improvement legacy export contains an invalid sequence.")
+        normalized_sequences[table] = value
+
+    initialize_store()
+    with connection() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        for table, columns, rows in (
+            ("self_improvement_proposals", proposal_columns, proposals),
+            ("self_improvement_events", event_columns, events),
+        ):
+            placeholders = ",".join("?" for _ in columns)
+            names = ",".join(columns)
+            for values in rows:
+                conn.execute(
+                    f"INSERT OR IGNORE INTO {table}({names}) VALUES ({placeholders})",
+                    values,
+                )
+                stored = conn.execute(
+                    f"SELECT {names} FROM {table} WHERE id=?", (values[0],)
+                ).fetchone()
+                if stored is None or tuple(stored) != values:
+                    raise ProposalRepositoryError(
+                        f"Legacy proposal record {values[0]} conflicts with module-owned data."
+                    )
+        for table, sequence in normalized_sequences.items():
+            current = conn.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).fetchone()
+            maximum = max(
+                sequence,
+                int(current[0]) if current is not None else 0,
+                max(
+                    (int(row[0]) for row in (
+                        proposals if table == "self_improvement_proposals" else events
+                    )),
+                    default=0,
+                ),
+            )
+            if current is None and maximum:
+                conn.execute(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)", (table, maximum)
+                )
+            elif current is not None and int(current[0]) < maximum:
+                conn.execute(
+                    "UPDATE sqlite_sequence SET seq=? WHERE name=?", (maximum, table)
+                )
+        if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise ProposalRepositoryError("Self-improvement import failed integrity validation.")
+    return {"proposals": len(proposals), "events": len(events)}
+
+
 def create_proposal(*, title: str, rationale: str, patch: str, base_commit_sha: str) -> dict[str, Any]:
     title = title.strip() if isinstance(title, str) else ""
     rationale = rationale.strip() if isinstance(rationale, str) else ""
