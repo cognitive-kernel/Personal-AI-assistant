@@ -38,6 +38,8 @@ _DEFAULTS: dict[str, Any] = {
     "ram_safety_reserve_gb": 4,
 }
 
+SUPPORTED_SETTING_KEYS = frozenset(_DEFAULTS)
+
 
 def _parse_value(key: str, raw: Any, default: Any) -> Any:
     if isinstance(default, dict):
@@ -93,4 +95,4 @@ def get_settings() -> dict[str, Any]:
     return values
 
 
-__all__ = ["get_settings"]
+__all__ = ["get_settings", "SUPPORTED_SETTING_KEYS"]

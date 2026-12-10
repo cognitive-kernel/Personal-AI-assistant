@@ -23,6 +23,7 @@ def _configure_paths(tmp_path, monkeypatch):
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
     task_manager.initialize_task_store()
     cloud_resources.initialize_store()
@@ -322,9 +323,8 @@ def test_provider_consent_and_quota_rows_move_to_cloud_quota_database(tmp_path, 
             )"""
         )
 
-    monkeypatch.setattr(
-        cloud_resources.defaults, "cloud_resources_db_path", str(cloud_path)
-    )
+    monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(cloud_path))
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(cloud_path))
     assert cloud_resources.initialize_store() == 10
     with sqlite3.connect(cloud_path) as cloud:
         assert cloud.execute(
