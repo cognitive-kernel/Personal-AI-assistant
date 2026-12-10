@@ -163,9 +163,17 @@ def test_controlled_runner_records_real_sandbox_success_and_verifies_only_with_e
 
     monkeypatch.setattr(experience_tasks.experience, "update_experience", fake_update)
     monkeypatch.setattr(
-        sandbox_tasks.sandbox,
-        "run_python",
-        lambda _source, **_kwargs: SandboxResult("succeeded", 0, "assertion passed\n", "", 12),
+        experience_tasks.sandbox_client,
+        "run_test_harness",
+        lambda _source, **_kwargs: {
+            "execution_status": "succeeded",
+            "exit_code": 0,
+            "stdout": "assertion passed\\n",
+            "stderr": "",
+            "duration_ms": 12,
+            "source_sha256": "a" * 64,
+            "image": "python:3.12-slim",
+        },
     )
 
     handler = experience_tasks.handler_from_environment()
