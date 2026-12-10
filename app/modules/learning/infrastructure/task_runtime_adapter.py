@@ -48,7 +48,7 @@ class TaskRuntimeAdapter:
 
 task_runtime = TaskRuntimeAdapter()
 
-__all__ = ["TaskRuntimeAdapter", "task_runtime"]
+__all__ = ["TaskRuntimeAdapter", "task_runtime", "LearningTaskInterrupted", "RemoteTaskContext"]
 
 
 class LearningTaskInterrupted(RuntimeError):
