@@ -170,7 +170,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
 
     def fake_run_job(job_id, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', error=NULL, "
                 "updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -207,11 +207,11 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
     db.init_databases()
     task_manager.initialize_task_store()
     job = learning.create_job("Recover running record on startup")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='running' WHERE id=?", (job["id"],))
 
     def fake_run_job(job_id, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', error=NULL, "
                 "updated_at=CURRENT_TIMESTAMP WHERE id=?",
