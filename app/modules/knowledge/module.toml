@@ -56,7 +56,13 @@ timeout_ms = 4000
 fallback = "retry_task"
 
 [task_handlers]
-task_types = ["factual.verify_claim"]
+enabled_by_default = true
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
 endpoint = "/api/knowledge/v1/tasks/execute"
 base_url_env = "KNOWLEDGE_API_BASE_URL"
+task_types = ["factual.verify_claim"]
 token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 60000
+fallback = "retry_task_when_knowledge_endpoint_is_unavailable"
