@@ -336,11 +336,15 @@ router = None
 _ROUTE_HANDLER_EXPORTS: dict[str, Any] = {}
 
 
-def configure_router(*, setup_broker=None, broker_setup_error=None, status_adapters=None):
+_setup_broker = None
+_broker_setup_error = None
+
+
+def configure_router():
     """Mount the module API with Host-owned capabilities injected at composition time."""
-    global router, _ROUTE_HANDLER_EXPORTS, _status_adapters
-    if status_adapters is not None:
-        _status_adapters = status_adapters
+    global router, _ROUTE_HANDLER_EXPORTS
+    setup_broker = _setup_broker
+    broker_setup_error = _broker_setup_error
     if setup_broker is None or broker_setup_error is None:
         from ..infrastructure.broker_setup import BrokerSetupError, setup_state_broker
         setup_broker = setup_broker or setup_state_broker
