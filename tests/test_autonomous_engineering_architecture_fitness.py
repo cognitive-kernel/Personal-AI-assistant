@@ -698,6 +698,7 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         "autonomous_engineering_runs",
         "autonomous_engineering_run_logs",
         "delete_autonomous_engineering_run",
+        "delete_all_autonomous_engineering_runs",
         "cleanup_autonomous_engineering_temporary_data",
     }
     expected_paths = {
