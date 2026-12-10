@@ -57,9 +57,14 @@ def _legacy_chat_model_base(model: Any) -> Any:
 
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
-    from .schema_registry import SETTINGS_MIGRATIONS, initialize_database_file
+    from .schema_registry import (
+        LEARNING_MIGRATIONS,
+        SETTINGS_MIGRATIONS,
+        initialize_database_file,
+    )
 
     initialize_database_file(defaults.settings_db_path, SETTINGS_MIGRATIONS)
+    initialize_database_file(defaults.learning_db_path, LEARNING_MIGRATIONS)
 
     with settings_connection() as conn:
         existing_rows = conn.execute("SELECT key, value_json FROM settings").fetchall()
