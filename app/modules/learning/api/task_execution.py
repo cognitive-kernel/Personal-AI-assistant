@@ -73,12 +73,22 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                 edge_id = request.payload.get("edge_id")
                 if not edge_id:
                     raise ValueError("Learning graph review requires edge_id.")
+                source_hash = request.payload.get("source_sha256")
+                if not isinstance(source_hash, str) or len(source_hash) != 64:
+                    raise ValueError("source_sha256 must be a SHA-256 digest.")
+                context.checkpoint({"stage": "graph_edge_review_started", "edge_id": edge_id})
                 result = knowledge_graph.review_edge(
                     edge_id,
-                    task_context=context,
+                    expected_source_sha256=source_hash,
+                    context=context,
                     expected_task_type=request.task_type,
                     expected_payload=request.payload,
                 )
+                context.checkpoint({
+                    "stage": "graph_edge_review_finished",
+                    "edge_id": edge_id,
+                    "status": result["status"],
+                })
             elif request.task_type == review_tasks.LEARNING_REVIEW_TASK_TYPE:
                 result = review_tasks.handle_candidate_review(
                     request.payload, request.checkpoint, context
@@ -89,22 +99,25 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                 )
             elif request.task_type == "learning.validate_candidate":
                 candidate_id = request.payload.get("candidate_id")
-                if not candidate_id:
-                    raise ValueError("Candidate validation requires candidate_id.")
-                readiness = candidate_lifecycle.candidate_readiness(candidate_id)
-                if not readiness or readiness.get("status") != "ready":
-                    raise ValueError("Candidate is not ready for validation.")
+                expected_keys = {"candidate_id", "candidate_sha256"}
+                if set(request.payload) != expected_keys:
+                    raise ValueError("Knowledge validation payload has an unsupported schema.")
+                if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
+                    raise ValueError("candidate_id must be a positive integer.")
                 expected_sha = request.payload.get("candidate_sha256")
-                if expected_sha and readiness.get("candidate_sha256") != expected_sha:
-                    raise ValueError("Candidate changed after validation was queued.")
-                context.checkpoint({
-                    "phase": "validation_started",
-                    "candidate_id": candidate_id,
-                    "candidate_sha256": readiness.get("candidate_sha256"),
-                })
+                if not isinstance(expected_sha, str) or len(expected_sha) != 64:
+                    raise ValueError("candidate_sha256 must be a SHA-256 digest.")
+                context.checkpoint({"stage": "starting", "candidate_id": candidate_id})
+                readiness = candidate_lifecycle.candidate_readiness(candidate_id)
+                if readiness.get("candidate_sha256") != expected_sha:
+                    raise ValueError("Candidate content changed after the validation task was queued.")
                 result = candidate_lifecycle.validate_candidate_with_models(
-                    candidate_id, task_context=context
+                    candidate_id,
+                    context=context,
+                    expected_task_type=request.task_type,
+                    expected_payload=request.payload,
                 )
+                context.checkpoint({"stage": "finished", "candidate_id": candidate_id})
             else:
                 raise HTTPException(status_code=422, detail="Task type is not handled by Learning.")
     except (LearningTaskInterrupted, practical.PracticalTaskInterrupted) as exc:
@@ -117,6 +130,16 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
         task_runtime_client.TaskRuntimeUnavailable,
     ) as exc:
         raise HTTPException(status_code=503, detail="Learning Task Runtime lease or checkpoint API is unavailable.") from exc
+    except (
+        task_lifecycle.PermanentLearningTaskError,
+        review_tasks.PermanentCandidateReviewError,
+    ) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (
+        task_lifecycle.RetryableLearningTaskError,
+        review_tasks.RetryableCandidateReviewError,
+    ) as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
