@@ -11,7 +11,9 @@ from app import web_sources as _host_web_sources
 from app.modules.learning.api import (
     configure_host_ports,
     learning_service as _implementation,
+    task_lifecycle as _learning_task_lifecycle,
 )
+from app import task_manager as _host_task_manager
 
 # Research and inference are local Host services in the composed application.
 # The distributable Learning package retains its independent HTTP clients.
@@ -26,6 +28,37 @@ def _get_host_settings():
 
 
 _implementation.get_settings = _get_host_settings
+
+
+def _enqueue_host_learning_job(
+    job_id,
+    *,
+    task_context=None,
+    expected_task_type=None,
+    expected_payload=None,
+):
+    return _learning_task_lifecycle.enqueue_learning_task(
+        int(job_id),
+        task_context=task_context,
+        expected_task_type=expected_task_type,
+        expected_payload=expected_payload,
+        task_runtime=_host_task_manager,
+        learning_connection=_implementation.learning_connection,
+    )
+
+
+def _cancel_host_learning_job_task(job_id):
+    return _learning_task_lifecycle.cancel_learning_job(
+        int(job_id),
+        task_manager=_host_task_manager,
+        learning_connection=_implementation.learning_connection,
+    )
+
+
+# Host composition uses the local Task Runtime module API; the standalone
+# Learning package retains its HTTP Task Runtime client by default.
+_implementation._enqueue_learning_job = _enqueue_host_learning_job
+_implementation._cancel_learning_job_task = _cancel_host_learning_job_task
 
 configure_host_ports(
     get_settings=_get_host_settings,
