@@ -1280,7 +1280,7 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
     from app import learning_candidate_channels, learning_candidate_experiences, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
     from app.modules.learning.infrastructure import sandbox_client
-    from app.task_worker import RetryableTaskError
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     content = "A candidate with a deterministic failing test."
     candidate_id, job_id = _candidate(content=content)
