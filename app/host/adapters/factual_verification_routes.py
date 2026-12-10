@@ -1,6 +1,8 @@
 """Host composition adapter for the portable Knowledge factual-verification API."""
 import os
 
+from fastapi import APIRouter
+
 from ... import (
     db,
     factual_source_checks,
@@ -72,7 +74,7 @@ _task_execution.configure_handler(
     review_claim_against_source=factual_semantic_review.review_claim_against_source,
 )
 
-router = create_factual_router(
+_factual_router = create_factual_router(
     factual_source_checks=factual_source_checks,
     factual_verification_tasks=factual_verification_tasks,
     sandbox_consent=sandbox_consent,
@@ -88,14 +90,17 @@ router = create_factual_router(
         url, "", max_chars=max_chars
     ),
 )
+
+router = APIRouter()
+router.include_router(_factual_router)
 router.include_router(_task_execution_router)
 
-list_factual_test_history = router.list_factual_test_history
-queue_factual_claim_test = router.queue_factual_claim_test
-list_factual_test_queue = router.list_factual_test_queue
-list_factual_source_review_queue = router.list_factual_source_review_queue
-approve_factual_source = router.approve_factual_source
-reject_factual_source = router.reject_factual_source
+list_factual_test_history = _factual_router.list_factual_test_history
+queue_factual_claim_test = _factual_router.queue_factual_claim_test
+list_factual_test_queue = _factual_router.list_factual_test_queue
+list_factual_source_review_queue = _factual_router.list_factual_source_review_queue
+approve_factual_source = _factual_router.approve_factual_source
+reject_factual_source = _factual_router.reject_factual_source
 
 __all__ = [
     "FactualClaimTestRequest",
