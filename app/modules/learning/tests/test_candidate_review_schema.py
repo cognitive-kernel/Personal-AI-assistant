@@ -1,5 +1,5 @@
-from learning_module.infrastructure.database import connection
-from learning_module.infrastructure.migrations import initialize_learning_store
+from app.modules.learning.infrastructure.database import connection
+from app.modules.learning.infrastructure.migrations import initialize_learning_store
 
 
 def test_candidate_review_tables_are_owned_by_learning_module(tmp_path, monkeypatch):
@@ -41,4 +41,4 @@ def test_candidate_review_schema_migration_is_repeatable(tmp_path, monkeypatch):
         version = conn.execute(
             "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0]
-    assert version == 4
+    assert version == 5
