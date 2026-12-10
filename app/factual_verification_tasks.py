@@ -1,9 +1,4 @@
-"""Compatibility facade for Host Knowledge verification tasks composition."""
-from importlib import import_module
-import sys
-
-_implementation = import_module("app.host.adapters.knowledge.verification_tasks")
-_parent = sys.modules.get("app")
-if _parent is not None:
-    setattr(_parent, "factual_verification_tasks", _implementation)
-sys.modules[__name__] = _implementation
+"""Compatibility alias to Knowledge's versioned task execution API."""
+import sys as _sys
+from .modules.knowledge.api import task_execution as _implementation
+_sys.modules[__name__] = _implementation
