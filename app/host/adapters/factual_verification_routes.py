@@ -5,12 +5,16 @@ from ... import (
     db,
     factual_source_checks,
     factual_verification_tasks,
+    factual_semantic_review,
+    web_sources,
     sandbox_consent,
     sandbox_tasks,
     task_manager,
 )
 from ...task_routes import require_loopback_client
 from ...claim_review import review_answer_claims
+from ...modules.knowledge.api import task_execution as _task_execution
+from ...modules.knowledge.api.task_execution import router as _task_execution_router
 from ...modules.knowledge.api.factual_routes import (
     FactualClaimTestRequest,
     FactualSourceRefreshRequest,
@@ -61,6 +65,18 @@ def _reviewer_configured() -> bool:
     return bool(reviewer and reviewer not in generation_models)
 
 
+_task_execution.configure_handler(
+    sandbox_handler=sandbox_tasks.handler_from_environment(allow_language_runners=True),
+    sandbox_consent_enabled=sandbox_consent.is_enabled,
+    fetch_public_document=web_sources.fetch_public_document,
+    review_claim_against_source=factual_semantic_review.review_claim_against_source,
+    verify_live_source_excerpt=lambda source_url, stored_excerpt: (
+        _task_execution.verification._verify_live_source_excerpt(
+            source_url, stored_excerpt, web_sources.fetch_public_document
+        )
+    ),
+)
+
 router = create_factual_router(
     factual_source_checks=factual_source_checks,
     factual_verification_tasks=factual_verification_tasks,
@@ -77,6 +93,7 @@ router = create_factual_router(
         url, "", max_chars=max_chars
     ),
 )
+router.include_router(_task_execution_router)
 
 list_factual_test_history = router.list_factual_test_history
 queue_factual_claim_test = router.queue_factual_claim_test
