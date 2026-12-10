@@ -685,8 +685,8 @@ def test_ollama_status_bypasses_environment_proxies(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.example:8080")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:8080")
     monkeypatch.setattr(agent.urllib.request, "build_opener", fake_build_opener)
-    from app import ollama
-    monkeypatch.setattr(ollama, "_request", lambda path, payload=None, timeout=None: {"models": []})
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
+    monkeypatch.setattr(ollama_adapter, "_request", lambda path, payload=None, timeout=None: {"models": []})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
 
     result = agent._ollama_status("gpt-oss:20b")
@@ -747,7 +747,7 @@ def test_standalone_ollama_tool_probe_uses_local_endpoint_and_structured_tool_ca
 
 
 def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing(monkeypatch):
-    from app import ollama
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
 
     class FakeOpener:
         def open(self, request, timeout):
@@ -777,8 +777,8 @@ def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing
 
     agent._services._TOOL_PROBE_CACHE.clear()
     monkeypatch.setattr(agent.urllib.request, "build_opener", lambda *args: FakeOpener())
-    from app import ollama_context
-    monkeypatch.setattr(ollama_context, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
+    from app.modules.autonomous_engineering.adapters import ollama_metadata
+    monkeypatch.setattr(ollama_metadata, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
     probe_calls = []
     def fake_probe_request(path, payload=None, timeout=None):
@@ -788,7 +788,7 @@ def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing
         return {"message": {"tool_calls": [{
             "function": {"name": "autonomous_engineering_capability_probe", "arguments": {}}
         }]}}
-    monkeypatch.setattr(ollama, "_request", fake_probe_request)
+    monkeypatch.setattr(ollama_adapter, "_request", fake_probe_request)
 
     result = agent._ollama_status("gpt-oss:20b")
 
@@ -1993,7 +1993,7 @@ def test_ollama_status_keeps_server_online_when_selected_model_metadata_fails(mo
 
 
 def test_ollama_status_accepts_large_valid_show_metadata_response(monkeypatch):
-    from app import ollama
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
 
     model_info = {
         "llama.context_length": 131072,
@@ -2018,9 +2018,9 @@ def test_ollama_status_accepts_large_valid_show_metadata_response(monkeypatch):
 
     monkeypatch.setattr(agent.urllib.request, "build_opener", lambda *handlers: FakeOpener())
     from app import hardware
-    monkeypatch.setattr(ollama, "_request", lambda path, payload=None, timeout=None: {"models": []})
-    from app import ollama_context
-    monkeypatch.setattr(ollama_context, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
+    monkeypatch.setattr(ollama_adapter, "_request", lambda path, payload=None, timeout=None: {"models": []})
+    from app.modules.autonomous_engineering.adapters import ollama_metadata
+    monkeypatch.setattr(ollama_metadata, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
 
     result = agent._ollama_status("large-model:latest")
