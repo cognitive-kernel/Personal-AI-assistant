@@ -1,9 +1,4 @@
-"""Compatibility facade for Host Learning knowledge graph tasks composition."""
-from importlib import import_module
-import sys
-
-_implementation = import_module("app.host.adapters.learning.knowledge_graph_tasks")
-_parent = sys.modules.get("app")
-if _parent is not None:
-    setattr(_parent, "learning_knowledge_graph_tasks", _implementation)
-sys.modules[__name__] = _implementation
+"""Compatibility alias to Learning's public knowledge-graph task API."""
+import sys as _sys
+from .modules.learning.api import knowledge_graph as _implementation
+_sys.modules[__name__] = _implementation
