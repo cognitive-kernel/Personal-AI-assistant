@@ -11,11 +11,12 @@ from app.db_backup import BackupRestoreError, backup_databases, restore_database
 @pytest.fixture
 def initialized_databases(tmp_path, monkeypatch):
     settings_path = tmp_path / "live" / "settings.db"
+    legacy_learning_path = tmp_path / "live" / "legacy_learning.db"
     learning_path = tmp_path / "live" / "learning.db"
     cloud_path = tmp_path / "live" / "cloud_resources.db"
     task_runtime_path = tmp_path / "live" / "task_runtime.db"
     monkeypatch.setattr(db.defaults, "settings_db_path", str(settings_path))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(learning_path))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(legacy_learning_path))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(cloud_path))
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(learning_path))
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(cloud_path))
