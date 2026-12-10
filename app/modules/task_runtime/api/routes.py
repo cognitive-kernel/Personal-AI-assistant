@@ -60,6 +60,7 @@ def create_task_router(
     feature_managed_task_types: Collection[str] | None = None,
     task_manager_error: type[BaseException] | None = None,
     task_not_found_error: type[BaseException] | None = None,
+    on_cancel: Callable[[dict[str, Any]], Any] | None = None,
 ) -> APIRouter:
     """Create the Task Runtime API from module-owned service, policy and auth defaults."""
     if task_service is None:
@@ -72,6 +73,8 @@ def create_task_router(
         task_manager_error = TaskManagerError
     if task_not_found_error is None:
         task_not_found_error = TaskNotFoundError
+    if on_cancel is not None and not callable(on_cancel):
+        raise ValueError("on_cancel must be callable.")
     required_methods = (
         "create_task", "list_tasks_page", "get_task", "delete_task",
         "list_task_events", "request_pause", "resume_task", "request_cancel",
@@ -188,7 +191,7 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    @router.get("/{task_id:int}")
+    @router.get("/{task_id}")
     def get_task(task_id: int) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
@@ -214,7 +217,10 @@ def create_task_router(
     @router.post("/{task_id}/cancel")
     def cancel_task(task_id: int) -> dict[str, Any]:
         try:
-            return task_service.request_cancel(task_id)
+            task = task_service.request_cancel(task_id)
+            if on_cancel is not None:
+                on_cancel(task)
+            return task
         except task_manager_error as exc:
             _raise_task_error(exc)
 
