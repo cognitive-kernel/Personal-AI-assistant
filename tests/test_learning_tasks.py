@@ -6,11 +6,23 @@ from app.learning_tasks import (
     cancel_learning_job,
     cancel_learning_task,
     enqueue_learning_task,
-    handle_learning_job,
+    handle_learning_job as _handle_learning_job,
+    PermanentLearningTaskError,
+    RetryableLearningTaskError,
     reconcile_queued_learning_tasks,
 )
-from app.task_worker import PermanentTaskError, RetryableTaskError, TaskContext
+from app.task_worker import TaskContext
+from app.modules.learning.infrastructure.database import learning_connection as module_learning_connection
 from app.modules.task_runtime.database import connection as task_runtime_connection
+
+
+def handle_learning_job(payload, checkpoint, context):
+    return _handle_learning_job(
+        payload, checkpoint, context,
+        task_runtime=task_manager,
+        learning_connection=module_learning_connection,
+        ollama_error_type=ollama.OllamaError,
+    )
 
 
 @pytest.fixture
@@ -21,6 +33,20 @@ def learning_task_store(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
+    original_resolve = learning_tasks._resolve_task_ports
+    monkeypatch.setattr(
+        learning_tasks, "_resolve_task_ports",
+        lambda runtime=None, connection=None: (
+            runtime or task_manager,
+            connection or module_learning_connection,
+        ),
+    )
+    original_record = learning_tasks._record_learning_escalation
+    def record_escalation(*args, **kwargs):
+        kwargs.setdefault("task_runtime", task_manager)
+        kwargs.setdefault("learning_connection", module_learning_connection)
+        return original_record(*args, **kwargs)
+    monkeypatch.setattr(learning_tasks, "_record_learning_escalation", record_escalation)
 
 
 def _claimed_context(job_id):
@@ -235,7 +261,7 @@ def test_lease_reclaimed_during_learning_generation_blocks_failure_settlement(
 def test_learning_task_missing_domain_record_is_permanent(learning_task_store):
     context, _task = _claimed_context(999999)
 
-    with pytest.raises(PermanentTaskError, match="does not exist"):
+    with pytest.raises(PermanentLearningTaskError, match="does not exist"):
         handle_learning_job({"job_id": 999999}, None, context)
 
 
@@ -252,7 +278,7 @@ def test_learning_task_classifies_model_failure_as_retryable(
     monkeypatch.setattr(learning, "run_job", fail)
     context, _task = _claimed_context(job["id"])
 
-    with pytest.raises(RetryableTaskError, match="retry may succeed"):
+    with pytest.raises(RetryableLearningTaskError, match="retry may succeed"):
         handle_learning_job({"job_id": job["id"]}, None, context)
 
 
