@@ -14,7 +14,7 @@ def _ready_job(tmp_path, monkeypatch, *, with_path=False, rubric=None):
     topic_id = None
     path_id = None
     if with_path:
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             path_id = int(conn.execute(
                 "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
                 ("rubric-test-path", "Rubric test path"),
@@ -37,7 +37,7 @@ def _ready_job(tmp_path, monkeypatch, *, with_path=False, rubric=None):
     if rubric is not None:
         assessment["rubric"] = rubric
         assessment["rubric_version"] = "concept-coverage-v1"
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed', lesson=?, assessment_json=? WHERE id=?",
             ("Python lists are mutable.", json.dumps(assessment, ensure_ascii=False), job["id"]),
@@ -113,7 +113,7 @@ def test_rubric_threshold_cannot_be_bypassed_by_manual_completion(tmp_path, monk
         "assessment-test-threshold-001",
     )
     assert result["score"] < 80
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         row = conn.execute(
             "SELECT status, latest_score, latest_score_kind FROM learning_path_topics WHERE id=?",
             (topic_id,),
@@ -140,7 +140,7 @@ def test_legacy_assessment_keeps_exact_match_fallback(tmp_path, monkeypatch):
 
 def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path, monkeypatch):
     _ready_job(tmp_path, monkeypatch)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         attempt_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(assessment_attempts)")
         }
@@ -171,7 +171,7 @@ def test_legacy_exact_match_score_cannot_be_overridden_to_bypass_completion_gate
     with pytest.raises(ValueError, match="assessment-derived score cannot be manually overridden"):
         learning.update_path_topic(path_id, topic_id, "completed", 100)
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         row = conn.execute(
             "SELECT status, latest_score, latest_score_kind FROM learning_path_topics WHERE id=?",
             (topic_id,),
@@ -188,7 +188,7 @@ def test_manual_score_cannot_create_assessment_completion_evidence(tmp_path, mon
     with pytest.raises(ValueError, match="recorded passing assessment"):
         learning.update_path_topic(path_id, topic_id, "completed", 100)
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         row = conn.execute(
             "SELECT status, latest_score, latest_score_kind FROM learning_path_topics WHERE id=?",
             (topic_id,),
@@ -269,7 +269,7 @@ def test_semantically_equivalent_paraphrases_can_complete_path_topic(tmp_path, m
     assert result["correct_count"] == 3
     assert result["scoring_method"] == "semantic_model_assisted_v1"
     assert result["deterministic_score"] < 100
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         attempt = conn.execute(
             "SELECT score, scoring_method, result_details_json FROM assessment_attempts WHERE id=?",
             (result["attempt_id"],),

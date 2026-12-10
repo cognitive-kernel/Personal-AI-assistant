@@ -10,8 +10,6 @@ _implementation.configure_database_paths(
     lambda: {
         "settings": defaults.settings_db_path,
         "learning": defaults.learning_db_path,
-        # Resolve the same module-owned paths used by live connections. Host
-        # defaults can change during tests or per deployment after import.
         "cloud_resources": str(cloud_resources_database.database_path()),
         "task_runtime": str(task_runtime_database.database_path()),
     }

@@ -136,7 +136,7 @@ def test_low_quality_lesson_and_source_are_retained_after_worse_repair(learning_
     assert finished["quality"]["generation_budget"]["calls_used"] == 2
     assert finished["quality"]["generation_provenance"]["attempt_count"] == 2
     assert finished["lesson"] == initial["lesson"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         stored = connection.execute(
             "SELECT content, status FROM knowledge_items WHERE job_id=?",
             (job["id"],),
@@ -635,7 +635,7 @@ def test_user_report_creates_automatic_correction_job_without_mutating_original(
     learning_store, monkeypatch
 ):
     original = learning.create_job("Python decorators")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE learning_jobs SET status='completed', lesson=? WHERE id=?""",
             ("Original lesson with a faulty decorator example.", original["id"]),
@@ -660,7 +660,7 @@ def test_user_report_creates_automatic_correction_job_without_mutating_original(
     assert result["queued"] is True
     assert correction["id"] != original["id"]
     assert correction["task_id"] == 991
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         old = connection.execute(
             "SELECT status, lesson FROM learning_jobs WHERE id=?",
             (original["id"],),
@@ -702,7 +702,7 @@ def test_lesson_review_issues_automatically_enqueue_correction_job(learning_stor
         "questions": ["What is a decorator?", "What is a wrapper?", "Why use wraps?"],
         "answer_key": ["A callable wrapper.", "A function around a callable.", "To preserve metadata."],
     }
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', lesson=?, assessment_json=? WHERE id=?",
             ("Original lesson.", json.dumps(assessment, ensure_ascii=False), original["id"]),
@@ -723,7 +723,7 @@ def test_lesson_review_issues_automatically_enqueue_correction_job(learning_stor
     assert saved["correction_job"]["id"] != original["id"]
     assert saved["correction_job"]["task_id"] == 992
     assert "اصلاح خودکار" in saved["note"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         review = connection.execute(
             "SELECT issues FROM lesson_reviews WHERE id=?",
             (saved["review_id"],),
@@ -768,7 +768,7 @@ def test_non_json_chat_style_answer_is_retained_when_repair_is_also_unstructured
     assert finished["quality"]["lesson_retained"] is True
     assert finished["quality"]["generation_provenance"]["initial_response_malformed"] is True
     assert finished["quality"]["generation_provenance"]["repair_response_valid"] is False
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         stored = conn.execute(
             "SELECT content, status FROM knowledge_items WHERE job_id=?",
             (job["id"],),

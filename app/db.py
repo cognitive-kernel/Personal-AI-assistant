@@ -54,8 +54,8 @@ def _legacy_chat_model_base(model: Any) -> Any:
 
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
+    os.environ["LEARNING_MODULE_DB_PATH"] = str(defaults.learning_db_path)
     os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
-
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
@@ -64,6 +64,9 @@ def init_databases() -> None:
 
     initialize_database_file(defaults.settings_db_path, SETTINGS_MIGRATIONS)
     initialize_database_file(defaults.learning_db_path, LEARNING_MIGRATIONS)
+
+    from .modules.task_runtime.application import manager as task_runtime_manager
+    task_runtime_manager.initialize_task_store()
 
     with settings_connection() as conn:
         existing_rows = conn.execute("SELECT key, value_json FROM settings").fetchall()
@@ -139,6 +142,7 @@ def init_databases() -> None:
                     "UPDATE settings SET value_json=?, updated_at=CURRENT_TIMESTAMP WHERE key=?",
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
+    _sync_learning_module_settings(get_settings())
 
 def get_settings() -> dict[str, Any]:
     with settings_connection() as conn:
@@ -149,6 +153,12 @@ def get_settings() -> dict[str, Any]:
     return settings
 
 
+def _sync_learning_module_settings(settings: dict[str, Any]) -> None:
+    from .modules.learning.infrastructure.settings import SUPPORTED_SETTING_KEYS
+    payload = {key: settings[key] for key in SUPPORTED_SETTING_KEYS if key in settings}
+    os.environ["LEARNING_SETTINGS_JSON"] = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+
 def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     """Apply validated settings until process restart without writing them to disk."""
     unknown = set(values) - set(SETTING_DEFAULTS)
@@ -157,6 +167,7 @@ def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     with _RUNTIME_SETTINGS_LOCK:
         _RUNTIME_SETTINGS_OVERRIDES.update(values)
     settings = get_settings()
+    _sync_learning_module_settings(settings)
     from .modules.llm_runtime import ollama as llm_runtime
     llm_runtime.configure_runtime(settings=settings)
     return settings
