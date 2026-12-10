@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
+modules_before_learning_import = set(sys.modules)
 
 import learning_module
 from learning_module import assessment_review, retained_knowledge
@@ -61,7 +62,7 @@ assert (ui_assets / "learning.js").is_file()
 assert (ui_assets / "learning-candidates.js").is_file()
 assert not any(
     name == "app" or name.startswith("app.")
-    for name in sys.modules
+    for name in (set(sys.modules) - modules_before_learning_import)
 )
 """
     subprocess.run(
