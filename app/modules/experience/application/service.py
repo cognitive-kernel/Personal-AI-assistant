@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 from typing import Any, Callable, Mapping
 
 from . import records, retrieval
@@ -16,20 +17,28 @@ ProviderUnavailableError = http_clients.LLMUnavailable
 ollama = http_clients.llm_runtime
 
 
+@contextmanager
 def task_mutation_guard(
     task_context: Any,
     *,
     expected_task_type: str,
     expected_payload: dict[str, Any],
 ):
-    """Use a module-owned RemoteTaskContext and its HTTP-backed lease fence."""
+    """Hold the Task Runtime lease fence across the full Experience mutation."""
     mutation_guard = getattr(task_context, "mutation_guard", None)
     if not callable(mutation_guard):
         raise TypeError("Experience requires its module-owned HTTP Task Runtime context.")
-    return mutation_guard(
+    with mutation_guard(
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
-    )
+    ) as assert_current:
+        if callable(assert_current):
+            assert_current()
+        try:
+            yield
+        finally:
+            if callable(assert_current):
+                assert_current()
 
 
 def init_experience_tables() -> None:
