@@ -228,7 +228,7 @@ def test_research_task_persists_sources_outline_and_starts_only_first_lesson(
         discovered.append((query, limit))
         return [_source(len(discovered))]
 
-    monkeypatch.setattr(web_sources, "discover_sources", fake_discover)
+    monkeypatch.setattr(learning_curriculum_tasks.web_sources, "discover_sources", fake_discover)
     model_calls = []
     monkeypatch.setattr(
         learning_curriculum_tasks.ollama,
@@ -404,7 +404,7 @@ def test_research_retains_sparse_or_missing_sources_without_blocking_curriculum(
     learning_store, monkeypatch, discovered_sources
 ):
     monkeypatch.setattr(
-        web_sources, "discover_sources",
+        learning_curriculum_tasks.web_sources, "discover_sources",
         lambda *_args, **_kwargs: discovered_sources,
     )
     context = RecordingContext()

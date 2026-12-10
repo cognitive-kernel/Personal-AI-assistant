@@ -553,7 +553,8 @@ def test_resource_plan_api_reports_eligible_candidate_and_rejects_stale_evidence
              "source_content_sha256": "a" * 64, "review_status": "accepted", "is_current": 1},
         ],
     }
-    monkeypatch.setattr(cloud_resources, "list_candidates", lambda limit=100: [candidate])
+    from app.modules.cloud_resources.infrastructure import repository as cloud_resources_repository
+    monkeypatch.setattr(cloud_resources_repository, "list_candidates", lambda **kwargs: [candidate])
 
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
         eligible = client.post(
