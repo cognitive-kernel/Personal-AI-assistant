@@ -10,12 +10,23 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, Iterator
+from typing import Callable, Iterable, Iterator
 
 _MODULE_NAME = "learning"
 _DB_ENV = "LEARNING_MODULE_DB_PATH"
 _DB_FILENAME = "learning.sqlite3"
 _MIGRATION_TABLE = "module_schema_migrations"
+_DATABASE_PATH_PROVIDER: Callable[[], str | Path] | None = None
+_DATABASE_PATH_PROVIDER_LOCK = threading.RLock()
+
+
+def configure_database_path(provider: Callable[[], str | Path] | None) -> None:
+    """Allow a Host composition root to choose a separate module-owned file."""
+    if provider is not None and not callable(provider):
+        raise TypeError("Learning database path provider must be callable.")
+    global _DATABASE_PATH_PROVIDER
+    with _DATABASE_PATH_PROVIDER_LOCK:
+        _DATABASE_PATH_PROVIDER = provider
 
 
 class ModuleDatabaseError(RuntimeError):
@@ -58,6 +69,13 @@ def database_path() -> Path:
     configured = os.getenv(_DB_ENV)
     if configured and configured.strip():
         return Path(configured).expanduser().resolve()
+    with _DATABASE_PATH_PROVIDER_LOCK:
+        provider = _DATABASE_PATH_PROVIDER
+    if provider is not None:
+        supplied = provider()
+        if not isinstance(supplied, (str, Path)):
+            raise TypeError("Learning database path provider must return a path.")
+        return Path(supplied).expanduser().resolve()
     return (Path.home() / ("." + _MODULE_NAME) / _DB_FILENAME).resolve()
 
 
@@ -237,3 +255,6 @@ def learning_connection():
     """Return a transaction context for the Learning-owned private database."""
     ensure_initialized()
     return connection()
+
+
+__all__ = ["ModuleDatabaseError", "UntrackedSchemaError", "Migration", "configure_database_path", "database_path", "connect", "connection", "initialize_store", "ensure_initialized", "learning_connection"]
