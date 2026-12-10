@@ -223,6 +223,28 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_candidate_reviews_verdict ON knowledge_candidate_reviews(candidate_id, verdict, review_kind)",
         ),
     ),
+    Migration(
+        5,
+        "assessment-semantic-review-parent-integrity-v2",
+        (
+            """CREATE TABLE assessment_semantic_reviews_v5 (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                attempt_id INTEGER NOT NULL UNIQUE REFERENCES assessment_attempts(id) ON DELETE CASCADE,
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                model TEXT NOT NULL,
+                review_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )""",
+            """INSERT INTO assessment_semantic_reviews_v5(
+                   id, attempt_id, job_id, model, review_json, created_at
+               )
+               SELECT id, attempt_id, job_id, model, review_json, created_at
+               FROM assessment_semantic_reviews""",
+            "DROP TABLE assessment_semantic_reviews",
+            "ALTER TABLE assessment_semantic_reviews_v5 RENAME TO assessment_semantic_reviews",
+            "CREATE INDEX idx_assessment_semantic_reviews_job ON assessment_semantic_reviews(job_id, created_at DESC)",
+        ),
+    ),
     # END GENERATED LEARNING SCHEMA
 )
 
