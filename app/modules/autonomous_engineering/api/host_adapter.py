@@ -268,9 +268,12 @@ def _workflow_runs(gh: str) -> list[dict[str, Any]]:
 
 
 def _verified_workflow_run(gh: str, run_id: int) -> dict[str, Any]:
-    return _run_history.verified_workflow_run(
-        gh, run_id, workflow=_WORKFLOW, github_api_json=_github_api_json
-    )
+    try:
+        return _run_history.verified_workflow_run(
+            gh, run_id, workflow=_WORKFLOW, github_api_json=_github_api_json
+        )
+    except _run_history.RunHistoryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
 
 def _read_run_diagnostics(run_id: int) -> dict[str, Any] | None:
