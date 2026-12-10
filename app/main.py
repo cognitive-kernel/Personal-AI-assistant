@@ -15,9 +15,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, sandbox_tasks, storage_health, storage_routes, task_manager
+from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
+from .modules import sandbox as sandbox_module
 from .modules.learning.api.task_lifecycle import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
@@ -502,10 +503,9 @@ def startup() -> None:
     system_handlers = discover_task_handlers(module_names={"cloud_resources"})
     # Sandbox task types are dispatched through module-owned HTTP endpoints.
     programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
-    sandbox_language_handler = sandbox_tasks.handler_from_environment(allow_language_runners=True, expected_task_type=sandbox_tasks.SANDBOX_LANGUAGE_TASK_TYPE)
     # Experience tests are dispatched only through its manifest-declared HTTP endpoint.
     programming_handlers.update(discover_task_handlers(module_names={"experience"}))
-    factual_verification_handler = factual_verification_tasks.handler_from_environment(sandbox_language_handler)
+    factual_verification_handler = factual_verification_tasks.handler_from_environment(None)
     if factual_verification_handler is not None:
         programming_handlers[factual_verification_tasks.FACTUAL_VERIFY_TASK_TYPE] = factual_verification_handler
 
@@ -528,7 +528,7 @@ def startup() -> None:
             programming_handlers,
             int(settings.get("programming_max_concurrent_jobs", 1)),
             "programming-worker",
-            sandbox_tasks.cleanup_terminal_containers if sandbox_language_handler is not None else None,
+            sandbox_module.cleanup_terminal_containers,
         ))
 
     _task_runtimes = []
