@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ... import learning, task_manager
-from ...learning_tasks import enqueue_learning_task
+from ...modules.learning.api.task_lifecycle import enqueue_learning_task
 from .task_routes import require_loopback_client
 
 router = APIRouter(
