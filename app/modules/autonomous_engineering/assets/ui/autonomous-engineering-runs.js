@@ -261,8 +261,8 @@
 
   $("refresh-runs").addEventListener("click", refreshRuns);
 
-  $("delete-completed-runs").addEventListener("click", async () => {
-    const button = $("delete-completed-runs");
+  document.querySelector('[id="delete-completed-runs"]').addEventListener("click", async () => {
+    const button = document.querySelector('[id="delete-completed-runs"]');
     const status = $("cleanup-agent-status");
     if (!window.confirm("تمام اجراهای پایان‌یافتهٔ Workflow عامل مهندسی از تاریخچهٔ GitHub حذف شوند؟ اجراهای فعال/صف‌شده و همهٔ وظایف، Checkpointها و PRها حفظ می‌شوند. این حذف قابل بازگشت نیست.")) return;
     button.disabled = true;
