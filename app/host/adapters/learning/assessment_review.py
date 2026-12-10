@@ -6,7 +6,7 @@ import sys
 from app import db as _host_db
 from app import ollama as _host_ollama
 from app.modules.learning import assessment_review as _implementation
-from app.modules.learning.infrastructure.database import learning_connection as _learning_connection
+from app.modules.learning import learning_connection as _learning_connection
 
 
 def _load_assessment_attempt(job_id: int, attempt_id: int):
