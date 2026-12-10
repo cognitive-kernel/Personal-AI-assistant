@@ -1,4 +1,7 @@
 """Host adapter that mounts Task Runtime's public standalone HTTP API."""
+from __future__ import annotations
+
+from app import learning_tasks as _learning_tasks
 from app.modules.task_runtime.api import (
     TaskCreateRequest,
     TaskPriorityRequest,
@@ -9,8 +12,19 @@ from app.modules.task_runtime.api import (
     require_loopback_client,
 )
 
+def _on_task_cancelled(task: dict) -> None:
+    """Synchronize Learning's durable job state after generic task cancellation."""
+    if not isinstance(task, dict) or task.get("task_type") != _learning_tasks.LEARNING_TASK_TYPE:
+        return
+    payload = task.get("payload")
+    job_id = payload.get("job_id") if isinstance(payload, dict) else None
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        return
+    _learning_tasks.cancel_learning_job(job_id)
+
+
 FEATURE_MANAGED_TASK_TYPES = get_managed_task_types()
-router = create_router()
+router = create_router(on_cancel=_on_task_cancelled)
 
 # Transitional endpoint aliases for existing Host integrations.
 for _route in router.routes:
