@@ -1,7 +1,7 @@
 """Public Research plan-task entrypoint with module-owned dependencies."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 from ..application import chat as research_chat
 from ..application.plan_task import (
@@ -37,14 +37,20 @@ def run_plan_task(
     context: Any,
     *,
     interruption_exceptions: tuple[type[BaseException], ...] = (),
+    build_plan_provider: Callable[[str, int], list[dict[str, str]]] | None = None,
+    answer_provider: Callable[[str], str] | None = None,
 ) -> dict[str, Any]:
     """Execute/resume a plan using only Research-owned HTTP and persistence adapters."""
     return run_research_plan_task(
         payload,
         checkpoint,
         context,
-        build_plan=lambda goal, max_steps: build_research_plan(goal, max_steps=max_steps),
-        answer=research_chat.answer,
+        build_plan=(
+            build_plan_provider
+            if build_plan_provider is not None
+            else lambda goal, max_steps: build_research_plan(goal, max_steps=max_steps)
+        ),
+        answer=answer_provider if answer_provider is not None else research_chat.answer,
         interruption_exceptions=interruption_exceptions,
         record_run=record_run,
     )
