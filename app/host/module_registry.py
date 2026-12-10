@@ -104,21 +104,25 @@ def discover_task_handlers(
         task_types = config.get("task_types")
         token_env = config.get("token_env")
         timeout_ms = config.get("timeout_ms", 30000)
+        invalid_fields = []
+        if config.get("contract") != "module-task-execution":
+            invalid_fields.append("contract")
+        if config.get("contract_version") != 1:
+            invalid_fields.append("contract_version")
+        if not isinstance(endpoint, str) or not endpoint.startswith("/") or "?" in endpoint or "#" in endpoint:
+            invalid_fields.append("endpoint")
         if (
-            config.get("contract") != "module-task-execution"
-            or config.get("contract_version") != 1
-            or not isinstance(endpoint, str)
-            or not endpoint.startswith("/")
-            or "?" in endpoint
-            or "#" in endpoint
-            or not isinstance(task_types, list)
+            not isinstance(task_types, list)
             or not task_types
             or any(not isinstance(item, str) or not item.strip() for item in task_types)
-            or isinstance(timeout_ms, bool)
-            or not isinstance(timeout_ms, int)
-            or not 100 <= timeout_ms <= 300000
         ):
-            raise ModuleRegistryError(f"Invalid task handler contract in module: {module_name}")
+            invalid_fields.append("task_types")
+        if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or not 100 <= timeout_ms <= 300000:
+            invalid_fields.append("timeout_ms")
+        if invalid_fields:
+            raise ModuleRegistryError(
+                f"Invalid task handler contract in module: {module_name} ({', '.join(invalid_fields)})"
+            )
         module_base_env = config.get("base_url_env")
         if base_url is not None:
             resolved_base = origin
