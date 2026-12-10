@@ -16,6 +16,13 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.db"))
     db.init_databases()
+    # Research persists audit records through Chat's versioned HTTP contract in
+    # production; this unit test exercises the receiving service without a live server.
+    monkeypatch.setattr(
+        chat_research.chat_audit,
+        "record_research_run",
+        chat_audit.record_research_run,
+    )
 
 
 def test_research_audit_stores_hashes_and_provenance_without_raw_content(tmp_path, monkeypatch):
