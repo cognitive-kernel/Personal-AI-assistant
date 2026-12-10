@@ -228,7 +228,12 @@ LEARNING_MIGRATIONS = (
         5,
         "allow-sparse-learning-path-research-sources-v1",
         (
+            # Preserve dependent rows while rebuilding the parent table. SQLite
+            # rewrites inbound foreign keys to the renamed parent, so both child
+            # tables must be rebuilt as well to point at the new canonical table.
             "DROP INDEX IF EXISTS idx_learning_path_research_created",
+            "ALTER TABLE learning_path_coverage RENAME TO learning_path_coverage_legacy",
+            "ALTER TABLE learning_release_watch RENAME TO learning_release_watch_legacy",
             "ALTER TABLE learning_path_research RENAME TO learning_path_research_legacy",
             """CREATE TABLE learning_path_research (
                 path_id INTEGER PRIMARY KEY REFERENCES learning_paths(id) ON DELETE CASCADE,
@@ -248,8 +253,43 @@ LEARNING_MIGRATIONS = (
             SELECT path_id, requested_topic, outline_json, outline_sha256,
                    model_name, model_selection_json, source_count, sources_json, created_at
             FROM learning_path_research_legacy""",
+            """CREATE TABLE learning_path_coverage (
+                path_id INTEGER PRIMARY KEY REFERENCES learning_path_research(path_id) ON DELETE CASCADE,
+                subject_map_json TEXT NOT NULL DEFAULT '[]',
+                release_ledger_json TEXT NOT NULL DEFAULT '[]',
+                unresolved_gaps_json TEXT NOT NULL DEFAULT '[]',
+                coverage_audit_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """INSERT INTO learning_path_coverage(
+                path_id, subject_map_json, release_ledger_json,
+                unresolved_gaps_json, coverage_audit_json, updated_at
+            )
+            SELECT path_id, subject_map_json, release_ledger_json,
+                   unresolved_gaps_json, coverage_audit_json, updated_at
+            FROM learning_path_coverage_legacy""",
+            """CREATE TABLE learning_release_watch (
+                path_id INTEGER PRIMARY KEY REFERENCES learning_path_research(path_id) ON DELETE CASCADE,
+                status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'superseded', 'paused')),
+                last_checked_at TEXT,
+                next_check_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_source_fingerprint TEXT NOT NULL DEFAULT '',
+                last_task_id INTEGER,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """INSERT INTO learning_release_watch(
+                path_id, status, last_checked_at, next_check_at,
+                last_source_fingerprint, last_task_id, created_at, updated_at
+            )
+            SELECT path_id, status, last_checked_at, next_check_at,
+                   last_source_fingerprint, last_task_id, created_at, updated_at
+            FROM learning_release_watch_legacy""",
+            "DROP TABLE learning_path_coverage_legacy",
+            "DROP TABLE learning_release_watch_legacy",
             "DROP TABLE learning_path_research_legacy",
             "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC, path_id)",
+            "CREATE INDEX idx_learning_release_watch_due ON learning_release_watch(status, next_check_at, path_id)",
         ),
     ),
 )
