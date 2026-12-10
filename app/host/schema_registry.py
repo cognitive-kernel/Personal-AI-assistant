@@ -57,6 +57,8 @@ _LEGACY_LEARNING_DATA_TABLES = tuple(sorted((
 _MODULE_EXPORTED_LEGACY_TABLES = frozenset((
     *_EXPERIENCE_LEGACY_DATA_TABLES,
     *_KNOWLEDGE_LEGACY_DATA_TABLES,
+    "self_improvement_proposals",
+    "self_improvement_events",
 ))
 
 _KNOWLEDGE_FACTUAL_TRANSFERRED: set[tuple[str, str]] = set()
@@ -952,6 +954,59 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             initialized_version = initialize_connection(connection, migration_list)
 
         if migration_list == LEARNING_MIGRATIONS:
+            from app.modules.self_improvement.infrastructure import database as self_improvement_database
+            from app.modules.self_improvement.infrastructure import repository as self_improvement_repository
+
+            if not os.environ.get("SELF_IMPROVEMENT_DB_PATH", "").strip():
+                self_improvement_database_path = target.parent / "self_improvement.sqlite3"
+                os.environ["SELF_IMPROVEMENT_DB_PATH"] = str(self_improvement_database_path)
+            if self_improvement_database.database_path() == target.resolve():
+                raise RuntimeError("Self-improvement storage must be separate from the Learning database.")
+
+            with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
+                legacy_tables = {
+                    str(row[0]) for row in probe.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table'"
+                    )
+                }
+            if {"self_improvement_proposals", "self_improvement_events"} <= legacy_tables:
+                proposal_rows, proposal_sequence = _read_legacy_table_export(
+                    target,
+                    "self_improvement_proposals",
+                    (
+                        "id","title","rationale","patch_text","patch_sha256","status",
+                        "base_commit_sha","validation_report_json","static_check_json",
+                        "static_checked_at","created_at","updated_at","validated_at",
+                        "approved_at","rejected_at",
+                    ),
+                )
+                event_rows, event_sequence = _read_legacy_table_export(
+                    target,
+                    "self_improvement_events",
+                    ("id","proposal_id","event_type","actor","details_json","created_at"),
+                )
+                imported_proposals = _import_legacy_module_export(target.parent, {
+                    "format": "self-improvement-proposals-export",
+                    "version": 1,
+                    "proposals": proposal_rows,
+                    "events": event_rows,
+                    "sequences": {
+                        "self_improvement_proposals": proposal_sequence,
+                        "self_improvement_events": event_sequence,
+                    },
+                }, self_improvement_repository.import_legacy_proposals_export)
+                if imported_proposals != {
+                    "proposals": len(proposal_rows),
+                    "events": len(event_rows),
+                }:
+                    raise RuntimeError("Learning-to-Self-improvement transfer failed validation.")
+                with closing(sqlite3.connect(str(target), timeout=10)) as cleanup:
+                    cleanup.execute("PRAGMA foreign_keys=ON")
+                    cleanup.execute("BEGIN IMMEDIATE")
+                    cleanup.execute("DROP TABLE self_improvement_events")
+                    cleanup.execute("DROP TABLE self_improvement_proposals")
+                    cleanup.commit()
+
             factual_domain_tables = (
                 "factual_knowledge", "factual_evidence", "factual_tests",
                 "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
