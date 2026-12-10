@@ -223,6 +223,7 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_candidate_reviews_verdict ON knowledge_candidate_reviews(candidate_id, verdict, review_kind)",
         ),
     ),
+    # END GENERATED LEARNING SCHEMA
     Migration(
         5,
         "allow-sparse-learning-path-research-sources-v1",
@@ -251,7 +252,6 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC, path_id)",
         ),
     ),
-    # END GENERATED LEARNING SCHEMA
 )
 
 
