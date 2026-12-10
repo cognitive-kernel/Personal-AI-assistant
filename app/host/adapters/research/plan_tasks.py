@@ -26,8 +26,18 @@ def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
     return _default_build_research_plan(goal, max_steps=max_steps)
 
 
+def _answer_with_host_chat(
+    question: str,
+    history: list[dict[str, str]] | None = None,
+    *,
+    checkpoint=None,
+):
+    """Preserve the public Research chat contract, including checkpoint callbacks."""
+    return chat_research.answer(question, history, checkpoint=checkpoint)
+
+
 _plan_api.build_research_plan = lambda goal, max_steps: build_plan(goal, max_steps=max_steps)
-_plan_api.answer = lambda question: chat_research.answer(question)
+_plan_api.answer = _answer_with_host_chat
 
 
 def _valid_checkpoint(value: Any, max_steps: int):
