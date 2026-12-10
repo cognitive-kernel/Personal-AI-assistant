@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Any
 
+from .... import chat_research
+from ....modules.research.api import plan_tasks as _plan_api
 from ....modules.research.api.plan_tasks import (
     RESEARCH_PLAN_TASK_TYPE as _RESEARCH_PLAN_TASK_TYPE,
+    build_research_plan as _default_build_research_plan,
     ResearchPlanValidationError,
-    build_research_plan,
     parse_plan_response,
     run_plan_task,
     validate_plan,
@@ -20,8 +22,22 @@ _MAX_ANSWER_CHARS = 12000
 
 
 def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
-    """Compatibility entrypoint backed only by Research-owned adapters."""
-    return build_research_plan(goal, max_steps=max_steps)
+    """Compatibility entrypoint backed by the Host Research planner port."""
+    return _default_build_research_plan(goal, max_steps=max_steps)
+
+
+def _answer_with_host_chat(
+    question: str,
+    history: list[dict[str, str]] | None = None,
+    *,
+    checkpoint=None,
+):
+    """Preserve the public Research chat contract, including checkpoint callbacks."""
+    return chat_research.answer(question, history, checkpoint=checkpoint)
+
+
+_plan_api.build_research_plan = lambda goal, max_steps: build_plan(goal, max_steps=max_steps)
+_plan_api.answer = _answer_with_host_chat
 
 
 def _valid_checkpoint(value: Any, max_steps: int):
