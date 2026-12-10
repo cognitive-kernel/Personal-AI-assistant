@@ -60,5 +60,13 @@ LEGACY_MIGRATIONS = (
             "CREATE INDEX idx_self_improvement_events_proposal ON self_improvement_events(proposal_id, id)",
         ),
     ),
+    (
+        59,
+        "retire-legacy-self-improvement-ledger",
+        (
+            "DROP TABLE IF EXISTS self_improvement_events",
+            "DROP TABLE IF EXISTS self_improvement_proposals",
+        ),
+    ),
 
 )
