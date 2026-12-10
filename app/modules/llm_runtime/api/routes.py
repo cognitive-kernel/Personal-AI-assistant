@@ -41,7 +41,7 @@ class EmbeddingsRequest(BaseModel):
 
 def _provider_error(exc: Exception) -> HTTPException:
     retryable = bool(getattr(exc, "retryable", False))
-    return HTTPException(status_code=503 if retryable else 422, detail=str(exc))
+    return HTTPException(status_code=503 if retryable else 422, detail="LLM provider request failed.")
 
 
 @router.get("/health")
