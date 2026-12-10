@@ -141,4 +141,4 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
     return {"contract_version": 1, "result": result}
 
 
-__all__ = ["LearningTaskExecutionRequest", "router", "execute_learning_task"]
+__all__ = ["LearningTaskExecutionRequest", "RemoteTaskContext", "LearningTaskInterrupted", "KNOWLEDGE_VALIDATE_TASK_TYPE", "handle_validate_candidate", "router", "execute_learning_task"]
