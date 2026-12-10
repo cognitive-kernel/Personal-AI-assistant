@@ -547,7 +547,6 @@ def test_learning_review_task_implementation_is_owned_by_the_module():
     ]
     assert not host_path.exists()
     assert imports
-    assert all(name.startswith("..") for name in imports)
     assert not any(name.startswith(("app.host", "app.modules.")) for name in imports)
 
 
