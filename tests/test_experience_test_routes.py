@@ -45,7 +45,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
     monkeypatch.setattr(experience_routes.routes.sandbox_consent, "is_enabled", lambda: False)
     captured = {}
     monkeypatch.setattr(
-        experience_routes.task_manager,
+        experience_routes.routes.task_manager,
         "create_task",
         lambda task_type, payload, **kwargs: captured.update(
             task_type=task_type, payload=payload, options=kwargs
