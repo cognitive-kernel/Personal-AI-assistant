@@ -26,6 +26,16 @@ LEARNING_TASK_TYPE = "learning.run_job"
 _TERMINAL_LEARNING_STATUSES = {"completed", "rejected", "cancelled"}
 
 
+def _resolve_task_ports(task_runtime=None, learning_connection=None):
+    if task_runtime is None:
+        from ..infrastructure.task_runtime_adapter import task_runtime as module_task_runtime
+        task_runtime = module_task_runtime
+    if learning_connection is None:
+        from ..infrastructure.database import learning_connection as module_learning_connection
+        learning_connection = module_learning_connection
+    return task_runtime, learning_connection
+
+
 def enqueue_learning_task(
     job_id: int,
     *,
@@ -33,10 +43,11 @@ def enqueue_learning_task(
     task_context: Any | None = None,
     expected_task_type: str | None = None,
     expected_payload: dict[str, Any] | None = None,
-    task_runtime: Any,
-    learning_connection: Callable[[], Any],
+    task_runtime: Any | None = None,
+    learning_connection: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
     """Enqueue or boundedly recover a learning job without discarding queue history."""
+    task_runtime, learning_connection = _resolve_task_ports(task_runtime, learning_connection)
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         raise ValueError("job_id must be a positive integer")
 
@@ -106,13 +117,14 @@ def enqueue_learning_task(
     return recovery
 
 
-def reconcile_queued_learning_tasks(*, task_runtime: Any, learning_connection: Callable[[], Any], enqueue_task: Callable[[int], Any] | None = None) -> int:
+def reconcile_queued_learning_tasks(*, task_runtime: Any | None = None, learning_connection: Callable[[], Any] | None = None, enqueue_task: Callable[[int], Any] | None = None) -> int:
     """Repair each queued/running learning record independently.
 
     A single malformed record or transient enqueue failure must not starve later
     jobs or prevent application startup. Failed records are logged and retried
     by the next startup/maintenance reconciliation cycle.
     """
+    task_runtime, learning_connection = _resolve_task_ports(task_runtime, learning_connection)
     with learning_connection() as conn:
         rows = conn.execute(
             "SELECT id FROM learning_jobs WHERE status IN ('queued', 'running') ORDER BY id"
@@ -182,10 +194,11 @@ def list_learning_escalations(
     status: str = "pending",
     limit: int = 50,
     *,
-    task_runtime: Any,
-    learning_connection: Callable[[], Any],
+    task_runtime: Any | None = None,
+    learning_connection: Callable[[], Any] | None = None,
 ) -> list[dict[str, Any]]:
     """List durable human-review items, prioritizing task priority and recency."""
+    task_runtime, learning_connection = _resolve_task_ports(task_runtime, learning_connection)
     if status not in {"pending", "reviewed", "dismissed"}:
         raise ValueError("Unsupported escalation status.")
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
@@ -218,9 +231,10 @@ def resolve_learning_escalation(
     status: str,
     review_note: str = "",
     *,
-    learning_connection: Callable[[], Any],
+    learning_connection: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
     """Resolve a pending escalation without altering the underlying lesson or evidence."""
+    _, learning_connection = _resolve_task_ports(None, learning_connection)
     if isinstance(escalation_id, bool) or not isinstance(escalation_id, int) or escalation_id < 1:
         raise ValueError("escalation_id must be a positive integer.")
     if status not in {"reviewed", "dismissed"}:
@@ -252,8 +266,9 @@ def resolve_learning_escalation(
     return dict(updated)
 
 
-def cancel_learning_task(job_id: int, *, task_runtime: Any) -> dict[str, Any] | None:
+def cancel_learning_task(job_id: int, *, task_runtime: Any | None = None) -> dict[str, Any] | None:
     """Cancel whichever durable queue task currently owns this learning job."""
+    task_runtime, _ = _resolve_task_ports(task_runtime, None)
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         raise ValueError("job_id must be a positive integer")
 
@@ -273,8 +288,9 @@ def cancel_learning_task(job_id: int, *, task_runtime: Any) -> dict[str, Any] | 
     return candidates[0] or candidates[1]
 
 
-def cancel_learning_job(job_id: int, *, task_runtime: Any, learning_connection: Callable[[], Any]) -> dict[str, Any] | None:
+def cancel_learning_job(job_id: int, *, task_runtime: Any | None = None, learning_connection: Callable[[], Any] | None = None) -> dict[str, Any] | None:
     """Synchronize generic task-API cancellation with the learning-domain record."""
+    task_runtime, learning_connection = _resolve_task_ports(task_runtime, learning_connection)
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         raise ValueError("job_id must be a positive integer")
     task = task_runtime.get_task_by_dedupe_key(f"learning-job:{job_id}")
