@@ -245,6 +245,33 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_assessment_semantic_reviews_job ON assessment_semantic_reviews(job_id, created_at DESC)",
         ),
     ),
+    Migration(
+        6,
+        "curriculum-research-source-count-flexibility-v1",
+        (
+            """CREATE TABLE learning_path_research_v6 (
+                path_id INTEGER PRIMARY KEY REFERENCES learning_paths(id) ON DELETE CASCADE,
+                requested_topic TEXT NOT NULL CHECK(length(trim(requested_topic)) BETWEEN 1 AND 300),
+                outline_json TEXT NOT NULL,
+                outline_sha256 TEXT NOT NULL CHECK(length(outline_sha256) = 64),
+                model_name TEXT NOT NULL CHECK(length(trim(model_name)) BETWEEN 1 AND 200),
+                model_selection_json TEXT NOT NULL DEFAULT '{}',
+                source_count INTEGER NOT NULL CHECK(source_count >= 0),
+                sources_json TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )""",
+            """INSERT INTO learning_path_research_v6(
+                   path_id, requested_topic, outline_json, outline_sha256, model_name,
+                   model_selection_json, source_count, sources_json, created_at
+               )
+               SELECT path_id, requested_topic, outline_json, outline_sha256, model_name,
+                      model_selection_json, source_count, sources_json, created_at
+               FROM learning_path_research""",
+            "DROP TABLE learning_path_research",
+            "ALTER TABLE learning_path_research_v6 RENAME TO learning_path_research",
+            "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC)",
+        ),
+    ),
     # END GENERATED LEARNING SCHEMA
 )
 
