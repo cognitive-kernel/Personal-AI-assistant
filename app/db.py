@@ -57,6 +57,7 @@ def init_databases() -> None:
     # Keep the Host compatibility database and the portable Learning module on
     # the same configured file so their foreign-key relationships remain valid.
     os.environ["LEARNING_MODULE_DB_PATH"] = str(defaults.learning_db_path)
+    os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
 
     from .schema_registry import (
         LEARNING_MIGRATIONS,
