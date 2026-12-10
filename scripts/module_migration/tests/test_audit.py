@@ -541,7 +541,9 @@ def test_learning_review_task_implementation_is_owned_by_the_module():
     imports = [
         node.module
         for node in ast.walk(tree)
-        if isinstance(node, ast.ImportFrom) and node.module
+        if isinstance(node, ast.ImportFrom)
+        and node.module
+        and node.module != "__future__"
     ]
     assert not host_path.exists()
     assert imports
