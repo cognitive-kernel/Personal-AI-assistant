@@ -321,7 +321,7 @@ def test_autonomous_engineering_page_and_navigation_are_present():
     assert 'id="dispatch-agent"' in page
     assert 'id="cancel-agent"' in page
     assert 'id="delete-completed-runs"' in page
-    assert 'id="delete-completed-runs"' in runs_script
+    assert '$("delete-completed-runs").addEventListener("click"' in runs_script
     assert 'request("runs?confirm=true", {method: "DELETE"})' in runs_script
     assert 'id="pause-agent"' in page
     assert 'id="resume-agent"' in page
