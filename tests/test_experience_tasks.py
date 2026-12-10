@@ -79,7 +79,7 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
         "test_name": "lease-fenced test",
         "source_code": "assert True",
         "timeout_seconds": 5,
-        "max_output_bytes": 1000,
+        "max_output_bytes": 1024,
     }
     task = task_manager.create_task(
         experience_tasks.EXPERIENCE_TEST_TASK_TYPE, payload, max_attempts=3
