@@ -44,7 +44,7 @@ from ..application.model_pull import get_model_pull, start_model_pull
 from ..infrastructure import native_config as _native_config
 from . import migration_service as _migration_service
 from ..application import status_adapters as _ollama_adapter
-from app.host.adapters.autonomous_engineering import status_adapters as _status_adapters
+from ..application import status_adapters as _status_adapters
 from ..application import runtime as _runtime
 from . import routes as _routes
 
@@ -336,17 +336,22 @@ router = None
 _ROUTE_HANDLER_EXPORTS: dict[str, Any] = {}
 
 
-def configure_router():
-    """Mount the module API with its own loopback authentication policy."""
-    global router, _ROUTE_HANDLER_EXPORTS
-    from app.host.adapters.autonomous_engineering import routes as host_routes
+def configure_router(*, setup_broker=None, broker_setup_error=None, status_adapters=None):
+    """Mount the module API with Host-owned capabilities injected at composition time."""
+    global router, _ROUTE_HANDLER_EXPORTS, _status_adapters
+    if status_adapters is not None:
+        _status_adapters = status_adapters
+    if setup_broker is None or broker_setup_error is None:
+        from ..infrastructure.broker_setup import BrokerSetupError, setup_state_broker
+        setup_broker = setup_broker or setup_state_broker
+        broker_setup_error = broker_setup_error or BrokerSetupError
 
     router, _ROUTE_HANDLER_EXPORTS = _routes.build_autonomous_engineering_router(
         resolve_dependency=_resolve_route_dependency,
         route_class=AutonomousEngineeringAPIRoute,
         loopback_dependency=require_loopback_client,
-        setup_broker=host_routes._setup_state_broker,
-        broker_setup_error=host_routes.BrokerSetupError,
+        setup_broker=setup_broker,
+        broker_setup_error=broker_setup_error,
     )
     globals().update(_ROUTE_HANDLER_EXPORTS)
     return router
