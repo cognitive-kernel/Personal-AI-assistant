@@ -1,2 +1,4 @@
-"""Compatibility import for the Host-composed Sandbox task handler."""
-from .host.adapters.sandbox_tasks import *
+"""Compatibility alias to the Sandbox module's task API."""
+import sys as _sys
+from .modules import sandbox as _implementation
+_sys.modules[__name__] = _implementation
