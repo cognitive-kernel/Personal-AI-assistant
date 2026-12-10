@@ -19,6 +19,8 @@ _EXPORTS = {
     "assert_task_owner": ("..application.tasks", "assert_task_owner"),
     "ResearchTaskInterrupted": ("..application.tasks", "ResearchTaskInterrupted"),
     "ResearchTaskValidationError": ("..domain.task_contracts", "ResearchTaskValidationError"),
+    "validate_payload": ("..domain.task_contracts", "validate_payload"),
+    "run_research_task": ("..domain.task_contracts", "run_research_task"),
     "TaskRuntimeUnavailable": ("..infrastructure.task_runtime_client", "TaskRuntimeUnavailable"),
     "ChatUnavailable": ("..infrastructure.chat_client", "ChatUnavailable"),
     "ChatConversationNotFound": ("..infrastructure.chat_client", "ChatConversationNotFound"),
@@ -27,6 +29,7 @@ _EXPORTS = {
 }
 
 __all__ = list(_EXPORTS)
+
 
 def __getattr__(name: str) -> Any:
     target = _EXPORTS.get(name)
@@ -37,6 +40,7 @@ def __getattr__(name: str) -> Any:
     value = module if attribute is None else getattr(module, attribute)
     globals()[name] = value
     return value
+
 
 def __dir__() -> list[str]:
     return sorted(set(globals()) | set(__all__))
