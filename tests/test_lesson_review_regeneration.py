@@ -10,7 +10,7 @@ def _make_review_fixture(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         path_id = int(
             conn.execute(
                 "INSERT INTO learning_paths(curriculum_slug, title) VALUES ('review-test', 'Review test')"
@@ -30,7 +30,7 @@ def _make_review_fixture(tmp_path, monkeypatch):
         )
 
     previous = learning.create_job("Topic A", path_topic_id=topic_a_id)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed', assessment_json=? WHERE id=?",
             (
@@ -83,7 +83,7 @@ def test_regeneration_uses_only_latest_review_for_same_topic(tmp_path, monkeypat
 
 def test_review_context_is_bounded_and_is_not_copied_into_source_text(tmp_path, monkeypatch):
     path_id, topic_a_id, _topic_b_id = _make_review_fixture(tmp_path, monkeypatch)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE lesson_reviews SET takeaway=?, issues=? WHERE job_id=(SELECT MIN(id) FROM learning_jobs WHERE path_topic_id=?)",
             ("T" * 3500, "I" * 3500, topic_a_id),
@@ -95,7 +95,7 @@ def test_review_context_is_bounded_and_is_not_copied_into_source_text(tmp_path, 
 
     monkeypatch.setattr(learning, "_enqueue_learning_job", lambda _job_id: {})
     job = learning.regenerate_topic_learning(path_id, topic_a_id)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         stored = conn.execute(
             "SELECT lesson_review_json FROM learning_jobs WHERE id=?", (job["id"],)
         ).fetchone()[0]
@@ -111,7 +111,7 @@ def test_regeneration_preserves_old_lesson_and_knowledge_as_history(
     tmp_path, monkeypatch
 ):
     path_id, topic_id, _topic_b_id = _make_review_fixture(tmp_path, monkeypatch)
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         previous = conn.execute(
             "SELECT id FROM learning_jobs WHERE path_topic_id=? ORDER BY id LIMIT 1",
             (topic_id,),
@@ -130,7 +130,7 @@ def test_regeneration_preserves_old_lesson_and_knowledge_as_history(
 
     replacement = learning.regenerate_topic_learning(path_id, topic_id)
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         old_job = conn.execute(
             "SELECT status, lesson, assessment_json FROM learning_jobs WHERE id=?",
             (previous_id,),

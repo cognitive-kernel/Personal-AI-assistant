@@ -9,6 +9,7 @@ from .routes import (
     HypothesisProposalRequest,
     RetainedKnowledgeHypothesisRequest,
 )
+from . import task_handlers as experience_tasks
 
 __all__ = [
     "create_app",
@@ -19,4 +20,5 @@ __all__ = [
     "ExperienceTestRunRequest",
     "HypothesisProposalRequest",
     "RetainedKnowledgeHypothesisRequest",
+    "experience_tasks",
 ]

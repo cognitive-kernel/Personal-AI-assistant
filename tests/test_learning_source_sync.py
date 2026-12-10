@@ -3,7 +3,6 @@ from types import SimpleNamespace
 import pytest
 
 from app import db, learning, learning_source_sync
-from app.db import learning_connection
 
 
 def _setup(tmp_path, monkeypatch):
@@ -11,7 +10,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         job_id = connection.execute(
             "INSERT INTO learning_jobs(topic, status, source_kind) VALUES (?, 'completed', 'web_retrieved')",
             ("Source sync test",),
@@ -150,7 +149,7 @@ def test_source_sync_backfills_existing_completed_lesson_from_stored_excerpt(tmp
     title = "Python tutorial"
     source_ref = "https://docs.python.org/3/tutorial/index.html"
     excerpt = "The Python tutorial describes language basics and practical examples."
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute("DELETE FROM learning_source_snapshots WHERE evidence_id=?", (evidence_id,))
         connection.execute(
             "INSERT INTO learning_source_text(job_id, content) VALUES (?, ?)",
