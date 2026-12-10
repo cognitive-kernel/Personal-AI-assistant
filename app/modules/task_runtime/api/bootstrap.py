@@ -12,9 +12,10 @@ from .routes import create_task_router
 from .security import require_loopback_client
 
 
-def create_router():
-    """Create the Task Runtime router using only this module's own services."""
+def create_router(*, on_cancel=None):
+    """Create the Task Runtime router with optional Host lifecycle notification."""
     return create_task_router(
+        on_cancel=on_cancel,
         task_service=task_service,
         require_client=require_loopback_client,
         feature_managed_task_types=get_managed_task_types(),

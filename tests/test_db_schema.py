@@ -5,7 +5,8 @@ from app import db, task_manager
 
 def _init_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
@@ -37,10 +38,22 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
             table: {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
             for table in learning_tables
         }
-        indexes = {
+        foreign_key_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+
+    from app.modules.task_runtime.infrastructure import database as task_runtime_database
+    with task_runtime_database.connection() as conn:
+        task_runtime_tables = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        task_runtime_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(task_queue)")
+        }
+        task_runtime_indexes = {
             row["name"] for row in conn.execute("PRAGMA index_list(task_queue)")
         }
-        foreign_key_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
 
     assert settings_tables == {
         "settings",
@@ -63,16 +76,16 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "lesson_reviews",
         "learning_paths",
         "learning_path_topics",
-        "task_queue",
     } <= learning_tables
     assert {"quality_json", "path_topic_id"} <= columns["learning_jobs"]
     assert not {"self_improvement_proposals", "self_improvement_events"} & learning_tables
-    assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= columns["task_queue"]
+    assert "task_queue" in task_runtime_tables
+    assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= task_runtime_columns
     assert {
-        "idx_task_queue_ready",
-        "idx_task_queue_lease",
-        "idx_task_queue_dedupe_key",
-    } <= indexes
+        "idx_task_runtime_ready",
+        "idx_task_runtime_lease",
+        "idx_task_runtime_dedupe_key",
+    } <= task_runtime_indexes
     assert foreign_key_violations == []
 
 

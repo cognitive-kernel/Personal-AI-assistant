@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from app import cloud_resources, db
+from app import cloud_resources, db, task_manager
 
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "run_target_host_baseline.py"
@@ -17,7 +17,9 @@ SPEC.loader.exec_module(baseline)
 
 def _configure(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task_runtime.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -27,6 +29,7 @@ def test_target_host_baseline_storage_summary_is_redacted_and_read_only(tmp_path
     _configure(tmp_path, monkeypatch)
     db.init_databases()
     cloud_resources.initialize_store()
+    task_manager.initialize_task_store()
 
     report = baseline.build_report()
 

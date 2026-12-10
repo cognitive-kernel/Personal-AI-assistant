@@ -33,7 +33,10 @@ def settings_connection() -> sqlite3.Connection:
     return _connect(defaults.settings_db_path)
 
 def learning_connection() -> sqlite3.Connection:
-    return _connect(defaults.learning_db_path)
+    """Compatibility entrypoint for the Learning module-owned database."""
+    from .modules.learning.api import learning_service as _learning_service
+
+    return _learning_service.learning_connection()
 
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
     r"-codex-(?:ctx(?:[0-9]+)?(?:-paa-[0-9]+-[0-9]+-[a-f0-9]{12})?|64k)$",
@@ -137,6 +140,11 @@ def init_databases() -> None:
                     "UPDATE settings SET value_json=?, updated_at=CURRENT_TIMESTAMP WHERE key=?",
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
+
+    # Learning owns its schema and database path. Initialize it through the
+    # public module entrypoint instead of creating a second legacy Host store.
+    with learning_connection():
+        pass
 
 def get_settings() -> dict[str, Any]:
     with settings_connection() as conn:
