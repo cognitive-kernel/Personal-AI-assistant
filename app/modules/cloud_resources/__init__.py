@@ -13,3 +13,11 @@ __all__ = ["ExtractedResourceClaim", "GenericPublicPageAdapter", "KaggleCliDocsA
 # Public module-owned discovery API; optional peers are reached through versioned HTTP clients.
 from . import discovery
 __all__.append("discovery")
+
+def database_path():
+    """Return the private Cloud Resources database path through the module API."""
+    from .infrastructure import database
+    return database.database_path()
+
+
+__all__.append("database_path")
