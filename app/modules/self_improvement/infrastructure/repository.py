@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
+import tempfile
 from pathlib import Path
 from typing import Any, Iterable
 
-from .database import connection, initialize_store
+from .database import configure_database_path, connection, database_path, initialize_store
 from ..domain.governance import GovernanceError, validate_patch_format
 
 
@@ -157,6 +159,103 @@ def import_legacy_proposals_export(export_path: str) -> dict[str, int]:
         if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ProposalRepositoryError("Self-improvement import failed integrity validation.")
     return {"proposals": len(proposals), "events": len(events)}
+
+
+
+def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
+    """Move the module-owned proposal ledger out of the former shared Learning database."""
+    source = Path(source_path).expanduser().resolve(strict=True)
+    if not source.is_file():
+        raise ValueError("Legacy Learning database must be a regular file.")
+    if not os.getenv("SELF_IMPROVEMENT_DB_PATH", "").strip():
+        configure_database_path(lambda: source.with_name("self_improvement.sqlite3"))
+    if database_path() == source:
+        raise ProposalRepositoryError("Self-improvement storage must be separate from Learning storage.")
+
+    proposal_columns = (
+        "id", "title", "rationale", "patch_text", "patch_sha256", "status",
+        "base_commit_sha", "validation_report_json", "static_check_json",
+        "static_checked_at", "created_at", "updated_at", "validated_at",
+        "approved_at", "rejected_at",
+    )
+    event_columns = (
+        "id", "proposal_id", "event_type", "actor", "details_json", "created_at",
+    )
+    with sqlite3.connect(source, timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
+        tables = {
+            str(row[0]) for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        present = {"self_improvement_proposals", "self_improvement_events"} & tables
+        if not present:
+            initialize_store()
+            return {"proposals": 0, "events": 0}
+        if present != {"self_improvement_proposals", "self_improvement_events"}:
+            raise ProposalRepositoryError("Legacy Self-improvement ledger is incomplete.")
+        proposals = [
+            dict(row) for row in conn.execute(
+                "SELECT " + ",".join(proposal_columns) +
+                " FROM self_improvement_proposals ORDER BY id"
+            )
+        ]
+        events = [
+            dict(row) for row in conn.execute(
+                "SELECT " + ",".join(event_columns) +
+                " FROM self_improvement_events ORDER BY id"
+            )
+        ]
+        sequence_rows = {
+            str(row["name"]): int(row["seq"])
+            for row in conn.execute(
+                "SELECT name, seq FROM sqlite_sequence WHERE name IN (?,?)",
+                ("self_improvement_proposals", "self_improvement_events"),
+            )
+        }
+
+    export = {
+        "format": "self-improvement-proposals-export",
+        "version": 1,
+        "proposals": proposals,
+        "events": events,
+        "sequences": {
+            "self_improvement_proposals": sequence_rows.get("self_improvement_proposals", 0),
+            "self_improvement_events": sequence_rows.get("self_improvement_events", 0),
+        },
+    }
+    with tempfile.TemporaryDirectory(prefix="self-improvement-migration-", dir=source.parent) as folder:
+        export_path = Path(folder) / "proposals.json"
+        export_path.write_text(
+            json.dumps(export, ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
+        imported = import_legacy_proposals_export(str(export_path))
+    expected = {"proposals": len(proposals), "events": len(events)}
+    if imported != expected:
+        raise ProposalRepositoryError("Legacy Self-improvement transfer failed count validation.")
+
+    with sqlite3.connect(source, timeout=10) as conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("BEGIN IMMEDIATE")
+        current_proposals = [
+            dict(row) for row in conn.execute(
+                "SELECT " + ",".join(proposal_columns) +
+                " FROM self_improvement_proposals ORDER BY id"
+            )
+        ]
+        current_events = [
+            dict(row) for row in conn.execute(
+                "SELECT " + ",".join(event_columns) +
+                " FROM self_improvement_events ORDER BY id"
+            )
+        ]
+        if current_proposals != proposals or current_events != events:
+            raise ProposalRepositoryError("Legacy Self-improvement ledger changed during transfer.")
+        conn.execute("DROP TABLE self_improvement_events")
+        conn.execute("DROP TABLE self_improvement_proposals")
+        conn.commit()
+    return expected
 
 
 def create_proposal(*, title: str, rationale: str, patch: str, base_commit_sha: str) -> dict[str, Any]:
