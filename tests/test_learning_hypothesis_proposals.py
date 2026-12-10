@@ -124,7 +124,7 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
             ).fetchone()
         return dict(row) if row is not None else None
 
-    monkeypatch.setattr(experience, "_RETAINED_KNOWLEDGE_PROVIDER", retained_knowledge)
+    monkeypatch.setattr(experience.learning_client, "get_retained_knowledge_item", retained_knowledge)
     monkeypatch.setattr(ollama, "chat", lambda *_args, **kwargs: json.dumps(_proposal()))
 
     items = experience.propose_hypotheses_from_retained_knowledge(
@@ -159,7 +159,7 @@ def test_experience_hypotheses_do_not_start_from_unretained_knowledge(tmp_path, 
             ).fetchone()
         return dict(row) if row is not None else None
 
-    monkeypatch.setattr(experience, "_RETAINED_KNOWLEDGE_PROVIDER", retained_knowledge)
+    monkeypatch.setattr(experience.learning_client, "get_retained_knowledge_item", retained_knowledge)
 
     with pytest.raises(ValueError, match="requires retained_after_review"):
         experience.propose_hypotheses_from_retained_knowledge(
