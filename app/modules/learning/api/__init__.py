@@ -34,4 +34,16 @@ def configure_host_ports(
     )
 
 
-__all__ = ["configure_host_ports"]
+def get_storage_contract() -> dict[str, Any]:
+    """Return read-only path and migration metadata for Host backup/health services."""
+    from ..infrastructure.database import database_path
+    from ..infrastructure.migrations import LEARNING_MIGRATIONS
+
+    return {
+        "database_path": str(database_path()),
+        "migration_table": "module_schema_migrations",
+        "migrations": LEARNING_MIGRATIONS,
+    }
+
+
+__all__ = ["configure_host_ports", "get_storage_contract"]
