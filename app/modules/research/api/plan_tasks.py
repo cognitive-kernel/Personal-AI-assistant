@@ -20,6 +20,10 @@ from ..infrastructure.repository import record_run
 
 RESEARCH_PLAN_TASK_TYPE = "research.plan"
 
+# Keep the callable as a module-level seam so Host composition and tests can
+# inject the answer adapter without reaching into Research internals.
+answer = research_chat.answer
+
 
 def build_research_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
     """Create a plan through Research's own Ollama HTTP client."""
