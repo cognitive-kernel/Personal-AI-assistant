@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 _MIGRATION_VERSION = 1
 _MIGRATION_NAME = "self-improvement-proposal-ledger"
