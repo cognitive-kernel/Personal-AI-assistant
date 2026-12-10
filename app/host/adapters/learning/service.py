@@ -33,12 +33,14 @@ _implementation.get_settings = _get_host_settings
 def _enqueue_host_learning_job(
     job_id,
     *,
+    priority=0,
     task_context=None,
     expected_task_type=None,
     expected_payload=None,
 ):
     return _learning_task_lifecycle.enqueue_learning_task(
         int(job_id),
+        priority=priority,
         task_context=task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
