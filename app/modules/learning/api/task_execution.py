@@ -6,7 +6,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
-from ..application import candidate_lifecycle, curriculum_tasks, knowledge_graph, practical, review_tasks, task_lifecycle
+from ..application import candidate_lifecycle, curriculum_tasks, practical, review_tasks, task_lifecycle
+from . import knowledge_graph as knowledge_graph_api
 from ..infrastructure import database as learning_database
 from ..infrastructure import ollama_client, task_runtime_adapter
 from ..infrastructure.task_runtime_adapter import LearningTaskInterrupted, RemoteTaskContext
@@ -69,8 +70,8 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                 result = curriculum_tasks.handle_curriculum_task(
                     request.payload, request.checkpoint, context
                 )
-            elif request.task_type == knowledge_graph.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE:
-                result = knowledge_graph.handle_review_graph_edge(
+            elif request.task_type == knowledge_graph_api.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE:
+                result = knowledge_graph_api.handle_review_graph_edge(
                     request.payload, request.checkpoint, context
                 )
             elif request.task_type == review_tasks.LEARNING_REVIEW_TASK_TYPE:
