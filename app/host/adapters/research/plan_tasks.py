@@ -3,29 +3,46 @@ from __future__ import annotations
 
 from typing import Any
 
+from .... import chat_research
+from ....modules.research.api import plan_tasks as _plan_api
 from ....modules.research.api.plan_tasks import (
     RESEARCH_PLAN_TASK_TYPE as _RESEARCH_PLAN_TASK_TYPE,
     ResearchPlanValidationError,
-    build_research_plan,
     parse_plan_response,
     run_plan_task,
     validate_plan,
     validate_plan_payload,
     validate_plan_checkpoint,
 )
+from ....modules.research.domain import planner as _research_planner
+from ....modules.research.infrastructure import ollama_client as _research_ollama
 from ....task_worker import PermanentTaskError, TaskInterrupted
 
 RESEARCH_PLAN_TASK_TYPE = _RESEARCH_PLAN_TASK_TYPE
-_MAX_ANSWER_CHARS = 12000
 
 
 def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
-    """Compatibility entrypoint backed only by Research-owned adapters."""
-    return build_research_plan(goal, max_steps=max_steps)
+    """Compatibility entrypoint backed by Research-owned, dynamically resolved ports."""
+    return _research_planner.build_plan(
+        goal, chat=_research_ollama.chat, max_steps=max_steps
+    )
+
+
+def _answer_with_host_chat(
+    question: str,
+    history: list[dict[str, str]] | None = None,
+    *,
+    checkpoint=None,
+):
+    return chat_research.answer(question, history, checkpoint=checkpoint)
+
+
+# Keep the module API isolated while resolving Host compatibility seams at call time.
+_plan_api.build_research_plan = lambda goal, max_steps: build_plan(goal, max_steps=max_steps)
+_plan_api.answer = _answer_with_host_chat
 
 
 def _valid_checkpoint(value: Any, max_steps: int):
-    """Compatibility entrypoint backed by the public Research contract."""
     return validate_plan_checkpoint(value, max_steps=max_steps)
 
 
@@ -38,7 +55,6 @@ def handle_research_plan_task(
     checkpoint: dict[str, Any] | None,
     context: Any,
 ) -> dict[str, Any]:
-    """Run a Research-owned plan while preserving Host task cancellation semantics."""
     try:
         return run_plan_task(
             payload,
