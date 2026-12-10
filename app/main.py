@@ -19,10 +19,10 @@ from . import backup_scheduler, assessment_review, browser_learning, chat_histor
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
 from .modules import sandbox as sandbox_module
+from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
 from .modules.learning.api.task_lifecycle import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
-from .task_runtime import TaskRuntime
 from .config import defaults
 from .hardware import detect_hardware, runtime_limits
 from .task_routes import require_loopback_client, router as task_router
@@ -353,7 +353,6 @@ def favicon() -> FileResponse:
     """Serve the local app icon so browsers do not log a missing favicon."""
     return FileResponse(STATIC_DIR / "favicon.ico", media_type="image/vnd.microsoft.icon")
 
-_task_runtimes: list[TaskRuntime] = []
 _startup_storage_error: str | None = None
 
 
@@ -398,7 +397,7 @@ def _maintain_learning_runtime() -> None:
 
 
 def startup() -> None:
-    global _task_runtimes, _startup_storage_error
+    global _startup_storage_error
     _startup_storage_error = None
     try:
         db.init_databases()
@@ -471,97 +470,63 @@ def startup() -> None:
             ai_learning_browser_automation.recover_pending_runs()
         except Exception:
             logger.exception("AI-learning persisted queue recovery failed; the dashboard remains available.")
-    if _task_runtimes and all(runtime.is_healthy for runtime in _task_runtimes):
-        # A fully healthy runtime set makes repeated startup calls idempotent.
+    if workers_running():
         backup_scheduler.start_backup_scheduler()
         return
-    if _task_runtimes:
-        # Do not treat a partially started worker set as healthy: that would leave
-        # missing task lanes permanently offline after a transient startup failure.
-        # Stop the surviving workers before rebuilding the complete set so a retry
-        # cannot create duplicate consumers for the same lane.
-        stopped = True
-        for runtime in _task_runtimes:
-            if runtime.is_running and not runtime.stop(timeout=10.0):
-                stopped = False
-                logger.error(
-                    "Cannot rebuild task runtimes because %s did not stop.",
-                    runtime.worker_prefix,
-                )
-        if not stopped:
-            backup_scheduler.start_backup_scheduler()
-            return
-        _task_runtimes = []
+
     settings = db.get_settings()
-    # Module task handlers are discovered from module.toml and called only over HTTP.
     chat_handlers = discover_task_handlers(module_names={"research"})
-    # Every Learning task type is dispatched through the module-owned versioned HTTP endpoint.
     learning_handlers = discover_task_handlers(module_names={"learning"})
-    # Programming's task handler is discovered from module.toml and called over HTTP.
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
-    # Cloud Resources execution is routed through its manifest-declared HTTP contract.
     system_handlers = discover_task_handlers(module_names={"cloud_resources"})
-    # Sandbox task types are dispatched through module-owned HTTP endpoints.
     programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
     programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
-    # Experience tests are dispatched only through its manifest-declared HTTP endpoint.
     programming_handlers.update(discover_task_handlers(module_names={"experience"}))
 
-    # Each runtime claims only its own task types, so slow learning or code-test
-    # work cannot consume the chat lane's worker slots.
-    runtime_specs: list[tuple[dict[str, Any], int, str, Any]] = []
+    try:
+        sandbox_module.cleanup_terminal_containers()
+    except Exception:
+        logger.exception("Sandbox startup cleanup failed; the module will retry on its next maintenance cycle.")
+
+    worker_lanes: list[dict[str, Any]] = []
     if chat_handlers:
-        runtime_specs.append((
-            chat_handlers,
-            int(settings.get("chat_max_concurrent_jobs", 1)),
-            "chat-worker",
-            None,
-        ))
-    runtime_specs.extend([
-        (learning_handlers, int(settings.get("learning_max_concurrent_jobs", 1)), "learning-worker", _maintain_learning_runtime),
-        (system_handlers, 1, "system-worker", None),
-    ])
+        worker_lanes.append({
+            "handlers": chat_handlers,
+            "worker_count": max(1, min(8, int(settings.get("chat_max_concurrent_jobs", 1)))),
+            "worker_prefix": "chat-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if learning_handlers:
+        worker_lanes.append({
+            "handlers": learning_handlers,
+            "worker_count": max(1, min(8, int(settings.get("learning_max_concurrent_jobs", 1)))),
+            "worker_prefix": "learning-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if system_handlers:
+        worker_lanes.append({
+            "handlers": system_handlers,
+            "worker_count": 1,
+            "worker_prefix": "system-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
     if programming_handlers:
-        runtime_specs.append((
-            programming_handlers,
-            int(settings.get("programming_max_concurrent_jobs", 1)),
-            "programming-worker",
-            sandbox_module.cleanup_terminal_containers,
-        ))
-
-    _task_runtimes = []
-    for lane_handlers, configured_workers, prefix, maintenance in runtime_specs:
-        runtime = TaskRuntime(
-            lane_handlers,
-            worker_count=max(1, min(8, configured_workers)),
-            worker_prefix=prefix,
-            poll_interval=0.5,
-            lease_seconds=300,
-            maintenance_callback=maintenance,
-            maintenance_interval=30.0,
-            restrict_task_types=True,
-        )
-        # Register before starting so lifespan shutdown can stop partially started runtimes.
-        _task_runtimes.append(runtime)
-        runtime.start()
-
-    # Preserve fail-closed behavior for tasks whose type has no registered handler.
-    known_task_types = tuple(
-        task_type for lane_handlers, _count, _prefix, _maintenance in runtime_specs
-        for task_type in lane_handlers
-    )
-    fallback_placeholder = "__unregistered_task_type__"
-    fallback_runtime = TaskRuntime(
-        {fallback_placeholder: lambda *_args: {"ok": True}},
-        worker_count=1,
-        worker_prefix="dead-letter-worker",
-        poll_interval=0.5,
-        lease_seconds=300,
-        exclude_task_types=known_task_types + (fallback_placeholder,),
-    )
-    # Track the fallback runtime before start for the same partial-start cleanup guarantee.
-    _task_runtimes.append(fallback_runtime)
-    fallback_runtime.start()
+        worker_lanes.append({
+            "handlers": programming_handlers,
+            "worker_count": max(1, min(8, int(settings.get("programming_max_concurrent_jobs", 1)))),
+            "worker_prefix": "programming-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if worker_lanes:
+        start_worker_lanes(worker_lanes)
     backup_scheduler.start_backup_scheduler()
 
 def shutdown() -> None:
@@ -572,9 +537,8 @@ def shutdown() -> None:
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
     backup_scheduler.stop_backup_scheduler(timeout=5.0)
-    for runtime in _task_runtimes:
-        if not runtime.stop(timeout=10.0):
-            logger.warning("Task runtime %s did not stop before the shutdown deadline.", runtime.worker_prefix)
+    if not stop_workers(timeout=10.0):
+        logger.warning("One or more module-owned Task Runtime worker lanes did not stop before the shutdown deadline.")
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
