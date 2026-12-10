@@ -38,7 +38,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
 ):
     experience_id = _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        experience_routes.experience_tasks,
+        experience_routes.routes.experience_tasks,
         "handler_from_environment",
         lambda: (lambda *_args, **_kwargs: {}),
     )
@@ -84,7 +84,7 @@ def test_experience_test_route_rejects_unplanned_test_and_missing_confirmation(
 ):
     experience_id = _setup(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        experience_routes.experience_tasks,
+        experience_routes.routes.experience_tasks,
         "handler_from_environment",
         lambda: (lambda *_args, **_kwargs: {}),
     )
