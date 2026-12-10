@@ -958,8 +958,9 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             from app.modules.self_improvement.infrastructure import repository as self_improvement_repository
 
             if not os.environ.get("SELF_IMPROVEMENT_DB_PATH", "").strip():
-                self_improvement_database_path = target.parent / "self_improvement.sqlite3"
-                os.environ["SELF_IMPROVEMENT_DB_PATH"] = str(self_improvement_database_path)
+                self_improvement_database.configure_database_path(
+                    lambda: target.parent / "self_improvement.sqlite3"
+                )
             if self_improvement_database.database_path() == target.resolve():
                 raise RuntimeError("Self-improvement storage must be separate from the Learning database.")
 
