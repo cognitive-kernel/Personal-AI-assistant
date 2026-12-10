@@ -20,6 +20,7 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "integration.lock"))
     monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "task-runtime-secret")
     monkeypatch.setenv("RESEARCH_API_TOKEN", "research-secret")
+    monkeypatch.setenv("RESEARCH_API_BASE_URL", "http://127.0.0.1:1")
     monkeypatch.setenv("RESEARCH_TASK_RUNTIME_ENABLED", "true")
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -83,6 +84,7 @@ def test_task_runtime_and_research_execute_over_real_versioned_http(monkeypatch,
             modules_root=modules_root,
             base_url=base_url,
         )
+        assert endpoints["research.answer"]["url"].startswith(base_url + "/")
         task = task_runtime_client.create_managed_task(
             "research.answer",
             {"message": "verify the HTTP boundary", "history": []},
@@ -132,6 +134,7 @@ def test_task_runtime_and_programming_execute_over_real_versioned_http(monkeypat
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "programming-integration.lock"))
     monkeypatch.setenv("TASK_RUNTIME_API_TOKEN", "task-runtime-secret")
     monkeypatch.setenv("PROGRAMMING_API_TOKEN", "programming-secret")
+    monkeypatch.setenv("PROGRAMMING_API_BASE_URL", "http://127.0.0.1:1")
     monkeypatch.setenv("PROGRAMMING_TASK_RUNTIME_ENABLED", "true")
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -173,6 +176,7 @@ def test_task_runtime_and_programming_execute_over_real_versioned_http(monkeypat
             modules_root=modules_root,
             base_url=base_url,
         )
+        assert endpoints["programming.assist"]["url"].startswith(base_url + "/")
         payload = {"instruction": "explain the isolated HTTP boundary", "context": ""}
         task = task_runtime_client.create_managed_task(
             "programming.assist",
