@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from .... import chat_research
 from ....modules.research.api.plan_tasks import (
     RESEARCH_PLAN_TASK_TYPE as _RESEARCH_PLAN_TASK_TYPE,
     ResearchPlanValidationError,
@@ -45,6 +46,8 @@ def handle_research_plan_task(
             checkpoint,
             context,
             interruption_exceptions=(TaskInterrupted,),
+            build_plan_provider=lambda goal, max_steps: build_plan(goal, max_steps=max_steps),
+            answer_provider=chat_research.answer,
         )
     except ResearchPlanValidationError as exc:
         raise PermanentTaskError(str(exc)) from exc
