@@ -177,12 +177,15 @@ def configure_handler(
     fetch_public_document: Callable[..., Any],
     review_claim_against_source: Callable[..., Any],
     verify_live_source_excerpt: Callable[[str, str], str] | None = None,
-) -> Callable[..., dict[str, Any]]:
+) -> Callable[..., dict[str, Any]] | None:
     """Compose Knowledge verification from explicit Host service ports."""
     global _handler
     globals()["sandbox_consent_enabled"] = sandbox_consent_enabled
     globals()["fetch_public_document"] = fetch_public_document
     globals()["review_claim_against_source"] = review_claim_against_source
+    if sandbox_handler is None:
+        _handler = None
+        return None
     if verify_live_source_excerpt is not None:
         globals()["_verify_live_source_excerpt"] = verify_live_source_excerpt
     _handler = _build_handler(sandbox_handler)
