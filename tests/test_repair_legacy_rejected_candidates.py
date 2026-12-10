@@ -1,14 +1,30 @@
 import hashlib
 import json
+import sqlite3
 
-from app import db, knowledge_lifecycle, learning
+from app import db, learning
 from scripts.repair_legacy_rejected_candidates import repair_legacy_rejected_candidates
+
+
+def _legacy_learning_connection():
+    connection = sqlite3.connect(db.defaults.learning_db_path)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def _create_legacy_job(job):
+    with _legacy_learning_connection() as connection:
+        connection.execute(
+            "INSERT INTO learning_jobs(id, topic, status, source_kind) VALUES (?, ?, 'queued', 'user_text')",
+            (job["id"], job["topic"]),
+        )
 
 
 def _seed_legacy_candidate(job_id: int, *, content_hash: str, lesson: str, source_url: str):
     quality = {"lesson_retained": True, "retention_policy": "legacy-recovery-test"}
     test_results = [{"name": "old-result", "passed": False}]
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET lesson=?, quality_json=?, assessment_json=NULL WHERE id=?",
             (lesson, json.dumps(quality), job_id),
@@ -46,6 +62,7 @@ def test_legacy_repair_is_dry_run_by_default_and_restores_only_verified_fields(t
 
     lesson = "Exact original candidate content retained in the durable learning job."
     job = learning.create_job("Legacy rejected candidate")
+    _create_legacy_job(job)
     candidate_id, quality, test_results = _seed_legacy_candidate(
         job["id"],
         content_hash=hashlib.sha256(lesson.encode("utf-8")).hexdigest(),
@@ -61,7 +78,7 @@ def test_legacy_repair_is_dry_run_by_default_and_restores_only_verified_fields(t
         "source_urls",
         "quality_report",
     ]
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         before = connection.execute(
             """SELECT content, source_urls_json, quality_report_json, test_results_json
                FROM temporary_knowledge_candidates WHERE id=?""",
@@ -74,7 +91,7 @@ def test_legacy_repair_is_dry_run_by_default_and_restores_only_verified_fields(t
     applied = repair_legacy_rejected_candidates(apply=True)
     assert applied["mode"] == "apply"
     assert applied["updated"] == 1
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         row = connection.execute(
             """SELECT status, content, source_urls_json, quality_report_json,
                       test_plan_json, test_results_json, failure_reason
@@ -105,14 +122,11 @@ def test_legacy_repair_is_dry_run_by_default_and_restores_only_verified_fields(t
     assert source_text_exists is None
     assert knowledge_item_exists is None
 
-    readiness = knowledge_lifecycle.candidate_readiness(candidate_id)
-    assert readiness["status"] == "rejected_after_review"
-    assert readiness["checks"]["content_hash_valid"] is True
-    assert readiness["checks"]["legacy_partial_recovery"] is True
-    assert readiness["checks"]["promotion_blocked"] is True
-    assert readiness["checks"]["source_text_retained"] is False
-    assert readiness["checks"]["assessment_retained"] is False
-    assert readiness["checks"]["test_plan_retained"] is False
+    # Legacy repair is deliberately isolated from the module-owned Learning store.
+    with learning.learning_connection() as module_connection:
+        assert module_connection.execute(
+            "SELECT 1 FROM temporary_knowledge_candidates WHERE id=?", (candidate_id,)
+        ).fetchone() is None
 
     repeated = repair_legacy_rejected_candidates(apply=True)
     assert repeated["updated"] == 0
@@ -125,6 +139,7 @@ def test_legacy_repair_never_restores_content_when_job_hash_does_not_match(tmp_p
 
     expected = "Expected candidate text whose hash was retained."
     job = learning.create_job("Legacy hash mismatch")
+    _create_legacy_job(job)
     candidate_id, _quality, _test_results = _seed_legacy_candidate(
         job["id"],
         content_hash=hashlib.sha256(expected.encode("utf-8")).hexdigest(),
@@ -137,7 +152,7 @@ def test_legacy_repair_never_restores_content_when_job_hash_does_not_match(tmp_p
     assert result["candidates"][0]["content_hash_verified"] is False
     assert "content" not in result["candidates"][0]["recovered_fields"]
 
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         row = connection.execute(
             "SELECT content, source_urls_json, quality_report_json FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
