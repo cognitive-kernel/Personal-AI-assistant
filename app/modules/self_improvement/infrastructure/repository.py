@@ -6,6 +6,7 @@ import os
 import re
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -188,7 +189,7 @@ def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
     event_columns = (
         "id", "proposal_id", "event_type", "actor", "details_json", "created_at",
     )
-    with sqlite3.connect(source, timeout=10) as conn:
+    with closing(sqlite3.connect(source, timeout=10)) as conn:
         conn.row_factory = sqlite3.Row
         tables = {
             str(row[0]) for row in conn.execute(
@@ -242,7 +243,7 @@ def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
     if imported != expected:
         raise ProposalRepositoryError("Legacy Self-improvement transfer failed count validation.")
 
-    with sqlite3.connect(source, timeout=10) as conn:
+    with closing(sqlite3.connect(source, timeout=10)) as conn:
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("BEGIN IMMEDIATE")
