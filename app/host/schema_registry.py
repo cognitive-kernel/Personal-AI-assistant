@@ -400,6 +400,31 @@ def fingerprint_for_version(migrations: Iterable[Migration], version: int) -> st
         return schema_fingerprint(connection)
 
 
+# Version 58 moves the Self-improvement proposal ledger to its private database.
+# The verified transfer drops these two legacy tables after the normal migration
+# runner has recorded version 58, so that exact post-transfer schema is also valid
+# at version 58. Other schema differences remain fail-closed.
+_LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION = 58
+
+
+def fingerprint_for_learning_post_self_improvement_cutover() -> str:
+    """Return the exact schema fingerprint after the verified version-58 ledger transfer."""
+    selected = tuple(
+        migration for migration in LEARNING_MIGRATIONS
+        if migration.version <= _LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION
+    )
+    if not selected or selected[-1].version != _LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION:
+        raise RuntimeError("The reviewed Self-improvement cutover migration is unavailable.")
+    with closing(sqlite3.connect(":memory:")) as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        for migration in selected:
+            for statement in migration.statements:
+                connection.execute(statement)
+        connection.execute("DROP TABLE IF EXISTS self_improvement_events")
+        connection.execute("DROP TABLE IF EXISTS self_improvement_proposals")
+        return schema_fingerprint(connection)
+
+
 
 
 def _read_legacy_table_export(
@@ -469,7 +494,15 @@ def _import_legacy_module_export(directory: Path, payload: dict, importer) -> ob
 def initialize_connection(connection: sqlite3.Connection, migrations: Iterable[Migration]) -> int:
     """Initialize a fresh DB or adopt an exact known migration schema before upgrading it."""
     migration_list = tuple(migrations)
-    runner = MigrationRunner(migration_list)
+    accepted_schema_fingerprints = {}
+    if migration_list == LEARNING_MIGRATIONS:
+        accepted_schema_fingerprints[_LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION] = {
+            fingerprint_for_learning_post_self_improvement_cutover()
+        }
+    runner = MigrationRunner(
+        migration_list,
+        accepted_schema_fingerprints=accepted_schema_fingerprints,
+    )
     history_exists = connection.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
     ).fetchone() is not None
