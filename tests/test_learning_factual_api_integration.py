@@ -3,7 +3,8 @@ import json
 
 from fastapi.testclient import TestClient
 
-from app import claim_review, db, learning, task_manager
+from app import db, learning, task_manager
+from app.modules.knowledge.api import factual_routes as claim_review
 from app.host.adapters import learning_task_routes
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
