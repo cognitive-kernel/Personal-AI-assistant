@@ -148,6 +148,8 @@ def init_databases() -> None:
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
 
+    _sync_learning_module_settings(get_settings())
+
 def get_settings() -> dict[str, Any]:
     with settings_connection() as conn:
         rows = conn.execute("SELECT key, value_json FROM settings ORDER BY key").fetchall()
@@ -202,5 +204,3 @@ def update_settings(values: dict[str, Any]) -> dict[str, Any]:
     from .modules.llm_runtime import ollama as llm_runtime
     llm_runtime.configure_runtime(settings=settings)
     return settings
-
-    _sync_learning_module_settings(get_settings())
