@@ -12,6 +12,59 @@ from ..infrastructure import task_runtime_client
 
 router = APIRouter(prefix="/api/knowledge/v1/tasks", tags=["Knowledge Tasks"])
 _handler: Callable[..., dict[str, Any]] | None = None
+sandbox_consent_enabled: Callable[[], bool] = lambda: False
+fetch_public_document: Callable[..., Any] = lambda *_args, **_kwargs: None
+review_claim_against_source: Callable[..., Any] = lambda **_kwargs: None
+
+
+def _verify_live_source_excerpt(source_url: str, stored_excerpt: str) -> str:
+    return verification._verify_live_source_excerpt(
+        source_url, stored_excerpt, fetch_public_document
+    )
+
+
+def _task_mutation_guard(context: RemoteTaskContext, payload: dict[str, Any]):
+    if callable(getattr(context, "mutation_guard", None)):
+        return context.mutation_guard(
+            expected_task_type=verification.FACTUAL_VERIFY_TASK_TYPE,
+            expected_payload=payload,
+        )
+
+    @contextmanager
+    def fallback_guard():
+        context.assert_current(
+            expected_task_type=verification.FACTUAL_VERIFY_TASK_TYPE,
+            expected_payload=payload,
+        )
+        try:
+            yield None
+        finally:
+            context.assert_current(
+                expected_task_type=verification.FACTUAL_VERIFY_TASK_TYPE,
+                expected_payload=payload,
+            )
+
+    return fallback_guard()
+
+
+def _build_handler(sandbox_handler):
+    return verification.build_handler(
+        sandbox_handler,
+        task_mutation_guard=_task_mutation_guard,
+        sandbox_consent_enabled=sandbox_consent_enabled,
+        fetch_public_document=fetch_public_document,
+        review_claim_against_source=review_claim_against_source,
+        verify_live_source_excerpt=_verify_live_source_excerpt,
+    )
+
+
+FACTUAL_VERIFY_TASK_TYPE = verification.FACTUAL_VERIFY_TASK_TYPE
+get_verification_candidate = verification.get_verification_candidate
+bounded_summary_json = verification.bounded_summary_json
+runtime_version = verification.runtime_version
+validate_domain_test_harness = verification.validate_domain_test_harness
+validate_test_harness = verification.validate_test_harness
+wrapped_harness = verification.wrapped_harness
 
 
 class KnowledgeTaskInterrupted(RuntimeError):
@@ -111,21 +164,12 @@ def configure_handler(
 ) -> Callable[..., dict[str, Any]]:
     """Compose Knowledge verification from explicit Host service ports."""
     global _handler
-
-    def task_mutation_guard(context: RemoteTaskContext, payload: dict[str, Any]):
-        return context.mutation_guard(
-            expected_task_type=verification.FACTUAL_VERIFY_TASK_TYPE,
-            expected_payload=payload,
-        )
-
-    _handler = verification.build_handler(
-        sandbox_handler,
-        task_mutation_guard=task_mutation_guard,
-        sandbox_consent_enabled=sandbox_consent_enabled,
-        fetch_public_document=fetch_public_document,
-        review_claim_against_source=review_claim_against_source,
-        verify_live_source_excerpt=verify_live_source_excerpt,
-    )
+    globals()["sandbox_consent_enabled"] = sandbox_consent_enabled
+    globals()["fetch_public_document"] = fetch_public_document
+    globals()["review_claim_against_source"] = review_claim_against_source
+    if verify_live_source_excerpt is not None:
+        globals()["_verify_live_source_excerpt"] = verify_live_source_excerpt
+    _handler = _build_handler(sandbox_handler)
     return _handler
 
 
@@ -166,4 +210,16 @@ __all__ = [
     "configure_handler",
     "handler_from_environment",
     "execute_knowledge_task",
+    "FACTUAL_VERIFY_TASK_TYPE",
+    "get_verification_candidate",
+    "bounded_summary_json",
+    "runtime_version",
+    "validate_domain_test_harness",
+    "validate_test_harness",
+    "wrapped_harness",
+    "_build_handler",
+    "_verify_live_source_excerpt",
+    "sandbox_consent_enabled",
+    "fetch_public_document",
+    "review_claim_against_source",
 ]
