@@ -243,6 +243,7 @@ def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
         raise ProposalRepositoryError("Legacy Self-improvement transfer failed count validation.")
 
     with sqlite3.connect(source, timeout=10) as conn:
+        conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("BEGIN IMMEDIATE")
         current_proposals = [
