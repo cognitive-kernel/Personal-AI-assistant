@@ -1,17 +1,24 @@
 """Host compatibility adapter for the portable Storage backup engine."""
-import os
 import sys
-from pathlib import Path
 
 from ...config import defaults
+from ...modules.cloud_resources.infrastructure.database import (
+    database_path as cloud_resources_database_path,
+)
+from ...modules.learning.infrastructure.database import (
+    database_path as learning_database_path,
+)
 from ...modules.storage import backup as _implementation
+from ...modules.task_runtime.infrastructure.database import (
+    database_path as task_runtime_database_path,
+)
 
 _implementation.configure_database_paths(
     lambda: {
         "settings": defaults.settings_db_path,
-        "learning": defaults.learning_db_path,
-        "cloud_resources": defaults.cloud_resources_db_path,
-        "task_runtime": os.getenv("TASK_RUNTIME_DB_PATH") or str(Path.home() / ".task-runtime" / "task_runtime.sqlite3"),
+        "learning": str(learning_database_path()),
+        "cloud_resources": str(cloud_resources_database_path()),
+        "task_runtime": str(task_runtime_database_path()),
     }
 )
 
