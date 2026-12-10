@@ -346,7 +346,7 @@ def test_researched_path_queues_next_lesson_only_after_previous_job_succeeds(
     first_topic_id = path["topics"][0]["id"]
     first_job_id = first["job_ids"][0]
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed' WHERE id=?",
             (first_job_id,),
@@ -355,7 +355,7 @@ def test_researched_path_queues_next_lesson_only_after_previous_job_succeeds(
     assert second is not None and second["queued_count"] == 1
     assert second["job_ids"][0] != first_job_id
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         jobs = connection.execute(
             "SELECT path_topic_id, status FROM learning_jobs ORDER BY id"
         ).fetchall()
@@ -384,7 +384,7 @@ def test_researched_path_does_not_advance_after_failed_lesson(learning_store, mo
     )
     first = learning.start_researched_path_learning(path_id)
     first_topic_id = learning.get_learning_path(path_id)["topics"][0]["id"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='failed' WHERE id=?",
             (first["job_ids"][0],),
@@ -392,7 +392,7 @@ def test_researched_path_does_not_advance_after_failed_lesson(learning_store, mo
     blocked = learning.queue_next_researched_path_topic(first_topic_id)
     assert blocked["status"] == "blocked_by_previous_lesson"
     assert blocked["queued_count"] == 0
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         assert connection.execute("SELECT COUNT(*) FROM learning_jobs").fetchone()[0] == 1
     resumed = learning.start_path_learning(path_id)
     assert resumed["queued_count"] == 1
@@ -599,7 +599,7 @@ def test_curriculum_generation_continues_beyond_forty_topics_without_truncating(
     assert len(path["topics"]) == 100
     assert path["topics"][0]["topic"] == "Topic 1"
     assert path["topics"][-1]["topic"] == "Topic 100"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         metadata = connection.execute(
             "SELECT applicability_json, source_urls_json FROM learning_path_topics WHERE path_id=? ORDER BY position LIMIT 1",
             (result["path_id"],),
@@ -740,7 +740,7 @@ def test_release_watch_detects_changed_release_sources_and_enqueues_once(learnin
     first_poll = learning_curriculum_tasks.maintain_release_watch(limit=3)
     assert first_poll == {"checked": 1, "queued": 0, "unchanged": 1, "errors": 0}
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_release_watch SET next_check_at=datetime('now', '-1 day') WHERE path_id=?",
             (path_id,),
@@ -767,7 +767,7 @@ def test_release_watch_detects_changed_release_sources_and_enqueues_once(learnin
     assert queued and queued[0][0] == "Python"
     assert queued[0][1]["dedupe_key"].startswith(f"learning-release-watch:{path_id}:")
     assert queued[0][1]["refresh_of_path_id"] == path_id
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         watch = connection.execute(
             "SELECT last_task_id, last_source_fingerprint, status FROM learning_release_watch WHERE path_id=?",
             (path_id,),
@@ -801,7 +801,7 @@ def test_release_watch_supersedes_previous_watch_without_mutating_old_curriculum
         model="gpt-oss:20b", model_selection={"selected_model": "gpt-oss:20b"},
         refresh_of_path_id=first,
     )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         statuses = dict(connection.execute(
             "SELECT path_id, status FROM learning_release_watch WHERE path_id IN (?, ?)",
             (first, second),
@@ -1142,7 +1142,7 @@ def test_stale_curriculum_lease_cannot_persist_source_body(learning_store):
             task_context=context, topic=topic,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_research_source_text WHERE task_id=?",
             (task["id"],),
@@ -1169,7 +1169,7 @@ def test_stale_curriculum_lease_cannot_persist_researched_path(learning_store):
         f"researched-{task['id']}-"
         f"{__import__('hashlib').sha256(topic.encode('utf-8')).hexdigest()[:12]}"
     )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_paths WHERE curriculum_slug=?",
             (slug,),
@@ -1202,7 +1202,7 @@ def test_complete_source_bodies_are_persisted_and_every_text_chunk_is_reviewable
     assert [item["content_chunk_count"] for item in chunks] == [3, 3, 3]
     assert "".join(item["excerpt"] for item in chunks) == body
     assert learning_curriculum_tasks._source_evidence_batch_count(hydrated) == 1
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         stored = connection.execute(
             """SELECT source_url, content_sha256, content, path_id
                FROM learning_research_source_text WHERE task_id=?""",

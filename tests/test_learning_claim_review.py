@@ -76,7 +76,7 @@ def test_learning_job_records_claim_review_without_promoting_knowledge_to_verifi
         + ("This excerpt documents a database execution plan and query optimizer. " * 10)
     )
     job = learning.create_job("SQL Server execution plans")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "INSERT INTO learning_source_text(job_id, content) VALUES (?, ?)",
             (job["id"], source_text),
@@ -142,7 +142,7 @@ def test_learning_job_records_claim_review_without_promoting_knowledge_to_verifi
     assert finished["quality"]["evidence_gate_status"] == "needs_review"
     assert finished["quality"]["verification_status"] == "needs_review"
     assert "exact source URLs" in model_payloads[0]["messages"][-1]["content"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge = connection.execute(
             "SELECT status FROM knowledge_items WHERE job_id=?", (job["id"],)
         ).fetchone()
@@ -165,7 +165,7 @@ def test_sql_server_claims_are_persisted_unverified_with_version_scope(tmp_path,
     excerpt = "SQL Server documentation explains query plans and database engine behavior. " * 4
     source_text = f"Source title: SQL Server docs\nSource URL: {url}\nContent:\n{excerpt}"
     job = learning.create_job("SQL Server 2022 execution plans")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         digest = hashlib.sha256(excerpt.strip().encode("utf-8")).hexdigest()
         connection.execute(
             """INSERT INTO learning_evidence(

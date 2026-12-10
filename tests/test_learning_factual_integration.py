@@ -30,7 +30,7 @@ def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
     source_text = source_chunk
 
     def discover(_job_id, _topic, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 """INSERT INTO learning_evidence(
                        job_id, evidence_type, source_ref, content_hash, note
@@ -123,7 +123,7 @@ def test_repeated_factual_review_delivery_is_idempotent(learning_store):
         }],
     }
     job = learning.create_job("Python dictionaries")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """INSERT INTO learning_evidence(
                    job_id, evidence_type, source_ref, content_hash, note
@@ -170,7 +170,7 @@ def test_review_cannot_attach_evidence_from_an_unmatched_url(learning_store):
         }],
     }
     job = learning.create_job("Python tuples")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """INSERT INTO learning_evidence(
                    job_id, evidence_type, source_ref, content_hash, note
@@ -382,7 +382,7 @@ def test_user_source_is_bounded_for_model_context_but_preserved_in_storage(
 
     learning.run_job(job["id"])
     finished = learning.get_job(job["id"])
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         stored_source = conn.execute(
             "SELECT content FROM learning_source_text WHERE job_id=?", (job["id"],)
         ).fetchone()["content"]
@@ -402,7 +402,7 @@ def test_factual_claim_persistence_does_not_attach_unmatched_source_quotes(learn
     source_chunk = f"Source title: Sequence types\\nSource URL: {url}\\nContent:\\n{excerpt}"
     source_hash = hashlib.sha256(source_chunk.encode("utf-8")).hexdigest()
     job = learning.create_job("Python tuple behavior")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """INSERT INTO learning_evidence(
                    job_id, evidence_type, source_ref, content_hash, note
