@@ -115,15 +115,22 @@ def start_worker_lanes(lanes: list[dict[str, Any]]) -> None:
         started: list[TaskRuntime] = []
         try:
             for lane in normalized_lanes:
+                def lane_worker_factory(worker_id, handler_config, *, lease_seconds, _lane=lane):
+                    return _worker_factory(
+                        worker_id,
+                        handler_config,
+                        lease_seconds=lease_seconds,
+                        restrict_task_types=_lane["restrict_task_types"],
+                        exclude_task_types=_lane["exclude_task_types"],
+                    )
+
                 runtime = TaskRuntime(
                     lane["handlers"],
-                    worker_factory=_worker_factory,
+                    worker_factory=lane_worker_factory,
                     worker_count=lane["worker_count"],
                     worker_prefix=lane["worker_prefix"],
                     poll_interval=lane["poll_interval"],
                     lease_seconds=lane["lease_seconds"],
-                    restrict_task_types=lane["restrict_task_types"],
-                    exclude_task_types=lane["exclude_task_types"],
                 )
                 runtime.start()
                 started.append(runtime)
