@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app import db, experience, ollama
+from app import db, experience, learning, ollama
 
 
 def _setup(tmp_path, monkeypatch):
@@ -110,14 +110,14 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
     from app import learning
 
     job = learning.create_job("Retained source lesson")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'retained_after_review', ?)""",
             ("Cache consistency", "Retained knowledge content.", "web_retrieved", 1, job["id"]),
         ).lastrowid)
     def retained_knowledge(knowledge_id):
-        with db.learning_connection() as connection:
+        with learning.learning_connection() as connection:
             row = connection.execute(
                 "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
                 (knowledge_id,),
@@ -144,7 +144,7 @@ def test_experience_hypotheses_do_not_start_from_unretained_knowledge(tmp_path, 
     from app import learning
 
     job = learning.create_job("Unretained source lesson")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
@@ -152,7 +152,7 @@ def test_experience_hypotheses_do_not_start_from_unretained_knowledge(tmp_path, 
         ).lastrowid)
 
     def retained_knowledge(knowledge_id):
-        with db.learning_connection() as connection:
+        with learning.learning_connection() as connection:
             row = connection.execute(
                 "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
                 (knowledge_id,),

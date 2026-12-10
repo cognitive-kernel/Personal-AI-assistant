@@ -64,7 +64,7 @@ def test_stale_parent_cannot_create_researched_child_job(learning_task_store):
         worker_id="parent-worker",
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = int(connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("stale-parent-path", "Stale parent path"),
@@ -91,7 +91,7 @@ def test_stale_parent_cannot_create_researched_child_job(learning_task_store):
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_jobs WHERE path_topic_id=?",
             (topic_id,),
@@ -130,7 +130,7 @@ def test_stale_learning_task_cannot_persist_source_discovery_fallback(
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_evidence WHERE job_id=?",
             (job["id"],),
@@ -159,7 +159,7 @@ def test_stale_task_epoch_cannot_mutate_learning_job_domain_row(learning_task_st
     saved = learning.get_job(job["id"])
     assert saved["status"] == "queued"
     assert not saved["lesson"]
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         evidence_count = conn.execute(
             "SELECT COUNT(*) FROM learning_evidence WHERE job_id=?", (job["id"],)
         ).fetchone()[0]
@@ -186,7 +186,7 @@ def test_stale_task_epoch_cannot_write_learning_escalation(learning_task_store):
             expected_payload={"job_id": job["id"]},
         )
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         count = conn.execute(
             "SELECT COUNT(*) FROM learning_escalations WHERE task_id=?", (task["id"],)
         ).fetchone()[0]
@@ -262,7 +262,7 @@ def test_learning_task_handler_persists_real_learning_outcome(
     job = learning.create_job("Task handler outcome")
 
     def fake_run_job(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', updated_at=CURRENT_TIMESTAMP WHERE id=?",
                 (job_id,),
@@ -290,14 +290,14 @@ def test_learning_task_handler_recovers_stale_job_for_queue_retry(
     learning_task_store, monkeypatch, stale_status
 ):
     job = learning.create_job("Retry stale learning")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status=?, error='temporary worker interruption' WHERE id=?",
             (stale_status, job["id"]),
         )
 
     def fake_run_job(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='running' WHERE id=?", (job_id,)
             )
@@ -323,7 +323,7 @@ def test_learning_task_handler_does_not_repeat_terminal_job(
     learning_task_store, monkeypatch
 ):
     job = learning.create_job("Already completed learning")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed' WHERE id=?", (job["id"],)
         )
@@ -484,7 +484,7 @@ def test_worker_recovers_when_lesson_commit_precedes_task_completion(
 
     def persist_completed_lesson(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
         generation_calls.append(job_id)
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 """UPDATE learning_jobs
                    SET status='completed', lesson='persisted lesson',
@@ -549,7 +549,7 @@ def test_reconciliation_creates_one_bounded_recovery_for_failed_queue_task(
             "UPDATE task_queue SET status='failed', error='worker exhausted' WHERE id=?",
             (original["id"],),
         )
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='queued', error=NULL WHERE id=?",
             (job["id"],),
@@ -594,7 +594,7 @@ def test_reconciliation_escalates_instead_of_looping_after_recovery_exhaustion(
             "UPDATE task_queue SET status='failed', error='recovery exhausted' WHERE id=?",
             (recovery["id"],),
         )
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='queued', error=NULL WHERE id=?",
             (job["id"],),

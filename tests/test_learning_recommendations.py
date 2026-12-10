@@ -3,8 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, learning_recommendations, spaced_repetition
-from app.db import learning_connection
+from app import db, learning, learning_recommendations, spaced_repetition
 from app.main import app
 from app.task_routes import require_loopback_client
 
@@ -14,7 +13,7 @@ def _setup(tmp_path, monkeypatch, topics):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("recommendation-test", "Recommendation test"),

@@ -311,7 +311,7 @@ def test_standalone_cli_rejects_invalid_port(monkeypatch):
         cli.main()
 
 
-def test_versioned_task_lookup_is_not_shadowed_by_generic_task_route(monkeypatch):
+def test_versioned_task_lookup_is_not_shadowed_by_generic_task_route():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
