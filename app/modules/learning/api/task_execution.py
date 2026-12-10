@@ -69,26 +69,10 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                 result = curriculum_tasks.handle_curriculum_task(
                     request.payload, request.checkpoint, context
                 )
-            elif request.task_type == "learning.review_graph_edge":
-                edge_id = request.payload.get("edge_id")
-                if not edge_id:
-                    raise ValueError("Learning graph review requires edge_id.")
-                source_hash = request.payload.get("source_sha256")
-                if not isinstance(source_hash, str) or len(source_hash) != 64:
-                    raise ValueError("source_sha256 must be a SHA-256 digest.")
-                context.checkpoint({"stage": "graph_edge_review_started", "edge_id": edge_id})
-                result = knowledge_graph.review_edge(
-                    edge_id,
-                    expected_source_sha256=source_hash,
-                    context=context,
-                    expected_task_type=request.task_type,
-                    expected_payload=request.payload,
+            elif request.task_type == knowledge_graph.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE:
+                result = knowledge_graph.handle_review_graph_edge(
+                    request.payload, request.checkpoint, context
                 )
-                context.checkpoint({
-                    "stage": "graph_edge_review_finished",
-                    "edge_id": edge_id,
-                    "status": result["status"],
-                })
             elif request.task_type == review_tasks.LEARNING_REVIEW_TASK_TYPE:
                 result = review_tasks.handle_candidate_review(
                     request.payload, request.checkpoint, context
