@@ -5,6 +5,7 @@ from .domain.prerequisite_graph import prerequisite_ancestors, validate_prerequi
 from .infrastructure.settings import get_settings
 
 __all__ = ["RUBRIC_VERSION", "normalize_concept_text", "score_with_rubric", "validate_rubric", "retained_knowledge", "prerequisite_ancestors", "validate_prerequisite_update", "get_settings"]
+__all__ += ["configure_host_storage", "initialize_storage", "learning_connection", "database_path", "migrate_legacy_chat_candidates", "sync_settings", "configure_candidate_lifecycle_ports"]
 
 
 def configure_host_storage(legacy_path):
