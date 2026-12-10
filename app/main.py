@@ -501,7 +501,8 @@ def startup() -> None:
         learning_knowledge_graph_tasks.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE: learning_knowledge_graph_tasks.handle_review_graph_edge,
     }
     # Learning-owned practical assessment is dispatched through its versioned HTTP endpoint.
-    learning_handlers.update(discover_task_handlers(module_names={"learning"}))
+    for _task_type, _handler in discover_task_handlers(module_names={"learning"}).items():
+        learning_handlers.setdefault(_task_type, _handler)
     # Programming's task handler is discovered from module.toml and called over HTTP.
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
     # Cloud Resources execution is routed through its manifest-declared HTTP contract.
