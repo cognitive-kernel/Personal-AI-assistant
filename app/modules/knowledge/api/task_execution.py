@@ -47,14 +47,30 @@ def _task_mutation_guard(context: RemoteTaskContext, payload: dict[str, Any]):
     return fallback_guard()
 
 
+def _dynamic_sandbox_consent_enabled():
+    return sandbox_consent_enabled()
+
+
+def _dynamic_fetch_public_document(*args, **kwargs):
+    return fetch_public_document(*args, **kwargs)
+
+
+def _dynamic_review_claim_against_source(**kwargs):
+    return review_claim_against_source(**kwargs)
+
+
+def _dynamic_verify_live_source_excerpt(source_url, stored_excerpt):
+    return _verify_live_source_excerpt(source_url, stored_excerpt)
+
+
 def _build_handler(sandbox_handler):
     return verification.build_handler(
         sandbox_handler,
         task_mutation_guard=_task_mutation_guard,
-        sandbox_consent_enabled=sandbox_consent_enabled,
-        fetch_public_document=fetch_public_document,
-        review_claim_against_source=review_claim_against_source,
-        verify_live_source_excerpt=_verify_live_source_excerpt,
+        sandbox_consent_enabled=_dynamic_sandbox_consent_enabled,
+        fetch_public_document=_dynamic_fetch_public_document,
+        review_claim_against_source=_dynamic_review_claim_against_source,
+        verify_live_source_excerpt=_dynamic_verify_live_source_excerpt,
     )
 
 
