@@ -4,6 +4,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app import claim_review, db, learning, task_manager
+from app.host.adapters import learning_task_routes
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
 from tests.module_http_adapters import bridge_learning_knowledge
@@ -30,7 +31,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     source_hash = hashlib.sha256(source_chunk.encode("utf-8")).hexdigest()
 
     def discover(job_id, _topic, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as connection:
+        with learning.learning_connection() as connection:
             connection.execute(
                 """INSERT INTO learning_evidence(
                        job_id, evidence_type, source_ref, content_hash, note
@@ -47,7 +48,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     }
     monkeypatch.setattr(learning, "_discover_and_store_sources", discover)
     monkeypatch.setattr(
-        learning, "_enqueue_learning_job", lambda _job_id, **_kwargs: {"id": 987654}
+        learning_task_routes, "enqueue_learning_task", lambda _job_id: {"id": 987654}
     )
     monkeypatch.setattr(
         learning,
