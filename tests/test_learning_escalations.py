@@ -90,7 +90,7 @@ def test_quality_rejected_lesson_enters_human_review_queue(
     task, context = _claimed_task(job["id"])
 
     def reject(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='rejected', error='quality gate rejected lesson' WHERE id=?",
                 (job_id,),
@@ -112,7 +112,7 @@ def test_learning_escalations_can_be_resolved_idempotently(escalation_store):
     task, _context = _claimed_task(job["id"])
     with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET status='failed' WHERE id=?", (task["id"],))
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='failed' WHERE id=?", (job["id"],))
         conn.execute(
             """INSERT INTO learning_escalations(
@@ -154,8 +154,9 @@ def test_learning_escalation_api_lists_and_resolves_items(
         LEARNING_TASK_TYPE, {"job_id": job["id"]},
         max_attempts=2, dedupe_key=f"api-escalation:{job['id']}",
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute("UPDATE task_queue SET status='failed', attempts=2 WHERE id=?", (task["id"],))
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='failed' WHERE id=?", (job["id"],))
         conn.execute(
             """INSERT INTO learning_escalations(
@@ -188,7 +189,7 @@ def test_learning_escalation_api_lists_and_resolves_items(
 
 
 def test_learning_escalation_task_reference_is_external_to_learning_database(escalation_store):
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         foreign_keys = conn.execute(
             "PRAGMA foreign_key_list(learning_escalations)"
         ).fetchall()
@@ -198,7 +199,7 @@ def test_learning_escalation_task_reference_is_external_to_learning_database(esc
 def test_learning_escalation_listing_reads_task_metadata_from_task_runtime(escalation_store):
     job = learning.create_job("External task metadata")
     task, _context = _claimed_task(job["id"])
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """INSERT INTO learning_escalations(
                    task_id, job_id, reason, attempts, max_attempts, error_summary
