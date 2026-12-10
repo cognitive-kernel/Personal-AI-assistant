@@ -317,7 +317,12 @@ def _registered_schema_fingerprint(migrations: tuple[Migration, ...], version: i
 class MigrationRunner:
     """Apply application-owned SQL migrations in order and verify immutable history."""
 
-    def __init__(self, migrations: Iterable[Migration]) -> None:
+    def __init__(
+        self,
+        migrations: Iterable[Migration],
+        *,
+        accepted_schema_fingerprints: dict[int, Iterable[str]] | None = None,
+    ) -> None:
         self.migrations = tuple(migrations)
         versions = [migration.version for migration in self.migrations]
         ids = [migration.migration_id for migration in self.migrations]
@@ -325,6 +330,16 @@ class MigrationRunner:
             raise ValueError("Migration versions must be unique and strictly increasing.")
         if len(ids) != len(set(ids)):
             raise ValueError("Migration IDs must be unique.")
+        accepted = accepted_schema_fingerprints or {}
+        known_versions = set(versions)
+        self.accepted_schema_fingerprints: dict[int, frozenset[str]] = {}
+        for version, fingerprints in accepted.items():
+            if isinstance(version, bool) or not isinstance(version, int) or version not in known_versions:
+                raise ValueError("Accepted schema fingerprints must target a registered migration version.")
+            values = frozenset(fingerprints)
+            if any(not isinstance(value, str) or not _HEX_SHA256.fullmatch(value) for value in values):
+                raise ValueError("Accepted schema fingerprints must be lowercase SHA-256 digests.")
+            self.accepted_schema_fingerprints[version] = values
 
     def apply(self, connection: sqlite3.Connection) -> int:
         """Apply pending migrations. Return the latest applied version, or zero."""
@@ -387,7 +402,9 @@ class MigrationRunner:
                 if schema_fingerprint(connection) != first_baseline:
                     raise MigrationError("Legacy schema changed after baseline adoption; refusing migration.")
             expected_fingerprint = _registered_schema_fingerprint(self.migrations, current_version)
-            if schema_fingerprint(connection) != expected_fingerprint:
+            actual_fingerprint = schema_fingerprint(connection)
+            accepted_fingerprints = self.accepted_schema_fingerprints.get(current_version, frozenset())
+            if actual_fingerprint != expected_fingerprint and actual_fingerprint not in accepted_fingerprints:
                 raise MigrationError(
                     "Live schema does not match the registered migration history; "
                     "refusing automatic repair."
