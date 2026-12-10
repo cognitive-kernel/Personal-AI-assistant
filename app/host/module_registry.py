@@ -67,21 +67,24 @@ def discover_task_handlers(
         manifests.append((module_name, manifest))
 
     installed_modules = {name for name, _manifest in manifests}
-    for _module_name, manifest in manifests:
-        optional_dependencies = manifest.get("optional_dependencies")
-        if not isinstance(optional_dependencies, dict):
-            continue
-        for dependency_name, dependency in optional_dependencies.items():
-            if not isinstance(dependency, dict):
+    # An explicit base_url is a per-discovery override (for embedded servers and
+    # integration tests); do not leak it into process-wide module dependency settings.
+    if base_url is None:
+        for _module_name, manifest in manifests:
+            optional_dependencies = manifest.get("optional_dependencies")
+            if not isinstance(optional_dependencies, dict):
                 continue
-            target_module = dependency.get("target_module", dependency_name)
-            base_url_env = dependency.get("base_url_env")
-            if (
-                target_module in installed_modules
-                and isinstance(base_url_env, str)
-                and base_url_env.strip()
-            ):
-                os.environ.setdefault(base_url_env, origin)
+            for dependency_name, dependency in optional_dependencies.items():
+                if not isinstance(dependency, dict):
+                    continue
+                target_module = dependency.get("target_module", dependency_name)
+                base_url_env = dependency.get("base_url_env")
+                if (
+                    target_module in installed_modules
+                    and isinstance(base_url_env, str)
+                    and base_url_env.strip()
+                ):
+                    os.environ.setdefault(base_url_env, origin)
 
     endpoints: dict[str, dict[str, Any]] = {}
     for module_name, manifest in manifests:
@@ -117,14 +120,17 @@ def discover_task_handlers(
         ):
             raise ModuleRegistryError(f"Invalid task handler contract in module: {module_name}")
         module_base_env = config.get("base_url_env")
-        if isinstance(module_base_env, str) and module_base_env.strip():
-            os.environ.setdefault(module_base_env, origin)
-        module_base = (
-            os.environ.get(module_base_env, "").strip()
-            if isinstance(module_base_env, str) and module_base_env.strip()
-            else ""
-        )
-        resolved_base = _validate_base_url(module_base) if module_base else origin
+        if base_url is not None:
+            resolved_base = origin
+        else:
+            if isinstance(module_base_env, str) and module_base_env.strip():
+                os.environ.setdefault(module_base_env, origin)
+            module_base = (
+                os.environ.get(module_base_env, "").strip()
+                if isinstance(module_base_env, str) and module_base_env.strip()
+                else ""
+            )
+            resolved_base = _validate_base_url(module_base) if module_base else origin
         url = urljoin(resolved_base.rstrip("/") + "/", endpoint.lstrip("/"))
         for task_type in task_types:
             normalized = task_type.strip()
