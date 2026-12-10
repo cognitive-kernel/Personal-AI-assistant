@@ -213,7 +213,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 58
+        assert LEARNING_MIGRATIONS[-1].version == 59
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -843,7 +843,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
     monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(chat_audit_path))
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
-        assert MigrationRunner(LEARNING_MIGRATIONS[:-10]).apply(connection) == 48
+        assert MigrationRunner(LEARNING_MIGRATIONS[:-10]).apply(connection) == LEARNING_MIGRATIONS[-11].version
         source_id = connection.execute(
             "INSERT INTO knowledge_sources(url,title,content_hash) VALUES (?,?,?)",
             ("https://example.test/versioned", "Versioned source", "versioned-hash"),
@@ -874,7 +874,7 @@ def test_versioned_learning_database_moves_source_index_before_dropping_legacy_t
             ("a" * 64,"b" * 64,"technical_research",1,"[]","passed_model_assisted","{}","[]",25),
         )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 58
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == LEARNING_MIGRATIONS[-1].version
     with sqlite3.connect(path) as learning:
         names = {
             row[0] for row in learning.execute(
@@ -1015,7 +1015,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
     learning_path = tmp_path / "learning.sqlite3"
     experience_path = tmp_path / "experience.sqlite3"
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(experience_path))
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-7]) == 51
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-7]) == LEARNING_MIGRATIONS[-8].version
 
     with closing(sqlite3.connect(learning_path)) as connection:
         with connection:
@@ -1053,7 +1053,7 @@ def test_versioned_learning_database_moves_all_experience_data_before_drop(tmp_p
                 (experience_id,),
             )
 
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 58
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == LEARNING_MIGRATIONS[-1].version
 
     with closing(sqlite3.connect(learning_path)) as connection:
         tables = {
@@ -1083,7 +1083,7 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
     learning_path = tmp_path / "learning.sqlite3"
     knowledge_path = tmp_path / "knowledge.sqlite3"
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-2]) == 56
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS[:-2]) == LEARNING_MIGRATIONS[-3].version
 
     with closing(sqlite3.connect(learning_path)) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
@@ -1099,7 +1099,7 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
                 (knowledge_id, "https://docs.example.org/reference", "a" * 64, "b" * 64),
             )
 
-    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == 58
+    assert initialize_database_file(learning_path, LEARNING_MIGRATIONS) == LEARNING_MIGRATIONS[-1].version
 
     with closing(sqlite3.connect(learning_path)) as connection:
         assert connection.execute(
@@ -1117,7 +1117,7 @@ def test_versioned_learning_database_moves_factual_source_history_to_knowledge(t
 
 def test_learning_escalation_migration_removes_cross_database_task_foreign_key_without_data_loss(tmp_path):
     path = tmp_path / "learning.sqlite3"
-    assert initialize_database_file(path, LEARNING_MIGRATIONS[:-1]) == 57
+    assert initialize_database_file(path, LEARNING_MIGRATIONS[:-1]) == LEARNING_MIGRATIONS[-2].version
 
     with closing(sqlite3.connect(path)) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
@@ -1137,7 +1137,7 @@ def test_learning_escalation_migration_removes_cross_database_task_foreign_key_w
                    ) VALUES (7, 1, 1, 'permanent_failure', 1, 3, 'preserve this record')"""
             )
 
-    assert initialize_database_file(path, LEARNING_MIGRATIONS) == 58
+    assert initialize_database_file(path, LEARNING_MIGRATIONS) == LEARNING_MIGRATIONS[-1].version
     with closing(sqlite3.connect(path)) as connection:
         connection.row_factory = sqlite3.Row
         saved = connection.execute(
