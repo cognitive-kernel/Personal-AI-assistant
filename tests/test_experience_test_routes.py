@@ -45,7 +45,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
     monkeypatch.setattr(sandbox_consent, "is_enabled", lambda: False)
     captured = {}
     monkeypatch.setattr(
-        task_manager,
+        experience_routes.task_manager,
         "create_task",
         lambda task_type, payload, **kwargs: captured.update(
             task_type=task_type, payload=payload, options=kwargs
@@ -57,7 +57,7 @@ def test_experience_test_route_requires_consent_and_queues_only_planned_tests(
         "test_name": "empty input regression",
         "source_code": "assert [] == list()",
         "timeout_seconds": 5,
-        "max_output_bytes": 1000,
+        "max_output_bytes": 1024,
     }
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
         blocked = client.post(f"/api/experiences/{experience_id}/run-test", json=body)
