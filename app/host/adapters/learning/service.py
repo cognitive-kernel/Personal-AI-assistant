@@ -1,6 +1,7 @@
 """Host composition adapter for Learning's public application service."""
 from __future__ import annotations
 
+import sqlite3
 import sys
 
 from app import db as _host_db
@@ -16,10 +17,18 @@ from app.modules.learning.api import (
 # The distributable Learning package retains its independent HTTP clients.
 _implementation.web_sources = _host_web_sources
 _implementation.ollama = _host_ollama
-_implementation.get_settings = _host_db.get_settings
+def _get_host_settings():
+    try:
+        return _host_db.get_settings()
+    except sqlite3.OperationalError:
+        # Standalone module tests may initialize Learning without Host settings.
+        return _implementation._module_get_settings()
+
+
+_implementation.get_settings = _get_host_settings
 
 configure_host_ports(
-    get_settings=_host_db.get_settings,
+    get_settings=_get_host_settings,
     web_sources=_host_web_sources,
     usage_metrics=_host_usage_metrics,
     ollama=_host_ollama,
