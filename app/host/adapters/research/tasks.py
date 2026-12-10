@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app import chat_research, ollama
+from app import chat_history, chat_research, ollama
 from app.modules.research.api import (
     ResearchTaskValidationError,
     validate_payload as _validate_payload,
@@ -44,6 +44,13 @@ def handle_research_task(
             payload,
             checkpoint=save_checkpoint,
             answer=chat_research.answer,
+            persist_reply=lambda conversation_id, reply, _payload: (
+                chat_history.append_assistant_message(
+                    conversation_id,
+                    reply,
+                    task_id=getattr(context, "task_id", None),
+                )
+            ),
         )
     except ResearchTaskValidationError as exc:
         raise PermanentTaskError(str(exc)) from exc
