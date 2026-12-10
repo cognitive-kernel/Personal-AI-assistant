@@ -115,8 +115,13 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
             "image": "python:test",
         }
 
-    monkeypatch.setattr(sandbox_tasks, "handler_from_environment", lambda **_kwargs: sandbox_handler)
-    monkeypatch.setattr(sandbox_tasks.sandbox_consent, "is_enabled", lambda: True)
+    monkeypatch.setattr(experience_tasks.sandbox_client, "is_configured", lambda: True)
+    monkeypatch.setattr(experience_tasks.sandbox_client, "is_enabled", lambda: True)
+    monkeypatch.setattr(
+        experience_tasks.sandbox_client,
+        "run_test_harness",
+        lambda _source, **kwargs: sandbox_handler(payload, None, kwargs["task_context"]),
+    )
     monkeypatch.setattr(
         experience_tasks, "_verify_live_source_evidence",
         lambda value: [
