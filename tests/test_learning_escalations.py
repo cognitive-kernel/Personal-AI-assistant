@@ -5,12 +5,25 @@ from app import db, learning, task_manager
 from app.modules.task_runtime.database import connection as task_runtime_connection
 from app.learning_tasks import (
     LEARNING_TASK_TYPE,
-    handle_learning_job,
+    handle_learning_job as _handle_learning_job,
+    PermanentLearningTaskError,
+    RetryableLearningTaskError,
     list_learning_escalations,
     resolve_learning_escalation,
 )
 from app.main import app
-from app.task_worker import RetryableTaskError, TaskContext
+from app import ollama
+
+
+def handle_learning_job(payload, checkpoint, context):
+    return _handle_learning_job(
+        payload, checkpoint, context,
+        task_runtime=task_manager,
+        learning_connection=module_learning_connection,
+        ollama_error_type=ollama.OllamaError,
+    )
+from app.task_worker import TaskContext
+from app.modules.learning.infrastructure.database import learning_connection as module_learning_connection
 
 
 @pytest.fixture
@@ -19,7 +32,23 @@ def escalation_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
+    original_resolve = learning_tasks._resolve_task_ports
+    monkeypatch.setattr(
+        learning_tasks, "_resolve_task_ports",
+        lambda runtime=None, connection=None: (
+            runtime or task_manager,
+            connection or module_learning_connection,
+        ),
+    )
+    original_record = learning_tasks._record_learning_escalation
+    def record_escalation(*args, **kwargs):
+        kwargs.setdefault("task_runtime", task_manager)
+        kwargs.setdefault("learning_connection", module_learning_connection)
+        return original_record(*args, **kwargs)
+    monkeypatch.setattr(learning_tasks, "_record_learning_escalation", record_escalation)
 
 
 def _claimed_task(job_id, *, max_attempts=3):
@@ -46,7 +75,7 @@ def test_retry_exhaustion_creates_one_pending_learning_escalation(
         raise learning.LearningError("temporary source failure") from RuntimeError("network")
 
     monkeypatch.setattr(learning, "run_job", fail)
-    with pytest.raises(RetryableTaskError):
+    with pytest.raises(RetryableLearningTaskError):
         handle_learning_job({"job_id": job["id"]}, None, context)
 
     items = list_learning_escalations()
