@@ -118,11 +118,21 @@ def discover_task_handlers(
             raise ModuleRegistryError(f"Invalid task handler contract in module: {module_name}")
         module_base_env = config.get("base_url_env")
         if isinstance(module_base_env, str) and module_base_env.strip():
-            os.environ.setdefault(module_base_env, origin)
+            if base_url is not None:
+                # An explicit caller-supplied origin is authoritative (notably for
+                # embedded/test deployments); do not silently route one module to
+                # a stale environment URL while sibling modules use this origin.
+                os.environ[module_base_env] = origin
+            else:
+                os.environ.setdefault(module_base_env, origin)
         module_base = (
-            os.environ.get(module_base_env, "").strip()
-            if isinstance(module_base_env, str) and module_base_env.strip()
-            else ""
+            origin
+            if base_url is not None
+            else (
+                os.environ.get(module_base_env, "").strip()
+                if isinstance(module_base_env, str) and module_base_env.strip()
+                else ""
+            )
         )
         resolved_base = _validate_base_url(module_base) if module_base else origin
         url = urljoin(resolved_base.rstrip("/") + "/", endpoint.lstrip("/"))
