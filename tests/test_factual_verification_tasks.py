@@ -765,8 +765,8 @@ def test_live_source_mismatch_blocks_sandbox_and_promotion(learning_store, monke
 
 
 
-def test_runtime_version_selects_sqlite_runtime_for_sqlite_claims():
-    from app.factual_verification_tasks import _runtime_version
+def testruntime_version_selects_sqlite_runtime_for_sqlite_claims():
+    from app.factual_verification_tasks import runtime_version
 
     marker = "__PAI_TEST_COMPLETED__:fixed-marker"
     stdout = "\n".join([
@@ -775,16 +775,16 @@ def test_runtime_version_selects_sqlite_runtime_for_sqlite_claims():
         "sqlite assertion output",
         marker,
     ])
-    version, completed, output = _runtime_version(stdout, marker, "sqlite")
+    version, completed, output = runtime_version(stdout, marker, "sqlite")
     assert version == "3.45.3"
     assert completed is True
     assert output == "sqlite assertion output"
 
 
-def test_wrapped_harness_reports_both_python_and_sqlite_versions():
-    from app.factual_verification_tasks import _wrapped_harness
+def testwrapped_harness_reports_both_python_and_sqlite_versions():
+    from app.factual_verification_tasks import wrapped_harness
 
-    wrapped, marker = _wrapped_harness("import sqlite3\nassert sqlite3.sqlite_version")
+    wrapped, marker = wrapped_harness("import sqlite3\nassert sqlite3.sqlite_version")
     assert "__PAI_PYTHON_VERSION__" in wrapped
     assert "__PAI_SQLITE_VERSION__" in wrapped
     assert marker in wrapped
@@ -801,21 +801,21 @@ def test_wrapped_harness_reports_both_python_and_sqlite_versions():
     ],
 )
 def test_domain_harness_requires_explicit_assertions(language, source, expected):
-    from app.factual_verification_tasks import _validate_domain_test_harness
+    from app.factual_verification_tasks import validate_domain_test_harness
 
     if expected:
-        _validate_domain_test_harness(source, language)
+        validate_domain_test_harness(source, language)
     else:
         with pytest.raises(ValueError, match="assert"):
-            _validate_domain_test_harness(source, language)
+            validate_domain_test_harness(source, language)
 
 
 def test_node_and_rust_harnesses_bind_runtime_and_completion_markers():
-    from app.factual_verification_tasks import _runtime_version, _wrapped_harness
+    from app.factual_verification_tasks import runtime_version, wrapped_harness
 
-    node, node_marker = _wrapped_harness("assert.equal(2 + 2, 4);", "javascript")
+    node, node_marker = wrapped_harness("assert.equal(2 + 2, 4);", "javascript")
     assert "__PAI_NODE_VERSION__" in node
-    version, completed, output = _runtime_version(
+    version, completed, output = runtime_version(
         "__PAI_NODE_VERSION__:22.14.0\nnode assertion passed\n" + node_marker,
         node_marker, "javascript",
     )
@@ -823,10 +823,10 @@ def test_node_and_rust_harnesses_bind_runtime_and_completion_markers():
     assert completed is True
     assert output == "node assertion passed"
 
-    rust, rust_marker = _wrapped_harness("assert_eq!(2 + 2, 4);", "rust")
+    rust, rust_marker = wrapped_harness("assert_eq!(2 + 2, 4);", "rust")
     assert "fn main()" in rust
     assert "assert_eq!(2 + 2, 4);" in rust
-    version, completed, output = _runtime_version(
+    version, completed, output = runtime_version(
         "__PAI_RUST_VERSION__:1.84.0\nrust assertion passed\n" + rust_marker,
         rust_marker, "rust",
     )
