@@ -101,28 +101,3 @@ def collect_ollama_status(
         tool_probe_fn=tool_probe,
         allow_live_tool_probe=allow_live_tool_probe,
     )
-
-
-
-
-def collect_codex_status(*, which, run_command):
-    return ollama_status.codex_status(which, run_command)
-
-
-def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter):
-    if native_state_enabled():
-        return native_runner_status(execution_state_directory)
-    return ollama_status.runner_status(process_iter)
-
-
-def collect_github_snapshot(*, run_command, which, repository, workflow,
-                            default_interval_hours, allowed_interval_hours, model_pattern):
-    return ollama_status.github_snapshot(
-        run_command=run_command,
-        which=which,
-        repository=repository,
-        workflow=workflow,
-        default_interval_hours=default_interval_hours,
-        allowed_interval_hours=allowed_interval_hours,
-        model_pattern=model_pattern,
-    )
