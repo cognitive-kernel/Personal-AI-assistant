@@ -4,7 +4,6 @@ from urllib.parse import urlsplit
 import pytest
 
 from app import db, experience, learning_capabilities, task_manager, usage_metrics, learning
-from app.db import learning_connection
 
 
 def _setup(tmp_path, monkeypatch):
@@ -38,7 +37,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8126")
     monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: _Opener())
     db.init_databases()
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES ('capability-test', 'Capability test')"
         ).lastrowid
@@ -175,7 +174,7 @@ def test_capability_map_does_not_count_unprovenanced_or_duplicate_practical_runs
 
 def test_capability_map_reports_measured_model_tokens_and_inference_time(tmp_path, monkeypatch):
     path_id, topic_ids = _setup(tmp_path, monkeypatch)
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         job_id = connection.execute(
             "INSERT INTO learning_jobs(topic, status, source_kind, path_topic_id) VALUES ('Not assessed', 'completed', 'model_knowledge_no_external_source', ?)",
             (topic_ids[0],),
@@ -202,7 +201,7 @@ def test_capability_map_reports_measured_model_tokens_and_inference_time(tmp_pat
 def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge_for_transfer(tmp_path, monkeypatch):
     path_id, topic_ids = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -247,7 +246,7 @@ def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge
 def test_transfer_evidence_deduplicates_problem_statements_after_normalization(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -292,7 +291,7 @@ def test_transfer_evidence_deduplicates_problem_statements_after_normalization(t
 def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -336,7 +335,7 @@ def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp
 def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",

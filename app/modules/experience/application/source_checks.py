@@ -15,6 +15,11 @@ from ..infrastructure import database, schema, http_clients
 from ..domain.source_urls import normalize_source_url
 from . import service as experience
 
+# The public Research port is HTTP in a standalone install and is injected with
+# the in-process Research facade by the Host composition adapter.
+web_sources = http_clients.research
+_normalized_source_url = normalize_source_url
+
 MAX_SOURCES_PER_REFRESH = 3
 
 
@@ -64,7 +69,7 @@ def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
     if isinstance(experience_id, bool) or not isinstance(experience_id, int) or experience_id < 1:
         raise ValueError("experience_id must be a positive integer.")
     item = experience.get_experience(experience_id)
-    normalize_url = normalize_source_url
+    normalize_url = _normalized_source_url
 
     def validate_url(value: str) -> None:
         parsed = urlparse(value)
@@ -84,7 +89,7 @@ def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
         if address is not None and not address.is_global:
             raise ValueError("Research source URL must not resolve to a non-public IP address.")
 
-    fetch_document = http_clients.research.fetch_public_document
+    fetch_document = web_sources.fetch_public_document
     if not isinstance(item, dict):
         raise ValueError("Experience record is invalid.")
     evidence = item.get("source_evidence", [])
@@ -120,6 +125,9 @@ def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
         try:
             normalized = normalize_url(url)
             validate_url(normalized)
+            host_validator = getattr(web_sources, "_validate_public_url", None)
+            if callable(host_validator):
+                host_validator(normalized)
         except Exception as exc:
             # The validator is a security boundary: any rejection is fail-closed.
             results.append(_record(
@@ -130,7 +138,11 @@ def refresh_experience_sources(experience_id: int) -> dict[str, Any]:
 
         previous_hash = _latest_hash(experience_id, normalized)
         try:
-            document = fetch_document(normalized, title_hint, max_chars=6000)
+            host_fetcher = getattr(web_sources, "_fetch_document", None)
+            if callable(host_fetcher) and callable(getattr(web_sources, "_validate_public_url", None)):
+                document = host_fetcher(normalized, title_hint, max_chars=6000)
+            else:
+                document = fetch_document(normalized, title_hint, max_chars=6000)
             if not isinstance(getattr(document, "title", None), str) or not isinstance(getattr(document, "text", None), str):
                 raise SourceCheckError("Source fetch returned an invalid document.")
         except SourceCheckError:
