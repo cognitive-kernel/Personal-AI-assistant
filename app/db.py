@@ -32,8 +32,29 @@ def _connect(path: str) -> sqlite3.Connection:
 def settings_connection() -> sqlite3.Connection:
     return _connect(defaults.settings_db_path)
 
-def learning_connection() -> sqlite3.Connection:
+def _learning_module_database():
+    from .modules.learning.infrastructure import database as module_database
+
+    legacy_path = Path(defaults.learning_db_path).expanduser().resolve()
+    configured = os.getenv("LEARNING_MODULE_DB_PATH")
+    if configured and Path(configured).expanduser().resolve() == legacy_path:
+        raise ValueError("LEARNING_MODULE_DB_PATH must be separate from the legacy Learning database.")
+    module_database.configure_database_path(
+        lambda: Path(defaults.learning_db_path).expanduser().resolve().with_name("learning-module.sqlite3")
+    )
+    return module_database
+
+
+def legacy_learning_connection() -> sqlite3.Connection:
+    """Open the preserved pre-module Learning database for migration only."""
     return _connect(defaults.learning_db_path)
+
+
+def learning_connection() -> sqlite3.Connection:
+    """Open the Learning module-owned database through the Host compatibility API."""
+    module_database = _learning_module_database()
+    module_database.ensure_initialized()
+    return module_database.connect()
 
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
     r"-codex-(?:ctx(?:[0-9]+)?(?:-paa-[0-9]+-[0-9]+-[a-f0-9]{12})?|64k)$",
@@ -54,8 +75,8 @@ def _legacy_chat_model_base(model: Any) -> Any:
 
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
-    os.environ["LEARNING_MODULE_DB_PATH"] = str(defaults.learning_db_path)
     os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
+    module_database = _learning_module_database()
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
@@ -142,6 +163,9 @@ def init_databases() -> None:
                     "UPDATE settings SET value_json=?, updated_at=CURRENT_TIMESTAMP WHERE key=?",
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
+    module_database.ensure_initialized()
+    from .modules.learning.infrastructure.legacy_candidates_migration import migrate_legacy_chat_candidates
+    migrate_legacy_chat_candidates(defaults.learning_db_path)
     _sync_learning_module_settings(get_settings())
 
 def get_settings() -> dict[str, Any]:
