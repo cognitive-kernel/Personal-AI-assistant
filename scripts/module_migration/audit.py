@@ -272,7 +272,7 @@ def host_domain_logic_candidates(root: Path = ROOT) -> list[dict[str, str]]:
 # dispatched through versioned module HTTP contracts and worker lifecycle is
 # owned by Task Runtime. Keep this registry empty unless a new concrete adapter
 # is found during review.
-HOST_INTERNAL_COUPLING_CANDIDATES: dict[str, tuple[str, str]] = set()
+HOST_INTERNAL_COUPLING_CANDIDATES: dict[str, tuple[str, str]] = {}
 
 
 def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]:
