@@ -17,6 +17,10 @@ def learning_store(tmp_path, monkeypatch):
     )
 
 
+def _set_learning_settings(monkeypatch, settings):
+    monkeypatch.setenv("LEARNING_SETTINGS_JSON", json.dumps(settings, ensure_ascii=False))
+
+
 def _valid_payload(lesson="Python decorators wrap callables and can add reusable behavior."):
     return {
         "lesson": lesson,
@@ -202,7 +206,7 @@ def test_accepted_initial_lesson_has_no_repair_prompt_provenance(learning_store,
 def test_learning_generation_pins_configured_model_even_when_another_is_cheaper(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "pinned:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
@@ -257,7 +261,7 @@ def test_learning_generation_pins_configured_model_even_when_another_is_cheaper(
 def test_learning_generation_fails_closed_when_no_model_meets_explicit_budget(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "over-budget:latest",
         "learning_model_cost_profiles": {
             "over-budget:latest": {
@@ -291,7 +295,7 @@ def test_learning_generation_fails_closed_when_no_model_meets_explicit_budget(
 def test_learning_generation_does_not_bypass_quality_threshold_when_model_discovery_fails(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_model_cost_profiles": {
             "profiled:latest": {
                 "input_cost_microusd_per_1k_tokens": 100,
@@ -346,7 +350,7 @@ def test_learning_generation_preserves_configured_model_when_cost_profiles_are_a
     finished = learning.get_job(job["id"])
     provenance = finished["quality"]["generation_provenance"]
     assert finished["status"] == "completed"
-    assert calls[0]["model"] == db.get_settings()["learning_ollama_model"]
+    assert calls[0]["model"] == learning.get_settings()["learning_ollama_model"]
     assert provenance["model_selection"]["status"] == "configured_fallback"
     assert provenance["model_selection"]["estimated_cost_microusd"] is None
 
@@ -363,7 +367,7 @@ def test_web_claim_review_uses_selected_model_and_is_included_in_task_cost_estim
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "cheap:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
@@ -472,7 +476,7 @@ def test_web_claim_review_budget_covers_generation_repair_and_review(
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "selected:latest",
         "learning_model_cost_profiles": {
             "selected:latest": {
@@ -566,7 +570,7 @@ def test_web_claim_review_does_not_repeat_an_already_reserved_review_stage(
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "cheap:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
