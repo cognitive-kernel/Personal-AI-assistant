@@ -6,6 +6,7 @@ from app import db, task_manager
 def _init_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
