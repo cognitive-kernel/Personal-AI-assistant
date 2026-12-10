@@ -148,7 +148,7 @@ def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path
         topic_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(learning_path_topics)")
         }
-        migration = conn.execute("SELECT MAX(version) AS version FROM schema_migrations").fetchone()
+        migration = conn.execute("SELECT MAX(version) AS version FROM module_schema_migrations").fetchone()
     assert {"idempotency_key", "result_details_json"} <= attempt_columns
     assert "latest_score_kind" in topic_columns
     assert "latest_score_source" in topic_columns
@@ -208,7 +208,7 @@ def test_non_finite_progress_scores_are_rejected(tmp_path, monkeypatch):
             learning.update_path_topic(path_id, topic_id, "in_progress", invalid_score)
 
 
-def test_assessment_source_migration_backfills_existing_provenance(tmp_path):
+def test_assessment_source_migration_backfills_existing_provenance(tmp_path, monkeypatch):
     database = tmp_path / "learning.db"
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(database))
     initialize_store(tuple(m for m in LEARNING_MIGRATIONS if m.version < 39))
