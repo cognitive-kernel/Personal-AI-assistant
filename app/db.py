@@ -32,19 +32,6 @@ def _connect(path: str) -> sqlite3.Connection:
 def settings_connection() -> sqlite3.Connection:
     return _connect(defaults.settings_db_path)
 
-def _learning_module_database():
-    from .modules.learning.infrastructure import database as module_database
-
-    legacy_path = Path(defaults.learning_db_path).expanduser().resolve()
-    configured = os.getenv("LEARNING_MODULE_DB_PATH")
-    if configured and Path(configured).expanduser().resolve() == legacy_path:
-        raise ValueError("LEARNING_MODULE_DB_PATH must be separate from the legacy Learning database.")
-    module_database.configure_database_path(
-        lambda: Path(defaults.learning_db_path).expanduser().resolve().with_name("learning-module.sqlite3")
-    )
-    return module_database
-
-
 def legacy_learning_connection() -> sqlite3.Connection:
     """Open the preserved pre-module Learning database for migration only."""
     return _connect(defaults.learning_db_path)
@@ -79,7 +66,7 @@ def _legacy_chat_model_base(model: Any) -> Any:
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
     os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
-    module_database = _learning_module_database()
+    from .modules.learning import configure_host_storage, initialize_storage, migrate_legacy_chat_candidates\n    configure_host_storage(defaults.learning_db_path)
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
@@ -181,9 +168,8 @@ def get_settings() -> dict[str, Any]:
 
 
 def _sync_learning_module_settings(settings: dict[str, Any]) -> None:
-    from .modules.learning.infrastructure.settings import SUPPORTED_SETTING_KEYS
-    payload = {key: settings[key] for key in SUPPORTED_SETTING_KEYS if key in settings}
-    os.environ["LEARNING_SETTINGS_JSON"] = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    from .modules.learning import sync_settings
+    sync_settings(settings)
 
 
 def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
