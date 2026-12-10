@@ -12,6 +12,34 @@ from ..infrastructure import database as learning_database
 from ..infrastructure import ollama_client, task_runtime_adapter
 from ..infrastructure.task_runtime_adapter import LearningTaskInterrupted, RemoteTaskContext
 from ..infrastructure import task_runtime_client
+
+KNOWLEDGE_VALIDATE_TASK_TYPE = "learning.validate_candidate"
+
+
+def handle_validate_candidate(payload, checkpoint, context):
+    expected_keys = {"candidate_id", "candidate_sha256"}
+    if not isinstance(payload, dict) or set(payload) != expected_keys:
+        raise ValueError("Knowledge validation payload has an unsupported schema.")
+    candidate_id = payload.get("candidate_id")
+    if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
+        raise ValueError("candidate_id must be a positive integer.")
+    expected_sha = payload.get("candidate_sha256")
+    if not isinstance(expected_sha, str) or len(expected_sha) != 64:
+        raise ValueError("candidate_sha256 must be a SHA-256 digest.")
+    context.checkpoint({"stage": "starting", "candidate_id": candidate_id})
+    readiness = candidate_lifecycle.candidate_readiness(candidate_id)
+    if not isinstance(readiness, dict) or readiness.get("candidate_sha256") != expected_sha:
+        raise ValueError("Candidate content changed after the validation task was queued.")
+    result = candidate_lifecycle.validate_candidate_with_models(
+        candidate_id,
+        context=context,
+        expected_task_type=KNOWLEDGE_VALIDATE_TASK_TYPE,
+        expected_payload=payload,
+    )
+    context.checkpoint({"stage": "finished", "candidate_id": candidate_id})
+    return result
+
+
 from .security import require_loopback_client
 
 
@@ -82,27 +110,8 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                 result = review_tasks.handle_candidate_sandbox_review(
                     request.payload, request.checkpoint, context
                 )
-            elif request.task_type == "learning.validate_candidate":
-                candidate_id = request.payload.get("candidate_id")
-                expected_keys = {"candidate_id", "candidate_sha256"}
-                if set(request.payload) != expected_keys:
-                    raise ValueError("Knowledge validation payload has an unsupported schema.")
-                if isinstance(candidate_id, bool) or not isinstance(candidate_id, int) or candidate_id < 1:
-                    raise ValueError("candidate_id must be a positive integer.")
-                expected_sha = request.payload.get("candidate_sha256")
-                if not isinstance(expected_sha, str) or len(expected_sha) != 64:
-                    raise ValueError("candidate_sha256 must be a SHA-256 digest.")
-                context.checkpoint({"stage": "starting", "candidate_id": candidate_id})
-                readiness = candidate_lifecycle.candidate_readiness(candidate_id)
-                if not isinstance(readiness, dict) or readiness.get("candidate_sha256") != expected_sha:
-                    raise ValueError("Candidate content changed after the validation task was queued.")
-                result = candidate_lifecycle.validate_candidate_with_models(
-                    candidate_id,
-                    context=context,
-                    expected_task_type=request.task_type,
-                    expected_payload=request.payload,
-                )
-                context.checkpoint({"stage": "finished", "candidate_id": candidate_id})
+            elif request.task_type == KNOWLEDGE_VALIDATE_TASK_TYPE:
+                result = handle_validate_candidate(request.payload, request.checkpoint, context)
             else:
                 raise HTTPException(status_code=422, detail="Task type is not handled by Learning.")
     except (LearningTaskInterrupted, practical.PracticalTaskInterrupted) as exc:
