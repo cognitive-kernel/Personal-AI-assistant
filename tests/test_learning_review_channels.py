@@ -946,7 +946,7 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store, monkeypatch):
     from app.modules.learning.infrastructure import sandbox_client
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.task_worker import PermanentTaskError
+    from app.learning_review_tasks import PermanentCandidateReviewError
 
     content = "Python can parse JSON."
     candidate_id, _job_id = _candidate(content=content)
@@ -1170,7 +1170,7 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
     from app import learning_candidate_channels, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
     from app.modules.learning.infrastructure import sandbox_client
-    from app.task_worker import RetryableTaskError
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     content = "A candidate whose sandbox result must survive a worker crash."
     candidate_id, job_id = _candidate(content=content)
@@ -1244,7 +1244,7 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
         "request_id": "sandbox-crash-recovery",
     }
 
-    with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
+    with pytest.raises(RetryableCandidateReviewError, match="ledger is temporarily unavailable"):
         handle_candidate_sandbox_review(payload, None, Context())
 
     # The unfinished ledger entry is reclaimed with a new generation. The
