@@ -16,6 +16,7 @@ from app.modules.learning.api import (
 # The distributable Learning package retains its independent HTTP clients.
 _implementation.web_sources = _host_web_sources
 _implementation.ollama = _host_ollama
+_implementation.get_settings = _host_db.get_settings
 
 configure_host_ports(
     get_settings=_host_db.get_settings,
