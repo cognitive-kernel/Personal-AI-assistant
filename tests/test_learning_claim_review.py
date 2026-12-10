@@ -28,6 +28,10 @@ LESSON = (
 )
 
 
+def _set_learning_settings(monkeypatch, settings):
+    monkeypatch.setenv("LEARNING_SETTINGS_JSON", json.dumps(settings, ensure_ascii=False))
+
+
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
@@ -56,7 +60,7 @@ def test_learning_job_records_claim_review_without_promoting_knowledge_to_verifi
     tmp_path, monkeypatch, passed
 ):
     _setup(tmp_path, monkeypatch)
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "cpu_resource_limit_percent": 55,
         "ram_budget_max_gb": 6,
         "ram_safety_reserve_gb": 5,
@@ -233,7 +237,7 @@ def test_factual_domain_detection_keeps_explicit_version_scope(topic, environmen
 
 def test_claim_review_uses_configured_cpu_and_ram_limits(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "cpu_resource_limit_percent": 60,
         "ram_budget_max_gb": 7,
         "ram_safety_reserve_gb": 6,
