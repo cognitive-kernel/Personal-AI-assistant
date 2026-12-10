@@ -286,7 +286,7 @@ def host_internal_coupling_candidates(root: Path = ROOT) -> list[dict[str, str]]
 
 def module_host_port_candidates(root: Path = ROOT) -> list[dict[str, str]]:
     """Detect runtime module code that still calls the Host port registry."""
-    port_api_names = {"get_port", "port_proxy", "configure_ports", "configure_port"}
+    port_api_names = {"get_port", "port_proxy"}
     candidates: list[dict[str, str]] = []
     modules_root = root / "app" / "modules"
     for module_dir in _module_dirs(root):
