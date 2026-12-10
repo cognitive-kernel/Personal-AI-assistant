@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from ...modules.cloud_resources import discovery as _cloud_resources
+from app import cloud_resources as _cloud_resources
 from ...modules.cloud_resources.api import (
     CandidateReviewRequest,
     ClaimReviewRequest,
