@@ -14,7 +14,7 @@ from typing import Any
 from ... import ollama as _host_ollama
 from ... import task_manager as _host_task_manager
 from ... import web_sources as _host_web_sources
-from ...host.adapters import sandbox_tasks as _host_sandbox_tasks
+from ...modules import sandbox as _sandbox_module
 from ...modules.sandbox import consent as _host_sandbox_consent
 from ...task_worker import TaskContext as _HostTaskContext
 from ...modules.experience import configure_host_ports, service as _implementation
@@ -31,7 +31,7 @@ class _HostExperienceSandboxClient:
         return _host_sandbox_consent.is_enabled() is True
 
     def _handler(self):
-        return _host_sandbox_tasks.handler_from_environment()
+        return _sandbox_module.handler_from_environment()
 
     def is_configured(self) -> bool:
         return self._handler() is not None
