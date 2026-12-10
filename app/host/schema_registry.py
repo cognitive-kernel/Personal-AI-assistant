@@ -982,16 +982,44 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 raise RuntimeError("Settings-to-Experience consent transfer failed validation.")
 
     try:
-        with closing(sqlite3.connect(str(target), timeout=10)) as connection:
-            connection.execute("PRAGMA foreign_keys = ON")
-            connection.execute("PRAGMA busy_timeout = 10000")
-            initialized_version = initialize_connection(connection, migration_list)
+        if migration_list == LEARNING_MIGRATIONS:
+            # Version 59 retires the legacy Self-improvement tables. Copy their
+            # rows into the owning module after version 58 is validated, then let
+            # the registered migration remove the legacy tables atomically.
+            retirement_version = migration_list[-1].version
+            current_version = 0
+            if target.is_file():
+                with closing(sqlite3.connect(
+                    target.resolve().as_uri() + "?mode=ro", uri=True
+                )) as probe:
+                    has_history = probe.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+                    ).fetchone() is not None
+                    if has_history:
+                        row = probe.execute(
+                            "SELECT MAX(version) FROM schema_migrations"
+                        ).fetchone()
+                        current_version = int(row[0] or 0)
+            if current_version < retirement_version:
+                with closing(sqlite3.connect(str(target), timeout=10)) as connection:
+                    connection.execute("PRAGMA foreign_keys = ON")
+                    connection.execute("PRAGMA busy_timeout = 10000")
+                    initialize_connection(connection, migration_list[:-1])
+
+                from app.modules.self_improvement import migrate_legacy_learning_store
+                migrate_legacy_learning_store(target)
+
+            with closing(sqlite3.connect(str(target), timeout=10)) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                connection.execute("PRAGMA busy_timeout = 10000")
+                initialized_version = initialize_connection(connection, migration_list)
+        else:
+            with closing(sqlite3.connect(str(target), timeout=10)) as connection:
+                connection.execute("PRAGMA foreign_keys = ON")
+                connection.execute("PRAGMA busy_timeout = 10000")
+                initialized_version = initialize_connection(connection, migration_list)
 
         if migration_list == LEARNING_MIGRATIONS:
-            from app.modules.self_improvement import migrate_legacy_learning_store
-
-            migrate_legacy_learning_store(target)
-
             factual_domain_tables = (
                 "factual_knowledge", "factual_evidence", "factual_tests",
                 "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
