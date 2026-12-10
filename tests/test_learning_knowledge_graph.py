@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from app import db, learning, learning_knowledge_graph, learning_knowledge_graph_tasks, task_manager
+from app import db, learning, learning_knowledge_graph_tasks, task_manager
+from app.modules.learning.application import knowledge_graph as learning_knowledge_graph
 from app.modules.learning.infrastructure.database import connection as learning_module_connection
 from app.task_worker import TaskContext, TaskInterrupted
 
