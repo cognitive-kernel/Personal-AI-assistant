@@ -15,7 +15,7 @@ def _seed_hash_invalid_candidate(tmp_path, monkeypatch):
     expected = "Original candidate text represented by the immutable digest."
     corrupted = "Non-empty retained content whose digest no longer matches."
     expected_hash = hashlib.sha256(expected.encode("utf-8")).hexdigest()
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         candidate_id = int(connection.execute(
             """INSERT INTO temporary_knowledge_candidates(
                    job_id, topic, content, source_kind, source_urls_json, content_sha256,
@@ -59,7 +59,7 @@ def test_hash_invalid_candidate_content_is_readable_but_not_reviewable_or_promot
 
 def test_empty_nonlegacy_candidate_content_is_an_integrity_mismatch(tmp_path, monkeypatch):
     candidate_id, _expected_hash, _corrupted = _seed_hash_invalid_candidate(tmp_path, monkeypatch)
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET content='' WHERE id=?",
             (candidate_id,),
