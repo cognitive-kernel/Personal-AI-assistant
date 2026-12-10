@@ -234,7 +234,8 @@ LEARNING_MIGRATIONS = (
             "DROP INDEX IF EXISTS idx_learning_path_research_created",
             "ALTER TABLE learning_path_coverage RENAME TO learning_path_coverage_legacy",
             "ALTER TABLE learning_release_watch RENAME TO learning_release_watch_legacy",
-            "ALTER TABLE learning_path_research RENAME TO learning_path_research_legacy",
+            "PRAGMA legacy_alter_table = ON",
+        "ALTER TABLE learning_path_research RENAME TO learning_path_research_legacy",
             """CREATE TABLE learning_path_research (
                 path_id INTEGER PRIMARY KEY REFERENCES learning_paths(id) ON DELETE CASCADE,
                 requested_topic TEXT NOT NULL CHECK(length(trim(requested_topic)) BETWEEN 1 AND 300),
@@ -288,6 +289,7 @@ LEARNING_MIGRATIONS = (
             "DROP TABLE learning_path_coverage_legacy",
             "DROP TABLE learning_release_watch_legacy",
             "DROP TABLE learning_path_research_legacy",
+        "PRAGMA legacy_alter_table = OFF",
             "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC, path_id)",
             "CREATE INDEX idx_learning_release_watch_due ON learning_release_watch(status, next_check_at, path_id)",
         ),
