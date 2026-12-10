@@ -3,7 +3,7 @@ from typing import Any
 
 from ....modules.learning.api.ollama_client import OllamaError
 from ....modules.learning.api.database import learning_connection
-from ....modules.learning.api.task_runtime_adapter import task_runtime
+from .... import task_manager as task_runtime
 from ....task_worker import PermanentTaskError, RetryableTaskError
 from ....modules.learning.api import task_lifecycle as _lifecycle
 

@@ -59,7 +59,7 @@ def lifecycle_store(tmp_path, monkeypatch):
 def _candidate(job_id: int, *, status: str = "awaiting_test") -> tuple[int, str]:
     content = "Temporary lesson requiring independent source and model review."
     digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
@@ -118,7 +118,7 @@ def test_stale_validation_task_cannot_append_candidate_review(lifecycle_store):
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM knowledge_candidate_reviews WHERE candidate_id=?",
             (candidate_id,),
@@ -217,7 +217,7 @@ def test_promotion_refuses_stale_hash_and_keeps_candidate(lifecycle_store):
             candidate_id, expected_candidate_sha256=digest
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         candidate = connection.execute(
             "SELECT promoted_knowledge_id FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -230,7 +230,7 @@ def test_promotion_refuses_stale_hash_and_keeps_candidate(lifecycle_store):
 
 
 def test_review_schema_is_registered_and_indexed(lifecycle_store):
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         table = connection.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name='knowledge_candidate_reviews'"
         ).fetchone()
@@ -251,7 +251,7 @@ def test_two_models_and_two_live_sources_allow_audited_promotion(lifecycle_store
         urls[0]: "Alpha source describes the mechanism, expected behavior, constraints, and version scope in detail.",
         urls[1]: "Beta source independently documents the same mechanism, behavior, limitations, and version applicability.",
     }
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
@@ -315,7 +315,7 @@ def test_two_models_and_two_live_sources_allow_audited_promotion(lifecycle_store
     )
     assert promoted["promoted"] is True
     assert promoted["knowledge"]["status"] == "retained_after_review"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         candidate = connection.execute(
             "SELECT status, promoted_knowledge_id FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -342,7 +342,7 @@ def test_one_available_reviewer_does_not_reject_or_promote_candidate(lifecycle_s
         urls[0]: "Alpha source describes the mechanism, expected behavior, constraints, and version scope in detail.",
         urls[1]: "Beta source independently documents the same mechanism, behavior, limitations, and version applicability.",
     }
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
@@ -369,7 +369,7 @@ def test_one_available_reviewer_does_not_reject_or_promote_candidate(lifecycle_s
 
     assert result["status"] == "awaiting_evidence"
     assert result["ready_for_promotion"] is False
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         row = connection.execute(
             "SELECT status, promoted_knowledge_id FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -391,7 +391,7 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
     assessment_json = json.dumps({"previous_assessment": "preserve this diagnostic"})
     test_plan = {"version": 1, "tests": [{"name": "prior test plan"}]}
     test_results = [{"test": "prior test result", "passed": False}]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET assessment_json=?, error='prior job failure' WHERE id=?",
             (assessment_json, job["id"]),
@@ -455,7 +455,7 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
     result = knowledge_lifecycle.validate_candidate_with_models(candidate_id)
 
     assert result["status"] == "rejected_after_review"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         row = connection.execute(
             """SELECT status, content, source_urls_json, quality_report_json,
                       test_plan_json, test_results_json, failure_reason, promoted_knowledge_id
@@ -544,7 +544,7 @@ def test_rejection_requires_two_models_and_two_live_contradictory_sources(lifecy
 def test_legacy_scrubbed_rejection_remains_readable_without_fabricating_content(lifecycle_store):
     job = learning.create_job("Legacy scrubbed candidate")
     candidate_id, _digest = _candidate(job["id"])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE temporary_knowledge_candidates
                SET content='', status='failed',
@@ -611,7 +611,7 @@ def test_worker_deduplicates_sibling_hosts_before_spending_model_calls(lifecycle
         "https://docs.example.test/guide",
         "https://api.example.test/reference",
     ]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET source_urls_json=? WHERE id=?",
             (json.dumps(urls), candidate_id),
@@ -641,7 +641,7 @@ def test_worker_deduplicates_sibling_hosts_before_spending_model_calls(lifecycle
 def test_legacy_scrubbed_rejection_remains_readable_without_fabricating_content(lifecycle_store):
     job = learning.create_job("Legacy scrubbed candidate")
     candidate_id, _digest = _candidate(job["id"])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE temporary_knowledge_candidates
                SET content='', status='failed',
@@ -660,7 +660,7 @@ def test_legacy_scrubbed_rejection_remains_readable_without_fabricating_content(
 def test_terminal_rejection_stops_before_source_fetch_or_model_calls(lifecycle_store, monkeypatch):
     job = learning.create_job("Terminal rejection guard")
     candidate_id, digest = _candidate(job["id"])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE temporary_knowledge_candidates
                SET status='failed',
