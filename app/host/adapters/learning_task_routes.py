@@ -6,8 +6,10 @@ Task Runtime read port here; the Learning package never imports Task Runtime.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 
-from ... import task_manager
+from ... import learning, task_manager
+from ...learning_tasks import enqueue_learning_task
 from .task_routes import require_loopback_client
 
 router = APIRouter(
@@ -44,4 +46,35 @@ def list_learning_task_events(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-__all__ = ["router", "list_learning_tasks", "list_learning_task_events"]
+class LearningJobCreateRequest(BaseModel):
+    topic: str = Field(min_length=1, max_length=300)
+    source_text: str | None = None
+
+
+job_router = APIRouter(
+    prefix="/api/learning/jobs",
+    tags=["learning-jobs"],
+    dependencies=[Depends(require_loopback_client)],
+)
+
+
+@job_router.post("", status_code=202)
+def create_learning_job(request: LearningJobCreateRequest) -> dict:
+    """Create a durable Learning job and enqueue it through Task Runtime."""
+    try:
+        job = learning.create_job(request.topic, source_text=request.source_text)
+        task = enqueue_learning_task(int(job["id"]))
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {**job, "task_id": task["id"]}
+
+
+__all__ = [
+    "router",
+    "job_router",
+    "create_learning_job",
+    "list_learning_tasks",
+    "list_learning_task_events",
+]
