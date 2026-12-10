@@ -67,14 +67,9 @@ def _reviewer_configured() -> bool:
 
 _task_execution.configure_handler(
     sandbox_handler=sandbox_tasks.handler_from_environment(allow_language_runners=True),
-    sandbox_consent_enabled=sandbox_consent.is_enabled,
+    sandbox_consent_enabled=lambda: sandbox_consent.is_enabled(),
     fetch_public_document=web_sources.fetch_public_document,
     review_claim_against_source=factual_semantic_review.review_claim_against_source,
-    verify_live_source_excerpt=lambda source_url, stored_excerpt: (
-        _task_execution.verification._verify_live_source_excerpt(
-            source_url, stored_excerpt, web_sources.fetch_public_document
-        )
-    ),
 )
 
 router = create_factual_router(
