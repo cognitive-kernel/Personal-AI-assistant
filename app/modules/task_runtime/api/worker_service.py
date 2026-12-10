@@ -103,7 +103,9 @@ def start_worker_lanes(lanes: list[dict[str, Any]]) -> None:
                 raise RuntimeError("Task Runtime workers are already running with different lane configuration.")
             return
         if _runtimes:
-            stopped = all(runtime.stop(timeout=10.0) for runtime in reversed(_runtimes))
+            stopped = True
+            for runtime in reversed(_runtimes):
+                stopped = runtime.stop(timeout=10.0) and stopped
             if not stopped:
                 raise RuntimeError("Previous Task Runtime workers did not stop; refusing overlapping workers.")
             _runtimes = []
