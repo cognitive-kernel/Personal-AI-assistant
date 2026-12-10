@@ -2,17 +2,17 @@
 import sys
 
 from ...config import defaults
-from ...modules.cloud_resources.infrastructure import database as cloud_resources_database
-from ...modules.learning.infrastructure import database as learning_database
-from ...modules.task_runtime.infrastructure import database as task_runtime_database
+from ...modules.cloud_resources import database_path as cloud_resources_database_path
+from ...modules.learning import database_path as learning_database_path
+from ...modules.task_runtime import database_path as task_runtime_database_path
 from ...modules.storage import backup as _implementation
 
 _implementation.configure_database_paths(
     lambda: {
         "settings": defaults.settings_db_path,
-        "learning": str(learning_database.database_path()),
-        "cloud_resources": str(cloud_resources_database.database_path()),
-        "task_runtime": str(task_runtime_database.database_path()),
+        "learning": str(learning_database_path()),
+        "cloud_resources": str(cloud_resources_database_path()),
+        "task_runtime": str(task_runtime_database_path()),
     }
 )
 
