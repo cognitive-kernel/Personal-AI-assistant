@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from app import db, learning
-from app.schema_registry import LEARNING_MIGRATIONS, initialize_database_file
+from app.modules.learning.infrastructure.migrations import LEARNING_MIGRATIONS, initialize_database_file
 
 
 def _ready_job(tmp_path, monkeypatch, *, with_path=False, rubric=None):
