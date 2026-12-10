@@ -66,7 +66,8 @@ def _legacy_chat_model_base(model: Any) -> Any:
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
     os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
-    from .modules.learning import configure_host_storage, initialize_storage, migrate_legacy_chat_candidates\n    configure_host_storage(defaults.learning_db_path)
+    from .modules.learning import configure_host_storage, initialize_storage, migrate_legacy_chat_candidates
+    configure_host_storage(defaults.learning_db_path)
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
@@ -76,8 +77,8 @@ def init_databases() -> None:
     initialize_database_file(defaults.settings_db_path, SETTINGS_MIGRATIONS)
     initialize_database_file(defaults.learning_db_path, LEARNING_MIGRATIONS)
 
-    from .modules.task_runtime.application import manager as task_runtime_manager
-    task_runtime_manager.initialize_task_store()
+    from .modules.task_runtime import initialize_task_store
+    initialize_task_store()
 
     with settings_connection() as conn:
         existing_rows = conn.execute("SELECT key, value_json FROM settings").fetchall()
@@ -153,8 +154,7 @@ def init_databases() -> None:
                     "UPDATE settings SET value_json=?, updated_at=CURRENT_TIMESTAMP WHERE key=?",
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
-    module_database.ensure_initialized()
-    from .modules.learning.infrastructure.legacy_candidates_migration import migrate_legacy_chat_candidates
+    initialize_storage()
     migrate_legacy_chat_candidates(defaults.learning_db_path)
     _sync_learning_module_settings(get_settings())
 
