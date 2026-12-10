@@ -17,8 +17,12 @@ def initialized_databases(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(settings_path))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(learning_path))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(cloud_path))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(learning_path))
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(cloud_path))
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(task_runtime_path))
     db.init_databases()
+    from app.modules.learning.infrastructure.database import ensure_initialized as initialize_learning_store
+    initialize_learning_store()
     cloud_resources.initialize_store()
     task_manager.initialize_task_store()
     return settings_path, learning_path, cloud_path, task_runtime_path
@@ -28,7 +32,8 @@ def test_backup_and_restore_preserve_all_module_databases(initialized_databases,
     settings_path, learning_path, cloud_path, task_runtime_path = initialized_databases
     with db.settings_connection() as connection:
         connection.execute("INSERT INTO settings(key, value_json) VALUES ('backup_test', 'true')")
-    with db.learning_connection() as connection:
+    from app.modules.learning.infrastructure.database import learning_connection
+    with learning_connection() as connection:
         cursor = connection.execute("INSERT INTO learning_jobs(topic, status, source_kind) VALUES ('backup test', 'queued', 'test')")
         job_id = int(cursor.lastrowid)
     task = task_manager.create_task("test.backup", {"job_id": job_id}, dedupe_key=f"backup-test:{job_id}")
