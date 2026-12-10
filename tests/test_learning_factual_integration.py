@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from app import claim_review, db, learning
+from app import db, learning
+from app.modules.knowledge.api import factual_routes as claim_review
 from app.modules.knowledge import repository as knowledge_repository
 from tests.module_http_adapters import bridge_learning_knowledge
 
