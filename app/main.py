@@ -15,7 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, factual_verification_tasks, learning, ollama, storage_health, storage_routes, task_manager
+from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, learning, ollama, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
 from .modules import sandbox as sandbox_module
@@ -503,11 +503,9 @@ def startup() -> None:
     system_handlers = discover_task_handlers(module_names={"cloud_resources"})
     # Sandbox task types are dispatched through module-owned HTTP endpoints.
     programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
+    programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
     # Experience tests are dispatched only through its manifest-declared HTTP endpoint.
     programming_handlers.update(discover_task_handlers(module_names={"experience"}))
-    factual_verification_handler = factual_verification_tasks.handler_from_environment(None)
-    if factual_verification_handler is not None:
-        programming_handlers[factual_verification_tasks.FACTUAL_VERIFY_TASK_TYPE] = factual_verification_handler
 
     # Each runtime claims only its own task types, so slow learning or code-test
     # work cannot consume the chat lane's worker slots.
