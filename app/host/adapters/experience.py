@@ -17,12 +17,7 @@ from ... import web_sources as _host_web_sources
 from ...host.adapters import sandbox_tasks as _host_sandbox_tasks
 from ...modules.sandbox import consent as _host_sandbox_consent
 from ...task_worker import TaskContext as _HostTaskContext
-from ...modules.experience import service as _implementation
-from ...modules.experience import retrieval as _retrieval
-from ...modules.experience.application import source_checks as _source_checks
-from ...modules.experience.application import task_handlers as _task_handlers
-from ...modules.experience.api import routes as _routes
-from ...modules.experience.infrastructure import http_clients as _http_clients
+from ...modules.experience import configure_host_ports, service as _implementation
 
 
 class _HostSandboxUnavailable(RuntimeError):
@@ -69,19 +64,17 @@ class _HostExperienceSandboxClient:
         }
 
 
-# These are service ports, not duplicate implementations or shared databases.
-_http_clients.task_runtime = _host_task_manager
-_http_clients.research = _host_web_sources
-_http_clients.llm_runtime = _host_ollama
-_implementation.ollama = _host_ollama
-_retrieval.ollama = _host_ollama
-_source_checks.web_sources = _host_web_sources
-_task_handlers.web_sources = _host_web_sources
-_task_handlers.sandbox_client = _HostExperienceSandboxClient()
-_routes.task_manager = _host_task_manager
-_routes.sandbox_consent = _host_sandbox_consent
-_routes.task_context_factory = lambda task_id, worker_id, lease_epoch: _HostTaskContext(
-    task_id=task_id, worker_id=worker_id, lease_epoch=lease_epoch
+# The module owns these adapters; Host supplies only the service ports.
+configure_host_ports(
+    task_runtime=_host_task_manager,
+    research=_host_web_sources,
+    llm_runtime=_host_ollama,
+    ollama=_host_ollama,
+    sandbox_client=_HostExperienceSandboxClient(),
+    sandbox_consent=_host_sandbox_consent,
+    task_context_factory=lambda task_id, worker_id, lease_epoch: _HostTaskContext(
+        task_id=task_id, worker_id=worker_id, lease_epoch=lease_epoch
+    ),
 )
 
 sys.modules["app.experience"] = _implementation
