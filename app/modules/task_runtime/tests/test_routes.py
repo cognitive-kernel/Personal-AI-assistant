@@ -54,7 +54,7 @@ def test_task_routes_are_composed_from_injected_ports():
     paths = {route.path for route in router.routes}
     assert paths == {
         "/api/tasks",
-        "/api/tasks/{task_id}",
+        "/api/tasks/{task_id:int}",
         "/api/tasks/{task_id}/events",
         "/api/tasks/{task_id}/pause",
         "/api/tasks/{task_id}/resume",
@@ -309,3 +309,25 @@ def test_standalone_cli_rejects_invalid_port(monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_API_PORT", "not-a-port")
     with pytest.raises(SystemExit, match="must be an integer"):
         cli.main()
+
+
+def test_versioned_task_lookup_is_not_shadowed_by_generic_task_route():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    router = create_task_router(
+        task_service=FakeTaskService(),
+        require_client=lambda: None,
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    app = FastAPI()
+    app.include_router(router)
+
+    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+        response = client.get("/api/tasks/v1/12")
+
+    assert response.status_code == 200
+    assert response.json()["contract_version"] == 1
+    assert response.json()["task"]["id"] == 12
