@@ -5,7 +5,7 @@ from app import db, task_manager
 
 def _init_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
     monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
@@ -82,9 +82,9 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
     assert "task_queue" in task_runtime_tables
     assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= task_runtime_columns
     assert {
-        "idx_task_queue_ready",
-        "idx_task_queue_lease",
-        "idx_task_queue_dedupe_key",
+        "idx_task_runtime_ready",
+        "idx_task_runtime_lease",
+        "idx_task_runtime_dedupe_key",
     } <= task_runtime_indexes
     assert foreign_key_violations == []
 
