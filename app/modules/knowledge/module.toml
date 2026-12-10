@@ -44,10 +44,10 @@ token_env = "LEARNING_API_TOKEN"
 timeout_ms = 45000
 fallback = "leave_candidate_temporary"
 
-[optional_dependencies.task_runtime]
+[optional_dependencies.task_runtime_task_control]
 enabled_by_default = true
 transport = "http"
-contract = "task-runtime/v1"
+contract = "task-control/v1"
 contract_version = 1
 endpoints = ["/api/tasks/{task_id}", "/api/tasks/v1/{task_id}/checkpoint"]
 base_url_env = "TASK_RUNTIME_API_BASE_URL"
