@@ -1,7 +1,8 @@
 """Host adapter injecting settings and local model runtime into Knowledge claim review."""
 from typing import Any
 
-from app import db, hardware, ollama
+from app import hardware, ollama
+from app.modules.learning import get_settings as get_learning_settings
 from app.modules.knowledge.api.claim_review import (
     CLAIM_REVIEW_PROMPT_VERSION,
     _answer_contains_exact_url,
@@ -26,7 +27,7 @@ def review_answer_claims(
         answer,
         sources,
         model_override=model_override,
-        settings=db.get_settings(),
+        settings=get_learning_settings(),
         request=_request,
         runtime_limits=runtime_limits,
         detect_hardware=detect_hardware,
