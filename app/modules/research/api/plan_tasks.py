@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..application.chat import answer
+from ..application import chat as research_chat
 from ..application.plan_task import (
     ResearchPlanValidationError,
     _valid_checkpoint,
@@ -15,7 +15,7 @@ from ..domain.planner import (
     validate_plan,
     validate_plan_payload,
 )
-from ..infrastructure.ollama_client import chat as ollama_chat
+from ..infrastructure import ollama_client
 from ..infrastructure.repository import record_run
 
 RESEARCH_PLAN_TASK_TYPE = "research.plan"
@@ -23,7 +23,7 @@ RESEARCH_PLAN_TASK_TYPE = "research.plan"
 
 def build_research_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
     """Create a plan through Research's own Ollama HTTP client."""
-    return _build_plan(goal, chat=ollama_chat, max_steps=max_steps)
+    return _build_plan(goal, chat=ollama_client.chat, max_steps=max_steps)
 
 
 def validate_plan_checkpoint(value: Any, *, max_steps: int):
@@ -44,7 +44,7 @@ def run_plan_task(
         checkpoint,
         context,
         build_plan=lambda goal, max_steps: build_research_plan(goal, max_steps=max_steps),
-        answer=answer,
+        answer=research_chat.answer,
         interruption_exceptions=interruption_exceptions,
         record_run=record_run,
     )
