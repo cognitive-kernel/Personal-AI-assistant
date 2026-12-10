@@ -42,7 +42,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
 
     def discover(job_id, _topic, *, task_context=None, expected_task_type=None, expected_payload=None):
         assert task_context is not None
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             task_context.assert_current(
                 conn,
