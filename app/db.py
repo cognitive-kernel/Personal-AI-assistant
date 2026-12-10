@@ -157,6 +157,20 @@ def get_settings() -> dict[str, Any]:
     return settings
 
 
+def _sync_learning_module_settings(settings: dict[str, Any]) -> None:
+    """Publish only Learning-owned settings through its primitive JSON contract."""
+    from .modules.learning.infrastructure.settings import SUPPORTED_SETTING_KEYS
+
+    payload = {
+        key: settings[key]
+        for key in SUPPORTED_SETTING_KEYS
+        if key in settings
+    }
+    os.environ["LEARNING_SETTINGS_JSON"] = json.dumps(
+        payload, ensure_ascii=False, separators=(",", ":")
+    )
+
+
 def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     """Apply validated settings until process restart without writing them to disk."""
     unknown = set(values) - set(SETTING_DEFAULTS)
@@ -165,6 +179,7 @@ def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     with _RUNTIME_SETTINGS_LOCK:
         _RUNTIME_SETTINGS_OVERRIDES.update(values)
     settings = get_settings()
+    _sync_learning_module_settings(settings)
     from .modules.llm_runtime import ollama as llm_runtime
     llm_runtime.configure_runtime(settings=settings)
     return settings
@@ -183,6 +198,9 @@ def update_settings(values: dict[str, Any]) -> dict[str, Any]:
         for key in values:
             _RUNTIME_SETTINGS_OVERRIDES.pop(key, None)
     settings = get_settings()
+    _sync_learning_module_settings(settings)
     from .modules.llm_runtime import ollama as llm_runtime
     llm_runtime.configure_runtime(settings=settings)
     return settings
+
+    _sync_learning_module_settings(get_settings())
