@@ -7,7 +7,7 @@ from typing import Any, Callable
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from ..api import verification
+from . import verification
 from ..infrastructure import task_runtime_client
 
 router = APIRouter(prefix="/api/knowledge/v1/tasks", tags=["Knowledge Tasks"])
