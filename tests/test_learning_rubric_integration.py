@@ -140,6 +140,7 @@ def test_legacy_assessment_keeps_exact_match_fallback(tmp_path, monkeypatch):
 
 def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path, monkeypatch):
     _ready_job(tmp_path, monkeypatch)
+    from app.modules.learning.infrastructure.migrations import LEARNING_MIGRATIONS as MODULE_LEARNING_MIGRATIONS
     with learning.learning_connection() as conn:
         attempt_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(assessment_attempts)")
@@ -147,11 +148,11 @@ def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path
         topic_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(learning_path_topics)")
         }
-        migration = conn.execute("SELECT MAX(version) AS version FROM schema_migrations").fetchone()
+        migration = conn.execute("SELECT MAX(version) AS version FROM module_schema_migrations").fetchone()
     assert {"idempotency_key", "result_details_json"} <= attempt_columns
     assert "latest_score_kind" in topic_columns
     assert "latest_score_source" in topic_columns
-    assert migration["version"] == LEARNING_MIGRATIONS[-1].version
+    assert migration["version"] == MODULE_LEARNING_MIGRATIONS[-1].version
 
 
 
