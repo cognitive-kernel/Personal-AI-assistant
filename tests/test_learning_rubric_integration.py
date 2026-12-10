@@ -4,8 +4,7 @@ import sqlite3
 import pytest
 
 from app import db, learning
-from app.modules.learning.infrastructure.database import initialize_store
-from app.modules.learning.infrastructure.migrations import LEARNING_MIGRATIONS
+from app.schema_registry import LEARNING_MIGRATIONS, initialize_database_file
 
 
 def _ready_job(tmp_path, monkeypatch, *, with_path=False, rubric=None):
@@ -141,6 +140,7 @@ def test_legacy_assessment_keeps_exact_match_fallback(tmp_path, monkeypatch):
 
 def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path, monkeypatch):
     _ready_job(tmp_path, monkeypatch)
+    from app.modules.learning.infrastructure.migrations import LEARNING_MIGRATIONS as MODULE_LEARNING_MIGRATIONS
     with learning.learning_connection() as conn:
         attempt_columns = {
             row["name"] for row in conn.execute("PRAGMA table_info(assessment_attempts)")
@@ -152,7 +152,7 @@ def test_rubric_migration_adds_idempotency_and_score_provenance_columns(tmp_path
     assert {"idempotency_key", "result_details_json"} <= attempt_columns
     assert "latest_score_kind" in topic_columns
     assert "latest_score_source" in topic_columns
-    assert migration["version"] == LEARNING_MIGRATIONS[-1].version
+    assert migration["version"] == MODULE_LEARNING_MIGRATIONS[-1].version
 
 
 
@@ -208,10 +208,9 @@ def test_non_finite_progress_scores_are_rejected(tmp_path, monkeypatch):
             learning.update_path_topic(path_id, topic_id, "in_progress", invalid_score)
 
 
-def test_assessment_source_migration_backfills_existing_provenance(tmp_path, monkeypatch):
+def test_assessment_source_migration_backfills_existing_provenance(tmp_path):
     database = tmp_path / "learning.db"
-    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(database))
-    initialize_store(tuple(m for m in LEARNING_MIGRATIONS if m.version < 39))
+    initialize_database_file(database, tuple(m for m in LEARNING_MIGRATIONS if m.version < 39))
 
     with sqlite3.connect(str(database)) as connection:
         path_id = connection.execute(
@@ -224,9 +223,7 @@ def test_assessment_source_migration_backfills_existing_provenance(tmp_path, mon
         ).lastrowid
         connection.commit()
 
-    initialize_store(LEARNING_MIGRATIONS)
-    with sqlite3.connect(str(database)) as connection:
-        assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == LEARNING_MIGRATIONS[-1].version
+    assert initialize_database_file(database, LEARNING_MIGRATIONS) == LEARNING_MIGRATIONS[-1].version
 
     with db.sqlite3.connect(str(database)) as connection:
         row = connection.execute(
