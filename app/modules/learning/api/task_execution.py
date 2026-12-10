@@ -93,7 +93,7 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
                     raise ValueError("candidate_sha256 must be a SHA-256 digest.")
                 context.checkpoint({"stage": "starting", "candidate_id": candidate_id})
                 readiness = candidate_lifecycle.candidate_readiness(candidate_id)
-                if readiness.get("candidate_sha256") != expected_sha:
+                if not isinstance(readiness, dict) or readiness.get("candidate_sha256") != expected_sha:
                     raise ValueError("Candidate content changed after the validation task was queued.")
                 result = candidate_lifecycle.validate_candidate_with_models(
                     candidate_id,
