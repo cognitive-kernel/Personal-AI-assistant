@@ -67,6 +67,11 @@ def init_databases() -> None:
     initialize_database_file(defaults.settings_db_path, SETTINGS_MIGRATIONS)
     initialize_database_file(defaults.learning_db_path, LEARNING_MIGRATIONS)
 
+    # Host bootstrap owns orchestration across independent stores; initialize
+    # Task Runtime separately rather than recreating its tables in Learning DB.
+    from .modules.task_runtime.application import manager as task_runtime_manager
+    task_runtime_manager.initialize_task_store()
+
     with settings_connection() as conn:
         existing_rows = conn.execute("SELECT key, value_json FROM settings").fetchall()
         existing_settings = {
