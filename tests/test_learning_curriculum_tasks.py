@@ -304,7 +304,7 @@ def test_research_retains_more_than_three_sources_from_one_domain(learning_store
             for index in range(4)
         ]
 
-    monkeypatch.setattr(web_sources, "discover_sources", discover)
+    monkeypatch.setattr(learning_curriculum_tasks.web_sources, "discover_sources", discover)
     context = RecordingContext()
     sources = learning_curriculum_tasks._collect_sources(
         "موضوع با منابع متعدد",
@@ -735,7 +735,7 @@ def test_release_watch_detects_changed_release_sources_and_enqueues_once(learnin
         requested_limits.append(limit)
         return current_docs[:limit]
 
-    monkeypatch.setattr(web_sources, "discover_sources", discover)
+    monkeypatch.setattr(learning_curriculum_tasks.web_sources, "discover_sources", discover)
 
     first_poll = learning_curriculum_tasks.maintain_release_watch(limit=3)
     assert first_poll == {"checked": 1, "queued": 0, "unchanged": 1, "errors": 0}
@@ -1371,7 +1371,7 @@ def test_short_incomplete_release_note_is_retained_as_research_evidence(learning
             )]
         return []
 
-    monkeypatch.setattr(web_sources, "discover_sources", discover)
+    monkeypatch.setattr(learning_curriculum_tasks.web_sources, "discover_sources", discover)
     sources = learning_curriculum_tasks._collect_sources(
         "Database connection retries",
         topic_sha256="d" * 64,
