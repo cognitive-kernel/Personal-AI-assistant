@@ -13,6 +13,7 @@ __all__ = [
     "start_workers",
     "stop_workers",
     "workers_running",
+    "get_storage_contract",
 ]
 
 
@@ -44,6 +45,14 @@ def __getattr__(name: str):
     elif name in {"create_router", "create_app"}:
         from .bootstrap import create_router, create_app
         value = {"create_router": create_router, "create_app": create_app}[name]
+    elif name == "get_storage_contract":
+        from ..infrastructure.database import database_path
+        from ..infrastructure.migrations import TASK_RUNTIME_MIGRATIONS
+        value = lambda: {
+            "database_path": str(database_path()),
+            "migration_table": "module_schema_migrations",
+            "migrations": TASK_RUNTIME_MIGRATIONS,
+        }
     elif name == "require_loopback_client":
         from .security import require_loopback_client
         value = require_loopback_client
