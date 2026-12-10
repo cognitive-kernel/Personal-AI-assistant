@@ -415,13 +415,14 @@ def fingerprint_for_learning_post_self_improvement_cutover() -> str:
     )
     if not selected or selected[-1].version != _LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION:
         raise RuntimeError("The reviewed Self-improvement cutover migration is unavailable.")
+    from app.modules.self_improvement import apply_legacy_learning_schema_cutover
+
     with closing(sqlite3.connect(":memory:")) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
         for migration in selected:
             for statement in migration.statements:
                 connection.execute(statement)
-        connection.execute("DROP TABLE IF EXISTS self_improvement_events")
-        connection.execute("DROP TABLE IF EXISTS self_improvement_proposals")
+        apply_legacy_learning_schema_cutover(connection)
         return schema_fingerprint(connection)
 
 
