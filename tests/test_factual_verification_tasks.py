@@ -35,7 +35,7 @@ def learning_store(tmp_path, monkeypatch):
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
     monkeypatch.setattr(
-        factual_semantic_review,
+        factual_verification_tasks,
         "review_claim_against_source",
         lambda **_kwargs: factual_semantic_review.ReviewDecision(
             verdict="supports",
@@ -600,7 +600,7 @@ def test_independent_reviewer_receives_exact_claim_source_and_test(learning_stor
             evaluator_digest="b" * 64,
         )
 
-    monkeypatch.setattr(factual_semantic_review, "review_claim_against_source", review)
+    monkeypatch.setattr(factual_verification_tasks, "review_claim_against_source", review)
     source_code = "try:\n    assert False\nexcept AssertionError:\n    pass"
     handler = factual_verification_tasks._build_handler(
         lambda payload, *_args: _sandbox_result(completion_marker=_completion_marker(payload["source_code"]))
