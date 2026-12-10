@@ -54,7 +54,7 @@ def test_task_routes_are_composed_from_injected_ports():
     paths = {route.path for route in router.routes}
     assert paths == {
         "/api/tasks",
-        "/api/tasks/{task_id}",
+        "/api/tasks/{task_id:int}",
         "/api/tasks/{task_id}/events",
         "/api/tasks/{task_id}/pause",
         "/api/tasks/{task_id}/resume",
