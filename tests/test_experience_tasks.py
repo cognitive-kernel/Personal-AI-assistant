@@ -184,7 +184,7 @@ def test_controlled_runner_records_real_sandbox_success_and_verifies_only_with_e
             "test_name": "empty input regression",
             "source_code": "assert [] == list()",
             "timeout_seconds": 5,
-            "max_output_bytes": 1000,
+            "max_output_bytes": 1024,
         },
         None,
         FakeContext(),
