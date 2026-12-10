@@ -69,7 +69,7 @@ jobs:
           assert callable(learning_module.prerequisite_ancestors)
           initialize_learning_store()
           with sqlite3.connect(os.environ["LEARNING_MODULE_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 4
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 5
           root = Path(learning_module.__file__).parent
           assert (root / "assets/ui/learning.js").is_file()
           assert (root / "assets/ui/learning-candidates.js").is_file()
@@ -129,7 +129,7 @@ jobs:
           assert callable(learning_module.prerequisite_ancestors)
           initialize_learning_store()
           with sqlite3.connect(os.environ["LEARNING_MODULE_DB_PATH"]) as connection:
-              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 4
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 5
           root = Path(learning_module.__file__).parent
           assert (root / "assets/ui/learning.js").is_file()
           assert (root / "assets/ui/learning-candidates.js").is_file()
