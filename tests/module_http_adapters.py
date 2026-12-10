@@ -6,7 +6,7 @@ from typing import Any
 
 def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
     """Route Learning's HTTP client through the real Knowledge API handlers."""
-    from app.host.adapters.factual_verification_routes import router
+    from app.modules.knowledge.api import factual_routes as knowledge_routes
     from app.modules.knowledge.api.factual_routes import (
         FactualKnowledgeRetrievalRequest,
         FactualReviewedClaimsPersistRequest,
@@ -17,7 +17,7 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
             contract_version=1,
             **payload,
         )
-        response = router.persist_reviewed_factual_claims(request)
+        response = knowledge_routes.persist_reviewed_factual_claims(request)
         return int(response["persisted_claim_count"])
 
     def retrieve_factual_knowledge(
@@ -34,7 +34,7 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
             environment_name=environment_name,
             environment_version=environment_version,
         )
-        response = router.retrieve_verified_factual_knowledge(request)
+        response = knowledge_routes.retrieve_verified_factual_knowledge(request)
         return list(response.get("items", []))
 
     monkeypatch.setattr(
