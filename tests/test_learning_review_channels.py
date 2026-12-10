@@ -591,7 +591,7 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     assert duplicate.json()["task_id"] == queued.json()["task_id"]
 
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.task_worker import PermanentTaskError
+    from app.learning_review_tasks import PermanentCandidateReviewError
     with db.learning_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET test_plan_json=? WHERE id=?",
@@ -610,7 +610,7 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
         def mutation_guard(self, *, expected_task_type, expected_payload):
             yield lambda: None
         def control_status(self): return "running"
-    with pytest.raises(PermanentTaskError, match="test plan changed"):
+    with pytest.raises(PermanentCandidateReviewError, match="test plan changed"):
         handle_candidate_sandbox_review(task["payload"], None, Context())
 
 
@@ -989,7 +989,7 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
             yield lambda: None
         def control_status(self): return "running"
 
-    with pytest.raises(PermanentTaskError, match="Curated oracle validation failed closed"):
+    with pytest.raises(PermanentCandidateReviewError, match="Curated oracle validation failed closed"):
         handle_candidate_sandbox_review(
             {
                 "candidate_id": candidate_id,
@@ -1048,7 +1048,7 @@ def test_peer_provider_blocks_public_hostname_resolving_to_private_ip(review_sto
 
 def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(review_store, monkeypatch):
     from app import learning_candidate_channels, learning_durable_budget
-    from app.task_worker import RetryableTaskError
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     candidate_id, job_id = _candidate()
     calls = {"web": 0, "peer": 0, "finish": 0}
@@ -1082,7 +1082,7 @@ def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(rev
             yield lambda: None
 
     payload = {"candidate_id": candidate_id, "query": "Python retry recovery", "web_mode": "search"}
-    with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
+    with pytest.raises(RetryableCandidateReviewError, match="ledger is temporarily unavailable"):
         handle_candidate_review(payload, None, Context())
 
     # A retry reclaims the unfinished web run with a new attempt generation.
@@ -1352,7 +1352,7 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
         "test_plan_sha256": _test_plan_hash(candidate_id),
         "request_id": "sandbox-experience-recovery",
     }
-    with pytest.raises(RetryableTaskError, match="failure was recorded"):
+    with pytest.raises(RetryableCandidateReviewError, match="failure was recorded"):
         handle_candidate_sandbox_review(payload, None, Context())
 
     # The test result is already terminal. Retry must repair the missing
