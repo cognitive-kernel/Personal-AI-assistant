@@ -103,8 +103,6 @@ def collect_ollama_status(
     )
 
 
-def collect_storage_pending_status(*, storage_accessible, pending_work_status):
-    return {"accessible": storage_accessible(), "pending_work": pending_work_status()}
 
 
 def collect_codex_status(*, which, run_command):
