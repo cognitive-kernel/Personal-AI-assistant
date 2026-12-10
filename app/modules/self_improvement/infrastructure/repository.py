@@ -163,6 +163,12 @@ def import_legacy_proposals_export(export_path: str) -> dict[str, int]:
 
 
 
+def apply_legacy_learning_schema_cutover(connection: sqlite3.Connection) -> None:
+    """Remove only the verified Self-improvement tables from the former shared Learning schema."""
+    connection.execute("DROP TABLE IF EXISTS self_improvement_events")
+    connection.execute("DROP TABLE IF EXISTS self_improvement_proposals")
+
+
 def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
     """Move the module-owned proposal ledger out of the former shared Learning database."""
     source = Path(source_path).expanduser().resolve(strict=True)
@@ -253,8 +259,7 @@ def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
         ]
         if current_proposals != proposals or current_events != events:
             raise ProposalRepositoryError("Legacy Self-improvement ledger changed during transfer.")
-        conn.execute("DROP TABLE self_improvement_events")
-        conn.execute("DROP TABLE self_improvement_proposals")
+        apply_legacy_learning_schema_cutover(conn)
         conn.commit()
     return expected
 
