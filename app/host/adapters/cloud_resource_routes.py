@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from ...modules.cloud_resources import discovery as _cloud_resources
 from ...modules.cloud_resources.api import (
     CandidateReviewRequest,
     ClaimReviewRequest,
@@ -18,6 +19,15 @@ from ...modules.cloud_quota.api import (
 )
 
 
+class _HostCloudResourcesService:
+    """Resolve legacy Host adapter symbols at call time for test/host injection."""
+
+    def __getattr__(self, name: str):
+        if name == "list_candidates":
+            return _cloud_resources.list_candidates
+        return getattr(_cloud_resources.get_service(), name)
+
+
 def _fetch_kaggle_quota(**kwargs):
     """Resolve the current Host adapter symbol at call time for safe provider injection."""
     return fetch_quota_snapshot(**kwargs)
@@ -28,7 +38,9 @@ def _fetch_oci_limits(**kwargs):
     return fetch_service_limits(**kwargs)
 
 
-resource_router = create_cloud_resources_router()
+resource_router = create_cloud_resources_router(
+    resource_service=_HostCloudResourcesService(),
+)
 quota_router = create_cloud_quota_router(
     fetch_kaggle=_fetch_kaggle_quota,
     fetch_oci=_fetch_oci_limits,
