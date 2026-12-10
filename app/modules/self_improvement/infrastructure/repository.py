@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 from typing import Any, Iterable
 
 from .database import connection, initialize_store
@@ -54,8 +55,19 @@ def _append_event(conn: Any, proposal_id: int, event_type: str, details: dict[st
 
 
 
-def import_legacy_proposals_export(payload: dict[str, Any]) -> dict[str, int]:
-    """Import the versioned proposal ledger from the former Learning database."""
+def import_legacy_proposals_export(export_path: str) -> dict[str, int]:
+    """Import the versioned proposal ledger from a Host-created JSON export."""
+    candidate = Path(export_path).expanduser()
+    if candidate.is_symlink():
+        raise ValueError("Self-improvement legacy export must not be a symbolic link.")
+    path = candidate.resolve(strict=True)
+    if not path.is_file() or path.stat().st_size > 10 * 1024 * 1024:
+        raise ValueError("Self-improvement legacy export must be a regular file no larger than 10 MiB.")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Self-improvement legacy export is not valid UTF-8 JSON.") from exc
+
     proposal_columns = (
         "id", "title", "rationale", "patch_text", "patch_sha256", "status",
         "base_commit_sha", "validation_report_json", "static_check_json",
