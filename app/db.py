@@ -54,6 +54,8 @@ def _legacy_chat_model_base(model: Any) -> Any:
 
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
+    os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
+
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
