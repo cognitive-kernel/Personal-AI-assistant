@@ -90,7 +90,7 @@ timeout_ms = 60000
         "timeout_seconds": 60,
     }
     assert os.environ["TASK_RUNTIME_API_BASE_URL"] == "http://127.0.0.1:8000"
-    assert os.environ["CHAT_API_BASE_URL"] == "http://127.0.0.1:8000"
+    assert "CHAT_API_BASE_URL" not in os.environ
 
 
 def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path, monkeypatch):
