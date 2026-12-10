@@ -23,6 +23,10 @@ class LearningTaskExecutionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Backward-compatible public request name used by existing module routers.
+ModuleTaskExecutionRequest = LearningTaskExecutionRequest
+
+
 class _HTTPTaskContext:
     """Lease assertion backed only by Task Runtime's public HTTP contract."""
 
@@ -103,4 +107,15 @@ def execute_learning_task(request: LearningTaskExecutionRequest) -> dict[str, An
     return {"contract_version": 1, "result": result}
 
 
-__all__ = ["LearningTaskExecutionRequest", "router", "execute_learning_task"]
+def execute_module_task(request: ModuleTaskExecutionRequest) -> dict[str, Any]:
+    """Compatibility alias for the original versioned module task entrypoint."""
+    return execute_learning_task(request)
+
+
+__all__ = [
+    "LearningTaskExecutionRequest",
+    "ModuleTaskExecutionRequest",
+    "router",
+    "execute_learning_task",
+    "execute_module_task",
+]
