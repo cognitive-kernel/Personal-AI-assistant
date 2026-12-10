@@ -542,7 +542,7 @@ def test_independent_reviewer_rejection_cannot_execute_or_promote(learning_store
     knowledge_id = _active_sourced_python_claim()
     monkeypatch.setattr(sandbox_consent, "is_enabled", lambda: True)
     monkeypatch.setattr(
-        factual_semantic_review,
+        factual_verification_tasks,
         "review_claim_against_source",
         lambda **_kwargs: factual_semantic_review.ReviewDecision(
             verdict="insufficient_evidence",
@@ -653,7 +653,7 @@ def test_conflicting_evidence_is_sent_to_reviewer_and_prevents_promotion(learnin
             evaluator_digest="b" * 64,
         )
 
-    monkeypatch.setattr(factual_semantic_review, "review_claim_against_source", review)
+    monkeypatch.setattr(factual_verification_tasks, "review_claim_against_source", review)
     source_code = "try:\n    assert False\nexcept AssertionError:\n    pass"
     handler = factual_verification_tasks._build_handler(lambda *_args: pytest.fail("sandbox must not run"))
     with pytest.raises(ValueError, match="did not pass"):
