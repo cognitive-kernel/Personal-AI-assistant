@@ -19,8 +19,12 @@ def configure_host_ports(
     """Bind Host capabilities to Learning's candidate lifecycle via a public API."""
     if not callable(get_settings):
         raise TypeError("get_settings must be callable.")
-    from ..application import candidate_lifecycle
+    from ..application import candidate_lifecycle, curriculum_tasks as curriculum_task_service
     from ..infrastructure.database import ensure_initialized, learning_connection
+
+    curriculum_task_service.web_sources = web_sources
+    curriculum_task_service.ollama = ollama
+    curriculum_task_service.get_settings = get_settings
 
     candidate_lifecycle.configure_ports(
         db=SimpleNamespace(
