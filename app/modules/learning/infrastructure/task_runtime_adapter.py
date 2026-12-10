@@ -1,6 +1,8 @@
 """Learning-owned adapter over the versioned Task Runtime HTTP client."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 from typing import Any
 
 from . import task_runtime_client
@@ -47,3 +49,72 @@ class TaskRuntimeAdapter:
 task_runtime = TaskRuntimeAdapter()
 
 __all__ = ["TaskRuntimeAdapter", "task_runtime"]
+
+
+class LearningTaskInterrupted(RuntimeError):
+    """The remote Task Runtime lease no longer belongs to this Learning worker."""
+
+
+class RemoteTaskContext:
+    """Task context backed exclusively by the versioned Task Runtime HTTP contract."""
+
+    def __init__(self, *, task_id, worker_id, lease_epoch, task_type, payload, checkpoint=None):
+        self.task_id = int(task_id)
+        self.worker_id = str(worker_id)
+        self.lease_epoch = int(lease_epoch)
+        self.task_type = str(task_type)
+        self.payload = dict(payload)
+        self.checkpoint_data = dict(checkpoint or {})
+
+    def _current_task(self):
+        task = task_runtime_client.get_task(self.task_id)
+        if not isinstance(task, dict):
+            raise task_runtime_client.TaskRuntimeUnavailable(
+                "Task Runtime could not verify the Learning task lease."
+            )
+        return task
+
+    def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
+        task = self._current_task()
+        owner = task.get("worker_id", task.get("lease_owner"))
+        if (
+            task.get("status") != "running"
+            or str(owner or "") != self.worker_id
+            or int(task.get("lease_epoch") or 0) != self.lease_epoch
+        ):
+            raise LearningTaskInterrupted("Learning task lease is no longer current.")
+        if expected_task_type and task.get("task_type") != expected_task_type:
+            raise LearningTaskInterrupted("Learning task type changed during execution.")
+        if expected_payload is not None and task.get("payload") != expected_payload:
+            raise LearningTaskInterrupted("Learning task payload changed during execution.")
+        return task
+
+    def checkpoint(self, checkpoint):
+        result = task_runtime_client.save_checkpoint(
+            self.task_id, self.worker_id, self.lease_epoch, checkpoint
+        )
+        self.checkpoint_data = dict(checkpoint)
+        return result
+
+    def control_status(self):
+        task = self._current_task()
+        status = str(task.get("status") or "")
+        if status in {"cancelled", "paused"}:
+            raise LearningTaskInterrupted("Learning task was interrupted by Task Runtime.")
+        return status
+
+    @contextmanager
+    def mutation_guard(self, *, expected_task_type=None, expected_payload=None):
+        def assert_current():
+            return self.assert_current(
+                expected_task_type=expected_task_type,
+                expected_payload=expected_payload,
+            )
+
+        assert_current()
+        try:
+            yield assert_current
+        finally:
+            assert_current()
+
+
