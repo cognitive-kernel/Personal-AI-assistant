@@ -188,7 +188,7 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    @router.get("/{task_id}")
+    @router.get("/{task_id:int}")
     def get_task(task_id: int) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:

@@ -156,6 +156,14 @@ def initialize_store() -> int:
     Development database contents are disposable. Quota consent and snapshots
     belong exclusively to Cloud Quota and are never copied between databases.
     """
+    # Transfer legacy quota consent, audit events and snapshots before the
+    # Cloud Resources migration removes those tables. The destination schema
+    # and writes remain wholly owned by Cloud Quota; standalone deployments
+    # expose a no-op HTTP compatibility method and do not open peer databases.
+    legacy_import = getattr(_cloud_quota, "import_legacy_cloud_resources", None)
+    source_path = cloud_resources_database.database_path()
+    if source_path.is_file() and callable(legacy_import):
+        legacy_import(str(source_path))
     cloud_resources_database.initialize_store(cloud_resources_schema.MIGRATIONS)
     return max(migration.version for migration in cloud_resources_schema.MIGRATIONS)
 

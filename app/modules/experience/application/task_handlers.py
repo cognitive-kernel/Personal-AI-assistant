@@ -11,6 +11,10 @@ from urllib.parse import urlparse
 from . import service as experience
 from ..infrastructure import http_clients, sandbox_client
 
+# Public Research adapter port. Host composition replaces this with the
+# already-running Research module; standalone keeps the HTTP client.
+web_sources = http_clients.research
+
 
 class TaskContext(Protocol):
     task_id: int
@@ -99,7 +103,7 @@ def _verify_live_source_evidence(item: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(excerpt, str) or not excerpt.strip() or len(excerpt) > 1000:
             raise ValueError("Every source evidence entry needs an exact excerpt of 1–1000 characters.")
         try:
-            document = http_clients.research.fetch_public_document(
+            document = web_sources.fetch_public_document(
                 url, "experience source evidence", max_chars=100000
             )
         except Exception as exc:
