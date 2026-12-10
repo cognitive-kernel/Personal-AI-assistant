@@ -33,12 +33,11 @@ def learning_task_store(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
     monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
-    original_resolve = learning_tasks._resolve_task_ports
     monkeypatch.setattr(
         learning_tasks, "_resolve_task_ports",
-        lambda runtime=None, connection=None: (
-            runtime or task_manager,
-            connection or module_learning_connection,
+        lambda task_runtime=None, learning_connection=None: (
+            task_runtime or task_manager,
+            learning_connection or module_learning_connection,
         ),
     )
     original_record = learning_tasks._record_learning_escalation
