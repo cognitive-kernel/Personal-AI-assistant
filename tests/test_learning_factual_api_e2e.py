@@ -5,7 +5,8 @@ from contextlib import contextmanager
 
 from fastapi.testclient import TestClient
 
-from app import claim_review, db, learning, learning_review_channels as review
+from app import db, learning, learning_review_channels as review
+from app.modules.knowledge.api import factual_routes as claim_review
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
 from tests.module_http_adapters import bridge_learning_knowledge, bridge_learning_experience
