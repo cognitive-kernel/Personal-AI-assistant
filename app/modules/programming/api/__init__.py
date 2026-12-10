@@ -1,6 +1,7 @@
-"""Public Programming HTTP API."""
+"""Public Programming API and stable application contracts."""
 from .routes import ProgrammingExecutionRequest, ProgrammingTaskRequest, create_router
 from .security import require_loopback_client
+from ..application.orchestration import execute_assistance
 from ..application.tasks import (
     ProgrammingTaskInterrupted,
     assert_task_owner,
@@ -17,6 +18,7 @@ __all__ = [
     "ProgrammingTaskInterrupted",
     "assert_task_owner",
     "handle_programming_task",
+    "execute_assistance",
     "PROGRAMMING_TASK_TYPE",
     "validate_payload",
     "ProgrammingLLMRuntimeError",
