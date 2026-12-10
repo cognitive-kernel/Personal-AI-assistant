@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import os
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -45,10 +46,30 @@ class ProposalStoreError(RuntimeError):
     """Raised when the private proposal database cannot be trusted."""
 
 
+_DATABASE_PATH_PROVIDER: Callable[[], str | Path] | None = None
+_DATABASE_PATH_LOCK = threading.RLock()
+
+
+def configure_database_path(provider: Callable[[], str | Path] | None) -> None:
+    """Allow the Host composition root to select a separate module-owned database file."""
+    if provider is not None and not callable(provider):
+        raise TypeError("Self-improvement database path provider must be callable.")
+    global _DATABASE_PATH_PROVIDER
+    with _DATABASE_PATH_LOCK:
+        _DATABASE_PATH_PROVIDER = provider
+
+
 def database_path() -> Path:
     configured = os.getenv("SELF_IMPROVEMENT_DB_PATH")
-    if configured:
+    if configured and configured.strip():
         return Path(configured).expanduser().resolve()
+    with _DATABASE_PATH_LOCK:
+        provider = _DATABASE_PATH_PROVIDER
+    if provider is not None:
+        supplied = provider()
+        if not isinstance(supplied, (str, Path)):
+            raise TypeError("Self-improvement database path provider must return a path.")
+        return Path(supplied).expanduser().resolve()
     return (Path.home() / ".self-improvement-module" / "self_improvement.sqlite3").resolve()
 
 
