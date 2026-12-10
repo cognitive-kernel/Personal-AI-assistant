@@ -67,8 +67,15 @@ def _reviewer_configured() -> bool:
     return bool(reviewer and reviewer not in generation_models)
 
 
+try:
+    _verification_sandbox_handler = sandbox_tasks.handler_from_environment(
+        allow_language_runners=True
+    )
+except ValueError:
+    _verification_sandbox_handler = None
+
 _task_execution.configure_handler(
-    sandbox_handler=sandbox_tasks.handler_from_environment(allow_language_runners=True),
+    sandbox_handler=_verification_sandbox_handler,
     sandbox_consent_enabled=lambda: sandbox_consent.is_enabled(),
     fetch_public_document=web_sources.fetch_public_document,
     review_claim_against_source=factual_semantic_review.review_claim_against_source,
