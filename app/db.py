@@ -51,10 +51,13 @@ def legacy_learning_connection() -> sqlite3.Connection:
 
 
 def learning_connection() -> sqlite3.Connection:
-    """Open the Learning module-owned database through the Host compatibility API."""
-    module_database = _learning_module_database()
-    module_database.ensure_initialized()
-    return module_database.connect()
+    """Open the preserved Host-side Learning database for legacy integrations."""
+    return _connect(defaults.learning_db_path)
+
+
+def legacy_learning_connection() -> sqlite3.Connection:
+    """Explicit alias for the pre-module Learning database used by migrations."""
+    return _connect(defaults.learning_db_path)
 
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
     r"-codex-(?:ctx(?:[0-9]+)?(?:-paa-[0-9]+-[0-9]+-[a-f0-9]{12})?|64k)$",
