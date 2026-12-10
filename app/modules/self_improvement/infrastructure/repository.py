@@ -259,7 +259,8 @@ def migrate_legacy_learning_store(source_path: str | Path) -> dict[str, int]:
         ]
         if current_proposals != proposals or current_events != events:
             raise ProposalRepositoryError("Legacy Self-improvement ledger changed during transfer.")
-        apply_legacy_learning_schema_cutover(conn)
+        # Keep the verified source rows until the Host applies migration 59,
+        # which retires these tables and records the schema change atomically.
         conn.commit()
     return expected
 
