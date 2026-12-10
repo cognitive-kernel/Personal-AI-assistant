@@ -1,5 +1,5 @@
-from app.modules.learning.infrastructure.database import connection
-from app.modules.learning.infrastructure.migrations import initialize_learning_store
+from learning_module.database import connection
+from learning_module.migrations import initialize_learning_store
 
 
 def test_candidate_review_tables_are_owned_by_learning_module(tmp_path, monkeypatch):
