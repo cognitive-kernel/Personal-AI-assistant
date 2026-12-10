@@ -431,16 +431,7 @@ def test_host_module_coupling_is_reported_until_moved_to_external_contracts():
     host_candidates = {
         item["path"] for item in audit_module.host_internal_coupling_candidates()
     }
-    assert host_candidates == {
-        "app/main.py",
-        "app/host/adapters/learning/learning_tasks.py",
-        "app/host/adapters/learning/review_tasks.py",
-        "app/host/adapters/learning/curriculum_tasks.py",
-        "app/host/adapters/learning/knowledge_graph_tasks.py",
-        "app/host/adapters/knowledge/lifecycle_tasks.py",
-        "app/host/adapters/knowledge/verification_tasks.py",
-        "app/host/adapters/sandbox_tasks.py",
-    }
+    assert host_candidates == set()
     assert "app/host/adapters/learning/candidate_routes.py" not in host_candidates
     assert "app/host/adapters/learning/chat_candidates.py" not in host_candidates
     assert "app/host/adapters/learning/capabilities.py" not in host_candidates
@@ -541,37 +532,21 @@ def test_learning_review_routes_are_a_public_module_mount_not_host_composition()
     assert "app/host/adapters/learning/review_routes.py" in audit_module.HOST_COMPOSITION_ADAPTERS
 
 
-def test_learning_review_task_bridge_is_still_in_process_host_composition():
-    from pathlib import Path
+def test_learning_review_task_implementation_is_owned_by_the_module():
     import ast
 
-    path = audit_module.ROOT / "app/host/adapters/learning/review_tasks.py"
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    imports = []
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            imports.extend(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            imports.append(node.module)
-    from_imports = {
-        node.module: {alias.name for alias in node.names}
+    module_path = audit_module.ROOT / "app/modules/learning/api/review_tasks.py"
+    host_path = audit_module.ROOT / "app/host/adapters/learning/review_tasks.py"
+    tree = ast.parse(module_path.read_text(encoding="utf-8"))
+    imports = [
+        node.module
         for node in ast.walk(tree)
         if isinstance(node, ast.ImportFrom) and node.module
-    }
-    assert from_imports.get("modules.learning.api") == {"review_tasks"}
-    assert "task_worker" in from_imports
-    assert not any(
-        name.startswith("modules.") and name != "modules.learning.api"
-        for name in from_imports
-    )
-    assert not any(
-        name.startswith("sandbox") or name.startswith("learning_")
-        for name in from_imports
-    )
-    candidates = audit_module.host_internal_coupling_candidates()
-    assert "app/host/adapters/learning/review_tasks.py" in {
-        item["path"] for item in candidates
-    }
+    ]
+    assert not host_path.exists()
+    assert imports
+    assert all(name.startswith("..") for name in imports)
+    assert not any(name.startswith(("app.host", "app.modules.")) for name in imports)
 
 
 def test_autonomous_engineering_host_router_is_a_thin_module_bootstrap():
