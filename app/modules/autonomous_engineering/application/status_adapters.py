@@ -17,6 +17,21 @@ from ..adapters import ollama_metadata
 from ..adapters.native_runner import native_runner_status
 
 
+def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter):
+    """Select the module-owned native listener or process probe."""
+    if native_state_enabled():
+        return native_runner_status(state_root_provider=execution_state_directory)
+    return ollama_status.runner_status(process_iter=process_iter)
+
+
+def collect_storage_pending_status(*, storage_accessible, pending_work_status):
+    """Compose storage availability and pending-work status from injected ports."""
+    return {
+        "accessible": bool(storage_accessible()),
+        "pending_work": pending_work_status(),
+    }
+
+
 def _request(path: str, payload: dict[str, Any] | None = None, *, timeout: float = 4.0) -> dict[str, Any]:
     request = urllib.request.Request(
         "http://127.0.0.1:11434" + path,
