@@ -208,7 +208,7 @@ def test_non_finite_progress_scores_are_rejected(tmp_path, monkeypatch):
             learning.update_path_topic(path_id, topic_id, "in_progress", invalid_score)
 
 
-def test_assessment_source_migration_backfills_existing_provenance(tmp_path):
+def test_assessment_source_migration_backfills_existing_provenance(tmp_path, monkeypatch):
     database = tmp_path / "learning.db"
     monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(database))
     initialize_store(tuple(m for m in LEARNING_MIGRATIONS if m.version < 39))
