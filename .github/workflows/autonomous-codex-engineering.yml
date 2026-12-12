@@ -677,7 +677,6 @@ jobs:
           }
           $expectedNodeVersion = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE ".node-version") -Raw).Trim()
           $actualNodeVersion = (& node --version 2>&1 | Out-String).Trim()
-          $expectedNodePattern = '^v' + [regex]::Escape($expectedNodeVersion) + '
           $npm = Get-Command npm -ErrorAction SilentlyContinue
           if (-not $npm) {
             throw "npm was not available after actions/setup-node provisioned the repository-pinned Node.js runtime for this job."
