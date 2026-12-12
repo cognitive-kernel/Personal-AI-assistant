@@ -4,6 +4,7 @@ import sqlite3
 
 from app import db, learning
 from scripts.repair_legacy_rejected_candidates import repair_legacy_rejected_candidates
+from app.schema_registry import LEARNING_MIGRATIONS, initialize_database_file
 
 
 def _legacy_learning_connection():
@@ -59,6 +60,7 @@ def test_legacy_repair_is_dry_run_by_default_and_restores_only_verified_fields(t
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    initialize_database_file(db.defaults.learning_db_path, LEARNING_MIGRATIONS)
 
     lesson = "Exact original candidate content retained in the durable learning job."
     job = learning.create_job("Legacy rejected candidate")
