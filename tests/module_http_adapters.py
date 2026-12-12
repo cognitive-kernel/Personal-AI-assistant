@@ -1,7 +1,14 @@
 """Deterministic in-process adapters for tests of versioned module HTTP clients."""
 from __future__ import annotations
 
+import socket
+import threading
+import time
+from contextlib import contextmanager
 from typing import Any
+
+import httpx
+import uvicorn
 
 
 def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
@@ -80,3 +87,38 @@ def bridge_learning_experience(monkeypatch: Any) -> None:
         return experience_routes.create_failure_warning(request)
 
     monkeypatch.setattr(experience_client, "record_failure_warning", create_warning)
+
+
+@contextmanager
+def live_host_app_client(monkeypatch: Any, app: Any):
+    """Run the Host on loopback so module-owned HTTP workers exercise real routes."""
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = int(listener.getsockname()[1])
+    origin = f"http://127.0.0.1:{port}"
+    monkeypatch.setenv("TASK_RUNTIME_MODULES_BASE_URL", origin)
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", origin)
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            log_level="critical",
+            access_log=False,
+        )
+    )
+    thread = threading.Thread(target=server.run, name="test-host-http-server", daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 30.0
+    try:
+        while not server.started and thread.is_alive() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        if not server.started:
+            raise RuntimeError("Test Host HTTP server did not finish startup.")
+        with httpx.Client(base_url=origin, timeout=15.0) as client:
+            yield client
+    finally:
+        server.should_exit = True
+        thread.join(timeout=20.0)
+        if thread.is_alive():
+            raise RuntimeError("Test Host HTTP server did not shut down cleanly.")
