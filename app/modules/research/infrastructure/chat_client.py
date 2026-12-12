@@ -90,7 +90,7 @@ def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> d
 def _messages_path(conversation_id: int) -> str:
     if isinstance(conversation_id, bool) or not isinstance(conversation_id, int) or conversation_id < 1:
         raise ValueError("conversation_id must be a positive integer.")
-    return f"/api/chat/v1/conversations/{conversation_id}/messages"
+    return f"/api/chat/v1/conversations/{quote(str(conversation_id), safe='')}/messages"
 
 
 def get_conversation(conversation_id: int) -> dict[str, Any] | None:
