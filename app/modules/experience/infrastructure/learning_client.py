@@ -5,7 +5,7 @@ import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
