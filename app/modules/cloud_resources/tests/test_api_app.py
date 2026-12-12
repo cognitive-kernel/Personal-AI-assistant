@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import importlib.metadata
+
 import pytest
 
 pytest.importorskip("fastapi")
@@ -63,11 +65,33 @@ def test_cloud_resources_api_is_composed_without_host_objects():
 
 def test_standalone_api_app_exposes_health_and_versioned_task_contract():
     app = create_app()
-    # FastAPI may expose internal router wrappers in app.routes; the OpenAPI
-    # document is the stable public contract for the mounted HTTP endpoints.
     paths = set(app.openapi()["paths"])
     assert "/healthz" in paths
     assert "/api/cloud-resources/v1/tasks/execute" in paths
+
+
+def test_standalone_cli_is_registered_and_binds_only_to_loopback(monkeypatch):
+    entries = importlib.metadata.distribution("portable-cloud-resource-primitives").entry_points
+    assert any(
+        entry.group == "console_scripts" and entry.name == "cloud-resources-api"
+        for entry in entries
+    )
+
+    import uvicorn
+    captured = {}
+    monkeypatch.setattr(
+        uvicorn,
+        "run",
+        lambda application, **kwargs: captured.update({"app": application, **kwargs}),
+    )
+    monkeypatch.setenv("CLOUD_RESOURCES_PORT", "8016")
+
+    from cloud_resources.api import app as app_module
+    app_module.main()
+
+    assert captured["host"] == "127.0.0.1"
+    assert captured["port"] == 8016
+    assert "/healthz" in captured["app"].openapi()["paths"]
 
 
 def test_versioned_task_endpoint_uses_primitive_lease_identity(monkeypatch):

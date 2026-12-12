@@ -1,12 +1,19 @@
 # Cloud Resources module
 
-> **Release status:** `standalone = false`. Do not change this until all package, runtime-dependency, migration, and CI acceptance gates are independently green.
+> **Release status:** `standalone = false`. Do not change this until all package, runtime-dependency, migration, consumer-review, and CI acceptance gates are independently green.
 
 The package owns evidence extraction, candidate discovery, review, dry-run planning, its private SQLite database, and its HTTP task execution endpoint. It never authorizes or provisions remote compute resources.
 
-## Install and run
+## Package and install
 
-Install the core package with `python -m pip install .`. The core library needs only Python's standard library. To run its optional HTTP service, install `python -m pip install '.[http]'` and execute `cloud-resources-api`. The API binds only to loopback; the default port is 8015.
+- Distribution: `portable-cloud-resource-primitives`
+- Import package: `cloud_resources`
+- Python: `>=3.10`
+- Core runtime dependencies: none
+- Optional HTTP API/server: `python -m pip install '.[http]'`
+- Test dependencies: `python -m pip install '.[test]'`
+
+Install the core package with `python -m pip install .`. To run its optional HTTP service, install the `http` extra and execute `cloud-resources-api`. The API binds only to loopback; the default port is 8015.
 
 The module's API and CLI are public entrypoints. Copying this directory into an empty project is sufficient to install, import, initialize its database, plan, and run tests without Host or sibling-module source imports.
 
@@ -24,9 +31,9 @@ Task Runtime, Research and Cloud Quota are accessed only over HTTP contract vers
 
 | Dependency | Enable flag | Default local API |
 |---|---|---|
-| Task Runtime | `CLOUD_RESOURCES_TASK_RUNTIME_ENABLED` | `http://127.0.0.1:8000` |
+| Task Runtime | `CLOUD_RESOURCES_TASK_RUNTIME_ENABLED` | `http://127.0.0.1:8081` |
 | Research | `CLOUD_RESOURCES_RESEARCH_ENABLED` | `http://127.0.0.1:8000` |
-| Cloud Quota | `CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED` | `http://127.0.0.1:8000` |
+| Cloud Quota | `CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED` | `http://127.0.0.1:8012` |
 
 Configure each endpoint using the corresponding base URL in `module.toml`. Optional bearer tokens are read from their declared environment variables. Clients enforce bounded timeouts, response-size limits and contract versions; they never import the peer module or access its database.
 
@@ -40,4 +47,9 @@ Host only discovers the manifest, supplies primitive configuration values and mo
 
 ## Tests
 
-Run `python -m pytest tests`. The suite covers private schema creation and upgrades, clean-copy installation, module-owned API packaging, optional HTTP clients with active and unavailable peers, and normal local operation when optional peers are disabled.
+```bash
+python -m pip install '.[test]'
+python -m pytest -q tests
+```
+
+The dedicated CI copies only this module outside the repository checkout, installs it independently on Linux and Windows, runs its owned tests, and performs a core clean-install smoke test without optional dependencies or Host imports.
