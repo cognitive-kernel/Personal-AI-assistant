@@ -14,8 +14,6 @@ from ....modules.research.api.plan_tasks import (
     validate_plan_payload,
     validate_plan_checkpoint,
 )
-from ....modules.research.domain import planner as _research_planner
-from ....modules.research.infrastructure import ollama_client as _research_ollama
 from ....task_worker import PermanentTaskError, TaskInterrupted
 
 RESEARCH_PLAN_TASK_TYPE = _RESEARCH_PLAN_TASK_TYPE
@@ -23,10 +21,8 @@ _MAX_ANSWER_CHARS = 12000
 
 
 def build_plan(goal: str, *, max_steps: int = 4) -> list[dict[str, str]]:
-    """Compatibility entrypoint backed by the Research-owned HTTP client."""
-    return _research_planner.build_plan(
-        goal, chat=_research_ollama.chat, max_steps=max_steps
-    )
+    """Compatibility entrypoint backed by Research's public module API."""
+    return _plan_api.build_research_plan(goal, max_steps=max_steps)
 
 
 def _answer_with_host_chat(
@@ -39,7 +35,6 @@ def _answer_with_host_chat(
     return chat_research.answer(question, history, checkpoint=checkpoint)
 
 
-_plan_api.build_research_plan = lambda goal, max_steps: build_plan(goal, max_steps=max_steps)
 _plan_api.answer = _answer_with_host_chat
 
 
