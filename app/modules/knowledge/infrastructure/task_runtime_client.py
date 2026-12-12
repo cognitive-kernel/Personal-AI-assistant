@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 
 _TIMEOUT_SECONDS = 4.0
@@ -58,29 +58,38 @@ def get_task(task_id: int) -> dict | None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     request = Request(
-        f"{base}/api/tasks/{quote(str(task_id), safe='')}",
+        f"{base}/api/tasks/v1/get",
+        data=json.dumps(
+            {"contract_version": 1, "task_id": task_id},
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8"),
         headers={
             "Accept": "application/json",
+            "Content-Type": "application/json",
             "X-Contract-Version": "1",
             **({"Authorization": f"Bearer {token}"} if token else {}),
         },
-        method="GET",
+        method="POST",
     )
     try:
         with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
-        result = json.loads(raw.decode("utf-8"))
+        envelope = json.loads(raw.decode("utf-8"))
+        task = envelope.get("task") if isinstance(envelope, dict) else None
         if (
-            not isinstance(result, dict)
-            or isinstance(result.get("id"), bool)
-            or not isinstance(result.get("id"), int)
-            or result["id"] != task_id
-            or not isinstance(result.get("status"), str)
+            not isinstance(envelope, dict)
+            or envelope.get("contract_version") != 1
+            or not isinstance(task, dict)
+            or isinstance(task.get("id"), bool)
+            or not isinstance(task.get("id"), int)
+            or task["id"] != task_id
+            or not isinstance(task.get("status"), str)
         ):
             return None
-        return result
+        return task
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
         return None
 
@@ -100,12 +109,13 @@ def save_checkpoint(task_id: int, worker_id: str, lease_epoch: int, checkpoint: 
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     body = {
         "contract_version": 1,
+        "task_id": task_id,
         "worker_id": worker_id.strip(),
         "lease_epoch": lease_epoch,
         "checkpoint": checkpoint,
     }
     request = Request(
-        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint",
+        f"{base}/api/tasks/v1/checkpoint",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
         headers={
             "Accept": "application/json",
