@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 
 
 _MAX_RESPONSE_BYTES = 1_000_000
@@ -92,7 +92,7 @@ def _request_json(
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     request = Request(origin.rstrip("/") + path, data=data, headers=headers, method=method)
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=timeout_seconds) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=timeout_seconds) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
     except HTTPError:
         raise
