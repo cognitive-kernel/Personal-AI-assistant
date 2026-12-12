@@ -19,7 +19,7 @@ def learning_store(tmp_path, monkeypatch):
 
 
 def _set_learning_settings(monkeypatch, settings):
-    monkeypatch.setenv("LEARNING_SETTINGS_JSON", json.dumps(settings, ensure_ascii=False))
+    db.update_settings(settings)
 
 
 def test_python_lesson_review_persists_claims_as_unverified_factual_knowledge(
