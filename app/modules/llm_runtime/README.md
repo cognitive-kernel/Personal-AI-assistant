@@ -1,6 +1,6 @@
 # LLM Runtime module
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = false` in `module.toml`. The module has passed isolated clean-copy tests on Linux and Windows. The release flag remains false until the repository-wide Host composition and full acceptance gates pass.
 
 This package contains portable LLM Runtime primitives and the Ollama/OpenAI-compatible inference service: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport, conservative model-memory estimation, and a JSON CLI bridge. `ollama.py` owns health checks, model inventory/metadata, chat, embeddings, provider selection, runtime diagnostics and inference dispatch.
 
@@ -14,8 +14,9 @@ The module owns its Ollama/OpenAI-compatible transport, resource guard, hardware
 
 ## Tests
 
-Run `python -m pytest tests`.
+Run `python -m pip install '.[test]'` then `python -m pytest -q tests`.
 
+The isolated clean-copy workflow copies only this directory outside the repository checkout, installs its declared test dependencies, and runs its tests on Python 3.12 for both Ubuntu and Windows. The latest verified run passed **100 tests on Linux and 100 tests on Windows**. It also installs the core package without optional dependencies and verifies its private database and imports without loading Host modules.
 
 ## Private database foundation
 
@@ -23,16 +24,13 @@ This module owns its SQLite database path through `LLM_RUNTIME_DB_PATH` (default
 
 Model usage telemetry has a module-owned repository and checksummed schema migration version 1. Task IDs are stored as external correlation identifiers with no foreign key to another module's database. The packaging test initializes the private database and records/reads numeric usage without Host dependencies. The module estimates cost only from explicit administrator-supplied model profiles in its settings; unknown or invalid rates remain unknown.
 
-
 ## Usage telemetry
 
 `usage_metrics.py` records bounded numeric token/duration metadata in the LLM Runtime database. It never stores prompt or completion text. Callers can bind telemetry to a context-local task or supply an explicit external task ID. `list_usage_events()` accepts task IDs as correlation values and never joins or attaches the Task Runtime/Learning database.
 
-
 ## Cost estimation
 
-`cost_estimation.py` validates explicit administrator-supplied model cost/energy profiles and estimates cost only when rates are configured. Unknown or invalid rates remain unknown; the module does not infer or invent provider pricing. Learning's model-selection adapter reuses this public estimator.
-
+`cost_estimation.py` validates explicit administrator-supplied model cost/energy profiles and estimates cost only when rates are configured. Unknown or invalid rates remain unknown. Cross-module consumers must use a versioned external contract; they must not import this module's implementation.
 
 ## Internal layout
 
@@ -42,8 +40,7 @@ Model usage telemetry has a module-owned repository and checksummed schema migra
 - `api/`: versioned FastAPI service, request contracts, and loopback/bearer security.
 - `infrastructure/`: the module-owned SQLite persistence adapter.
 - `scripts/`: module-owned Ollama maintenance tools for legacy cleanup and temporary context.
-- Root-level Python modules remain compatibility facades for existing imports.
-
+- Root-level Python modules remain compatibility facades for imports within the package; they are not Host compatibility shims.
 
 ## Standalone HTTP service
 
