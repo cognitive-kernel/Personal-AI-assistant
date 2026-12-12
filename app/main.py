@@ -20,7 +20,7 @@ from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
 from .modules import sandbox as sandbox_module
 from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
-from .modules.learning.api.task_lifecycle import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
+from .learning_tasks import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
 from .config import defaults
