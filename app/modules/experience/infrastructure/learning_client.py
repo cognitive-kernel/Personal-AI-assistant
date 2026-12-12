@@ -49,7 +49,7 @@ def get_retained_knowledge_item(knowledge_id: int) -> dict[str, Any] | None:
         return None
     token = os.environ.get("LEARNING_API_TOKEN", "").strip()
     request = Request(
-        f"{base}/api/learning/v1/retained-knowledge/{knowledge_id}",
+        f"{base}/api/learning/v1/retained-knowledge/{quote(str(knowledge_id), safe='')}",
         headers={
             "Accept": "application/json", "X-Contract-Version": "1",
             **({"Authorization": f"Bearer {token}"} if token else {}),
