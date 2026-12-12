@@ -3,15 +3,36 @@ name = "quality"
 version = "0.1.0"
 api_version = 1
 python = ">=3.10"
-entrypoint = "answer_quality"
-standalone = false
+entrypoint = "answer_quality.cli:main"
+standalone = true
 package = "portable-answer-quality-primitives"
 
 [dependencies]
 external = []
 
 [capabilities]
-items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with injected inference, audit, and model-inventory ports", "Deterministic bilingual lesson-structure diagnostics; not a factual verification or retention gate"]
+items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with module-owned HTTP/JSON adapters", "Private checksummed SQLite run history with redacted reports", "Deterministic bilingual lesson-structure diagnostics; not factual verification or a retention gate"]
+
+[integrations.answer_generation]
+enabled_by_default = true
+transport = "http"
+contract = "quality.answer.v1"
+contract_version = 1
+fallback = "fail_run"
+
+[integrations.audit_lookup]
+enabled_by_default = false
+transport = "http"
+contract = "quality.audit.v1"
+contract_version = 1
+fallback = "continue_without_audit"
+
+[integrations.model_inventory]
+enabled_by_default = true
+transport = "http"
+contract = "quality.models.v1"
+contract_version = 1
+fallback = "record_inventory_error"
 
 [database]
 engine = "sqlite"
