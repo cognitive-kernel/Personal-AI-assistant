@@ -88,3 +88,35 @@ def test_mutation_guard_rejects_pause_requested_task(tmp_path, monkeypatch):
             expected_payload={"record_id": 41},
         ):
             pass
+
+
+
+def test_mutation_guard_can_validate_through_an_injected_task_runtime(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "injected-runtime.lock"))
+    calls = []
+
+    def owned_task_provider(task_id, worker_id, *, lease_epoch):
+        calls.append((task_id, worker_id, lease_epoch))
+        return {
+            "id": task_id,
+            "lease_owner": worker_id,
+            "lease_epoch": lease_epoch,
+            "status": "running",
+            "task_type": "domain.write",
+            "payload": {"record_id": 41},
+        }
+
+    with mutation_guard(
+        task_id=41,
+        worker_id="injected-worker",
+        lease_epoch=7,
+        expected_task_type="domain.write",
+        expected_payload={"record_id": 41},
+        owned_task_provider=owned_task_provider,
+    ) as assert_current:
+        assert assert_current()["lease_owner"] == "injected-worker"
+
+    assert calls == [
+        (41, "injected-worker", 7),
+        (41, "injected-worker", 7),
+    ]

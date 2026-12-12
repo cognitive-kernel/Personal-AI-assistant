@@ -35,8 +35,8 @@ def learning_task_store(tmp_path, monkeypatch):
     task_manager.initialize_task_store()
     monkeypatch.setattr(
         learning_tasks, "_resolve_task_ports",
-        lambda task_runtime=None, learning_connection=None: (
-            task_runtime or task_manager,
+        lambda task_runtime=None, learning_connection=None, **ports: (
+            task_runtime or ports.get("task_manager") or task_manager,
             learning_connection or module_learning_connection,
         ),
     )

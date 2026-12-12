@@ -229,6 +229,7 @@ class TaskContext:
                 lease_epoch=self.lease_epoch,
                 expected_task_type=expected_task_type,
                 expected_payload=expected_payload,
+                owned_task_provider=self._queue_api().get_owned_task,
             ) as assert_current:
                 yield assert_current
         except TaskManagerError as exc:
