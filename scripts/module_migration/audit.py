@@ -398,6 +398,7 @@ def module_host_port_dependencies(root: Path = ROOT) -> list[dict[str, str]]:
 HOST_ADAPTER_PATHS = frozenset({
     "app/assessment_review.py",
     "app/task_manager.py",
+    "app/learning_tasks.py",
 })
 
 
