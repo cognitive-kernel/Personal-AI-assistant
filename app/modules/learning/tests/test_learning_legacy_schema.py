@@ -1,4 +1,4 @@
-from app.modules.learning.api.learning_legacy_schema import LEGACY_MIGRATIONS
+from learning_module.api.learning_legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_learning_owns_only_its_reviewed_legacy_migration_versions():

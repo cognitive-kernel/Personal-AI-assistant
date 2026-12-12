@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from app.modules.learning.infrastructure import sandbox_client
+from learning_module.infrastructure import sandbox_client
 
 
 class _Response:
@@ -71,7 +71,7 @@ def test_sandbox_status_rejects_inconsistent_or_unversioned_response(monkeypatch
 
 
 def test_execute_test_returns_immediately_when_task_runtime_is_not_configured(monkeypatch):
-    from app.modules.learning.infrastructure import task_runtime_client
+    from learning_module.infrastructure import task_runtime_client
 
     monkeypatch.setattr(task_runtime_client, "is_configured", lambda: False)
     result = sandbox_client.execute_test(
@@ -84,7 +84,7 @@ def test_execute_test_returns_immediately_when_task_runtime_is_not_configured(mo
 
 
 def test_execute_test_uses_versioned_sandbox_and_task_runtime_contract(monkeypatch):
-    from app.modules.learning.infrastructure import task_runtime_client
+    from learning_module.infrastructure import task_runtime_client
 
     monkeypatch.setattr(sandbox_client, "_origin", lambda: "http://127.0.0.1:8000")
     monkeypatch.setattr(task_runtime_client, "is_configured", lambda: True)
@@ -134,7 +134,7 @@ def test_execute_test_uses_versioned_sandbox_and_task_runtime_contract(monkeypat
 
 
 def test_execute_test_cancels_child_when_parent_loses_control(monkeypatch):
-    from app.modules.learning.infrastructure import task_runtime_client
+    from learning_module.infrastructure import task_runtime_client
 
     monkeypatch.setattr(sandbox_client, "_origin", lambda: "http://127.0.0.1:8000")
     monkeypatch.setattr(task_runtime_client, "is_configured", lambda: True)

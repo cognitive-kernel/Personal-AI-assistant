@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.modules.learning.domain.candidate_failures import (
+from learning_module.domain.candidate_failures import (
     channel_failure_sha256,
     normalize_error_type,
     normalize_test_outcomes,

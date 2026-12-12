@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from app.modules.learning.application import practical
-from app.modules.learning.infrastructure import task_runtime_client
+from learning_module.application import practical
+from learning_module.infrastructure import task_runtime_client
 
 
 def _task_record(task_id, worker_id, lease_epoch, payload):

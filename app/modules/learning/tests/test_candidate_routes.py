@@ -9,12 +9,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.learning.api.candidate_routes import create_candidate_router
-from app.modules.learning.domain.claim_test_coverage import (
+from learning_module.api.candidate_routes import create_candidate_router
+from learning_module.domain.claim_test_coverage import (
     evaluate_claim_test_coverage,
     extract_candidate_claims,
 )
-from app.modules.learning.domain.oracles import (
+from learning_module.domain.oracles import (
     ORACLE_CATALOG_VERSION,
     evaluate_candidate_claim,
     list_oracles,
