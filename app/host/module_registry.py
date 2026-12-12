@@ -67,24 +67,21 @@ def discover_task_handlers(
         manifests.append((module_name, manifest))
 
     installed_modules = {name for name, _manifest in manifests}
-    # An explicit base_url is a per-discovery override (for embedded servers and
-    # integration tests); do not leak it into process-wide module dependency settings.
-    if base_url is None:
-        for _module_name, manifest in manifests:
-            optional_dependencies = manifest.get("optional_dependencies")
-            if not isinstance(optional_dependencies, dict):
+    for _module_name, manifest in manifests:
+        optional_dependencies = manifest.get("optional_dependencies")
+        if not isinstance(optional_dependencies, dict):
+            continue
+        for dependency_name, dependency in optional_dependencies.items():
+            if not isinstance(dependency, dict):
                 continue
-            for dependency_name, dependency in optional_dependencies.items():
-                if not isinstance(dependency, dict):
-                    continue
-                target_module = dependency.get("target_module", dependency_name)
-                base_url_env = dependency.get("base_url_env")
-                if (
-                    target_module in installed_modules
-                    and isinstance(base_url_env, str)
-                    and base_url_env.strip()
-                ):
-                    os.environ.setdefault(base_url_env, origin)
+            target_module = dependency.get("target_module", dependency_name)
+            base_url_env = dependency.get("base_url_env")
+            if (
+                target_module in installed_modules
+                and isinstance(base_url_env, str)
+                and base_url_env.strip()
+            ):
+                os.environ.setdefault(base_url_env, origin)
 
     endpoints: dict[str, dict[str, Any]] = {}
     for module_name, manifest in manifests:
@@ -104,37 +101,40 @@ def discover_task_handlers(
         task_types = config.get("task_types")
         token_env = config.get("token_env")
         timeout_ms = config.get("timeout_ms", 30000)
-        invalid_fields = []
-        if config.get("contract") != "module-task-execution":
-            invalid_fields.append("contract")
-        if config.get("contract_version") != 1:
-            invalid_fields.append("contract_version")
-        if not isinstance(endpoint, str) or not endpoint.startswith("/") or "?" in endpoint or "#" in endpoint:
-            invalid_fields.append("endpoint")
         if (
-            not isinstance(task_types, list)
+            config.get("contract") != "module-task-execution"
+            or config.get("contract_version") != 1
+            or not isinstance(endpoint, str)
+            or not endpoint.startswith("/")
+            or "?" in endpoint
+            or "#" in endpoint
+            or not isinstance(task_types, list)
             or not task_types
             or any(not isinstance(item, str) or not item.strip() for item in task_types)
+            or isinstance(timeout_ms, bool)
+            or not isinstance(timeout_ms, int)
+            or not 100 <= timeout_ms <= 300000
         ):
-            invalid_fields.append("task_types")
-        if isinstance(timeout_ms, bool) or not isinstance(timeout_ms, int) or not 100 <= timeout_ms <= 300000:
-            invalid_fields.append("timeout_ms")
-        if invalid_fields:
-            raise ModuleRegistryError(
-                f"Invalid task handler contract in module: {module_name} ({', '.join(invalid_fields)})"
-            )
+            raise ModuleRegistryError(f"Invalid task handler contract in module: {module_name}")
         module_base_env = config.get("base_url_env")
-        if base_url is not None:
-            resolved_base = origin
-        else:
-            if isinstance(module_base_env, str) and module_base_env.strip():
+        if isinstance(module_base_env, str) and module_base_env.strip():
+            if base_url is not None:
+                # An explicit caller-supplied origin is authoritative (notably for
+                # embedded/test deployments); do not silently route one module to
+                # a stale environment URL while sibling modules use this origin.
+                os.environ[module_base_env] = origin
+            else:
                 os.environ.setdefault(module_base_env, origin)
-            module_base = (
+        module_base = (
+            origin
+            if base_url is not None
+            else (
                 os.environ.get(module_base_env, "").strip()
                 if isinstance(module_base_env, str) and module_base_env.strip()
                 else ""
             )
-            resolved_base = _validate_base_url(module_base) if module_base else origin
+        )
+        resolved_base = _validate_base_url(module_base) if module_base else origin
         url = urljoin(resolved_base.rstrip("/") + "/", endpoint.lstrip("/"))
         for task_type in task_types:
             normalized = task_type.strip()
