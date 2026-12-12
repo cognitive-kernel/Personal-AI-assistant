@@ -1,6 +1,7 @@
 """Programming-owned HTTP client for the versioned Task Runtime contract."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import urllib.error
@@ -40,8 +41,12 @@ def _origin() -> str | None:
         or parsed.path not in {"", "/"}
     ):
         raise TaskRuntimeUnavailable("Task Runtime base URL must be an HTTP(S) origin.")
-    if parsed.scheme != "https" and parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
-        raise TaskRuntimeUnavailable("Non-loopback Task Runtime endpoints require HTTPS.")
+    try:
+        loopback = ipaddress.ip_address(parsed.hostname).is_loopback
+    except ValueError:
+        loopback = parsed.hostname.casefold() == "localhost"
+    if not loopback:
+        raise TaskRuntimeUnavailable("Task Runtime endpoints must use a loopback host.")
     return base.rstrip("/")
 
 
