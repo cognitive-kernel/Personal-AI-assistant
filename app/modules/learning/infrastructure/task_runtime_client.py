@@ -247,7 +247,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
     """Read one Task Runtime record through its public task resource endpoint."""
     if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
         return None
-    return _get_task(f"/api/tasks/{task_id}")
+    return _get_task(f"/api/tasks/{quote(str(task_id), safe='')}")
 
 
 def is_configured() -> bool:
