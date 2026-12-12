@@ -196,7 +196,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
             time.sleep(0.05)
 
         assert task is not None
-        assert task["status"] == "succeeded"
+        assert task["status"] == "succeeded", f"task status={task.get('status')!r}; task error={task.get('error')!r}"
         assert learning.get_job(job["id"])["status"] == "completed"
 
 
@@ -230,7 +230,7 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
             time.sleep(0.05)
 
         assert task is not None
-        assert task["status"] == "succeeded"
+        assert task["status"] == "succeeded", f"task status={task.get('status')!r}; task error={task.get('error')!r}"
         assert learning.get_job(job["id"])["status"] == "completed"
 
 
