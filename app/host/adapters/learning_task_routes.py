@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ... import learning, task_manager
-from ...modules.learning.api.task_lifecycle import enqueue_learning_task
 from .task_routes import require_loopback_client
 
 router = APIRouter(
@@ -63,7 +62,7 @@ def create_learning_job(request: LearningJobCreateRequest) -> dict:
     """Create a durable Learning job and enqueue it through Task Runtime."""
     try:
         job = learning.create_job(request.topic, source_text=request.source_text)
-        task = enqueue_learning_task(int(job["id"]))
+        task = learning._enqueue_learning_job(int(job["id"]))
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
