@@ -3,13 +3,15 @@ import json
 import time
 from contextlib import contextmanager
 
-from fastapi.testclient import TestClient
-
 from app import db, learning, learning_review_channels as review
 from app.modules.knowledge.api import factual_routes as claim_review
 from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
-from tests.module_http_adapters import bridge_learning_knowledge, bridge_learning_experience
+from tests.module_http_adapters import (
+    bridge_learning_knowledge,
+    bridge_learning_experience,
+    live_host_app_client,
+)
 
 
 def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path, monkeypatch):
@@ -144,7 +146,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         },
     )
 
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    with live_host_app_client(monkeypatch, app) as client:
         response = client.post(
             "/api/learning/jobs",
             json={"topic": "Python list behavior"},
