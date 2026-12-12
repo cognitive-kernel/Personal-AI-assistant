@@ -1,3 +1,4 @@
-fastapi>=0.110,<1
-pydantic>=2,<3
-# Playwright remains an optional browser extra.
+# Test-client dependency used by the shared isolated-module workflow.
+# FastAPI/Pydantic are declared in the optional [http] extra.
+# Playwright remains an optional browser extra and is installed on demand only when enabled.
+httpx2>=2,<3
