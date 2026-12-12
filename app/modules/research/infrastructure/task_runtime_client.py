@@ -44,7 +44,7 @@ def _origin() -> str | None:
             loopback = ipaddress.ip_address(host).is_loopback
         except ValueError:
             loopback = host.casefold() == "localhost"
-        if parsed.scheme == "http" and not loopback and os.environ.get("TASK_RUNTIME_API_ALLOW_REMOTE_HTTP") != "1":
+        if not loopback:
             return None
         return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError:
