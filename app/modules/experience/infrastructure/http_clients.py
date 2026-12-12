@@ -158,7 +158,7 @@ class TaskRuntimeHTTPClient:
             raise ValueError("task_id must be a positive integer.")
         try:
             envelope = _request_json(
-                self._base(), f"/api/tasks/v1/{task_id}",
+                self._base(), f"/api/tasks/v1/{quote(str(task_id), safe='')}",
                 token_env="TASK_RUNTIME_API_TOKEN", timeout_seconds=4.0,
             )
         except HTTPError as exc:
@@ -239,7 +239,7 @@ class TaskRuntimeHTTPClient:
         if not isinstance(checkpoint, dict):
             raise ValueError("checkpoint must be an object.")
         envelope = self._request(
-            f"/api/tasks/v1/{task_id}/checkpoint",
+            f"/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint",
             method="POST",
             payload={
                 "contract_version": 1,
