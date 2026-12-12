@@ -101,7 +101,7 @@ def save_checkpoint(task_id: int, worker_id: str, lease_epoch: int, checkpoint: 
         "checkpoint": checkpoint,
     }
     request = Request(
-        f"{base}/api/tasks/v1/{task_id}/checkpoint",
+        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
         headers={
             "Accept": "application/json",
