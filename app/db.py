@@ -38,6 +38,11 @@ def learning_connection() -> sqlite3.Connection:
 
     return _learning_service.learning_connection()
 
+
+def legacy_learning_connection() -> sqlite3.Connection:
+    """Open the legacy Host Learning database explicitly for one-way migration only."""
+    return _connect(defaults.learning_db_path)
+
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
     r"-codex-(?:ctx(?:[0-9]+)?(?:-paa-[0-9]+-[0-9]+-[a-f0-9]{12})?|64k)$",
     re.IGNORECASE,
