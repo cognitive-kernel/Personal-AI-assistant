@@ -1,7 +1,6 @@
 """Knowledge-owned loopback HTTP client for Task Runtime lease operations."""
 from __future__ import annotations
 
-import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
@@ -37,11 +36,9 @@ def _origin() -> str | None:
             or port == 0
         ):
             return None
-        try:
-            loopback = ipaddress.ip_address(hostname).is_loopback
-        except ValueError:
-            loopback = hostname.casefold() == "localhost"
-        return f"{parsed.scheme}://{parsed.netloc}" if loopback else None
+        if hostname.casefold() not in {"127.0.0.1", "localhost", "::1"}:
+            return None
+        return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError:
         return None
 
