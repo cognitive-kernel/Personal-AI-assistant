@@ -1,0 +1,94 @@
+name: Quality Standalone Windows
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/quality/**"
+      - "tests/test_answer_quality_package.py"
+      - ".github/workflows/quality-standalone-windows.yml"
+  push:
+    branches:
+      - module/quality-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/quality/**"
+      - "tests/test_answer_quality_package.py"
+      - ".github/workflows/quality-standalone-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-standalone-windows-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  quality-windows:
+    name: Quality clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: app/modules/quality/requirements.txt
+
+      - name: Copy only Quality outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "quality-standalone"
+          $modules = Join-Path $destination "app\modules"
+          New-Item -ItemType Directory -Path $modules -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\quality") -Destination (Join-Path $modules "quality") -Recurse
+          New-Item -ItemType File -Path (Join-Path $destination "app\__init__.py") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $modules "__init__.py") -Force | Out-Null
+          if (Test-Path (Join-Path $destination "app\host")) {
+            throw "Host code must not be present in the isolated validation copy."
+          }
+          $moduleCount = @(Get-ChildItem -LiteralPath $modules -Directory).Count
+          if ($moduleCount -ne 1) {
+            throw "Expected exactly one module in the isolated validation copy; found $moduleCount."
+          }
+          "QUALITY_MODULE_ROOT=$(Join-Path $modules 'quality')" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Install only Quality and its test runner
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+          python -m pip install .
+        working-directory: ${{ runner.temp }}\quality-standalone\app\modules\quality
+
+      - name: Run Quality-owned tests on Windows
+        shell: pwsh
+        run: |
+          python -m pytest -q tests
+        working-directory: ${{ runner.temp }}\quality-standalone\app\modules\quality
+
+      - name: Verify installed package imports outside the checkout
+        shell: pwsh
+        run: |
+          Push-Location $env:RUNNER_TEMP
+          try {
+            @'
+          import sys
+          import answer_quality
+          from answer_quality.cli import build_parser
+          from importlib.metadata import distribution
+
+          assert answer_quality.load_cases()
+          assert any(
+              entry.name == "quality-evaluate"
+              and entry.value == "answer_quality.cli:main"
+              for entry in distribution("portable-answer-quality-primitives").entry_points
+          )
+          assert build_parser()
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Quality installed-package smoke test passed on Windows.")
+          '@ | python -I -
+          } finally {
+            Pop-Location
+          }

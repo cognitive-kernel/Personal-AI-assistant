@@ -10,10 +10,7 @@ def test_package_installs_runs_and_persists_without_host(tmp_path):
     target.mkdir()
     database = tmp_path / "quality.sqlite3"
     subprocess.run(
-        [
-            sys.executable, "-m", "pip", "install", 
-             "--target", str(target), str(root),
-        ],
+        [sys.executable, "-m", "pip", "install", "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
     env = os.environ.copy()
@@ -25,6 +22,10 @@ def test_package_installs_runs_and_persists_without_host(tmp_path):
         "assert len(cases)>=8; assert callable(answer_quality.evaluate_answer_surface); "
         "assert callable(answer_quality.run_evaluation); "
         "assert callable(answer_quality.evaluate_learning_value); "
+        "from answer_quality.cli import main; "
+        "from answer_quality.adapters.http_json import HttpAnswerGenerator; "
+        "assert callable(main) and callable(HttpAnswerGenerator); "
+        "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
         "from answer_quality.repository import save_report,get_report; "
         "rid=save_report({'dataset_version':'v1','dataset_sha256':'%s',"
         "'model':{'configured_name':'standalone'},'run_status':'completed'}); "

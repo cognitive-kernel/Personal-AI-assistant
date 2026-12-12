@@ -9,9 +9,12 @@ description = "Standalone bilingual answer-quality dataset and lexical diagnosti
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+quality-evaluate = "answer_quality.cli:main"
+
 [tool.setuptools]
-packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure"]
-package-dir = { answer_quality = ".", "answer_quality.domain" = "domain", "answer_quality.application" = "application", "answer_quality.infrastructure" = "infrastructure" }
+packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure", "answer_quality.adapters"]
+package-dir = { answer_quality = ".", "answer_quality.domain" = "domain", "answer_quality.application" = "application", "answer_quality.infrastructure" = "infrastructure", "answer_quality.adapters" = "adapters" }
 
 [tool.setuptools.package-data]
 answer_quality = ["benchmarks/v1/cases.jsonl", "benchmarks/README.md"]
