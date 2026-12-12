@@ -5,10 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "portable-sandbox-runner"
 version = "0.1.0"
-description = "Portable bounded Docker sandbox runner, consent store and injected HTTP API"
+description = "Portable bounded Docker sandbox runner, consent store and HTTP API"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
+dependencies = []
 
+[project.scripts]
+sandbox-server = "sandbox_runner.api.app:main"
+
+[project.optional-dependencies]
+# httpx2 supplies the FastAPI TestClient dependency for isolated contract tests.
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
 
 [tool.setuptools]
 packages = ["sandbox_runner", "sandbox_runner.api", "sandbox_runner.application", "sandbox_runner.adapters", "sandbox_runner.infrastructure"]
