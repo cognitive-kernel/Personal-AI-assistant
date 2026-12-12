@@ -106,7 +106,8 @@ def _is_windows() -> bool:
     return _runtime.is_windows()
 
 def _storage_and_pending_work_status() -> dict[str, Any]:
-    return _status_adapters.collect_storage_pending_status(
+    return _status_adapters.call_host_status_port(
+        "storage_pending_status",
         storage_accessible=storage_accessible,
         pending_work_status=pending_work_status,
     )
@@ -148,11 +149,12 @@ def _ollama_status(model: str) -> dict[str, Any]:
     )
 
 def _codex_status() -> dict[str, Any]:
-    return _status_adapters.collect_codex_status(which=shutil.which, run_command=_run)
+    return _status_adapters.call_host_status_port("codex_status", which=shutil.which, run_command=_run)
 
 
 def _runner_status() -> dict[str, Any]:
-    return _status_adapters.collect_runner_status(
+    return _status_adapters.call_host_status_port(
+        "runner_status",
         native_state_enabled=_native_config.native_state_enabled,
         execution_state_directory=execution_state_directory,
         process_iter=psutil.process_iter,
@@ -160,7 +162,8 @@ def _runner_status() -> dict[str, Any]:
 
 
 def _github_snapshot() -> dict[str, Any]:
-    return _status_adapters.collect_github_snapshot(
+    return _status_adapters.call_host_status_port(
+        "github_snapshot",
         run_command=_run,
         which=shutil.which,
         repository=_repository(),
