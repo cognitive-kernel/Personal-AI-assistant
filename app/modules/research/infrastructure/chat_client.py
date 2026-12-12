@@ -43,9 +43,19 @@ def _origin() -> str | None:
             or parsed.fragment
         ):
             return None
-        if host.casefold() not in {"127.0.0.1", "localhost", "::1"}:
+        normalized_host = host.casefold()
+        if normalized_host not in {"127.0.0.1", "localhost", "::1"}:
             return None
-        return f"{parsed.scheme}://{parsed.netloc}"
+        authority = {
+            "127.0.0.1": "127.0.0.1",
+            "localhost": "localhost",
+            "::1": "[::1]",
+        }[normalized_host]
+        port = parsed.port
+        if port == 0:
+            return None
+        port_suffix = f":{port}" if port is not None else ""
+        return f"{parsed.scheme}://{authority}{port_suffix}"
     except ValueError:
         return None
 
