@@ -9,10 +9,6 @@ from .routes import (
     create_router,
 )
 
-__all__ = [
-    "CandidateReviewRequest", "ClaimReviewRequest", "ManualCandidateRequest",
-    "ModuleTaskExecutionRequest", "ResourcePlanningRequest",
-    "create_cloud_resources_router", "get_storage_contract", "create_router",
 
 def get_storage_contract():
     """Return read-only path and migration metadata for Host backup/health services."""
@@ -25,4 +21,14 @@ def get_storage_contract():
         "migrations": MIGRATIONS,
     }
 
+
+__all__ = [
+    "CandidateReviewRequest",
+    "ClaimReviewRequest",
+    "ManualCandidateRequest",
+    "ModuleTaskExecutionRequest",
+    "ResourcePlanningRequest",
+    "create_cloud_resources_router",
+    "create_router",
+    "get_storage_contract",
 ]
