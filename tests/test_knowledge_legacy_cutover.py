@@ -17,7 +17,7 @@ def test_learning_startup_copies_factual_domain_to_knowledge_without_deleting_le
     monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(knowledge_path))
 
     db.init_databases()
-    with db.learning_connection() as legacy:
+    with db.legacy_learning_connection() as legacy:
         claim_id = factual_knowledge.create_claim(
             legacy,
             "The startup transfer preserves factual claims.",
