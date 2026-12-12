@@ -286,6 +286,17 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
     )
     for name in compatibility_wrappers:
         function = facade_functions[name]
+        if name == "_verified_workflow_run":
+            # This adapter additionally translates the module's typed domain
+            # error into the Host HTTP contract while preserving one service call.
+            assert len(function.body) == 1 and isinstance(function.body[0], ast.Try)
+            calls = [
+                node for node in ast.walk(function)
+                if isinstance(node, ast.Call)
+                and _call_name(node.func) == "_run_history.verified_workflow_run"
+            ]
+            assert len(calls) == 1
+            continue
         assert len(function.body) == 1 and isinstance(function.body[0], ast.Return), (
             f"Facade function {name} must remain a one-call compatibility adapter"
         )
