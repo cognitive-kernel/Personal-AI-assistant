@@ -14,7 +14,7 @@ import os
 from dataclasses import dataclass
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from typing import Any, Callable
 
 from .. import manager as default_task_manager
@@ -152,7 +152,7 @@ class _HTTPTaskHandler:
             method="POST",
         )
         try:
-            with build_opener(_NoTaskRedirect()).open(
+            with build_opener(ProxyHandler({}), _NoTaskRedirect()).open(
                 request, timeout=float(self.endpoint.timeout_seconds)
             ) as response:
                 raw = response.read(1_000_001)
