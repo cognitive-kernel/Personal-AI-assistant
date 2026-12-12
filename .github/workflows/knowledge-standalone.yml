@@ -1,0 +1,133 @@
+name: Knowledge Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/knowledge/**"
+      - ".github/workflows/knowledge-standalone.yml"
+  push:
+    branches:
+      - module/knowledge-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/knowledge/**"
+      - ".github/workflows/knowledge-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: knowledge-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  knowledge-linux:
+    name: Knowledge clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Knowledge outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/knowledge-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/knowledge" "$destination/knowledge"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/knowledge-standalone/knowledge
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Knowledge-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/knowledge-standalone/knowledge
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/knowledge-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/knowledge-standalone/knowledge"
+          TARGET="$target" KNOWLEDGE_DB_PATH="$RUNNER_TEMP/knowledge-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import knowledge
+          from knowledge.repository import connection
+          from knowledge.scripts.run_acceptance_eval import evaluate_dataset
+
+          assert callable(knowledge.evaluate_claim_test_coverage)
+          assert callable(knowledge.factual_knowledge.create_claim)
+          assert evaluate_dataset()["passed_cases"] == 10
+          with connection() as conn:
+              assert conn.execute("SELECT COUNT(*) FROM factual_knowledge").fetchone()[0] == 0
+              assert conn.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 3
+          for optional in ("fastapi", "pydantic", "httpx", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Knowledge core clean-install smoke test passed on Linux.")
+          PY
+
+  knowledge-windows:
+    name: Knowledge clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Knowledge outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "knowledge-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\knowledge") -Destination (Join-Path $destination "knowledge") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Knowledge." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\knowledge-standalone\knowledge
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Knowledge-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\knowledge-standalone\knowledge
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "knowledge-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\knowledge-standalone\knowledge"
+          $env:KNOWLEDGE_CORE_TARGET = $target
+          $env:KNOWLEDGE_DB_PATH = Join-Path $env:RUNNER_TEMP "knowledge-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["KNOWLEDGE_CORE_TARGET"])
+          import knowledge
+          from knowledge.repository import connection
+          from knowledge.scripts.run_acceptance_eval import evaluate_dataset
+
+          assert callable(knowledge.evaluate_claim_test_coverage)
+          assert callable(knowledge.factual_knowledge.create_claim)
+          assert evaluate_dataset()["passed_cases"] == 10
+          with connection() as conn:
+              assert conn.execute("SELECT COUNT(*) FROM factual_knowledge").fetchone()[0] == 0
+              assert conn.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 3
+          for optional in ("fastapi", "pydantic", "httpx", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Knowledge core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
