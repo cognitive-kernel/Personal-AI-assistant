@@ -14,7 +14,7 @@ def test_live_source_excerpt_is_checked_against_current_official_page(monkeypatc
         calls.append((url, title_hint, max_chars))
         return SimpleNamespace(url=url, title="Python", text=page)
 
-    monkeypatch.setattr(web_sources, "fetch_public_document", fake_fetch)
+    monkeypatch.setattr(factual_verification_tasks, "fetch_public_document", fake_fetch)
     digest = factual_verification_tasks._verify_live_source_excerpt(
         "https://docs.python.org/3.13/reference/expressions.html",
         "A generator is an iterator that yields values.",
@@ -29,7 +29,7 @@ def test_live_source_excerpt_is_checked_against_current_official_page(monkeypatc
 
 def test_live_source_excerpt_fails_closed_when_page_changed(monkeypatch):
     monkeypatch.setattr(
-        web_sources,
+        factual_verification_tasks,
         "fetch_public_document",
         lambda *args, **kwargs: SimpleNamespace(text="The current page no longer contains the quoted statement."),
     )
