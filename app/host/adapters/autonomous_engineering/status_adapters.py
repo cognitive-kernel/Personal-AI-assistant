@@ -5,18 +5,10 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from app import autonomous_engineering_services as _services
+from app.modules.autonomous_engineering.application.status_adapters import (
+    collect_storage_pending_status,
+)
 
-
-def collect_storage_pending_status(
-    *,
-    storage_accessible: Callable[[], bool],
-    pending_work_status: Callable[[], dict[str, Any]],
-) -> dict[str, Any]:
-    """Read broker health and durable pending-work state as one status probe."""
-    return {
-        "accessible": storage_accessible(),
-        "pending_work": pending_work_status(),
-    }
 
 
 def collect_codex_status(*, which, run_command) -> dict[str, Any]:
