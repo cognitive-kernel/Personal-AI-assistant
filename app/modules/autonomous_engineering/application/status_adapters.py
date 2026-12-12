@@ -17,6 +17,73 @@ from ..adapters import ollama_metadata
 from ..adapters.native_runner import native_runner_status
 
 
+# Optional Host-only probes are injected at the public API composition boundary.
+_HOST_STATUS_PORTS: dict[str, Any] = {}
+
+
+def configure_host_status_ports(**ports: Any) -> None:
+    """Inject Host-owned diagnostic probes without importing Host code here."""
+    allowed = {
+        "codex_status",
+        "runner_status",
+        "github_snapshot",
+        "storage_pending_status",
+    }
+    unknown = set(ports) - allowed
+    if unknown:
+        raise ValueError("Unknown Host status ports: " + ", ".join(sorted(unknown)))
+    if any(not callable(value) for value in ports.values()):
+        raise TypeError("Host status ports must be callable.")
+    _HOST_STATUS_PORTS.update(ports)
+
+
+def _host_status_port(name: str):
+    value = _HOST_STATUS_PORTS.get(name)
+    if not callable(value):
+        raise RuntimeError(f"Host status provider is not configured: {name}")
+    return value
+
+
+def collect_codex_status(*, which, run_command) -> dict[str, Any]:
+    return _host_status_port("codex_status")(which=which, run_command=run_command)
+
+
+def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter) -> dict[str, Any]:
+    return _host_status_port("runner_status")(
+        native_state_enabled=native_state_enabled,
+        execution_state_directory=execution_state_directory,
+        process_iter=process_iter,
+    )
+
+
+def collect_github_snapshot(
+    *,
+    run_command,
+    which,
+    repository: str,
+    workflow: str,
+    default_interval_hours: int,
+    allowed_interval_hours: set[int],
+    model_pattern,
+) -> dict[str, Any]:
+    return _host_status_port("github_snapshot")(
+        run_command=run_command,
+        which=which,
+        repository=repository,
+        workflow=workflow,
+        default_interval_hours=default_interval_hours,
+        allowed_interval_hours=allowed_interval_hours,
+        model_pattern=model_pattern,
+    )
+
+
+def collect_storage_pending_status(*, storage_accessible, pending_work_status) -> dict[str, Any]:
+    return _host_status_port("storage_pending_status")(
+        storage_accessible=storage_accessible,
+        pending_work_status=pending_work_status,
+    )
+
+
 
 
 def _request(path: str, payload: dict[str, Any] | None = None, *, timeout: float = 4.0) -> dict[str, Any]:
