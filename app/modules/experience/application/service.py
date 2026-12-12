@@ -35,7 +35,7 @@ def task_mutation_guard(
         if callable(assert_current):
             assert_current()
         try:
-            yield
+            yield assert_current
         finally:
             if callable(assert_current):
                 assert_current()
