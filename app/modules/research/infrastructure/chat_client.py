@@ -7,7 +7,7 @@ import os
 from http.client import HTTPException as HTTPClientException
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
 _TIMEOUT_SECONDS = 4.0
@@ -71,7 +71,7 @@ def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> d
         data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     request = Request(f"{base}{path}", data=data, headers=headers, method=method)
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
             raise ChatUnavailable("Chat response exceeded the size limit.")
