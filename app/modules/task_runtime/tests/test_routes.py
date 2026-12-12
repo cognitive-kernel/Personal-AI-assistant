@@ -339,7 +339,6 @@ def test_fixed_path_task_lookup_and_checkpoint_contracts():
     service = FakeTaskService()
     router = create_task_router(
         task_service=service,
-        worker_status_provider=lambda: {},
         feature_managed_task_types={"learning.run_job"},
         task_manager_error=TaskError,
         task_not_found_error=NotFound,
