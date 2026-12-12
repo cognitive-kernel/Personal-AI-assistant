@@ -60,11 +60,11 @@ def _origin(env_name: str, default: str, enabled_env: str) -> str:
             loopback = ipaddress.ip_address(host).is_loopback
         except ValueError:
             loopback = host.casefold() == "localhost"
-        if parsed.scheme == "http" and not loopback:
+        if not loopback:
             raise ValueError
         return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError as exc:
-        raise ExternalServiceUnavailable(f"{env_name} must be a loopback HTTP or trusted HTTPS origin.") from exc
+        raise ExternalServiceUnavailable(f"{env_name} must use a loopback host.") from exc
 
 
 def _json_request(
