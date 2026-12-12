@@ -4,7 +4,7 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 HTTPException = fastapi.HTTPException
 
-from app.modules.task_runtime.api.routes import create_task_router, TaskCreateRequest, ManagedTaskCreateRequest, TaskCheckpointRequest
+from app.modules.task_runtime.api.routes import create_task_router, TaskCreateRequest, ManagedTaskCreateRequest, TaskCheckpointRequest, TaskLookupRequest, TaskCheckpointByIdRequest
 
 
 class TaskError(RuntimeError):
