@@ -4,7 +4,7 @@ import json
 import pytest
 
 from app import db, learning
-from app import claim_review
+from app.host.adapters.knowledge import claim_review
 from app.modules.knowledge import repository as knowledge_repository
 from tests.module_http_adapters import bridge_learning_knowledge
 
