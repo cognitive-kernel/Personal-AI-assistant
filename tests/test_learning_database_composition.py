@@ -21,7 +21,7 @@ def test_host_learning_module_store_is_separate_from_legacy_store(tmp_path, monk
         module_connection.execute(
             "CREATE TABLE IF NOT EXISTS module_owned_path_probe (id INTEGER PRIMARY KEY)"
         )
-    with db.learning_connection() as legacy_connection:
+    with db.legacy_learning_connection() as legacy_connection:
         exists = legacy_connection.execute(
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='module_owned_path_probe'"
         ).fetchone()
