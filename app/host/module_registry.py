@@ -68,6 +68,8 @@ def discover_task_handlers(
 
     installed_modules = {name for name, _manifest in manifests}
     for _module_name, manifest in manifests:
+        if module_names is not None and _module_name not in module_names:
+            continue
         optional_dependencies = manifest.get("optional_dependencies")
         if not isinstance(optional_dependencies, dict):
             continue
