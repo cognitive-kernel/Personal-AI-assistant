@@ -6,7 +6,7 @@ import json
 import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
 _TIMEOUT_SECONDS = 4.0
@@ -57,7 +57,7 @@ def get_retained_knowledge_item(knowledge_id: int) -> dict[str, Any] | None:
         method="GET",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
