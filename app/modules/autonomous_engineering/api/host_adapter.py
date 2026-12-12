@@ -64,6 +64,11 @@ _STATUS_EXECUTOR = _status_service._STATUS_EXECUTOR
 _STATUS_EXECUTOR_SLOTS = _status_service._STATUS_EXECUTOR_SLOTS
 _STATUS_LOGGER = logging.getLogger(__name__)
 
+
+def configure_status_ports(**ports: Any) -> None:
+    """Configure optional Host-owned status providers through public ports."""
+    _status_adapters.configure_host_status_ports(**ports)
+
 # Fast local contention guard; the protected State Broker owns the
 # cross-process, restart-durable dispatch reservation and grace window.
 from ..application import cleanup as _cleanup
