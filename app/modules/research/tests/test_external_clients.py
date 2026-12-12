@@ -95,7 +95,9 @@ def test_task_runtime_client_uses_versioned_create_get_and_checkpoint_contracts(
     })
     monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: lookup_opener)
     assert task_runtime_client.get_task(14)["status"] == "running"
-    assert lookup_opener.requests[0][0].full_url == "http://127.0.0.1:8080/api/tasks/v1/14"
+    assert lookup_opener.requests[0][0].full_url == "http://127.0.0.1:8080/api/tasks/v1/get"
+    assert lookup_opener.requests[0][0].get_method() == "POST"
+    assert json.loads(lookup_opener.requests[0][0].data) == {"contract_version": 1, "task_id": 14}
 
     checkpoint_opener = _Opener({
         "contract_version": 1,
@@ -107,8 +109,14 @@ def test_task_runtime_client_uses_versioned_create_get_and_checkpoint_contracts(
     )
     assert saved["checkpoint"] == {"phase": "answer"}
     request, _timeout = checkpoint_opener.requests[0]
-    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/14/checkpoint"
-    assert json.loads(request.data)["lease_epoch"] == 3
+    assert request.full_url == "http://127.0.0.1:8080/api/tasks/v1/checkpoint"
+    assert json.loads(request.data) == {
+        "contract_version": 1,
+        "task_id": 14,
+        "worker_id": "worker-1",
+        "lease_epoch": 3,
+        "checkpoint": {"phase": "answer"},
+    }
 
 
 def test_chat_client_uses_versioned_conversation_endpoints(monkeypatch):
