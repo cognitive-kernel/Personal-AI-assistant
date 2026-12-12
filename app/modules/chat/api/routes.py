@@ -53,6 +53,17 @@ class ChatMessageCreateRequest(BaseModel):
     task_id: StrictInt | None = Field(default=None, ge=1)
 
 
+class ChatConversationMessagesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: StrictInt = Field(ge=1)
+    action: Literal["get", "append"]
+    role: Literal["user", "assistant"] | None = None
+    content: StrictStr | None = Field(default=None, min_length=1, max_length=200000)
+    task_id: StrictInt | None = Field(default=None, ge=1)
+    limit: StrictInt = Field(default=30, ge=1, le=100)
+
+
 class ChatMessageFeedbackRequest(BaseModel):
     rating: StrictInt
 
@@ -86,6 +97,51 @@ def delete_chat_conversation(
     if not history.delete_conversation(conversation_id):
         raise HTTPException(status_code=404, detail="Chat conversation not found.")
     return {"contract_version": 1, "deleted": True, "conversation_id": conversation_id}
+
+
+@router.post("/api/chat/v1/conversations/messages")
+def chat_conversation_messages(
+    request: ChatConversationMessagesRequest,
+    x_contract_version: str = Header(default="1"),
+) -> dict[str, Any]:
+    """Fixed-path service contract for conversation reads and message appends."""
+    _require_chat_contract_version(x_contract_version)
+    if request.action == "get":
+        if request.role is not None or request.content is not None or request.task_id is not None:
+            raise HTTPException(status_code=422, detail="Conversation lookup contains append-only fields.")
+        try:
+            conversation = history.get_conversation(request.conversation_id)
+            if conversation is None:
+                raise HTTPException(status_code=404, detail="Chat conversation not found.")
+            messages = history.list_messages(request.conversation_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+        return {
+            "contract_version": 1,
+            "conversation": conversation,
+            "messages": messages[-request.limit:],
+        }
+    if request.role is None or request.content is None:
+        raise HTTPException(status_code=422, detail="Message role and content are required.")
+    if request.role == "user":
+        if request.task_id is not None:
+            raise HTTPException(status_code=422, detail="User messages cannot carry a task ID.")
+        try:
+            message = history.append_user_message(request.conversation_id, request.content)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+    else:
+        try:
+            message = history.append_assistant_message(
+                request.conversation_id,
+                request.content,
+                task_id=request.task_id,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"contract_version": 1, "message": message}
 
 
 @router.post("/api/chat/v1/conversations/{conversation_id}/messages", status_code=201)
