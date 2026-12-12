@@ -44,6 +44,16 @@ class TaskCheckpointRequest(BaseModel):
 
     model_config = {"extra": "forbid"}
 
+class TaskLookupRequest(BaseModel):
+    contract_version: StrictInt = 1
+    task_id: StrictInt = Field(ge=1)
+
+    model_config = {"extra": "forbid"}
+
+
+class TaskCheckpointByIdRequest(TaskCheckpointRequest):
+    task_id: StrictInt = Field(ge=1)
+
 
 class TaskPriorityRequest(BaseModel):
     priority: StrictInt = Field(ge=-100000, le=100000)
@@ -309,6 +319,15 @@ def create_task_router(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+    @router.post("/v1/get")
+    def get_managed_task_by_id(request: TaskLookupRequest) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Task Runtime lookup contract version.")
+        task = task_service.get_task(request.task_id)
+        if task is None:
+            raise HTTPException(status_code=404, detail="Task not found.")
+        return {"contract_version": 1, "task": _public_task(task)}
+
     @router.get("/v1/{task_id}")
     def get_managed_task(task_id: int) -> dict[str, Any]:
         task = task_service.get_task(task_id)
@@ -322,6 +341,28 @@ def create_task_router(
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         return _public_task(task)
+
+    @router.post("/v1/checkpoint")
+    def save_managed_task_checkpoint_by_id(
+        request: TaskCheckpointByIdRequest,
+    ) -> dict[str, Any]:
+        if request.contract_version != 1:
+            raise HTTPException(status_code=422, detail="Unsupported Task Runtime checkpoint contract version.")
+        save_checkpoint = getattr(task_service, "save_checkpoint", None)
+        if not callable(save_checkpoint):
+            raise HTTPException(status_code=503, detail="Task checkpoint storage is unavailable.")
+        try:
+            task = save_checkpoint(
+                request.task_id,
+                request.worker_id,
+                request.checkpoint,
+                lease_epoch=request.lease_epoch,
+            )
+        except task_manager_error as exc:
+            _raise_task_error(exc)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {"contract_version": 1, "task": _public_task(task)}
 
     @router.post("/v1/{task_id}/checkpoint")
     def save_managed_task_checkpoint(
