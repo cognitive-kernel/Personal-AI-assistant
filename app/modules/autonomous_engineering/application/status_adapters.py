@@ -51,6 +51,31 @@ def _find_running_model_entry(models: list[dict[str, Any]], model: str) -> dict[
     return None
 
 
+
+def collect_runner_status(
+    *,
+    native_state_enabled,
+    execution_state_directory,
+    process_iter,
+) -> dict[str, Any]:
+    """Use verified native ownership when enabled; otherwise use the process probe."""
+    if native_state_enabled():
+        return native_runner_status(state_root_provider=execution_state_directory)
+    return ollama_status.runner_status(process_iter=process_iter)
+
+
+def collect_storage_pending_status(
+    *,
+    storage_accessible,
+    pending_work_status,
+) -> dict[str, Any]:
+    """Compose storage accessibility and pending-work status through Host ports."""
+    return {
+        "accessible": storage_accessible(),
+        "pending_work": pending_work_status(),
+    }
+
+
 def collect_ollama_status(
     model: str,
     *,
