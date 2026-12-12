@@ -91,10 +91,11 @@ def reconcile_queued_learning_tasks(
         task_manager=task_manager,
         learning_connection=learning_connection,
     )
+    selected_enqueue = enqueue_task if enqueue_task is not None else enqueue_learning_task
     return _lifecycle.reconcile_queued_learning_tasks(
         task_runtime=runtime,
         learning_connection=connection,
-        enqueue_task=enqueue_task,
+        enqueue_task=selected_enqueue,
     )
 
 
