@@ -5,7 +5,7 @@ import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
@@ -49,12 +49,19 @@ def get_retained_knowledge_item(knowledge_id: int) -> dict[str, Any] | None:
         return None
     token = os.environ.get("LEARNING_API_TOKEN", "").strip()
     request = Request(
-        f"{base}/api/learning/v1/retained-knowledge/{quote(str(knowledge_id), safe='')}",
+        f"{base}/api/learning/v1/retained-knowledge/get",
+        data=json.dumps(
+            {"version": 1, "knowledge_id": knowledge_id},
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8"),
         headers={
-            "Accept": "application/json", "X-Contract-Version": "1",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "X-Contract-Version": "1",
             **({"Authorization": f"Bearer {token}"} if token else {}),
         },
-        method="GET",
+        method="POST",
     )
     try:
         with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
