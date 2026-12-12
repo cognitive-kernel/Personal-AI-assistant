@@ -50,4 +50,42 @@ def get_storage_contract() -> dict[str, Any]:
     }
 
 
-__all__ = ["configure_host_ports", "get_storage_contract"]
+def get_assessment_attempt(job_id: int, attempt_id: int) -> dict[str, Any] | None:
+    """Load one saved assessment through Learning's public data contract."""
+    for value in (job_id, attempt_id):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+            raise ValueError("job_id and attempt_id must be positive integers.")
+    from ..infrastructure.database import learning_connection
+
+    with learning_connection() as connection:
+        row = connection.execute(
+            """SELECT j.status, j.assessment_json, a.answers_json, a.score,
+                      a.correct_count, a.question_count
+               FROM learning_jobs AS j
+               JOIN assessment_attempts AS a ON a.job_id=j.id
+               WHERE j.id=? AND a.id=?""",
+            (job_id, attempt_id),
+        ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def configure_assessment_review(*, settings_provider, ollama_provider):
+    """Compose the optional semantic reviewer without exposing its storage implementation."""
+    if not callable(settings_provider):
+        raise TypeError("settings_provider must be callable.")
+    from ..application import assessment_review
+
+    assessment_review.configure_runtime(
+        settings_provider=settings_provider,
+        ollama_provider=ollama_provider,
+        assessment_attempt_provider=get_assessment_attempt,
+    )
+    return assessment_review
+
+
+__all__ = [
+    "configure_host_ports",
+    "get_storage_contract",
+    "get_assessment_attempt",
+    "configure_assessment_review",
+]
