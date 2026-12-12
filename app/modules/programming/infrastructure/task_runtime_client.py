@@ -105,7 +105,7 @@ def create_managed_task(
         method="POST",
     )
     try:
-        with urllib.request.build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             task = json.loads(_read_response(response).decode("utf-8"))
         if (
             not isinstance(task, dict)
@@ -133,7 +133,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
         method="GET",
     )
     try:
-        with urllib.request.build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             envelope = json.loads(_read_response(response).decode("utf-8"))
         if not isinstance(envelope, dict) or envelope.get("contract_version") != 1:
             raise TaskRuntimeUnavailable("Task Runtime returned an invalid task envelope.")
@@ -179,7 +179,7 @@ def save_checkpoint(
         method="POST",
     )
     try:
-        with urllib.request.build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             envelope = json.loads(_read_response(response).decode("utf-8"))
         task = envelope.get("task") if isinstance(envelope, dict) else None
         if envelope.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
