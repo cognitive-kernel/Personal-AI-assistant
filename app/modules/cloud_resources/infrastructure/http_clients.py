@@ -152,7 +152,7 @@ class TaskRuntimeHTTPClient:
         if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
             raise ValueError("task_id must be a positive integer.")
         try:
-            result = self._request(f"/api/tasks/v1/{task_id}")
+            result = self._request(f"/api/tasks/v1/{quote(str(task_id), safe='')}")
         except HTTPError as exc:
             if exc.code == 404:
                 return None
@@ -237,7 +237,7 @@ class TaskRuntimeHTTPClient:
         }
         try:
             result = self._request(
-                f"/api/tasks/v1/{task_id}/checkpoint", method="POST", payload=request
+                f"/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint", method="POST", payload=request
             )
         except HTTPError as exc:
             raise TaskManagerError(f"Task Runtime rejected checkpoint (HTTP {exc.code}).") from exc
