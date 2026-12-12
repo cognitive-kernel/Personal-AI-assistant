@@ -1,5 +1,7 @@
 import json
 
+from learning_module.infrastructure.database import connection
+from learning_module.infrastructure.migrations import initialize_learning_store
 from learning_module import assessment_review
 
 
@@ -50,6 +52,17 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         "correct_count": 1,
         "question_count": 1,
     }
+    initialize_learning_store()
+    with connection() as conn:
+        conn.execute(
+            "INSERT INTO learning_jobs(id, topic, status, source_kind) VALUES (1, 'review test', 'completed', 'user_text')"
+        )
+        conn.execute(
+            """INSERT INTO assessment_attempts(
+                   id, job_id, answers_json, score, correct_count, question_count
+               ) VALUES (1, 1, '[]', 100, 1, 1)"""
+        )
+
     assessment_review.configure_runtime(
         settings_provider=lambda: dict(settings),
         ollama_provider=FakeOllama(),
