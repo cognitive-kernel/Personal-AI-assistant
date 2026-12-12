@@ -5,13 +5,15 @@ from contextlib import closing
 import pytest
 
 from app import db, task_manager
+from app.modules.learning.infrastructure.migrations import (
+    LEARNING_MIGRATIONS as MODULE_LEARNING_MIGRATIONS,
+)
 from app.schema_migrations import MigrationError, MigrationRunner, UntrackedSchemaError, schema_fingerprint
 from app.schema_registry import (
     LEARNING_MIGRATIONS,
     LEGACY_LEARNING_SCHEMA_FINGERPRINT,
     SETTINGS_MIGRATIONS,
     fingerprint_for_version,
-    fingerprint_for_learning_post_self_improvement_cutover,
     initialize_connection,
     initialize_database_file,
     restore_database_backup,
@@ -489,7 +491,19 @@ def test_current_application_schema_matches_registered_baseline(tmp_path, monkey
             SETTINGS_MIGRATIONS, SETTINGS_MIGRATIONS[-1].version
         )
     with db.learning_connection() as connection:
-        assert schema_fingerprint(connection) == fingerprint_for_learning_post_self_improvement_cutover()
+        applied = [
+            (int(row["version"]), str(row["migration_name"]), str(row["checksum"]))
+            for row in connection.execute(
+                "SELECT version, migration_name, checksum FROM module_schema_migrations ORDER BY version"
+            ).fetchall()
+        ]
+        expected = [
+            (migration.version, migration.name, migration.checksum)
+            for migration in MODULE_LEARNING_MIGRATIONS
+        ]
+        assert applied == expected
+        assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
 
