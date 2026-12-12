@@ -1,10 +1,14 @@
 """Host compatibility facade for Learning task lifecycle operations."""
 from __future__ import annotations
 
+from importlib import import_module
 from typing import Any
 
 from .modules.learning.api import task_lifecycle as _lifecycle
-from .host.adapters.learning.service import _implementation as _learning_service
+
+# The Host adapter replaces its module entry with the composed implementation;
+# import the resulting module object rather than expecting an internal export.
+_learning_service = import_module("app.host.adapters.learning.service")
 
 
 def enqueue_learning_task(
