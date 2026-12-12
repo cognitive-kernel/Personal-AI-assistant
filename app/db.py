@@ -32,19 +32,11 @@ def _connect(path: str) -> sqlite3.Connection:
 def settings_connection() -> sqlite3.Connection:
     return _connect(defaults.settings_db_path)
 
-def legacy_learning_connection() -> sqlite3.Connection:
-    """Open the preserved pre-module Learning database for migration only."""
-    return _connect(defaults.learning_db_path)
-
-
 def learning_connection() -> sqlite3.Connection:
-    """Open the preserved Host-side Learning database for legacy integrations."""
-    return _connect(defaults.learning_db_path)
+    """Compatibility entrypoint for the Learning module-owned database."""
+    from .modules.learning.api import learning_service as _learning_service
 
-
-def legacy_learning_connection() -> sqlite3.Connection:
-    """Explicit alias for the pre-module Learning database used by migrations."""
-    return _connect(defaults.learning_db_path)
+    return _learning_service.learning_connection()
 
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
     r"-codex-(?:ctx(?:[0-9]+)?(?:-paa-[0-9]+-[0-9]+-[a-f0-9]{12})?|64k)$",
@@ -65,9 +57,6 @@ def _legacy_chat_model_base(model: Any) -> Any:
 
 def init_databases() -> None:
     """Initialize versioned settings/learning stores and seed missing default settings."""
-    os.environ["CLOUD_RESOURCES_DB_PATH"] = str(defaults.cloud_resources_db_path)
-    from .modules.learning import configure_host_storage, initialize_storage, migrate_legacy_chat_candidates
-    configure_host_storage(defaults.learning_db_path)
     from .schema_registry import (
         LEARNING_MIGRATIONS,
         SETTINGS_MIGRATIONS,
@@ -76,9 +65,6 @@ def init_databases() -> None:
 
     initialize_database_file(defaults.settings_db_path, SETTINGS_MIGRATIONS)
     initialize_database_file(defaults.learning_db_path, LEARNING_MIGRATIONS)
-
-    from .modules.task_runtime import initialize_task_store
-    initialize_task_store()
 
     with settings_connection() as conn:
         existing_rows = conn.execute("SELECT key, value_json FROM settings").fetchall()
@@ -154,9 +140,11 @@ def init_databases() -> None:
                     "UPDATE settings SET value_json=?, updated_at=CURRENT_TIMESTAMP WHERE key=?",
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
-    initialize_storage()
-    migrate_legacy_chat_candidates(defaults.learning_db_path)
-    _sync_learning_module_settings(get_settings())
+
+    # Learning owns its schema and database path. Initialize it through the
+    # public module entrypoint instead of creating a second legacy Host store.
+    with learning_connection():
+        pass
 
 def get_settings() -> dict[str, Any]:
     with settings_connection() as conn:
@@ -167,11 +155,6 @@ def get_settings() -> dict[str, Any]:
     return settings
 
 
-def _sync_learning_module_settings(settings: dict[str, Any]) -> None:
-    from .modules.learning import sync_settings
-    sync_settings(settings)
-
-
 def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     """Apply validated settings until process restart without writing them to disk."""
     unknown = set(values) - set(SETTING_DEFAULTS)
@@ -180,7 +163,6 @@ def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
     with _RUNTIME_SETTINGS_LOCK:
         _RUNTIME_SETTINGS_OVERRIDES.update(values)
     settings = get_settings()
-    _sync_learning_module_settings(settings)
     from .modules.llm_runtime import ollama as llm_runtime
     llm_runtime.configure_runtime(settings=settings)
     return settings
