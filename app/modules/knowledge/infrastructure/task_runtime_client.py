@@ -1,12 +1,11 @@
 """Knowledge-owned loopback HTTP client for Task Runtime lease operations."""
 from __future__ import annotations
 
-import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 
 _TIMEOUT_SECONDS = 4.0
 _MAX_BYTES = 1024 * 1024
@@ -37,11 +36,16 @@ def _origin() -> str | None:
             or port == 0
         ):
             return None
-        try:
-            loopback = ipaddress.ip_address(hostname).is_loopback
-        except ValueError:
-            loopback = hostname.casefold() == "localhost"
-        return f"{parsed.scheme}://{parsed.netloc}" if loopback else None
+        normalized_host = hostname.casefold()
+        if normalized_host not in {"127.0.0.1", "localhost", "::1"}:
+            return None
+        authority = {
+            "127.0.0.1": "127.0.0.1",
+            "localhost": "localhost",
+            "::1": "[::1]",
+        }[normalized_host]
+        port_suffix = f":{port}" if port is not None else ""
+        return f"{parsed.scheme}://{authority}{port_suffix}"
     except ValueError:
         return None
 
@@ -54,29 +58,38 @@ def get_task(task_id: int) -> dict | None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     request = Request(
-        f"{base}/api/tasks/{task_id}",
+        f"{base}/api/tasks/v1/get",
+        data=json.dumps(
+            {"contract_version": 1, "task_id": task_id},
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8"),
         headers={
             "Accept": "application/json",
+            "Content-Type": "application/json",
             "X-Contract-Version": "1",
             **({"Authorization": f"Bearer {token}"} if token else {}),
         },
-        method="GET",
+        method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
-        result = json.loads(raw.decode("utf-8"))
+        envelope = json.loads(raw.decode("utf-8"))
+        task = envelope.get("task") if isinstance(envelope, dict) else None
         if (
-            not isinstance(result, dict)
-            or isinstance(result.get("id"), bool)
-            or not isinstance(result.get("id"), int)
-            or result["id"] != task_id
-            or not isinstance(result.get("status"), str)
+            not isinstance(envelope, dict)
+            or envelope.get("contract_version") != 1
+            or not isinstance(task, dict)
+            or isinstance(task.get("id"), bool)
+            or not isinstance(task.get("id"), int)
+            or task["id"] != task_id
+            or not isinstance(task.get("status"), str)
         ):
             return None
-        return result
+        return task
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, TypeError, json.JSONDecodeError):
         return None
 
@@ -96,12 +109,13 @@ def save_checkpoint(task_id: int, worker_id: str, lease_epoch: int, checkpoint: 
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     body = {
         "contract_version": 1,
+        "task_id": task_id,
         "worker_id": worker_id.strip(),
         "lease_epoch": lease_epoch,
         "checkpoint": checkpoint,
     }
     request = Request(
-        f"{base}/api/tasks/v1/{task_id}/checkpoint",
+        f"{base}/api/tasks/v1/checkpoint",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
         headers={
             "Accept": "application/json",
@@ -112,7 +126,7 @@ def save_checkpoint(task_id: int, worker_id: str, lease_epoch: int, checkpoint: 
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             raise TaskRuntimeUnavailable("Task Runtime checkpoint response exceeded the size limit.")
