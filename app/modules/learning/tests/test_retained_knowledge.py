@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 import pytest
 
-from app.modules.learning.retained_knowledge import get_retained_knowledge_item
+from learning_module.retained_knowledge import get_retained_knowledge_item
 
 
 def test_retained_knowledge_reader_uses_injected_learning_connection(tmp_path):
