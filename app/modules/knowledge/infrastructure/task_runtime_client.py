@@ -5,7 +5,7 @@ import ipaddress
 import json
 import os
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 _TIMEOUT_SECONDS = 4.0
@@ -54,7 +54,7 @@ def get_task(task_id: int) -> dict | None:
         return None
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     request = Request(
-        f"{base}/api/tasks/{task_id}",
+        f"{base}/api/tasks/{quote(str(task_id), safe='')}",
         headers={
             "Accept": "application/json",
             "X-Contract-Version": "1",
