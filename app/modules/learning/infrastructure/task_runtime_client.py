@@ -6,7 +6,7 @@ import json
 import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
 _TIMEOUT_SECONDS = 4.0
@@ -65,7 +65,7 @@ def list_tasks(*, limit: int = 2000) -> list[dict[str, Any]]:
                 },
                 method="GET",
             )
-            with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+            with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
                 raw = response.read(_MAX_BYTES + 1)
             if len(raw) > _MAX_BYTES:
                 return []
@@ -179,7 +179,7 @@ def create_managed_task(
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -215,7 +215,7 @@ def _get_task(url: str) -> dict[str, Any] | None:
         method="GET",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -274,7 +274,7 @@ def _task_action(task_id: int, action: str) -> dict[str, Any] | None:
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -328,7 +328,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
                 method="GET",
             )
             try:
-                with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+                with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
                     raw = response.read(_MAX_BYTES + 1)
             except HTTPError as exc:
                 if exc.code == 404:
@@ -358,7 +358,7 @@ def cancel_learning_task(job_id: int) -> dict[str, Any] | None:
             headers=headers,
             method="POST",
         )
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -387,7 +387,7 @@ def request_cancel(task_id: int) -> dict[str, Any] | None:
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             return None
@@ -439,7 +439,7 @@ def save_checkpoint(
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_BYTES + 1)
         if len(raw) > _MAX_BYTES:
             raise TaskRuntimeUnavailable("Task Runtime checkpoint response exceeded the size limit.")
