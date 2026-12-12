@@ -7,6 +7,7 @@ from app import cloud_resources, db, learning, task_manager, task_queue_store
 from app.learning_tasks import enqueue_learning_task
 from app.main import app
 from app.task_routes import cancel_task as cancel_task_route
+from tests.module_http_adapters import live_host_app_client
 
 
 @pytest.fixture(autouse=True)
@@ -178,7 +179,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
             )
 
     monkeypatch.setattr(learning, "run_job", fake_run_job)
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    with live_host_app_client(monkeypatch, app) as client:
         created = client.post(
             "/api/learning/jobs", json={"topic": "Runtime lifecycle integration"}
         )
@@ -219,7 +220,7 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
             )
 
     monkeypatch.setattr(learning, "run_job", fake_run_job)
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    with live_host_app_client(monkeypatch, app) as client:
         deadline = time.monotonic() + 5.0
         task = None
         while time.monotonic() < deadline:
