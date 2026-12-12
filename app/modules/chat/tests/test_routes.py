@@ -10,6 +10,7 @@ def test_conversation_and_feedback_http_routes_are_module_owned():
     }
     assert ("/api/chat/v1/conversations", ("GET",)) in actual
     assert ("/api/chat/v1/conversations", ("POST",)) in actual
+    assert ("/api/chat/v1/conversations/messages", ("POST",)) in actual
     assert ("/api/chat/v1/conversations/{conversation_id}", ("DELETE",)) in actual
     assert ("/api/chat/v1/conversations/{conversation_id}/messages", ("GET",)) in actual
     assert ("/api/chat/v1/conversations/{conversation_id}/messages", ("POST",)) in actual
