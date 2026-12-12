@@ -664,13 +664,17 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
     from fastapi.routing import APIRoute
     from app import autonomous_engineering_routes as route_module
 
-    facade_path = ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py"
+    host_bootstrap_path = ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py"
+    facade_path = ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py"
     routes_path = ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py"
+    host_bootstrap = host_bootstrap_path.read_text(encoding="utf-8")
     facade = facade_path.read_text(encoding="utf-8")
     routes_source = routes_path.read_text(encoding="utf-8")
     facade_tree = ast.parse(facade, filename=str(facade_path))
     routes_tree = ast.parse(routes_source, filename=str(routes_path))
 
+    assert "_implementation.configure_router()" in host_bootstrap
+    assert "sys.modules[__name__] = _implementation" in host_bootstrap
     facade_calls = [
         node for node in ast.walk(facade_tree) if isinstance(node, ast.Call)
     ]
