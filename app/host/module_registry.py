@@ -66,22 +66,26 @@ def discover_task_handlers(
             raise ModuleRegistryError(f"Could not read module manifest: {module_name}") from exc
         manifests.append((module_name, manifest))
 
-    installed_modules = {name for name, _manifest in manifests}
-    for _module_name, manifest in manifests:
-        optional_dependencies = manifest.get("optional_dependencies")
-        if not isinstance(optional_dependencies, dict):
-            continue
-        for dependency_name, dependency in optional_dependencies.items():
-            if not isinstance(dependency, dict):
+    # Only populate optional dependency origins for normal Host discovery.
+    # An explicit base_url is a scoped override for task handlers; setting every
+    # optional client URL here leaks unrelated configuration into the process.
+    if base_url is None:
+        installed_modules = {name for name, _manifest in manifests}
+        for _module_name, manifest in manifests:
+            optional_dependencies = manifest.get("optional_dependencies")
+            if not isinstance(optional_dependencies, dict):
                 continue
-            target_module = dependency.get("target_module", dependency_name)
-            base_url_env = dependency.get("base_url_env")
-            if (
-                target_module in installed_modules
-                and isinstance(base_url_env, str)
-                and base_url_env.strip()
-            ):
-                os.environ.setdefault(base_url_env, origin)
+            for dependency_name, dependency in optional_dependencies.items():
+                if not isinstance(dependency, dict):
+                    continue
+                target_module = dependency.get("target_module", dependency_name)
+                base_url_env = dependency.get("base_url_env")
+                if (
+                    target_module in installed_modules
+                    and isinstance(base_url_env, str)
+                    and base_url_env.strip()
+                ):
+                    os.environ.setdefault(base_url_env, origin)
 
     endpoints: dict[str, dict[str, Any]] = {}
     for module_name, manifest in manifests:
