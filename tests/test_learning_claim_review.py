@@ -30,7 +30,7 @@ LESSON = (
 
 
 def _set_learning_settings(monkeypatch, settings):
-    monkeypatch.setenv("LEARNING_SETTINGS_JSON", json.dumps(settings, ensure_ascii=False))
+    db.update_settings(settings)
 
 
 def _setup(tmp_path, monkeypatch):
