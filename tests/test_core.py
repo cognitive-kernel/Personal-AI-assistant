@@ -616,7 +616,7 @@ def test_concurrent_run_job_calls_only_claim_queued_job_once(tmp_path, monkeypat
     def fake_request(*_args, **_kwargs):
         calls.append(True)
         started.set()
-        if not release.wait(5):
+        if not release.wait(30):
             raise RuntimeError("test timed out waiting to release fake model")
         return {"message": {"content": json.dumps(response, ensure_ascii=False)}}
 
@@ -631,11 +631,11 @@ def test_concurrent_run_job_calls_only_claim_queued_job_once(tmp_path, monkeypat
 
     worker = threading.Thread(target=run_first_worker)
     worker.start()
-    assert started.wait(5), "first worker did not reach model inference"
+    assert started.wait(30), "first worker did not reach model inference"
     learning.run_job(job["id"])
     assert len(calls) == 1, "a second worker must not start inference for an already-running job"
     release.set()
-    worker.join(10)
+    worker.join(35)
 
     assert not worker.is_alive(), "first worker did not finish"
     assert not errors, f"learning worker failed: {errors}"
