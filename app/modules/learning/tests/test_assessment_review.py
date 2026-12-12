@@ -1,7 +1,7 @@
 import json
 
 from learning_module import assessment_review
-from learning_module.infrastructure.database import connection
+from learning_module.infrastructure.database import learning_connection
 
 
 class FakeOllama:
@@ -40,6 +40,18 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         "learning_ollama_model": "learning-model",
         "programming_ollama_model": "programming-model",
     }
+    assessment_review.initialize_store()
+    with learning_connection() as connection:
+        job_id = int(connection.execute(
+            "INSERT INTO learning_jobs(topic, status, source_kind) VALUES (?, ?, ?)",
+            ("Semantic review fixture", "completed", "user_text"),
+        ).lastrowid)
+        attempt_id = int(connection.execute(
+            """INSERT INTO assessment_attempts(
+                   job_id, answers_json, score, correct_count, question_count
+               ) VALUES (?, ?, ?, ?, ?)""",
+            (job_id, json.dumps(["It makes lookups faster."]), 100.0, 1, 1),
+        ).lastrowid)
     attempt = {
         "status": "completed",
         "assessment_json": json.dumps({
@@ -51,22 +63,6 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         "correct_count": 1,
         "question_count": 1,
     }
-    assessment_review.initialize_store()
-    with connection() as conn:
-        job_cursor = conn.execute(
-            "INSERT INTO learning_jobs(topic, status, source_kind) VALUES (?, ?, ?)",
-            ("Semantic review fixture", "completed", "assessment"),
-        )
-        job_id = int(job_cursor.lastrowid)
-        attempt_cursor = conn.execute(
-            """INSERT INTO assessment_attempts(
-                   job_id, answers_json, score, correct_count, question_count
-               ) VALUES (?, ?, ?, ?, ?)""",
-            (job_id, attempt["answers_json"], attempt["score"],
-             attempt["correct_count"], attempt["question_count"]),
-        )
-        attempt_id = int(attempt_cursor.lastrowid)
-
     assessment_review.configure_runtime(
         settings_provider=lambda: dict(settings),
         ollama_provider=FakeOllama(),
