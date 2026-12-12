@@ -7,6 +7,9 @@ from ..application import knowledge_graph as _implementation
 
 KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE = "learning.review_graph_edge"
 
+# Compatibility reference for Host adapters that inject the module-owned service.
+learning_knowledge_graph = _implementation
+
 
 def propose_edge(*args: Any, **kwargs: Any):
     return _implementation.propose_edge(*args, **kwargs)
@@ -52,6 +55,7 @@ def handle_review_graph_edge(
 
 __all__ = [
     "KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE",
+    "learning_knowledge_graph",
     "propose_edge",
     "review_edge",
     "get_graph_context_for_topic",
