@@ -1,2 +1,3 @@
-fastapi>=0.110,<1
+# Optional HTTP API dependencies are declared in the pyproject extras.
+# The shared isolated-module runner installs the test client separately.
 httpx2>=2,<3
