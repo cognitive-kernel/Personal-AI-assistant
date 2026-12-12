@@ -432,7 +432,7 @@ def create_factual_router(
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         try:
-            factual_verification_tasks._validate_domain_test_harness(
+            factual_verification_tasks.validate_domain_test_harness(
                 request.source_code, candidate["runner_language"]
             )
         except ValueError as exc:
