@@ -13,7 +13,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import db, experience, ollama
+from app import db, experience, experience_retrieval
 from app.db import get_settings
 from app.experience_retrieval import (
     embedding_cache_metrics,
@@ -60,10 +60,13 @@ def main() -> int:
         help="disable local embeddings to produce a deterministic lexical baseline",
     )
     args = parser.parse_args()
+    original_embedding_function = experience_retrieval.ollama.embed
     if args.lexical_only:
         def _embeddings_disabled(*_args, **_kwargs):
-            raise ollama.OllamaError("disabled by --lexical-only")
-        ollama.embed = _embeddings_disabled
+            raise experience_retrieval.ollama.OllamaError("disabled by --lexical-only")
+        # Retrieval uses Experience's own LLM Runtime HTTP client, not app.ollama.
+        # Patch the actual provider so lexical-only benchmarks never wait on Ollama.
+        experience_retrieval.ollama.embed = _embeddings_disabled
 
     dataset_path = ROOT / "tests" / "fixtures" / "experience_retrieval_eval.json"
     dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
@@ -107,6 +110,7 @@ def main() -> int:
             })
             print(json.dumps(result, ensure_ascii=False, indent=2))
     finally:
+        experience_retrieval.ollama.embed = original_embedding_function
         db.defaults.settings_db_path = original_settings_path
         db.defaults.learning_db_path = original_learning_path
         if original_module_learning_path is None:
