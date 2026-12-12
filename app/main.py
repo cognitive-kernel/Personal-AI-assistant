@@ -34,6 +34,7 @@ from .host.adapters.research.source_api import router as research_source_api_rou
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router, experience_v1_router
 from .modules.experience.api import task_handlers as experience_tasks
+from .modules.experience import service as experience_service
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
@@ -420,7 +421,7 @@ def startup() -> None:
         task_manager.initialize_task_store()
         # Experience owns its private SQLite store; initialize it before
         # any Learning worker can report a lease-fenced failure warning.
-        experience.init_experience_tables()
+        experience_service.init_experience_tables()
         browser_learning.recover_interrupted_courses()
         browser_learning.dispatch_next_course()
     except UntrackedSchemaError:
