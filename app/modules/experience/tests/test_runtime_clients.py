@@ -288,8 +288,10 @@ def test_learning_retained_knowledge_http_contract_active(monkeypatch):
     state = {"requests": []}
 
     class LearningHandler(BaseHTTPRequestHandler):
-        def do_GET(self):
+        def do_POST(self):
             state["requests"].append(self.path)
+            body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+            state["request_body"] = json.loads(body.decode("utf-8"))
             payload = json.dumps({
                 "contract_version": 1,
                 "item": {
@@ -327,7 +329,8 @@ def test_learning_retained_knowledge_http_contract_active(monkeypatch):
             "version": 4,
             "status": "retained_after_review",
         }
-        assert state["requests"] == ["/api/learning/v1/retained-knowledge/71"]
+        assert state["requests"] == ["/api/learning/v1/retained-knowledge/get"]
+        assert state["request_body"] == {"version": 1, "knowledge_id": 71}
     finally:
         server.shutdown()
         thread.join(timeout=2)
