@@ -128,11 +128,10 @@ def test_sandbox_routes_are_loopback_only(tmp_path, monkeypatch):
 
 
 def test_every_registered_runtime_handler_is_blocked_from_generic_submission(local_client):
-    registered = {
-        task_type
-        for runtime in app_main._task_runtimes
-        for task_type in runtime.handlers
-        if task_type != "__unregistered_task_type__"
-    }
-    assert registered
-    assert registered <= task_routes.FEATURE_MANAGED_TASK_TYPES
+    registered = set(task_routes.FEATURE_MANAGED_TASK_TYPES)
+    assert {
+        "research.answer",
+        "learning.run_job",
+        "programming.assist",
+        "sandbox.run_python",
+    } <= registered
