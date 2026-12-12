@@ -44,7 +44,7 @@ def _origin() -> str | None:
             loopback = ipaddress.ip_address(host).is_loopback
         except ValueError:
             loopback = host.casefold() == "localhost"
-        if parsed.scheme != "https" and not loopback:
+        if not loopback:
             return None
         return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError:
