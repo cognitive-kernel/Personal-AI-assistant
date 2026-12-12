@@ -1,7 +1,7 @@
 import json
 import sqlite3
 
-from app.modules.knowledge.api import legacy_import
+from knowledge.api import legacy_import
 
 
 def test_knowledge_legacy_import_owns_source_index_export(tmp_path, monkeypatch):
@@ -23,11 +23,13 @@ def test_knowledge_legacy_import_owns_source_index_export(tmp_path, monkeypatch)
         VALUES (1,0,'text','[]','model');
     """)
     exports = {}
+
     def write_export(suffix, payload):
         path = tmp_path / suffix.lstrip(".")
         path.write_text(json.dumps(payload), encoding="utf-8")
         exports[suffix] = path
         return path
+
     monkeypatch.setattr(legacy_import.source_index, "import_source_index_export", lambda path: {"sources": 1, "chunks": 1})
     result = legacy_import.import_legacy_source_index(
         connection, write_export=write_export, expected_counts={"sources": 1, "chunks": 1}

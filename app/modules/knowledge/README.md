@@ -12,7 +12,7 @@ Copy this directory into another project and run:
 python -m pip install .
 ```
 
-Import the public package as `knowledge`.
+Import the public package as `knowledge`. The core package has no mandatory third-party runtime dependencies; FastAPI/Pydantic and the HTTP test client are isolated in the optional `http` extra.
 
 ## Public APIs
 
@@ -26,7 +26,7 @@ Import the public package as `knowledge`.
 
 ## HTTP API
 
-`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI is optional; install the HTTP API extra with `python -m pip install '.[http]'`. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
+`knowledge.api.source_routes.create_source_router` provides the source-index endpoints using injected ingest/list/search and authentication ports. It does not import Host or another module. FastAPI and Pydantic are optional; install the HTTP API extra with `python -m pip install '.[http]'`. Install the test dependencies with `python -m pip install '.[test]'`. Factual verification routes are also module-owned and receive task, sandbox, settings and authentication through explicit Host ports. Temporary-candidate lifecycle routes belong to the separate Learning module.
 
 ## Private database
 
