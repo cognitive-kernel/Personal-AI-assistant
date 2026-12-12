@@ -5,7 +5,7 @@ import json
 import os
 from http.client import HTTPException as HTTPClientException
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
@@ -60,21 +60,24 @@ def _origin() -> str | None:
         return None
 
 
-def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+def _request(payload: dict[str, Any]) -> dict[str, Any]:
     base = _origin()
     if base is None:
         raise ChatUnavailable("Chat conversation API is disabled or not configured.")
     token = os.environ.get("CHAT_API_TOKEN", "").strip()
     headers = {
         "Accept": "application/json",
+        "Content-Type": "application/json",
         "X-Contract-Version": "1",
         **({"Authorization": f"Bearer {token}"} if token else {}),
     }
-    data = None
-    if payload is not None:
-        headers["Content-Type"] = "application/json"
-        data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    request = Request(f"{base}{path}", data=data, headers=headers, method=method)
+    data = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
+    request = Request(
+        f"{base}/api/chat/v1/conversations/messages",
+        data=data,
+        headers=headers,
+        method="POST",
+    )
     try:
         with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
@@ -92,15 +95,15 @@ def _request(method: str, path: str, payload: dict[str, Any] | None = None) -> d
         raise ChatUnavailable("Chat conversation request failed.") from exc
 
 
-def _messages_path(conversation_id: int) -> str:
+def _validate_conversation_id(conversation_id: int) -> None:
     if isinstance(conversation_id, bool) or not isinstance(conversation_id, int) or conversation_id < 1:
         raise ValueError("conversation_id must be a positive integer.")
-    return f"/api/chat/v1/conversations/{quote(str(conversation_id), safe='')}/messages"
 
 
 def get_conversation(conversation_id: int) -> dict[str, Any] | None:
+    _validate_conversation_id(conversation_id)
     try:
-        envelope = _request("GET", _messages_path(conversation_id))
+        envelope = _request({"action": "get", "conversation_id": conversation_id})
     except ChatConversationNotFound:
         return None
     conversation = envelope.get("conversation")
@@ -110,7 +113,8 @@ def get_conversation(conversation_id: int) -> dict[str, Any] | None:
 def get_recent_history(conversation_id: int, *, limit: int = 30) -> list[dict[str, str]]:
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ValueError("limit must be between 1 and 100.")
-    envelope = _request("GET", _messages_path(conversation_id))
+    _validate_conversation_id(conversation_id)
+    envelope = _request({"action": "get", "conversation_id": conversation_id, "limit": limit})
     messages = envelope.get("messages")
     if not isinstance(messages, list):
         raise ChatUnavailable("Chat returned an invalid message list.")
@@ -127,11 +131,13 @@ def get_recent_history(conversation_id: int, *, limit: int = 30) -> list[dict[st
 def append_user_message(conversation_id: int, content: str) -> dict[str, Any]:
     if not isinstance(content, str) or not content.strip():
         raise ValueError("message content must be non-empty.")
-    envelope = _request(
-        "POST",
-        _messages_path(conversation_id),
-        {"role": "user", "content": content},
-    )
+    _validate_conversation_id(conversation_id)
+    envelope = _request({
+        "action": "append",
+        "conversation_id": conversation_id,
+        "role": "user",
+        "content": content,
+    })
     message = envelope.get("message")
     if not isinstance(message, dict):
         raise ChatUnavailable("Chat returned an invalid message record.")
@@ -151,7 +157,9 @@ def append_assistant_message(
         if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1:
             raise ValueError("task_id must be a positive integer.")
         payload["task_id"] = task_id
-    envelope = _request("POST", _messages_path(conversation_id), payload)
+    _validate_conversation_id(conversation_id)
+    payload.update({"action": "append", "conversation_id": conversation_id})
+    envelope = _request(payload)
     message = envelope.get("message")
     if not isinstance(message, dict):
         raise ChatUnavailable("Chat returned an invalid message record.")
