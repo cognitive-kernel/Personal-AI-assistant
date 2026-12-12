@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -68,10 +69,17 @@ def main() -> int:
     dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
     original_settings_path = db.defaults.settings_db_path
     original_learning_path = db.defaults.learning_db_path
+    original_module_learning_path = os.environ.get("LEARNING_MODULE_DB_PATH")
+    original_experience_path = os.environ.get("EXPERIENCE_DB_PATH")
     try:
         with tempfile.TemporaryDirectory(prefix="experience-retrieval-eval-") as temp_dir:
             db.defaults.settings_db_path = str(Path(temp_dir) / "settings.db")
             db.defaults.learning_db_path = str(Path(temp_dir) / "learning.db")
+            # Learning and Experience now own separate databases; isolate both
+            # module paths as well as the legacy Host settings path so the
+            # benchmark never reads or mutates a developer/runner home database.
+            os.environ["LEARNING_MODULE_DB_PATH"] = str(Path(temp_dir) / "learning-module.sqlite3")
+            os.environ["EXPERIENCE_DB_PATH"] = str(Path(temp_dir) / "experience.sqlite3")
             db.init_databases()
             reset_embedding_cache_metrics()
             id_to_slug = _seed_experiences(dataset)
@@ -101,6 +109,14 @@ def main() -> int:
     finally:
         db.defaults.settings_db_path = original_settings_path
         db.defaults.learning_db_path = original_learning_path
+        if original_module_learning_path is None:
+            os.environ.pop("LEARNING_MODULE_DB_PATH", None)
+        else:
+            os.environ["LEARNING_MODULE_DB_PATH"] = original_module_learning_path
+        if original_experience_path is None:
+            os.environ.pop("EXPERIENCE_DB_PATH", None)
+        else:
+            os.environ["EXPERIENCE_DB_PATH"] = original_experience_path
     return 0
 
 
