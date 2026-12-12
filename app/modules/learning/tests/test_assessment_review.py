@@ -56,14 +56,15 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
     conn = sqlite3.connect(database_path)
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute(
-            "INSERT INTO learning_jobs(id, topic, status, source_kind) VALUES (1, 'review test', 'completed', 'user_text')"
-        )
-        conn.execute(
+        job_id = int(conn.execute(
+            "INSERT INTO learning_jobs(topic, status, source_kind) VALUES ('review test', 'completed', 'user_text')"
+        ).lastrowid)
+        attempt_id = int(conn.execute(
             """INSERT INTO assessment_attempts(
-                   id, job_id, answers_json, score, correct_count, question_count
-               ) VALUES (1, 1, '[]', 100, 1, 1)"""
-        )
+                   job_id, answers_json, score, correct_count, question_count
+               ) VALUES (?, '[]', 100, 1, 1)""",
+            (job_id,),
+        ).lastrowid)
         conn.commit()
     finally:
         conn.close()
@@ -74,13 +75,13 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         assessment_attempt_provider=lambda _job_id, _attempt_id: dict(attempt),
     )
 
-    result = assessment_review.review_assessment_attempt(1, 1)
-    saved = assessment_review.get_assessment_review(1, 1)
+    result = assessment_review.review_assessment_attempt(job_id, attempt_id)
+    saved = assessment_review.get_assessment_review(job_id, attempt_id)
 
     assert result["kind"] == "model_assisted_advisory"
     assert result["score_changed"] is False
     assert saved["review"] == result["review"]
-    assert assessment_review.get_assessment_reviews_for_attempts([1, 2]) == {
-        1: json.dumps(saved, ensure_ascii=False)
+    assert assessment_review.get_assessment_reviews_for_attempts([attempt_id, attempt_id + 1]) == {
+        attempt_id: json.dumps(saved, ensure_ascii=False)
     }
     assert database_path.is_file()
