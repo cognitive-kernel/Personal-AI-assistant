@@ -216,7 +216,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
         "ensure_no_active_workflow": "app.modules.autonomous_engineering.application.cleanup",
         "stage_native_state_migration": "app.modules.autonomous_engineering.api.migration_service",
         "ollama_status": "app.modules.autonomous_engineering.application.ollama_status",
-        "collect_storage_pending_status": "app.host.adapters.autonomous_engineering.status_adapters",
+        "collect_storage_pending_status": "app.modules.autonomous_engineering.application.status_adapters",
         "collect_codex_status": "app.host.adapters.autonomous_engineering.status_adapters",
         "collect_runner_status": "app.host.adapters.autonomous_engineering.status_adapters",
         "collect_github_snapshot": "app.host.adapters.autonomous_engineering.status_adapters",
