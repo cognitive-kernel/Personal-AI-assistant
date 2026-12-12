@@ -550,21 +550,15 @@ def test_learning_review_task_implementation_is_owned_by_the_module():
     assert not any(name.startswith(("app.host", "app.modules.")) for name in imports)
 
 
-def test_autonomous_engineering_host_router_is_a_thin_module_bootstrap():
-    import ast
-
+def test_autonomous_engineering_host_router_composes_the_public_module_factory():
     root = audit_module.ROOT
     wrapper_path = root / "app/host/adapters/autonomous_engineering/router.py"
     module_path = root / "app/modules/autonomous_engineering/api/host_adapter.py"
     wrapper = wrapper_path.read_text(encoding="utf-8")
     module = module_path.read_text(encoding="utf-8")
-    tree = ast.parse(wrapper, filename=str(wrapper_path))
-    assert not any(
-        isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
-        for node in tree.body
-    )
-    assert "_implementation.configure_router()" in wrapper
-    assert "app.modules.autonomous_engineering.api" in wrapper
+    assert "from app.modules.autonomous_engineering.api import routes as _routes" in wrapper
+    assert "_routes.build_autonomous_engineering_router(" in wrapper
+    assert "globals().update(_ROUTE_HANDLER_EXPORTS)" in wrapper
     assert "from .security import require_loopback_client" in module
     assert "loopback_dependency=require_loopback_client" in module
     assert "app.host" not in module
