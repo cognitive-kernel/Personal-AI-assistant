@@ -6,7 +6,7 @@ import json
 import os
 from http.client import HTTPException as HTTPClientException
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
@@ -123,9 +123,14 @@ def get_task(task_id: int) -> dict[str, Any] | None:
     if base is None:
         raise TaskRuntimeUnavailable("Task Runtime is disabled or not configured.")
     request = Request(
-        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}",
+        f"{base}/api/tasks/v1/get",
+        data=json.dumps(
+            {"contract_version": 1, "task_id": task_id},
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8"),
         headers=_headers(),
-        method="GET",
+        method="POST",
     )
     try:
         with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
@@ -167,12 +172,13 @@ def save_checkpoint(
         raise TaskRuntimeUnavailable("Task Runtime is disabled or not configured.")
     body = {
         "contract_version": 1,
+        "task_id": task_id,
         "worker_id": worker_id.strip(),
         "lease_epoch": lease_epoch,
         "checkpoint": checkpoint,
     }
     request = Request(
-        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint",
+        f"{base}/api/tasks/v1/checkpoint",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
         headers=_headers(),
         method="POST",
