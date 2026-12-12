@@ -101,6 +101,9 @@ def live_host_app_client(monkeypatch: Any, app: Any):
     origin = f"http://127.0.0.1:{port}"
     monkeypatch.setenv("TASK_RUNTIME_MODULES_BASE_URL", origin)
     monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", origin)
+    # Module task handlers have their own API origin variable; set it explicitly
+    # because earlier app startups may have populated it with a different test port.
+    monkeypatch.setenv("LEARNING_API_BASE_URL", origin)
     server = uvicorn.Server(
         uvicorn.Config(
             app,
