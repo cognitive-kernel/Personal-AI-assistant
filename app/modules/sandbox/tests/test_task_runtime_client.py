@@ -45,7 +45,7 @@ def test_create_managed_task_uses_versioned_loopback_http_contract(monkeypatch):
     monkeypatch.setattr(
         client,
         "build_opener",
-        lambda _handler: _Opener(_Response(task), captured),
+        lambda *_handlers: _Opener(_Response(task), captured),
     )
 
     result = client.create_managed_task(
@@ -88,7 +88,7 @@ def test_create_managed_task_degrades_on_invalid_response(monkeypatch):
     monkeypatch.setattr(
         client,
         "build_opener",
-        lambda _handler: _Opener(_Response({"unexpected": True}), captured),
+        lambda *_handlers: _Opener(_Response({"unexpected": True}), captured),
     )
 
     assert client.create_managed_task("sandbox.run_python", {}, dedupe_key="sandbox-api:invalid") is None
@@ -102,7 +102,7 @@ def test_list_terminal_task_ids_uses_versioned_task_runtime_api(monkeypatch):
     monkeypatch.setattr(
         client,
         "build_opener",
-        lambda _handler: _Opener(
+        lambda *_handlers: _Opener(
             _Response({"contract_version": 1, "task_ids": [7, 3, 7]}),
             captured,
         ),
@@ -122,7 +122,7 @@ def test_list_terminal_task_ids_falls_back_to_empty_list(monkeypatch):
     monkeypatch.setattr(
         client,
         "build_opener",
-        lambda _handler: _Opener(_Response({"contract_version": 2, "task_ids": [1]}), captured),
+        lambda *_handlers: _Opener(_Response({"contract_version": 2, "task_ids": [1]}), captured),
     )
 
     assert client.list_terminal_task_ids() == []
