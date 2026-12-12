@@ -63,7 +63,9 @@ def test_task_routes_are_composed_from_injected_ports():
         "/api/tasks/{task_id}/schedule",
         "/api/tasks/v1/managed",
         "/api/tasks/v1/{task_id}",
+        "/api/tasks/v1/get",
         "/api/tasks/v1/{task_id}/checkpoint",
+        "/api/tasks/v1/checkpoint",
         "/api/tasks/v1/by-dedupe-key/{dedupe_key}",
         "/api/tasks/v1/{task_id}/cancel",
         "/api/tasks/v1/terminal-ids",
@@ -331,3 +333,31 @@ def test_versioned_task_lookup_is_not_shadowed_by_generic_task_route():
     assert response.status_code == 200
     assert response.json()["contract_version"] == 1
     assert response.json()["task"]["id"] == 12
+
+
+def test_fixed_path_task_lookup_and_checkpoint_contracts():
+    service = FakeTaskService()
+    router = create_task_router(
+        task_service=service,
+        worker_status_provider=lambda: {},
+        feature_managed_task_types={"learning.run_job"},
+        task_manager_error=TaskError,
+        task_not_found_error=NotFound,
+    )
+    lookup = next(route for route in router.routes if route.path == "/api/tasks/v1/get")
+    lookup_result = lookup.endpoint(TaskLookupRequest(task_id=12))
+    assert lookup_result["contract_version"] == 1
+    assert lookup_result["task"]["id"] == 12
+
+    checkpoint = next(route for route in router.routes if route.path == "/api/tasks/v1/checkpoint")
+    saved = checkpoint.endpoint(
+        TaskCheckpointByIdRequest(
+            task_id=12,
+            worker_id="worker-1",
+            lease_epoch=3,
+            checkpoint={"phase": "fixed-path"},
+        )
+    )
+    assert saved["contract_version"] == 1
+    assert saved["task"]["checkpoint"] == {"phase": "fixed-path"}
+
