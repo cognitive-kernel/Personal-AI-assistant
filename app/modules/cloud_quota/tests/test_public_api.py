@@ -1,4 +1,4 @@
-from app.modules.cloud_quota import (
+from cloud_quota import (
     KaggleQuotaClientError,
     OciQuotaClientError,
     fetch_quota_snapshot,
