@@ -7,7 +7,7 @@ import os
 from http.client import HTTPException as HTTPClientException
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import ProxyHandler, HTTPRedirectHandler, Request, build_opener
 from typing import Any
 
 _TIMEOUT_SECONDS = 4.0
@@ -80,7 +80,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
         method="GET",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
             raise TaskRuntimeUnavailable("Task Runtime task response exceeded the size limit.")
@@ -134,7 +134,7 @@ def save_checkpoint(
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
             raise TaskRuntimeUnavailable("Task Runtime checkpoint response exceeded the size limit.")
@@ -198,7 +198,7 @@ def create_managed_task(
         method="POST",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
             return None
@@ -254,7 +254,7 @@ def list_terminal_task_ids(
         method="GET",
     )
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=_TIMEOUT_SECONDS) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
             return []
