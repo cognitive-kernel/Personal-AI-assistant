@@ -41,4 +41,4 @@ def test_candidate_review_schema_migration_is_repeatable(tmp_path, monkeypatch):
         version = conn.execute(
             "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0]
-    assert version == 5
+    assert version == 6
