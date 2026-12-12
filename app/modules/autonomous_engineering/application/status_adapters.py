@@ -44,45 +44,10 @@ def _host_status_port(name: str):
     return value
 
 
-def collect_codex_status(*, which, run_command) -> dict[str, Any]:
-    return _host_status_port("codex_status")(which=which, run_command=run_command)
 
-
-def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter) -> dict[str, Any]:
-    return _host_status_port("runner_status")(
-        native_state_enabled=native_state_enabled,
-        execution_state_directory=execution_state_directory,
-        process_iter=process_iter,
-    )
-
-
-def collect_github_snapshot(
-    *,
-    run_command,
-    which,
-    repository: str,
-    workflow: str,
-    default_interval_hours: int,
-    allowed_interval_hours: set[int],
-    model_pattern,
-) -> dict[str, Any]:
-    return _host_status_port("github_snapshot")(
-        run_command=run_command,
-        which=which,
-        repository=repository,
-        workflow=workflow,
-        default_interval_hours=default_interval_hours,
-        allowed_interval_hours=allowed_interval_hours,
-        model_pattern=model_pattern,
-    )
-
-
-def collect_storage_pending_status(*, storage_accessible, pending_work_status) -> dict[str, Any]:
-    return _host_status_port("storage_pending_status")(
-        storage_accessible=storage_accessible,
-        pending_work_status=pending_work_status,
-    )
-
+def call_host_status_port(name: str, **kwargs: Any):
+    """Call one explicitly injected Host-owned status provider."""
+    return _host_status_port(name)(**kwargs)
 
 
 
