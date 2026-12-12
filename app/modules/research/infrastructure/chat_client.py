@@ -1,7 +1,6 @@
 """Research-owned client for Chat's versioned conversation API."""
 from __future__ import annotations
 
-import ipaddress
 import json
 import os
 from http.client import HTTPException as HTTPClientException
@@ -44,11 +43,7 @@ def _origin() -> str | None:
             or parsed.fragment
         ):
             return None
-        try:
-            loopback = ipaddress.ip_address(host).is_loopback
-        except ValueError:
-            loopback = host.casefold() == "localhost"
-        if not loopback:
+        if host.casefold() not in {"127.0.0.1", "localhost", "::1"}:
             return None
         return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError:
