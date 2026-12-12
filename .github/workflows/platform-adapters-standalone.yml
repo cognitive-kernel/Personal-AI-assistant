@@ -1,0 +1,133 @@
+name: Platform Adapters Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/platform_adapters/**"
+      - ".github/workflows/platform-adapters-standalone.yml"
+  push:
+    branches:
+      - module/platform-adapters-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/platform_adapters/**"
+      - ".github/workflows/platform-adapters-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-adapters-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  platform-adapters-linux:
+    name: Platform Adapters clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Platform Adapters outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/platform-adapters-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/platform_adapters" "$destination/platform_adapters"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/platform-adapters-standalone/platform_adapters
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Platform Adapters-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/platform-adapters-standalone/platform_adapters
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/platform-adapters-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/platform-adapters-standalone/platform_adapters"
+          TARGET="$target" PLATFORM_ADAPTERS_DB_PATH="$RUNNER_TEMP/platform-adapters-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import platform_module
+          from platform_module.database import initialize_store
+
+          assert callable(platform_module.detect_hardware)
+          assert callable(platform_module.windows_powershell_candidates)
+          initialize_store()
+          for optional in ("psutil", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Platform Adapters core clean-install smoke test passed on Linux.")
+          PY
+      - name: Verify installed CLI entry points
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: platform-adapters --help
+
+  platform-adapters-windows:
+    name: Platform Adapters clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Platform Adapters outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "platform-adapters-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\platform_adapters") -Destination (Join-Path $destination "platform_adapters") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Platform Adapters." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\platform-adapters-standalone\platform_adapters
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Platform Adapters-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\platform-adapters-standalone\platform_adapters
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "platform-adapters-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\platform-adapters-standalone\platform_adapters"
+          $env:PLATFORM_ADAPTERS_CORE_TARGET = $target
+          $env:PLATFORM_ADAPTERS_DB_PATH = Join-Path $env:RUNNER_TEMP "platform-adapters-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["PLATFORM_ADAPTERS_CORE_TARGET"])
+          import platform_module
+          from platform_module.database import initialize_store
+
+          assert callable(platform_module.detect_hardware)
+          assert callable(platform_module.windows_powershell_candidates)
+          initialize_store()
+          for optional in ("psutil", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Platform Adapters core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
+      - name: Verify installed CLI entry points
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: platform-adapters --help

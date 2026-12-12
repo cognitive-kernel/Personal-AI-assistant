@@ -10,10 +10,7 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     target.mkdir()
     database = tmp_path / "platform-adapters.sqlite3"
     subprocess.run(
-        [
-            sys.executable, "-m", "pip", "install", 
-             "--target", str(target), str(root),
-        ],
+        [sys.executable, "-m", "pip", "install", "--target", str(target), str(root)],
         check=True, capture_output=True, text=True,
     )
     env = os.environ.copy()
@@ -42,10 +39,15 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
 def test_platform_adapters_manifest_keeps_standalone_disabled_until_all_gates_pass():
     root = Path(__file__).resolve().parents[1]
     manifest = (root / "module.toml").read_text(encoding="utf-8")
+    pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
     assert "standalone = false" in manifest
     assert "standalone = true" not in manifest
     assert "external = []" in manifest
-    assert 'psutil>=5.9 (enhanced CPU/memory information)' in manifest
+    assert "schema_version = 0" in manifest
     assert "[optional_dependencies.psutil]" in manifest
+    assert "enabled_by_default = false" in manifest
     assert "resource_guard_fails_closed" in manifest
     assert "contract_version = 1" in manifest
+    assert 'platform-adapters = "platform_module.cli:main"' in pyproject
+    assert 'metrics = ["psutil>=5.9,<8"]' in pyproject
+    assert 'test = ["pytest>=8,<9"]' in pyproject
