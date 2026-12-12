@@ -35,6 +35,11 @@ class ChatCandidateContextRequest(BaseModel):
     max_chars: StrictInt = Field(default=4000, ge=1000, le=4000)
     model_config = ConfigDict(extra="forbid")
 
+class RetainedKnowledgeRequest(BaseModel):
+    version: StrictInt = Field(ge=1, le=1)
+    knowledge_id: StrictInt = Field(ge=1)
+    model_config = ConfigDict(extra="forbid")
+
 
 def create_router(
     *,
@@ -63,6 +68,37 @@ def create_router(
             authorization or "", "Bearer " + expected_token
         ):
             raise HTTPException(status_code=401, detail="Learning API authentication failed.")
+
+    def retained_knowledge_response(
+        knowledge_id: int,
+        *,
+        version: int,
+        header_version: str,
+        authorization: str | None,
+    ) -> dict[str, Any]:
+        authorize(version, header_version, authorization)
+        if isinstance(knowledge_id, bool) or knowledge_id < 1:
+            raise HTTPException(status_code=422, detail="knowledge_id must be a positive integer.")
+        if not callable(retained_knowledge_provider):
+            raise HTTPException(status_code=503, detail="Retained-knowledge capability is unavailable.")
+        try:
+            item = retained_knowledge_provider(knowledge_id)
+        except (OSError, RuntimeError, ValueError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="Retained-knowledge lookup is unavailable.") from exc
+        if item is None:
+            raise HTTPException(status_code=404, detail="Retained knowledge item was not found.")
+        if (
+            not isinstance(item, dict) or item.get("id") != knowledge_id
+            or not isinstance(item.get("topic"), str) or not isinstance(item.get("content"), str)
+            or not isinstance(item.get("version"), int) or isinstance(item.get("version"), bool)
+            or not isinstance(item.get("status"), str)
+        ):
+            raise HTTPException(status_code=502, detail="Retained-knowledge provider returned an invalid record.")
+        return {"contract_version": 1, "item": {
+            "id": knowledge_id, "topic": item["topic"][:300],
+            "content": item["content"][:12000], "version": item["version"],
+            "status": item["status"][:80],
+        }}
 
     @router.post("/chat-candidates", status_code=201)
     def stage_chat_candidate(
@@ -114,36 +150,33 @@ def create_router(
         }
 
 
+    @router.post("/retained-knowledge/get")
+    def get_retained_knowledge_by_id(
+        request: RetainedKnowledgeRequest,
+        x_contract_version: str = Header(default=""),
+        authorization: str | None = Header(default=None),
+    ) -> dict[str, Any]:
+        """Fetch a retained record using a fixed path and a validated JSON identifier."""
+        return retained_knowledge_response(
+            request.knowledge_id,
+            version=request.version,
+            header_version=x_contract_version,
+            authorization=authorization,
+        )
+
     @router.get("/retained-knowledge/{knowledge_id}")
     def get_retained_knowledge(
         knowledge_id: int,
         x_contract_version: str = Header(default=""),
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
-        """Expose a bounded Learning-owned legacy record through a versioned API."""
-        authorize(1, x_contract_version, authorization)
-        if isinstance(knowledge_id, bool) or knowledge_id < 1:
-            raise HTTPException(status_code=422, detail="knowledge_id must be a positive integer.")
-        if not callable(retained_knowledge_provider):
-            raise HTTPException(status_code=503, detail="Retained-knowledge capability is unavailable.")
-        try:
-            item = retained_knowledge_provider(knowledge_id)
-        except (OSError, RuntimeError, ValueError, TypeError) as exc:
-            raise HTTPException(status_code=503, detail="Retained-knowledge lookup is unavailable.") from exc
-        if item is None:
-            raise HTTPException(status_code=404, detail="Retained knowledge item was not found.")
-        if (
-            not isinstance(item, dict) or item.get("id") != knowledge_id
-            or not isinstance(item.get("topic"), str) or not isinstance(item.get("content"), str)
-            or not isinstance(item.get("version"), int) or isinstance(item.get("version"), bool)
-            or not isinstance(item.get("status"), str)
-        ):
-            raise HTTPException(status_code=502, detail="Retained-knowledge provider returned an invalid record.")
-        return {"contract_version": 1, "item": {
-            "id": knowledge_id, "topic": item["topic"][:300],
-            "content": item["content"][:12000], "version": item["version"],
-            "status": item["status"][:80],
-        }}
+        """Backward-compatible path lookup for existing Learning API consumers."""
+        return retained_knowledge_response(
+            knowledge_id,
+            version=1,
+            header_version=x_contract_version,
+            authorization=authorization,
+        )
 
     return router
 
