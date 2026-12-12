@@ -52,7 +52,7 @@ def _enqueue_host_learning_job(
 def _cancel_host_learning_job_task(job_id):
     return _learning_task_lifecycle.cancel_learning_job(
         int(job_id),
-        task_manager=_host_task_manager,
+        task_runtime=_host_task_manager,
         learning_connection=_implementation.learning_connection,
     )
 
