@@ -32,7 +32,13 @@ def task_mutation_guard(
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
     ) as assert_current:
-        yield assert_current
+        if callable(assert_current):
+            assert_current()
+        try:
+            yield assert_current
+        finally:
+            if callable(assert_current):
+                assert_current()
 
 
 def init_experience_tables() -> None:
