@@ -17,6 +17,18 @@ def _isolate_app(tmp_path, monkeypatch):
         "ensure_daily_discovery_scheduled",
         lambda: {"status": "disabled_for_test"},
     )
+    # Host integration tests use the in-process Task Runtime manager. The
+    # portable Experience package keeps its HTTP RemoteTaskContext by default.
+    from app.modules.experience.api import routes as experience_routes
+    from app.modules.task_runtime.application.worker import TaskContext
+
+    monkeypatch.setattr(
+        experience_routes,
+        "task_context_factory",
+        lambda task_id, worker_id, lease_epoch: TaskContext(
+            task_id, worker_id, lease_epoch, queue_api=task_manager
+        ),
+    )
 
 
 def test_experience_api_create_update_list_and_version_history(tmp_path, monkeypatch):
