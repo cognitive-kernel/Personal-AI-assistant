@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from app.modules.autonomous_engineering.application import status_adapters
+from app.host.adapters.autonomous_engineering import status_adapters as host_status_adapters
 
 
 def test_native_runner_status_receives_state_directory_provider(monkeypatch, tmp_path):
@@ -39,8 +40,8 @@ def test_runner_status_uses_module_process_probe_without_native_state(monkeypatc
     assert result == {"running": False, "process_detected": False}
 
 
-def test_storage_and_pending_status_are_composed_by_module_adapter():
-    result = status_adapters.collect_storage_pending_status(
+def test_storage_and_pending_status_are_composed_by_host_adapter():
+    result = host_status_adapters.collect_storage_pending_status(
         storage_accessible=lambda: True,
         pending_work_status=lambda: {"count": 2, "available": True},
     )
