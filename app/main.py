@@ -418,6 +418,9 @@ def startup() -> None:
         # Task Runtime owns a separate SQLite database; initialize its schema
         # through the module API before any Host worker can claim queued tasks.
         task_manager.initialize_task_store()
+        # Experience owns its private SQLite store; initialize it before
+        # any Learning worker can report a lease-fenced failure warning.
+        experience.init_experience_tables()
         browser_learning.recover_interrupted_courses()
         browser_learning.dispatch_next_course()
     except UntrackedSchemaError:
