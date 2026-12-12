@@ -167,7 +167,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
             time.sleep(0.05)
 
         assert task is not None
-        assert task["status"] == "succeeded"
+        assert task["status"] == "succeeded", f"task status={task.get('status')!r}; task error={task.get('error')!r}"
         finished = client.get(f"/api/learning/jobs?limit=20")
         assert finished.status_code == 200
         job = next(item for item in finished.json()["jobs"] if item["id"] == created["id"])
