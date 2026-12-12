@@ -20,11 +20,13 @@ def test_cloud_resources_clean_copy_installs_and_runs_without_host_or_peer_modul
     env["CLOUD_RESOURCES_RESEARCH_ENABLED"] = "0"
     env["CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED"] = "0"
     probe = f"""
+import importlib.util
 import sys
 from pathlib import Path
 sys.path.insert(0, {str(target)!r})
 import cloud_resources
 assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+assert not any(name.split(".", 1)[0] in {{"task_runtime", "research", "cloud_quota", "storage"}} for name in sys.modules)
 assert callable(cloud_resources.extract_resource_claims)
 assert callable(cloud_resources.assess_candidate)
 assert callable(cloud_resources.build_selection_plan)
@@ -81,9 +83,10 @@ except TaskManagerError:
 else:
     raise AssertionError("disabled Task Runtime must fail closed")
 assert database.database_path() == Path({str(database)!r}).resolve()
+assert all(importlib.util.find_spec(name) is None for name in ("fastapi", "pydantic", "uvicorn", "httpx"))
 """
     result = subprocess.run(
-        [sys.executable, "-I", "-c", probe],
+        [sys.executable, "-I", "-S", "-c", probe],
         check=False, capture_output=True, text=True, env=env,
     )
     assert result.returncode == 0, (
