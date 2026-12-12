@@ -1,9 +1,14 @@
-from app.modules.learning.api import oracle_evaluation, oracles
-from app.modules.learning import prerequisite_ancestors, validate_prerequisite_update
-from app.modules.learning.api import claim_test_coverage
-from app.modules.learning.api import task_runtime_client
-from app.modules.learning.api import legacy_candidates_migration
-from app.modules.learning.api import candidate_failures, observability, review_adapters
+from learning_module.api import (
+    candidate_failures,
+    claim_test_coverage,
+    legacy_candidates_migration,
+    observability,
+    oracle_evaluation,
+    oracles,
+    review_adapters,
+    task_runtime_client,
+)
+from learning_module import prerequisite_ancestors, validate_prerequisite_update
 
 
 def test_learning_oracle_contracts_are_exposed_through_public_api():

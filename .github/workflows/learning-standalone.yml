@@ -1,0 +1,141 @@
+name: Learning Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/learning/**"
+      - ".github/workflows/learning-standalone.yml"
+  push:
+    branches:
+      - module/learning-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/learning/**"
+      - ".github/workflows/learning-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learning-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  learning-linux:
+    name: Learning clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Learning outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/learning-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/learning" "$destination/learning"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/learning-standalone/learning
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Learning-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/learning-standalone/learning
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/learning-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/learning-standalone/learning"
+          TARGET="$target" LEARNING_MODULE_DB_PATH="$RUNNER_TEMP/learning-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import learning_module
+          from learning_module.infrastructure.migrations import initialize_learning_store
+
+          assert callable(learning_module.score_with_rubric)
+          assert callable(learning_module.prerequisite_ancestors)
+          initialize_learning_store()
+          with sqlite3.connect(os.environ["LEARNING_MODULE_DB_PATH"]) as connection:
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 6
+          root = Path(learning_module.__file__).parent
+          assert (root / "assets/ui/learning.js").is_file()
+          assert (root / "assets/ui/learning-candidates.js").is_file()
+          assert (root / "fixtures/learning_oracles_golden_v1.json").is_file()
+          for optional in ("fastapi", "pydantic", "httpx", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Learning core clean-install smoke test passed on Linux.")
+          PY
+
+  learning-windows:
+    name: Learning clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Learning outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "learning-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\learning") -Destination (Join-Path $destination "learning") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Learning." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\learning-standalone\learning
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Learning-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\learning-standalone\learning
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "learning-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\learning-standalone\learning"
+          $env:LEARNING_CORE_TARGET = $target
+          $env:LEARNING_MODULE_DB_PATH = Join-Path $env:RUNNER_TEMP "learning-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sqlite3
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, os.environ["LEARNING_CORE_TARGET"])
+          import learning_module
+          from learning_module.infrastructure.migrations import initialize_learning_store
+
+          assert callable(learning_module.score_with_rubric)
+          assert callable(learning_module.prerequisite_ancestors)
+          initialize_learning_store()
+          with sqlite3.connect(os.environ["LEARNING_MODULE_DB_PATH"]) as connection:
+              assert connection.execute("SELECT MAX(version) FROM module_schema_migrations").fetchone()[0] == 6
+          root = Path(learning_module.__file__).parent
+          assert (root / "assets/ui/learning.js").is_file()
+          assert (root / "assets/ui/learning-candidates.js").is_file()
+          assert (root / "fixtures/learning_oracles_golden_v1.json").is_file()
+          for optional in ("fastapi", "pydantic", "httpx", "opentelemetry"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Learning core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -

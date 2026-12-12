@@ -15,7 +15,7 @@ The former root imports remain compatibility aliases. Implementations are kept i
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import the package as `learning_module`.
+Run `python -m pip install .` from this directory. Import the package as `learning_module`. Install `python -m pip install '.[http]'` only when using the optional HTTP routes, or `python -m pip install '.[test]'` to run the module test suite. The core package has no mandatory third-party runtime dependencies. FastAPI/Pydantic and the HTTP test client are isolated in the optional `http` extra.
 
 ## Current migration boundary
 
@@ -29,7 +29,7 @@ The assessment-review API owns its validation and persistence policy. Optional m
 
 ## Tests
 
-Run `python -m pytest tests`.
+Run `python -m pip install '.[test]'` followed by `python -m pytest tests`.
 
 
 ## Validation
