@@ -225,28 +225,6 @@ LEARNING_MIGRATIONS = (
     ),
     # END GENERATED LEARNING SCHEMA
     Migration(
-        6,
-        "assessment-semantic-review-parent-integrity-v2",
-        (
-            """CREATE TABLE assessment_semantic_reviews_v6 (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                attempt_id INTEGER NOT NULL UNIQUE REFERENCES assessment_attempts(id) ON DELETE CASCADE,
-                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
-                model TEXT NOT NULL,
-                review_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            )""",
-            """INSERT INTO assessment_semantic_reviews_v6(
-                   id, attempt_id, job_id, model, review_json, created_at
-               )
-               SELECT id, attempt_id, job_id, model, review_json, created_at
-               FROM assessment_semantic_reviews""",
-            "DROP TABLE assessment_semantic_reviews",
-            "ALTER TABLE assessment_semantic_reviews_v6 RENAME TO assessment_semantic_reviews",
-            "CREATE INDEX idx_assessment_semantic_reviews_job ON assessment_semantic_reviews(job_id, created_at DESC)",
-        ),
-    ),
-    Migration(
         5,
         "allow-sparse-learning-path-research-sources-v1",
         (
@@ -315,7 +293,29 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC, path_id)",
             "CREATE INDEX idx_learning_release_watch_due ON learning_release_watch(status, next_check_at, path_id)",
         ),
+    ),    Migration(
+        6,
+        "assessment-semantic-review-parent-integrity-v2",
+        (
+            """CREATE TABLE assessment_semantic_reviews_v6 (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                attempt_id INTEGER NOT NULL UNIQUE REFERENCES assessment_attempts(id) ON DELETE CASCADE,
+                job_id INTEGER NOT NULL REFERENCES learning_jobs(id) ON DELETE CASCADE,
+                model TEXT NOT NULL,
+                review_json TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )""",
+            """INSERT INTO assessment_semantic_reviews_v6(
+                   id, attempt_id, job_id, model, review_json, created_at
+               )
+               SELECT id, attempt_id, job_id, model, review_json, created_at
+               FROM assessment_semantic_reviews""",
+            "DROP TABLE assessment_semantic_reviews",
+            "ALTER TABLE assessment_semantic_reviews_v6 RENAME TO assessment_semantic_reviews",
+            "CREATE INDEX idx_assessment_semantic_reviews_job ON assessment_semantic_reviews(job_id, created_at DESC)",
+        ),
     ),
+
 )
 
 
