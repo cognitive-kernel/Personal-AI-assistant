@@ -253,7 +253,7 @@ def test_dispatch_and_run_application_services_own_their_orchestration():
             f"found {definitions.get(function)!r}"
         )
 
-    facade = ast.parse((ROOT / "app" / "host" / "adapters" / "autonomous_engineering" / "router.py").read_text(encoding="utf-8"))
+    facade = ast.parse((ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8"))
     facade_functions = {
         node.name: node for node in facade.body if isinstance(node, ast.FunctionDef)
     }
