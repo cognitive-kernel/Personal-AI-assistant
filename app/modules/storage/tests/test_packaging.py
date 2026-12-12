@@ -23,8 +23,8 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
             connection.execute(f"CREATE TABLE {table}(id INTEGER PRIMARY KEY)")
     subprocess.run(
         [
-            sys.executable, "-m", "pip", "install", 
-             "--target", str(target), str(root),
+            sys.executable, "-m", "pip", "install",
+            "--no-deps", "--target", str(target), str(root),
         ],
         check=True, capture_output=True, text=True,
     )
@@ -34,6 +34,9 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
         "import importlib.util; assert importlib.util.find_spec('fastapi') is None; assert importlib.util.find_spec('pydantic') is None; "
+        "from importlib.metadata import distribution; "
+        "dist=distribution('portable-storage-primitives'); "
+        "assert any(ep.name=='portable-storage' and ep.value=='storage.api.app:main' for ep in dist.entry_points); "
         "from storage import Migration, MigrationRunner; "
         "from storage.database import Migration as DbMigration, initialize_store, connection; "
         "from storage.backup import backup_databases, restore_databases; "
