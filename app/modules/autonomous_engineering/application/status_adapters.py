@@ -17,6 +17,40 @@ from ..adapters import ollama_metadata
 from ..adapters.native_runner import native_runner_status
 
 
+# Optional Host-only probes are injected at the public API composition boundary.
+_HOST_STATUS_PORTS: dict[str, Any] = {}
+
+
+def configure_host_status_ports(**ports: Any) -> None:
+    """Inject Host-owned diagnostic probes without importing Host code here."""
+    allowed = {
+        "codex_status",
+        "runner_status",
+        "github_snapshot",
+        "storage_pending_status",
+    }
+    unknown = set(ports) - allowed
+    if unknown:
+        raise ValueError("Unknown Host status ports: " + ", ".join(sorted(unknown)))
+    if any(not callable(value) for value in ports.values()):
+        raise TypeError("Host status ports must be callable.")
+    _HOST_STATUS_PORTS.update(ports)
+
+
+def _host_status_port(name: str):
+    value = _HOST_STATUS_PORTS.get(name)
+    if not callable(value):
+        raise RuntimeError(f"Host status provider is not configured: {name}")
+    return value
+
+
+
+def call_host_status_port(name: str, **kwargs: Any):
+    """Call one explicitly injected Host-owned status provider."""
+    return _host_status_port(name)(**kwargs)
+
+
+
 def _request(path: str, payload: dict[str, Any] | None = None, *, timeout: float = 4.0) -> dict[str, Any]:
     request = urllib.request.Request(
         "http://127.0.0.1:11434" + path,
@@ -47,6 +81,19 @@ def _find_running_model_entry(models: list[dict[str, Any]], model: str) -> dict[
         if model in {item.get("name"), item.get("model")}:
             return item
     return None
+
+
+
+def collect_runner_status(
+    *,
+    native_state_enabled,
+    execution_state_directory,
+    process_iter,
+) -> dict[str, Any]:
+    """Use verified native ownership when enabled; otherwise use the process probe."""
+    if native_state_enabled():
+        return native_runner_status(state_root_provider=execution_state_directory)
+    return ollama_status.runner_status(process_iter=process_iter)
 
 
 def collect_ollama_status(
@@ -102,29 +149,3 @@ def collect_ollama_status(
         allow_live_tool_probe=allow_live_tool_probe,
     )
 
-
-def collect_storage_pending_status(*, storage_accessible, pending_work_status):
-    return {"accessible": storage_accessible(), "pending_work": pending_work_status()}
-
-
-def collect_codex_status(*, which, run_command):
-    return ollama_status.codex_status(which, run_command)
-
-
-def collect_runner_status(*, native_state_enabled, execution_state_directory, process_iter):
-    if native_state_enabled():
-        return native_runner_status(execution_state_directory)
-    return ollama_status.runner_status(process_iter)
-
-
-def collect_github_snapshot(*, run_command, which, repository, workflow,
-                            default_interval_hours, allowed_interval_hours, model_pattern):
-    return ollama_status.github_snapshot(
-        run_command=run_command,
-        which=which,
-        repository=repository,
-        workflow=workflow,
-        default_interval_hours=default_interval_hours,
-        allowed_interval_hours=allowed_interval_hours,
-        model_pattern=model_pattern,
-    )
