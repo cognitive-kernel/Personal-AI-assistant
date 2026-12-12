@@ -66,23 +66,6 @@ def discover_task_handlers(
             raise ModuleRegistryError(f"Could not read module manifest: {module_name}") from exc
         manifests.append((module_name, manifest))
 
-    installed_modules = {name for name, _manifest in manifests}
-    for _module_name, manifest in manifests:
-        optional_dependencies = manifest.get("optional_dependencies")
-        if not isinstance(optional_dependencies, dict):
-            continue
-        for dependency_name, dependency in optional_dependencies.items():
-            if not isinstance(dependency, dict):
-                continue
-            target_module = dependency.get("target_module", dependency_name)
-            base_url_env = dependency.get("base_url_env")
-            if (
-                target_module in installed_modules
-                and isinstance(base_url_env, str)
-                and base_url_env.strip()
-            ):
-                os.environ.setdefault(base_url_env, origin)
-
     endpoints: dict[str, dict[str, Any]] = {}
     for module_name, manifest in manifests:
         if module_names is not None and module_name not in module_names:

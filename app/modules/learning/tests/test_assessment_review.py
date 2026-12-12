@@ -1,6 +1,7 @@
 import json
 
 from learning_module import assessment_review
+from learning_module.infrastructure.database import learning_connection
 
 
 class FakeOllama:
@@ -39,6 +40,17 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         "learning_ollama_model": "learning-model",
         "programming_ollama_model": "programming-model",
     }
+    with learning_connection() as connection:
+        job_id = int(connection.execute(
+            "INSERT INTO learning_jobs(topic, status, source_kind) VALUES (?, ?, ?)",
+            ("Semantic review fixture", "completed", "user_text"),
+        ).lastrowid)
+        attempt_id = int(connection.execute(
+            """INSERT INTO assessment_attempts(
+                   job_id, answers_json, score, correct_count, question_count
+               ) VALUES (?, ?, ?, ?, ?)""",
+            (job_id, json.dumps(["It makes lookups faster."]), 100.0, 1, 1),
+        ).lastrowid)
     attempt = {
         "status": "completed",
         "assessment_json": json.dumps({
@@ -56,13 +68,13 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         assessment_attempt_provider=lambda _job_id, _attempt_id: dict(attempt),
     )
 
-    result = assessment_review.review_assessment_attempt(1, 1)
-    saved = assessment_review.get_assessment_review(1, 1)
+    result = assessment_review.review_assessment_attempt(job_id, attempt_id)
+    saved = assessment_review.get_assessment_review(job_id, attempt_id)
 
     assert result["kind"] == "model_assisted_advisory"
     assert result["score_changed"] is False
     assert saved["review"] == result["review"]
-    assert assessment_review.get_assessment_reviews_for_attempts([1, 2]) == {
-        1: json.dumps(saved, ensure_ascii=False)
+    assert assessment_review.get_assessment_reviews_for_attempts([attempt_id, attempt_id + 1]) == {
+        attempt_id: json.dumps(saved, ensure_ascii=False)
     }
     assert database_path.is_file()
