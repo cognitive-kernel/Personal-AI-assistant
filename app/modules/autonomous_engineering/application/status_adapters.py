@@ -14,9 +14,6 @@ import psutil
 
 from . import ollama_status
 from ..adapters import ollama_metadata
-from ..adapters.native_runner import native_runner_status
-
-
 # Optional Host-only probes are injected at the public API composition boundary.
 _HOST_STATUS_PORTS: dict[str, Any] = {}
 
@@ -82,18 +79,6 @@ def _find_running_model_entry(models: list[dict[str, Any]], model: str) -> dict[
             return item
     return None
 
-
-
-def collect_runner_status(
-    *,
-    native_state_enabled,
-    execution_state_directory,
-    process_iter,
-) -> dict[str, Any]:
-    """Use verified native ownership when enabled; otherwise use the process probe."""
-    if native_state_enabled():
-        return native_runner_status(state_root_provider=execution_state_directory)
-    return ollama_status.runner_status(process_iter=process_iter)
 
 
 def collect_ollama_status(
