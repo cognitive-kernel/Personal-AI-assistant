@@ -4,6 +4,7 @@ import sqlite3
 
 from app import db, learning
 from scripts.repair_legacy_rejected_candidates import repair_legacy_rejected_candidates
+from app.schema_registry import LEARNING_MIGRATIONS, initialize_database_file
 
 
 def _legacy_learning_connection():
@@ -25,6 +26,7 @@ def test_repair_finds_corrupted_content_even_when_metadata_is_complete(tmp_path,
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    initialize_database_file(db.defaults.learning_db_path, LEARNING_MIGRATIONS)
 
     original = "The exact lesson text retained by the durable learning job."
     job = learning.create_job("Legacy corrupted candidate")
