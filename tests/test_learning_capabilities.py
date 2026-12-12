@@ -37,6 +37,7 @@ def _setup(tmp_path, monkeypatch):
     monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8126")
     monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: _Opener())
     db.init_databases()
+    task_manager.initialize_task_store()
     with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES ('capability-test', 'Capability test')"
