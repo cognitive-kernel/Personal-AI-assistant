@@ -64,18 +64,6 @@ def collect_runner_status(
     return ollama_status.runner_status(process_iter=process_iter)
 
 
-def collect_storage_pending_status(
-    *,
-    storage_accessible,
-    pending_work_status,
-) -> dict[str, Any]:
-    """Compose storage accessibility and pending-work status through Host ports."""
-    return {
-        "accessible": storage_accessible(),
-        "pending_work": pending_work_status(),
-    }
-
-
 def collect_ollama_status(
     model: str,
     *,
