@@ -1,6 +1,6 @@
 import json
 
-from learning_module.infrastructure.database import connection
+import sqlite3
 from learning_module.infrastructure.migrations import initialize_learning_store
 from learning_module import assessment_review
 
@@ -53,7 +53,9 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
         "question_count": 1,
     }
     initialize_learning_store()
-    with connection() as conn:
+    conn = sqlite3.connect(database_path)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
         conn.execute(
             "INSERT INTO learning_jobs(id, topic, status, source_kind) VALUES (1, 'review test', 'completed', 'user_text')"
         )
@@ -62,6 +64,9 @@ def test_semantic_review_persists_to_learning_module_database(tmp_path, monkeypa
                    id, job_id, answers_json, score, correct_count, question_count
                ) VALUES (1, 1, '[]', 100, 1, 1)"""
         )
+        conn.commit()
+    finally:
+        conn.close()
 
     assessment_review.configure_runtime(
         settings_provider=lambda: dict(settings),
