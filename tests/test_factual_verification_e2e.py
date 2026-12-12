@@ -40,7 +40,7 @@ def test_factual_claim_route_queue_worker_and_result_are_end_to_end(tmp_path, mo
         lambda _url, excerpt: hashlib.sha256(excerpt.encode("utf-8")).hexdigest(),
     )
     monkeypatch.setattr(
-        factual_semantic_review,
+        factual_verification_tasks,
         "review_claim_against_source",
         lambda **_kwargs: factual_semantic_review.ReviewDecision(
             verdict="supports",
