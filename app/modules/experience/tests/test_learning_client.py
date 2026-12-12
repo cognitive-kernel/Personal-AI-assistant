@@ -21,12 +21,16 @@ def test_learning_client_retrieves_versioned_retained_knowledge(monkeypatch):
             captured["url"] = request.full_url
             captured["headers"] = dict(request.header_items())
             captured["timeout"] = timeout
+            captured["request"] = request
             return Response()
 
     monkeypatch.setattr(learning_client, "build_opener", lambda *_args: Opener())
     item = learning_client.get_retained_knowledge_item(5)
     assert item["id"] == 5
-    assert captured["url"].endswith("/api/learning/v1/retained-knowledge/5")
+    assert captured["url"].endswith("/api/learning/v1/retained-knowledge/get")
+    request = captured["request"]
+    assert request.get_method() == "POST"
+    assert json.loads(request.data) == {"version": 1, "knowledge_id": 5}
     assert captured["headers"]["X-contract-version"] == "1"
     assert captured["timeout"] == 4.0
 
