@@ -293,7 +293,8 @@ LEARNING_MIGRATIONS = (
             "CREATE INDEX idx_learning_path_research_created ON learning_path_research(created_at DESC, path_id)",
             "CREATE INDEX idx_learning_release_watch_due ON learning_release_watch(status, next_check_at, path_id)",
         ),
-    ),    Migration(
+    ),
+    Migration(
         6,
         "assessment-semantic-review-parent-integrity-v2",
         (
