@@ -54,7 +54,7 @@ def models() -> dict:
     try:
         return {"models": ollama.list_models()}
     except (ollama.OllamaError, ValueError) as exc:
-        raise _provider_error(exc) from exc
+        raise _provider_error(exc) from None
 
 
 @router.get("/models/{model}")
@@ -62,7 +62,7 @@ def model_details(model: str, context_tokens: int | None = Query(default=None, g
     try:
         return ollama.model_details(model, context_tokens=context_tokens)
     except (ollama.OllamaError, ValueError) as exc:
-        raise _provider_error(exc) from exc
+        raise _provider_error(exc) from None
 
 
 @router.post("/chat")
@@ -79,7 +79,7 @@ def chat(request: ChatRequest) -> dict:
         )
         return {"response": response}
     except (ollama.OllamaError, ValueError) as exc:
-        raise _provider_error(exc) from exc
+        raise _provider_error(exc) from None
 
 
 @router.post("/embeddings")
@@ -87,7 +87,7 @@ def embeddings(request: EmbeddingsRequest) -> dict:
     try:
         return {"embeddings": ollama.embed(request.texts, model=request.model)}
     except (ollama.OllamaError, ValueError) as exc:
-        raise _provider_error(exc) from exc
+        raise _provider_error(exc) from None
 
 
 @router.get("/runtime-diagnostics")
@@ -99,4 +99,4 @@ def runtime_diagnostics(
     try:
         return ollama.runtime_diagnostics(model=model, context_tokens=context_tokens, purpose=purpose)
     except (ollama.OllamaError, ValueError) as exc:
-        raise _provider_error(exc) from exc
+        raise _provider_error(exc) from None
