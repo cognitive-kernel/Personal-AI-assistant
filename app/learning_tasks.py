@@ -1,19 +1,15 @@
 """Host compatibility facade for Learning task lifecycle operations."""
 from __future__ import annotations
 
-from importlib import import_module
 from typing import Any, Callable
 
-from .modules.learning.api import task_lifecycle as _lifecycle
-from .modules.learning.api import learning_service as _learning
 from . import task_manager as _host_task_manager
-
-# The Host adapter replaces its module entry with the composed implementation;
-# import the resulting module object rather than expecting an internal export.
-_learning_service = import_module("app.host.adapters.learning.service")
+from .modules.learning.api import learning_service as _learning
+from .modules.learning.api import task_lifecycle as _lifecycle
 
 
-def _resolve_host_ports(*, task_runtime=None, task_manager=None, learning_connection=None):
+def _resolve_task_ports(task_runtime=None, learning_connection=None, *, task_manager=None):
+    """Resolve local Host ports while preserving explicit dependency injection."""
     selected_runtime = task_runtime if task_runtime is not None else task_manager
     if selected_runtime is None:
         selected_runtime = _host_task_manager
@@ -32,29 +28,28 @@ def enqueue_learning_task(
     task_manager: Any | None = None,
     learning_connection: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
-    """Enqueue through the Host-composed Task Runtime, retaining injection seams."""
-    runtime, connection = _resolve_host_ports(
-        task_runtime=task_runtime,
-        task_manager=task_manager,
-        learning_connection=learning_connection,
+    runtime, connection = _resolve_task_ports(
+        task_runtime, learning_connection, task_manager=task_manager
     )
-    if task_runtime is not None or task_manager is not None or learning_connection is not None:
-        return _lifecycle.enqueue_learning_task(
-            job_id,
-            priority=priority,
-            task_context=task_context,
-            expected_task_type=expected_task_type,
-            expected_payload=expected_payload,
-            task_runtime=runtime,
-            learning_connection=connection,
-        )
-    return _learning_service._enqueue_learning_job(
+    return _lifecycle.enqueue_learning_task(
         job_id,
         priority=priority,
         task_context=task_context,
         expected_task_type=expected_task_type,
         expected_payload=expected_payload,
+        task_runtime=runtime,
+        learning_connection=connection,
     )
+
+
+def cancel_learning_task(
+    job_id: int,
+    *,
+    task_runtime: Any | None = None,
+    task_manager: Any | None = None,
+):
+    runtime, _connection = _resolve_task_ports(task_runtime, None, task_manager=task_manager)
+    return _lifecycle.cancel_learning_task(job_id, task_runtime=runtime)
 
 
 def cancel_learning_job(
@@ -64,19 +59,12 @@ def cancel_learning_job(
     task_manager: Any | None = None,
     learning_connection: Callable[[], Any] | None = None,
 ):
-    """Synchronize cancellation with the same Task Runtime that owns the job."""
-    runtime, connection = _resolve_host_ports(
-        task_runtime=task_runtime,
-        task_manager=task_manager,
-        learning_connection=learning_connection,
+    runtime, connection = _resolve_task_ports(
+        task_runtime, learning_connection, task_manager=task_manager
     )
-    if task_runtime is not None or task_manager is not None or learning_connection is not None:
-        return _lifecycle.cancel_learning_job(
-            job_id,
-            task_runtime=runtime,
-            learning_connection=connection,
-        )
-    return _learning_service._cancel_learning_job_task(job_id)
+    return _lifecycle.cancel_learning_job(
+        job_id, task_runtime=runtime, learning_connection=connection
+    )
 
 
 def reconcile_queued_learning_tasks(
@@ -86,10 +74,8 @@ def reconcile_queued_learning_tasks(
     learning_connection: Callable[[], Any] | None = None,
     enqueue_task=None,
 ) -> int:
-    runtime, connection = _resolve_host_ports(
-        task_runtime=task_runtime,
-        task_manager=task_manager,
-        learning_connection=learning_connection,
+    runtime, connection = _resolve_task_ports(
+        task_runtime, learning_connection, task_manager=task_manager
     )
     selected_enqueue = enqueue_task if enqueue_task is not None else enqueue_learning_task
     return _lifecycle.reconcile_queued_learning_tasks(
@@ -107,10 +93,8 @@ def list_learning_escalations(
     task_manager: Any | None = None,
     learning_connection: Callable[[], Any] | None = None,
 ):
-    runtime, connection = _resolve_host_ports(
-        task_runtime=task_runtime,
-        task_manager=task_manager,
-        learning_connection=learning_connection,
+    runtime, connection = _resolve_task_ports(
+        task_runtime, learning_connection, task_manager=task_manager
     )
     return _lifecycle.list_learning_escalations(
         status,
@@ -120,10 +104,19 @@ def list_learning_escalations(
     )
 
 
-def resolve_learning_escalation(*args, **kwargs):
-    if kwargs.get("learning_connection") is None:
-        kwargs["learning_connection"] = _learning.learning_connection
-    return _lifecycle.resolve_learning_escalation(*args, **kwargs)
+def resolve_learning_escalation(
+    *args,
+    task_runtime: Any | None = None,
+    task_manager: Any | None = None,
+    learning_connection: Callable[[], Any] | None = None,
+    **kwargs,
+):
+    _runtime, connection = _resolve_task_ports(
+        task_runtime, learning_connection, task_manager=task_manager
+    )
+    return _lifecycle.resolve_learning_escalation(
+        *args, learning_connection=connection, **kwargs
+    )
 
 
 def __getattr__(name: str):
@@ -133,6 +126,7 @@ def __getattr__(name: str):
 
 __all__ = [
     "enqueue_learning_task",
+    "cancel_learning_task",
     "cancel_learning_job",
     "reconcile_queued_learning_tasks",
     "list_learning_escalations",
