@@ -1,0 +1,125 @@
+name: LLM Runtime Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/llm_runtime/**"
+      - ".github/workflows/llm-runtime-standalone.yml"
+  push:
+    branches:
+      - module/llm-runtime-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/llm_runtime/**"
+      - ".github/workflows/llm-runtime-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llm-runtime-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  llm-runtime-linux:
+    name: LLM Runtime clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only LLM Runtime outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/llm-runtime-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/llm_runtime" "$destination/llm_runtime"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/llm-runtime-standalone/llm_runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run LLM Runtime-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/llm-runtime-standalone/llm_runtime
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/llm-runtime-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/llm-runtime-standalone/llm_runtime"
+          TARGET="$target" LLM_RUNTIME_DB_PATH="$RUNNER_TEMP/llm-runtime-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import llm_runtime
+          from llm_runtime import usage_metrics
+
+          assert callable(llm_runtime.configure_runtime)
+          assert callable(llm_runtime.chat)
+          usage_metrics.initialize_store()
+          for optional in ("fastapi", "pydantic", "uvicorn", "psutil"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("LLM Runtime core clean-install smoke test passed on Linux.")
+          PY
+
+  llm-runtime-windows:
+    name: LLM Runtime clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only LLM Runtime outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "llm-runtime-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\llm_runtime") -Destination (Join-Path $destination "llm_runtime") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only LLM Runtime." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\llm-runtime-standalone\llm_runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run LLM Runtime-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\llm-runtime-standalone\llm_runtime
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "llm-runtime-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\llm-runtime-standalone\llm_runtime"
+          $env:LLM_RUNTIME_CORE_TARGET = $target
+          $env:LLM_RUNTIME_DB_PATH = Join-Path $env:RUNNER_TEMP "llm-runtime-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["LLM_RUNTIME_CORE_TARGET"])
+          import llm_runtime
+          from llm_runtime import usage_metrics
+
+          assert callable(llm_runtime.configure_runtime)
+          assert callable(llm_runtime.chat)
+          usage_metrics.initialize_store()
+          for optional in ("fastapi", "pydantic", "uvicorn", "psutil"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("LLM Runtime core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
