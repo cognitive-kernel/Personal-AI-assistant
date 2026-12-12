@@ -8,12 +8,12 @@ standalone = false
 package = "portable-sandbox-runner"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "opentelemetry-api>=1.44,<1.46"]
-optional = []
-services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
+services = ["Docker Engine/CLI (optional; required only when executing container workloads)", "Task Runtime versioned HTTP API (optional; required only for managed task creation and lease/checkpoint operations)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication", "Standalone loopback HTTP service with explicit server extra"]
 
 [database]
 engine = "sqlite"
@@ -60,6 +60,12 @@ contract_version = 1
 endpoints = ["GET /consent", "POST /consent", "DELETE /consent", "POST /run", "POST /v1/tasks/execute"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "SANDBOX_API_TOKEN"
+
+[runtime]
+command = "sandbox-server"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8015
 
 [task_handlers]
 enabled_by_default = true

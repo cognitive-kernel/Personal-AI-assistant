@@ -1,0 +1,125 @@
+name: Sandbox Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/sandbox/**"
+      - ".github/workflows/sandbox-standalone.yml"
+  push:
+    branches:
+      - module/sandbox-independence
+      - refactor/independent-module-layout
+    paths:
+      - "app/modules/sandbox/**"
+      - ".github/workflows/sandbox-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  sandbox-linux:
+    name: Sandbox clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Sandbox outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/sandbox-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/sandbox" "$destination/sandbox"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install module test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/sandbox-standalone/sandbox
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Sandbox-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/sandbox-standalone/sandbox
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/sandbox-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/sandbox-standalone/sandbox"
+          TARGET="$target" SANDBOX_DB_PATH="$RUNNER_TEMP/sandbox-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import sandbox_runner
+
+          assert callable(sandbox_runner.run_python)
+          assert callable(sandbox_runner.run_language)
+          assert sandbox_runner.handler_from_environment() is None
+          assert sandbox_runner.get_consent()["enabled"] is False
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Sandbox core clean-install smoke test passed on Linux.")
+          PY
+
+  sandbox-windows:
+    name: Sandbox clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Sandbox outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "sandbox-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\sandbox") -Destination (Join-Path $destination "sandbox") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Sandbox." }
+      - name: Install module test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\sandbox-standalone\sandbox
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Sandbox-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\sandbox-standalone\sandbox
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "sandbox-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\sandbox-standalone\sandbox"
+          $env:SANDBOX_CORE_TARGET = $target
+          $env:SANDBOX_DB_PATH = Join-Path $env:RUNNER_TEMP "sandbox-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["SANDBOX_CORE_TARGET"])
+          import sandbox_runner
+
+          assert callable(sandbox_runner.run_python)
+          assert callable(sandbox_runner.run_language)
+          assert sandbox_runner.handler_from_environment() is None
+          assert sandbox_runner.get_consent()["enabled"] is False
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Sandbox core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
