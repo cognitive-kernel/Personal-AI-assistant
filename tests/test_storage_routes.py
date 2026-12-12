@@ -1,18 +1,22 @@
 from fastapi.testclient import TestClient
 
-from app import cloud_resources, db
+from app import cloud_resources, db, task_manager
 from app.main import app
 
 
 def _isolate_app(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
     monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setattr(db.defaults, "database_backup_dir", str(tmp_path / "backups"))
     monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task_runtime.db"))
+    db.init_databases()
+    cloud_resources.initialize_store()
+    task_manager.initialize_task_store()
     monkeypatch.setattr(
         cloud_resources,
         "ensure_daily_discovery_scheduled",
