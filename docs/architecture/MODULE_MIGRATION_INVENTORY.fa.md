@@ -2312,3 +2312,32 @@ Commitهای بعدی `512c25e` و `b0dc014` فقط مستندات ممیزی ر
 در بازبینی کد runtime، قراردادهای مبتنی بر تزریق in-process هنوز در برخی بسته‌ها دیده می‌شوند؛ از جمله Cloud Resources، Experience و Self Improvement. وجود این قراردادها با ممنوعیت تزریق callable/object از Host سازگار نیست و باید با clientهای مستقل HTTP/CLI یا فایل تبادلی نسخه‌دار جایگزین و با تست ارتباط واقعی اثبات شود. این موارد با صفر بودن importهای ممنوع در ممیزی ایستا تناقض ندارند؛ ممیزی ایستا به‌تنهایی این نوع coupling رفتاری را کشف نمی‌کند.
 
 `main` و PR #905 در این مرحله ادغام نشده‌اند. تست کامل پروژه تا تکمیل جداسازی تمام بسته‌ها اجرا نمی‌شود.
+
+
+## وضعیت استقلال LLM Runtime — ۲۰۲۶-۱۲-۰۸
+
+ماژول `app/modules/llm_runtime/` به‌عنوان بستهٔ مستقل نصب‌پذیر و قابل‌آزمون آماده شده است:
+
+- بسته: `portable-llm-runtime`؛ import: `llm_runtime`؛ Python `>=3.10`.
+- هسته بدون dependency ثالث runtime؛ HTTP/server/hardware/test به‌صورت optional extras.
+- API نسخه‌دار `/api/llm/v1`، CLI مستقل، Ollama/OpenAI-compatible adapters و transport محدودشده.
+- SQLite اختصاصی با `LLM_RUNTIME_DB_PATH`، migration/checksum و repository اختصاصی.
+- تست مرزی AST برای رد importهای Host و sibling modules.
+- تست clean-copy خارج از checkout و core install بدون optional dependencies.
+
+### شواهد تست
+
+[Workflow مستقل Linux و Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48150297145):
+
+- Windows: **۱۰۰ تست موفق**؛ نصب core بدون optional dependencies و smoke test موفق.
+- Ubuntu Linux: **۱۰۰ تست موفق**؛ نصب core بدون optional dependencies و smoke test موفق.
+- job مربوط به `llm_runtime (isolated)` در ماتریس عمومی استقلال ماژول‌ها نیز موفق است.
+
+### محدودیت پذیرش
+
+- `standalone = false` باقی می‌ماند؛ گیت کامل Host composition و full-project acceptance هنوز برای کل مخزن سبز نیست.
+- اجرای عمومی PR به‌دلیل failure مستقل `Legacy schema registry Host orchestration` ناموفق گزارش شده است؛ job ایزولهٔ LLM Runtime در همان اجرا موفق بوده است.
+- full project acceptance در این اجرا skip شده، چون هنوز همهٔ ماژول‌ها standalone اعلام نشده‌اند.
+- PR شمارهٔ 917 باز است و هنوز merge نشده است.
+
+جزئیات پیاده‌سازی و شواهد: `app/modules/llm_runtime/docs/INDEPENDENCE.md`.
