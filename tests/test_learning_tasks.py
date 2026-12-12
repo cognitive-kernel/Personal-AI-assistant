@@ -371,7 +371,7 @@ def test_learning_task_handler_rejects_invalid_job_ids(
 ):
     job = learning.create_job("Invalid task payload")
     context, _task = _claimed_context(job["id"])
-    with pytest.raises(ValueError, match="positive integer job_id"):
+    with pytest.raises(PermanentLearningTaskError, match="positive integer job_id"):
         handle_learning_job(payload, None, context)
 
 
@@ -421,11 +421,11 @@ def test_reconciliation_continues_after_one_job_enqueue_failure(
     original_enqueue = enqueue_learning_task
     attempted = []
 
-    def fail_first_job(job_id, *, priority=0):
+    def fail_first_job(job_id, *, priority=0, **kwargs):
         attempted.append(job_id)
         if job_id == first["id"]:
             raise RuntimeError("injected transient enqueue failure")
-        return original_enqueue(job_id, priority=priority)
+        return original_enqueue(job_id, priority=priority, **kwargs)
 
     monkeypatch.setattr("app.learning_tasks.enqueue_learning_task", fail_first_job)
 
