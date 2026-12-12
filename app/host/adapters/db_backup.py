@@ -1,18 +1,18 @@
 """Host compatibility adapter for the portable Storage backup engine."""
 import sys
 
-from ...config import defaults
-from ...modules.cloud_resources.infrastructure import database as cloud_resources_database
-from ...modules.learning.infrastructure import database as learning_database
-from ...modules.task_runtime.infrastructure import database as task_runtime_database
 from ...modules.storage import backup as _implementation
+from ...modules.learning.api import get_storage_contract as learning_storage_contract
+from ...modules.cloud_resources.api import get_storage_contract as cloud_resources_storage_contract
+from ...modules.task_runtime.api import get_storage_contract as task_runtime_storage_contract
+from ...config import defaults
 
 _implementation.configure_database_paths(
     lambda: {
         "settings": defaults.settings_db_path,
-        "learning": str(learning_database.database_path()),
-        "cloud_resources": str(cloud_resources_database.database_path()),
-        "task_runtime": str(task_runtime_database.database_path()),
+        "learning": learning_storage_contract()["database_path"],
+        "cloud_resources": cloud_resources_storage_contract()["database_path"],
+        "task_runtime": task_runtime_storage_contract()["database_path"],
     }
 )
 
