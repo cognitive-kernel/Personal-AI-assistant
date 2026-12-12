@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -12,8 +13,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from app import db, experience, ollama
-from app.db import learning_connection, get_settings
+from app import db, experience, experience_retrieval
+from app.db import get_settings
 from app.experience_retrieval import (
     embedding_cache_metrics,
     reset_embedding_cache_metrics,
@@ -59,19 +60,29 @@ def main() -> int:
         help="disable local embeddings to produce a deterministic lexical baseline",
     )
     args = parser.parse_args()
+    original_embedding_function = experience_retrieval.ollama.embed
     if args.lexical_only:
         def _embeddings_disabled(*_args, **_kwargs):
-            raise ollama.OllamaError("disabled by --lexical-only")
-        ollama.embed = _embeddings_disabled
+            raise experience_retrieval.ollama.OllamaError("disabled by --lexical-only")
+        # Retrieval uses Experience's own LLM Runtime HTTP client, not app.ollama.
+        # Patch the actual provider so lexical-only benchmarks never wait on Ollama.
+        experience_retrieval.ollama.embed = _embeddings_disabled
 
     dataset_path = ROOT / "tests" / "fixtures" / "experience_retrieval_eval.json"
     dataset = json.loads(dataset_path.read_text(encoding="utf-8"))
     original_settings_path = db.defaults.settings_db_path
     original_learning_path = db.defaults.learning_db_path
+    original_module_learning_path = os.environ.get("LEARNING_MODULE_DB_PATH")
+    original_experience_path = os.environ.get("EXPERIENCE_DB_PATH")
     try:
         with tempfile.TemporaryDirectory(prefix="experience-retrieval-eval-") as temp_dir:
             db.defaults.settings_db_path = str(Path(temp_dir) / "settings.db")
             db.defaults.learning_db_path = str(Path(temp_dir) / "learning.db")
+            # Learning and Experience now own separate databases; isolate both
+            # module paths as well as the legacy Host settings path so the
+            # benchmark never reads or mutates a developer/runner home database.
+            os.environ["LEARNING_MODULE_DB_PATH"] = str(Path(temp_dir) / "learning-module.sqlite3")
+            os.environ["EXPERIENCE_DB_PATH"] = str(Path(temp_dir) / "experience.sqlite3")
             db.init_databases()
             reset_embedding_cache_metrics()
             id_to_slug = _seed_experiences(dataset)
@@ -83,12 +94,10 @@ def main() -> int:
                 identifier=lambda item: id_to_slug.get(int(item["id"]), str(item["id"])),
                 k=5,
             )
-            with learning_connection() as connection:
-                cache_rows = int(connection.execute(
-                    "SELECT COUNT(*) FROM learning_experience_embeddings"
-                ).fetchone()[0])
+            cache_metrics = embedding_cache_metrics()
+            cache_rows = int(cache_metrics["persistent_cache_rows"])
             result.update({
-                "embedding_cache_metrics": embedding_cache_metrics(),
+                "embedding_cache_metrics": cache_metrics,
                 "dataset": str(dataset_path.relative_to(ROOT)),
                 "dataset_type": "synthetic_bilingual",
                 "embedding_model": str(get_settings().get("ollama_embedding_model", "nomic-embed-text")),
@@ -101,8 +110,17 @@ def main() -> int:
             })
             print(json.dumps(result, ensure_ascii=False, indent=2))
     finally:
+        experience_retrieval.ollama.embed = original_embedding_function
         db.defaults.settings_db_path = original_settings_path
         db.defaults.learning_db_path = original_learning_path
+        if original_module_learning_path is None:
+            os.environ.pop("LEARNING_MODULE_DB_PATH", None)
+        else:
+            os.environ["LEARNING_MODULE_DB_PATH"] = original_module_learning_path
+        if original_experience_path is None:
+            os.environ.pop("EXPERIENCE_DB_PATH", None)
+        else:
+            os.environ["EXPERIENCE_DB_PATH"] = original_experience_path
     return 0
 
 

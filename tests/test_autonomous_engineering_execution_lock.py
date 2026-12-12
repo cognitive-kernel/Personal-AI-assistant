@@ -154,7 +154,7 @@ def test_windows_codex_supervisor_job_handle_is_pinned_in_owner(tmp_path: Path):
     }]
     wrapper = subprocess.Popen(
         [
-            sys.executable, str(Path(codex_runner.__file__).resolve()),
+            sys.executable, str(Path(__file__).resolve().parents[1] / "scripts" / "autonomous_engineering_codex_runner.py"),
             "--timeout-seconds", "30",
             "--parent-chain", json.dumps(owner_chain),
             "--", sys.executable, "-c", codex_code,
@@ -201,7 +201,7 @@ def test_windows_owner_handle_reaps_codex_descendants_after_supervisor_crash(tmp
         "open(" + repr(str(child_pid_file)) + ",'w').write(str(p.pid)); "
         "time.sleep(60)"
     )
-    runner_path = str(Path(codex_runner.__file__).resolve())
+    runner_path = str(Path(__file__).resolve().parents[1] / "scripts" / "autonomous_engineering_codex_runner.py")
     workspace = str(Path(__file__).resolve().parents[1])
     owner_code = "\n".join([
         "import json, os, subprocess, sys, time",

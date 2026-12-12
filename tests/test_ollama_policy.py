@@ -3,6 +3,7 @@ import http.client
 import pytest
 
 from app import db, ollama
+from app.modules.llm_runtime.adapters import ollama as ollama_implementation
 
 
 def configure_ollama_url(tmp_path, monkeypatch, url):
@@ -296,7 +297,7 @@ def test_ollama_request_wraps_invalid_utf8_response(tmp_path, monkeypatch):
 def test_ollama_model_inventory_exposes_manifest_digest(tmp_path, monkeypatch):
     configure_ollama_url(tmp_path, monkeypatch, "http://127.0.0.1:11434")
     digest = "sha256:" + "a" * 64
-    monkeypatch.setattr(ollama, "_request", lambda path, **_kwargs: {
+    monkeypatch.setattr(ollama_implementation, "_request", lambda path, **_kwargs: {
         "models": [{
             "name": "test-model:latest",
             "size": 1234,
@@ -314,7 +315,7 @@ def test_ollama_model_inventory_exposes_manifest_digest(tmp_path, monkeypatch):
 
 def test_ollama_model_inventory_handles_missing_or_invalid_digest(tmp_path, monkeypatch):
     configure_ollama_url(tmp_path, monkeypatch, "http://127.0.0.1:11434")
-    monkeypatch.setattr(ollama, "_request", lambda path, **_kwargs: {
+    monkeypatch.setattr(ollama_implementation, "_request", lambda path, **_kwargs: {
         "models": [{"name": "test-model:latest", "digest": 42}]
     })
     assert ollama.list_models()[0]["digest"] is None

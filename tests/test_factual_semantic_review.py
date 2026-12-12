@@ -8,7 +8,7 @@ from app import factual_semantic_review
 from app.factual_semantic_review import RUBRIC_VERSION, adjudicate_assessment
 
 
-_FIXTURE = Path(__file__).parent / "fixtures" / "factual_semantic_review_golden.json"
+_FIXTURE = Path(__file__).resolve().parents[1] / "app" / "modules" / "knowledge" / "benchmarks" / "v1" / "factual_semantic_review_golden.json"
 
 
 @pytest.mark.parametrize(

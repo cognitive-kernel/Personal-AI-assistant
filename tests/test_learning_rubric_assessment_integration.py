@@ -18,7 +18,7 @@ def test_rubric_assessment_is_deterministic_and_idempotent(tmp_path, monkeypatch
             {"id": "dirty-read", "weight": 1, "accepted_phrases": ["dirty read", "uncommitted data"]},
         ]},
     ]
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed', path_topic_id=NULL, assessment_json=? WHERE id=?",
             (json.dumps({
@@ -52,7 +52,7 @@ def test_rubric_assessment_is_deterministic_and_idempotent(tmp_path, monkeypatch
     else:
         raise AssertionError("Reusing an idempotency key with different answers must fail")
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         rows = conn.execute(
             "SELECT id FROM assessment_attempts WHERE job_id=? AND idempotency_key=?",
             (job["id"], key),

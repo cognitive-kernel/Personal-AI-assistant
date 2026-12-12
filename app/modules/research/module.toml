@@ -1,0 +1,115 @@
+[module]
+name = "research"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "research"
+standalone = false
+package = "portable-research"
+
+[dependencies]
+external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "opentelemetry-api>=1.44,<1.46"]
+optional = []
+
+[optional_dependencies.knowledge]
+enabled_by_default = false
+transport = "http"
+contract = "knowledge-factual-api"
+contract_version = 1
+contracts = ["factual-claim-review/v1", "factual-knowledge-retrieval/v1"]
+endpoints = ["/api/factual-knowledge/v1/claim-review", "/api/factual-knowledge/v1/retrieval"]
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "empty_context_and_insufficient_evidence"
+
+[capabilities]
+items = ["HTTPS-only public source discovery", "DNS/IP validation and pinned HTTP transport", "Bounded source parsing and provider diagnostics", "Portable bounded research planning with the module-owned HTTP inference adapter", "Research task handler receives primitive task identity and uses module-owned Task Runtime HTTP checkpoints", "Resumable research-plan execution uses a module-owned HTTP Task Runtime client and primitive lease identity; no Host TaskContext is injected", "FastAPI task routes with module-owned Task Runtime and Chat HTTP clients, validation and loopback authentication"]
+
+[database]
+engine = "sqlite"
+environment = "RESEARCH_DB_PATH"
+default = "~/.research/research.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["research_plan_runs"]
+
+[api]
+base_path = "/api/research/v1"
+contract_version = 1
+endpoints = ["/sources/discover", "/sources/fetch", "/tasks", "/tasks/execute", "/plans", "/plans/{task_id}"]
+auth = "loopback_client_and_optional_bearer_token"
+token_env = "RESEARCH_API_TOKEN"
+
+
+[optional_dependencies.chat_audit]
+enabled_by_default = true
+transport = "http"
+contract = "chat-research-audit/v1"
+contract_version = 1
+base_url_env = "CHAT_API_BASE_URL"
+token_env = "CHAT_API_TOKEN"
+endpoint = "/api/chat/v1/research-audit"
+timeout_ms = 2000
+fallback = "omit_audit_without_crashing"
+
+[optional_dependencies.experience_memory]
+enabled_by_default = true
+transport = "http"
+contract = "experience-api/v1"
+contract_version = 1
+base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
+endpoints = ["/api/experience/v1/experiences/search", "/api/experience/v1/failures/search", "/api/experience/v1/experiences", "/api/experience/v1/consent"]
+timeout_ms = 4000
+fallback = "empty_memory_and_disable_capture"
+
+[optional_dependencies.ollama]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat-api"
+contract_version = 1
+base_url_env = "OLLAMA_BASE_URL"
+model_env = "RESEARCH_OLLAMA_MODEL"
+endpoint = "/api/chat"
+timeout_ms = 45000
+fallback = "localized_generation_unavailable"
+
+[optional_dependencies.task_runtime]
+enabled_by_default = true
+enabled_env = "RESEARCH_TASK_RUNTIME_ENABLED"
+transport = "http"
+contract = "task-runtime-managed-api"
+contract_version = 1
+endpoints = ["/api/tasks/v1/managed", "/api/tasks/v1/{task_id}", "/api/tasks/v1/{task_id}/checkpoint"]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "return_503_without_crashing_or_creating_partial_task"
+
+[optional_dependencies.chat_conversations]
+target_module = "chat"
+enabled_by_default = false
+enabled_env = "RESEARCH_CHAT_ENABLED"
+transport = "http"
+contract = "chat-conversation-api"
+contract_version = 1
+endpoint = "/api/chat/v1/conversations/{conversation_id}/messages"
+base_url_env = "CHAT_API_BASE_URL"
+token_env = "CHAT_API_TOKEN"
+timeout_ms = 4000
+fallback = "allow_explicit_history_without_conversation_id_and_return_503_for_unavailable_conversation_api"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "RESEARCH_TASK_HANDLER_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/research/v1/tasks/execute"
+base_url_env = "RESEARCH_API_BASE_URL"
+task_types = ["research.answer", "research.plan"]
+token_env = "RESEARCH_API_TOKEN"
+timeout_ms = 60000
+fallback = "retry_task_when_research_endpoint_is_unavailable"

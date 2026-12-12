@@ -1,0 +1,75 @@
+[module]
+name = "sandbox"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "sandbox_runner"
+standalone = false
+package = "portable-sandbox-runner"
+
+[dependencies]
+external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "opentelemetry-api>=1.44,<1.46"]
+optional = []
+services = ["Docker Engine/CLI (optional; required only when executing container workloads)"]
+
+[capabilities]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication"]
+
+[database]
+engine = "sqlite"
+environment = "SANDBOX_DB_PATH"
+default = "~/.sandbox/sandbox.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["sandbox_execution_consent", "sandbox_execution_consent_events"]
+
+[configuration]
+source_limit_env = "SANDBOX_SOURCE_MAX_CHARS"
+default_source_limit = 12000
+max_source_limit = 65536
+
+[optional_dependencies.task_runtime]
+enabled_by_default = true
+enabled_env = "SANDBOX_TASK_RUNTIME_ENABLED"
+transport = "http"
+contract = "task-runtime-managed-api"
+contract_version = 1
+endpoint = "/api/tasks/v1/managed"
+endpoints = ["/api/tasks/v1/managed", "/api/tasks/v1/terminal-ids"]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "return_bounded_unavailable_error_without_crash_or_partial_task_creation"
+
+[optional_dependencies.docker_engine]
+enabled_by_default = false
+enabled_env = "SANDBOX_ENABLED"
+transport = "subprocess"
+contract = "sandbox-container-runner"
+contract_version = 1
+command_path_env = "SANDBOX_DOCKER_EXECUTABLE"
+image_env = "SANDBOX_PYTHON_IMAGE"
+max_timeout_seconds = 120
+timeout_ms = 120000
+fallback = "keep_execution_disabled_and_report_runtime_unavailable_without_host_execution"
+
+[api]
+base_path = "/api/sandbox"
+contract_version = 1
+endpoints = ["GET /consent", "POST /consent", "DELETE /consent", "POST /run", "POST /v1/tasks/execute"]
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "SANDBOX_API_TOKEN"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "SANDBOX_TASK_HANDLER_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/sandbox/v1/tasks/execute"
+base_url_env = "SANDBOX_API_BASE_URL"
+task_types = ["sandbox.run_python", "sandbox.run_language"]
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 150000
+fallback = "retry_task_when_sandbox_endpoint_is_unavailable"

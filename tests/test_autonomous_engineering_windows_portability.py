@@ -17,11 +17,11 @@ def _read(relative: str) -> str:
 
 def test_autonomous_runner_uses_the_loopback_api_not_a_user_scoped_ollama_cli():
     workflow = _read(".github/workflows/autonomous-codex-engineering.yml")
-    provision = _read("scripts/provision_autonomous_runner.ps1")
-    runner_check = _read("scripts/check_autonomous_runner.ps1")
-    agent_check = _read("scripts/check_autonomous_agent.ps1")
+    provision = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    runner_check = _read("app/modules/autonomous_engineering/scripts/windows/check_autonomous_runner.ps1")
+    agent_check = _read("app/modules/autonomous_engineering/scripts/windows/check_autonomous_agent.ps1")
     diagnostic = _read(".github/workflows/codex-windows-sandbox-diagnostic.yml")
-    runtime = _read("scripts/AutonomousOllamaRuntime.psm1")
+    runtime = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousOllamaRuntime.psm1")
 
     assert "Get-Command ollama" not in workflow
     assert "ollama --version" not in workflow
@@ -42,7 +42,7 @@ def test_autonomous_runner_uses_the_loopback_api_not_a_user_scoped_ollama_cli():
 
 
 def test_autonomous_ollama_runtime_contract_rejects_malformed_model_catalogs():
-    runtime = _read("scripts/AutonomousOllamaRuntime.psm1")
+    runtime = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousOllamaRuntime.psm1")
 
     assert '$Response.PSObject.Properties["models"]' in runtime
     assert '$model.PSObject.Properties["name"]' in runtime
@@ -52,8 +52,8 @@ def test_autonomous_ollama_runtime_contract_rejects_malformed_model_catalogs():
 
 
 def test_windows_provisioning_uses_only_the_dedicated_runner_identity():
-    script = _read("scripts/provision_autonomous_runner.ps1")
-    module = _read("scripts/AutonomousWindowsIdentity.psm1")
+    script = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1")
 
     assert 'Import-Module (Join-Path $PSScriptRoot "AutonomousWindowsIdentity.psm1")' in script
     assert "ConvertTo-AutonomousWindowsAccountName" in module
@@ -74,9 +74,9 @@ def test_windows_provisioning_uses_only_the_dedicated_runner_identity():
 
 
 def test_shared_state_tree_acl_is_recursive_and_only_grants_runner_and_local_service():
-    script = _read("scripts/provision_autonomous_runner.ps1")
-    configure = _read("scripts/configure_autonomous_engineering_progress.ps1")
-    module = _read("scripts/AutonomousWindowsIdentity.psm1")
+    script = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    configure = _read("app/modules/autonomous_engineering/scripts/windows/configure_autonomous_engineering_progress.ps1")
+    module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1")
 
     assert 'Set-AutonomousDirectoryTreeAcl -Path $progressPath -ModifySids @($runnerSid, $brokerServiceSid) -OwnerSid $brokerServiceSid -InstallerSid $installerSid' in script
     assert "ensure_autonomous_state_broker.ps1" in configure
@@ -118,12 +118,12 @@ def test_shared_state_tree_acl_is_recursive_and_only_grants_runner_and_local_ser
 
 
 def test_machine_state_broker_uses_a_local_allowlisted_pipe_not_a_network_file_api():
-    service = _read("scripts/AutonomousStateBrokerService.cs")
-    python_client = _read("app/autonomous_engineering_state_broker.py")
-    powershell_client = _read("scripts/AutonomousStateBroker.psm1")
-    provision = _read("scripts/provision_autonomous_runner.ps1")
-    installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
+    service = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs")
+    python_client = _read("app/modules/autonomous_engineering/infrastructure/state_broker.py")
+    powershell_client = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBroker.psm1")
+    provision = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    installer = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
 
     assert "NamedPipeServerStream" in service
     assert "PipeOptions.Asynchronous" in service
@@ -176,12 +176,12 @@ def test_machine_state_broker_uses_a_local_allowlisted_pipe_not_a_network_file_a
 
 
 def test_machine_state_broker_health_checks_the_full_state_tree_acl_manifest():
-    service = _read("scripts/AutonomousStateBrokerService.cs")
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    provision = _read("scripts/provision_autonomous_runner.ps1")
-    configure = _read("scripts/configure_autonomous_engineering_progress.ps1")
-    runtime_test = _read("scripts/test_autonomous_state_broker_service.ps1")
-    client = _read("app/autonomous_engineering_state_broker.py")
+    service = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    provision = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    configure = _read("app/modules/autonomous_engineering/scripts/windows/configure_autonomous_engineering_progress.ps1")
+    runtime_test = _read("app/modules/autonomous_engineering/scripts/windows/test_autonomous_state_broker_service.ps1")
+    client = _read("app/modules/autonomous_engineering/infrastructure/state_broker.py")
     run = _read("run.py")
 
     assert 'ModifySidsMachineVariable = "AUTONOMOUS_ENGINEERING_STATE_MODIFY_SIDS"' in service
@@ -203,8 +203,8 @@ def test_machine_state_broker_health_checks_the_full_state_tree_acl_manifest():
     assert 'VerifyStorageAccessCached(forceVerification)' in service
     assert 'health(timeout_ms=30000, verify=True)' in run
     assert 'Path "/v1/health/verify"' in ensure
-    assert 'Path "/v1/health/verify"' in _read("scripts/AutonomousStateBrokerInstall.psm1")
-    assert '"/v1/health/verify"' in _read("scripts/AutonomousStateBroker.psm1")
+    assert 'Path "/v1/health/verify"' in _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
+    assert '"/v1/health/verify"' in _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBroker.psm1")
     assert 'value.get("acl_ready") is True' in client
     assert run.count('health(timeout_ms=30000, verify=True)') == 1
     assert 'TimeoutMilliseconds 30000' in ensure
@@ -220,7 +220,7 @@ def test_machine_state_broker_health_checks_the_full_state_tree_acl_manifest():
 
 
 def test_machine_state_broker_bootstrap_is_independent_of_runner_registration():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
 
     assert "$brokerServiceSid = \"S-1-5-19\"" in ensure
     assert "$modifySids = @($brokerServiceSid)" in ensure
@@ -238,9 +238,9 @@ def test_machine_state_broker_bootstrap_is_independent_of_runner_registration():
 
 
 def test_runner_provisioning_discovers_existing_path_and_service_identity():
-    script = _read("scripts/provision_autonomous_runner.ps1")
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    module = _read("scripts/AutonomousWindowsIdentity.psm1")
+    script = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1")
 
     assert '[string]$RunnerAccount = ""' in script
     assert '[string]$RunnerRoot = ""' in script
@@ -259,9 +259,9 @@ def test_runner_provisioning_discovers_existing_path_and_service_identity():
 
 
 def test_app_and_runner_checks_use_the_state_broker_without_app_directory_acl():
-    app_check = _read("scripts/check_autonomous_agent.ps1")
-    runner_check = _read("scripts/check_autonomous_runner.ps1")
-    configure = _read("scripts/configure_autonomous_engineering_progress.ps1")
+    app_check = _read("app/modules/autonomous_engineering/scripts/windows/check_autonomous_agent.ps1")
+    runner_check = _read("app/modules/autonomous_engineering/scripts/windows/check_autonomous_runner.ps1")
+    configure = _read("app/modules/autonomous_engineering/scripts/windows/configure_autonomous_engineering_progress.ps1")
 
     assert 'Get-Service -Name "PersonalAIAssistantStateBroker"' in app_check
     assert 'Invoke-AutonomousStateBroker -Method GET -Path "/v1/health"' in app_check
@@ -273,8 +273,8 @@ def test_app_and_runner_checks_use_the_state_broker_without_app_directory_acl():
 
 
 def test_windows_provisioning_uses_the_runtime_shared_state_path_contract():
-    script = _read("scripts/provision_autonomous_runner.ps1")
-    paths_module = _read("scripts/AutonomousWindowsPaths.psm1")
+    script = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
+    paths_module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsPaths.psm1")
 
     assert 'Import-Module (Join-Path $PSScriptRoot "AutonomousWindowsPaths.psm1")' in script
     assert "$env:AUTONOMOUS_ENGINEERING_PROGRESS_DIR" in script
@@ -289,7 +289,7 @@ def test_windows_provisioning_uses_the_runtime_shared_state_path_contract():
 
 
 def test_windows_provisioning_keeps_runner_least_privilege_as_a_role_invariant():
-    script = _read("scripts/provision_autonomous_runner.ps1")
+    script = _read("app/modules/autonomous_engineering/scripts/windows/provision_autonomous_runner.ps1")
 
     assert 'Get-LocalGroup -SID "S-1-5-32-544"' in script
     assert "Runner account is a direct member of the local Administrators group" in script
@@ -303,7 +303,7 @@ def test_windows_provisioning_keeps_runner_least_privilege_as_a_role_invariant()
 
 
 def test_powershell_broker_client_reports_health_payload_without_missing_error_property():
-    client = _read("scripts/AutonomousStateBroker.psm1")
+    client = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBroker.psm1")
 
     assert '$payload.PSObject.Properties["error"]' in client
     assert '$payload.PSObject.Properties[$fieldName]' in client
@@ -312,8 +312,8 @@ def test_powershell_broker_client_reports_health_payload_without_missing_error_p
 
 
 def test_broker_health_exposes_only_safe_acl_failure_reason_codes():
-    service = _read("scripts/AutonomousStateBrokerService.cs")
-    powershell_client = _read("scripts/AutonomousStateBroker.psm1")
+    service = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs")
+    powershell_client = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBroker.psm1")
 
     assert '"acl_reason", _lastAclFailureReason' in service
     for reason in (
@@ -341,7 +341,7 @@ def test_broker_health_exposes_only_safe_acl_failure_reason_codes():
 
 
 def test_broker_acl_retry_preserves_fail_closed_readiness():
-    service = _read("scripts/AutonomousStateBrokerService.cs")
+    service = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs")
     health = service[
         service.index("private bool VerifyStorageAccessCached"):
         service.index("private bool VerifyStorageAccess()")
@@ -357,7 +357,7 @@ def test_broker_acl_retry_preserves_fail_closed_readiness():
 
 
 def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_compiler():
-    installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
+    installer = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
     workflow = _read(".github/workflows/tests.yml")
 
     assert 'Join-Path $PSScriptRoot "bin"' in installer
@@ -374,13 +374,13 @@ def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_c
     runtime_job = workflow.split("\n  runtime-bootstrap:\n", 1)[1]
     assert "-or $committedHash -ne $expectedHash) {" not in runtime_job
     assert 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' in workflow
-    assert 'actions/attest-build-provenance@v3' in workflow
+    assert 'actions/attest-build-provenance@v4' in workflow
     assert 'attestations: write' in workflow
     assert 'windows-state-broker-package' in workflow
     assert 'Exercise the packaged broker under Windows PowerShell Desktop' in workflow
     assert workflow.count('Test-AutonomousDotNetFramework48') >= 2
     assert '$PSVersionTable.PSEdition' in workflow
-    live_test = _read("scripts/test_autonomous_state_broker_service.ps1")
+    live_test = _read("app/modules/autonomous_engineering/scripts/windows/test_autonomous_state_broker_service.ps1")
     assert 'PersonalAIAssistant.StateBroker.exe' in live_test
     assert 'Get-FileHash -LiteralPath $servicePackage -Algorithm SHA256' in live_test
     assert 'Get-FileHash -LiteralPath $serviceExe -Algorithm SHA256' in live_test
@@ -404,20 +404,20 @@ def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_c
     commit_job = workflow.split('commit-broker-package:', 1)[1].split('runtime-bootstrap:', 1)[0]
     assert 'cmp -s' in commit_job
     assert 'already committed; no branch update is needed' in commit_job
-    broker_project = _read("scripts/AutonomousStateBrokerService.csproj")
+    broker_project = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.csproj")
     assert '<TargetFramework>net48</TargetFramework>' in broker_project
     assert '<Deterministic>true</Deterministic>' in broker_project
     assert 'Microsoft.NETFramework.ReferenceAssemblies.net48' in broker_project
     assert 'Version="1.0.3"' in broker_project
     assert '<Reference Include="System.IO.Pipes.AccessControl" />' in broker_project
-    sdk_pin = _read("scripts/global.json")
+    sdk_pin = _read("app/modules/autonomous_engineering/scripts/windows/global.json")
     assert '"version": "11.0.100"' in sdk_pin
     assert 'dotnet-version: 11.0.100' in workflow
 
 
 def test_broker_setup_preflights_package_before_runner_or_acl_mutation():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    installer = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
 
     package_preflight = ensure.index("$brokerPackage = Get-AutonomousStateBrokerPackage")
     runner_discovery = ensure.index("$runnerServiceCandidates")
@@ -437,8 +437,8 @@ def test_broker_setup_preflights_package_before_runner_or_acl_mutation():
 
 
 def test_broker_setup_rolls_back_acl_and_manifest_when_install_fails():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    identity = _read("scripts/AutonomousWindowsIdentity.psm1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    identity = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1")
     workflow = _read(".github/workflows/tests.yml")
 
     assert "[switch]$PassThru" in identity
@@ -455,7 +455,7 @@ def test_broker_setup_rolls_back_acl_and_manifest_when_install_fails():
 
 
 def test_broker_installer_cleans_staging_and_restores_existing_service_on_stop_failure():
-    installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
+    installer = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
     install = installer.split("function Install-AutonomousStateBrokerService", 1)[1]
 
     stage_start = install.index("try {")
@@ -475,7 +475,7 @@ def test_broker_installer_cleans_staging_and_restores_existing_service_on_stop_f
 
 
 def test_broker_installer_preflights_net48_and_service_control_before_mutation():
-    installer = _read("scripts/AutonomousStateBrokerInstall.psm1")
+    installer = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1")
     release_check = installer.index("$frameworkRelease = Get-AutonomousDotNetFrameworkRelease")
     service_root_creation = installer.index("New-Item -ItemType Directory -Path $serviceRoot")
     service_lookup = installer.index("Get-Service -Name $serviceName")
@@ -490,8 +490,8 @@ def test_broker_installer_preflights_net48_and_service_control_before_mutation()
 
 
 def test_state_broker_elevated_child_holds_machine_mutex_before_mutations():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    lock_module = _read("scripts/AutonomousStateBrokerSetupLock.psm1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    lock_module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerSetupLock.psm1")
 
     acquire = ensure.index("Enter-AutonomousStateBrokerSetupMutex")
     assert acquire > ensure.index("Start-Process -FilePath $hostExecutable -Verb RunAs -ArgumentList $argumentLine -Wait")
@@ -511,8 +511,8 @@ def test_state_broker_elevated_child_holds_machine_mutex_before_mutations():
 
 
 def test_state_broker_abandoned_mutex_requires_explicit_operator_acknowledgement():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
-    lock_module = _read("scripts/AutonomousStateBrokerSetupLock.psm1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
+    lock_module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerSetupLock.psm1")
     parameters = ensure[:ensure.index("$ErrorActionPreference")]
     abandoned = lock_module[
         lock_module.index("catch [System.Threading.AbandonedMutexException]"):
@@ -533,7 +533,7 @@ def test_state_broker_abandoned_mutex_requires_explicit_operator_acknowledgement
 
 
 def test_broker_elevation_relaunches_the_same_compatible_host_before_import_or_mutation():
-    ensure = _read("scripts/ensure_autonomous_state_broker.ps1")
+    ensure = _read("app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1")
     parameters = ensure[:ensure.index("$ErrorActionPreference")]
     elevation = ensure[:ensure.index("$scriptRoot =")]
     acquire = ensure.index("Enter-AutonomousStateBrokerSetupMutex")
@@ -552,7 +552,7 @@ def test_broker_elevation_relaunches_the_same_compatible_host_before_import_or_m
 
 
 def test_security_module_import_is_isolated_to_the_active_powershell_host():
-    module = _read("scripts/AutonomousWindowsIdentity.psm1")
+    module = _read("app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1")
     assert '$previousModulePath = $env:PSModulePath' in module
     assert '$env:PSModulePath = Join-Path $PSHOME "Modules"' in module
     assert 'Import-Module Microsoft.PowerShell.Security -Global -ErrorAction Stop' in module
@@ -614,10 +614,10 @@ def test_pause_admitted_workflow_powershell_parses_on_windows(step_name):
 def test_run_scoped_temporary_codex_variants_are_rejected_as_base_models():
     root = Path(__file__).resolve().parents[1]
     paths = [
-        root / "scripts" / "provision_autonomous_runner.ps1",
-        root / "scripts" / "check_autonomous_agent.ps1",
-        root / "scripts" / "check_autonomous_runner.ps1",
-        root / "scripts" / "verify_ollama_context.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_agent.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1",
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1",
     ]
 
     for path in paths:
@@ -633,7 +633,7 @@ def test_windows_powershell_security_import_ignores_inherited_cross_edition_modu
         pytest.skip("Windows PowerShell executable is unavailable")
 
     root = Path(__file__).resolve().parents[1]
-    module_path = str(root / "scripts" / "AutonomousWindowsIdentity.psm1")
+    module_path = str(root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousWindowsIdentity.psm1")
     escaped_module_path = module_path.replace("'", "''")
     env = os.environ.copy()
     windows_powershell_modules = str(
@@ -738,7 +738,7 @@ def test_broker_service_path_accepts_exact_bare_path_and_rejects_arguments():
     if not powershell:
         pytest.skip("PowerShell is unavailable.")
     script = r"""
-$module = Import-Module ./scripts/AutonomousStateBrokerInstall.psm1 -Force -PassThru
+$module = Import-Module ./app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerInstall.psm1 -Force -PassThru
 & $module {
     $bare = 'C:\ProgramData\PersonalAIAssistant\StateBroker\PersonalAIAssistant.StateBroker.exe'
     $space = 'C:\Program Data\Broker.exe'

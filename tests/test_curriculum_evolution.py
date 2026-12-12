@@ -3,9 +3,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app import cloud_resources, curriculum_evolution, db, learning_source_sync
+from app import cloud_resources, curriculum_evolution, db, learning, learning_source_sync
 from app.main import app
-from app.db import learning_connection
 
 
 def _setup(tmp_path, monkeypatch, *, score=55):
@@ -13,7 +12,7 @@ def _setup(tmp_path, monkeypatch, *, score=55):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES ('evolution-test', 'Evolution test')"
         ).lastrowid
@@ -50,7 +49,7 @@ def test_low_score_creates_idempotent_reinforcement_proposal_and_acceptance_inse
     )
     assert result["proposal"]["status"] == "accepted"
     assert result["proposal"]["applied_topic_id"]
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         rows = connection.execute(
             "SELECT id, topic, position, status, latest_score FROM learning_path_topics WHERE path_id=? ORDER BY position",
             (path_id,),
@@ -82,7 +81,7 @@ def test_changed_source_proposal_acceptance_queues_reviewed_lesson_refresh(tmp_p
     source_ref = "https://docs.python.org/3/tutorial/index.html"
     original = "The original source excerpt describes stable Python tutorial behavior."
     changed = "The updated source excerpt describes a changed Python tutorial behavior."
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         job_id = connection.execute(
             """INSERT INTO learning_jobs(topic, status, source_kind, path_topic_id)
                VALUES ('Basics', 'completed', 'web_retrieved', ?)""",
@@ -119,7 +118,7 @@ def test_changed_source_proposal_acceptance_queues_reviewed_lesson_refresh(tmp_p
 
     assert accepted["proposal"]["status"] == "accepted"
     assert accepted["regeneration"]["job_id"]
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         event = connection.execute(
             "SELECT review_decision, regeneration_job_id FROM learning_source_sync_events WHERE id=?",
             (sync["results"][0]["event"]["id"],),
@@ -183,7 +182,7 @@ def test_curriculum_proposal_api_is_loopback_only_and_requires_explicit_review(t
 def test_learning_ui_exposes_curriculum_proposal_review_controls():
     from pathlib import Path
 
-    page = (Path(__file__).parents[1] / "app" / "static" / "learning.js").read_text(
+    page = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(
         encoding="utf-8"
     )
     assert "تولید پیشنهادهای تطبیق مسیر" in page

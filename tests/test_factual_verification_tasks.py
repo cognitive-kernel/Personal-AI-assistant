@@ -1,3 +1,5 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
 import re
@@ -5,6 +7,7 @@ import re
 import pytest
 
 from app import db, factual_knowledge, factual_semantic_review, factual_verification_routes, factual_verification_tasks, sandbox_consent, task_manager
+from app.modules.knowledge import repository as knowledge_repository
 from app.task_worker import TaskContext
 
 
@@ -29,9 +32,10 @@ class FakeContext:
 def learning_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
     monkeypatch.setattr(
-        factual_semantic_review,
+        factual_verification_tasks,
         "review_claim_against_source",
         lambda **_kwargs: factual_semantic_review.ReviewDecision(
             verdict="supports",
@@ -52,7 +56,7 @@ def learning_store(tmp_path, monkeypatch):
 
 
 def _active_sourced_python_claim(version="3.12.3"):
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         knowledge_id = factual_knowledge.create_claim(
             connection,
             "A Python assertion raises an error when its condition is false.",
@@ -75,7 +79,7 @@ def _active_sourced_python_claim(version="3.12.3"):
 
 def _oracle_review_id(knowledge_id, source_code):
     candidate = factual_verification_tasks.get_verification_candidate(knowledge_id)
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         return factual_knowledge.record_oracle_review(
             connection,
             knowledge_id,
@@ -136,7 +140,7 @@ def test_stale_factual_verification_worker_cannot_record_or_promote_result(learn
     )
 
     def reclaim_during_sandbox(sandbox_payload, _checkpoint, worker_context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -156,7 +160,7 @@ def test_stale_factual_verification_worker_cannot_record_or_promote_result(learn
     with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
         handler(payload, None, context)
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -196,7 +200,7 @@ def test_successful_exact_version_sandbox_run_promotes_l1_to_l2(learning_store, 
     assert "__PAI_PYTHON_VERSION__" in captured["payload"]["source_code"]
     assert "assert False" in captured["payload"]["source_code"]
     assert result["test_source_sha256"]
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -235,7 +239,7 @@ def test_sandbox_version_mismatch_records_environment_failure_without_promotion(
 
     assert result["outcome"] == "environment_failure"
     assert result["evidence_level_promoted"] is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()
@@ -265,7 +269,7 @@ def test_failed_assertion_is_inconclusive_not_automatic_claim_failure(learning_s
 
     assert result["outcome"] == "inconclusive"
     assert result["evidence_level_promoted"] is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -345,7 +349,7 @@ def test_claim_change_during_execution_prevents_promotion(learning_store, monkey
     monkeypatch.setattr(sandbox_consent, "is_enabled", lambda: True)
 
     def sandbox_handler(payload, *_args):
-        with db.learning_connection() as connection:
+        with knowledge_repository.connection() as connection:
             factual_knowledge.transition_lifecycle(connection, knowledge_id, "needs_review")
         return _sandbox_result(completion_marker=_completion_marker(payload["source_code"]))
 
@@ -363,7 +367,7 @@ def test_claim_change_during_execution_prevents_promotion(learning_store, monkey
 
     assert result["outcome"] == "inconclusive"
     assert result["evidence_level_promoted"] is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -411,7 +415,7 @@ def test_missing_or_mismatched_oracle_audit_cannot_execute_or_promote(learning_s
             "oracle_review_id": 999999,
         }, None, FakeContext())
     assert called["sandbox"] is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()
@@ -437,7 +441,7 @@ def test_zero_exit_without_completion_marker_cannot_promote_claim(learning_store
 
     assert result["outcome"] == "inconclusive"
     assert result["evidence_level_promoted"] is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()
@@ -456,7 +460,7 @@ def test_factual_test_queue_lists_only_active_sourced_python_l1_without_passing_
     assert item["lifecycle_status"] == "active"
     assert item["evidence"][0]["source_ref"].startswith("https://")
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         factual_knowledge.record_test(
             connection,
             knowledge_id,
@@ -498,7 +502,7 @@ def test_factual_test_queue_hides_claim_with_active_test_task(learning_store, mo
 
 def test_factual_test_history_exposes_bounded_results_and_current_claim_state(learning_store):
     knowledge_id = _active_sourced_python_claim()
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         factual_knowledge.record_test(
             connection,
             knowledge_id,
@@ -538,7 +542,7 @@ def test_independent_reviewer_rejection_cannot_execute_or_promote(learning_store
     knowledge_id = _active_sourced_python_claim()
     monkeypatch.setattr(sandbox_consent, "is_enabled", lambda: True)
     monkeypatch.setattr(
-        factual_semantic_review,
+        factual_verification_tasks,
         "review_claim_against_source",
         lambda **_kwargs: factual_semantic_review.ReviewDecision(
             verdict="insufficient_evidence",
@@ -571,7 +575,7 @@ def test_independent_reviewer_rejection_cannot_execute_or_promote(learning_store
             "max_output_bytes": 1000,
         }, None, FakeContext())
     assert called is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()
@@ -596,7 +600,7 @@ def test_independent_reviewer_receives_exact_claim_source_and_test(learning_stor
             evaluator_digest="b" * 64,
         )
 
-    monkeypatch.setattr(factual_semantic_review, "review_claim_against_source", review)
+    monkeypatch.setattr(factual_verification_tasks, "review_claim_against_source", review)
     source_code = "try:\n    assert False\nexcept AssertionError:\n    pass"
     handler = factual_verification_tasks._build_handler(
         lambda payload, *_args: _sandbox_result(completion_marker=_completion_marker(payload["source_code"]))
@@ -622,7 +626,7 @@ def test_independent_reviewer_receives_exact_claim_source_and_test(learning_stor
 def test_conflicting_evidence_is_sent_to_reviewer_and_prevents_promotion(learning_store, monkeypatch):
     knowledge_id = _active_sourced_python_claim()
     monkeypatch.setattr(sandbox_consent, "is_enabled", lambda: True)
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         factual_knowledge.add_evidence(
             connection,
             knowledge_id,
@@ -649,7 +653,7 @@ def test_conflicting_evidence_is_sent_to_reviewer_and_prevents_promotion(learnin
             evaluator_digest="b" * 64,
         )
 
-    monkeypatch.setattr(factual_semantic_review, "review_claim_against_source", review)
+    monkeypatch.setattr(factual_verification_tasks, "review_claim_against_source", review)
     source_code = "try:\n    assert False\nexcept AssertionError:\n    pass"
     handler = factual_verification_tasks._build_handler(lambda *_args: pytest.fail("sandbox must not run"))
     with pytest.raises(ValueError, match="did not pass"):
@@ -664,7 +668,7 @@ def test_conflicting_evidence_is_sent_to_reviewer_and_prevents_promotion(learnin
             "max_output_bytes": 1000,
         }, None, FakeContext())
     assert called is True
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()
@@ -677,7 +681,7 @@ def test_oracle_attestation_must_match_exact_stored_evidence(learning_store, mon
     knowledge_id = _active_sourced_python_claim()
     source_code = "assert True"
     candidate = factual_verification_tasks.get_verification_candidate(knowledge_id)
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         review_id = factual_knowledge.record_oracle_review(
             connection,
             knowledge_id,
@@ -752,7 +756,7 @@ def test_live_source_mismatch_blocks_sandbox_and_promotion(learning_store, monke
         }, None, FakeContext())
 
     assert sandbox_called is False
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -761,8 +765,8 @@ def test_live_source_mismatch_blocks_sandbox_and_promotion(learning_store, monke
 
 
 
-def test_runtime_version_selects_sqlite_runtime_for_sqlite_claims():
-    from app.factual_verification_tasks import _runtime_version
+def testruntime_version_selects_sqlite_runtime_for_sqlite_claims():
+    from app.factual_verification_tasks import runtime_version
 
     marker = "__PAI_TEST_COMPLETED__:fixed-marker"
     stdout = "\n".join([
@@ -771,16 +775,16 @@ def test_runtime_version_selects_sqlite_runtime_for_sqlite_claims():
         "sqlite assertion output",
         marker,
     ])
-    version, completed, output = _runtime_version(stdout, marker, "sqlite")
+    version, completed, output = runtime_version(stdout, marker, "sqlite")
     assert version == "3.45.3"
     assert completed is True
     assert output == "sqlite assertion output"
 
 
-def test_wrapped_harness_reports_both_python_and_sqlite_versions():
-    from app.factual_verification_tasks import _wrapped_harness
+def testwrapped_harness_reports_both_python_and_sqlite_versions():
+    from app.factual_verification_tasks import wrapped_harness
 
-    wrapped, marker = _wrapped_harness("import sqlite3\nassert sqlite3.sqlite_version")
+    wrapped, marker = wrapped_harness("import sqlite3\nassert sqlite3.sqlite_version")
     assert "__PAI_PYTHON_VERSION__" in wrapped
     assert "__PAI_SQLITE_VERSION__" in wrapped
     assert marker in wrapped
@@ -797,21 +801,21 @@ def test_wrapped_harness_reports_both_python_and_sqlite_versions():
     ],
 )
 def test_domain_harness_requires_explicit_assertions(language, source, expected):
-    from app.factual_verification_tasks import _validate_domain_test_harness
+    from app.factual_verification_tasks import validate_domain_test_harness
 
     if expected:
-        _validate_domain_test_harness(source, language)
+        validate_domain_test_harness(source, language)
     else:
         with pytest.raises(ValueError, match="assert"):
-            _validate_domain_test_harness(source, language)
+            validate_domain_test_harness(source, language)
 
 
 def test_node_and_rust_harnesses_bind_runtime_and_completion_markers():
-    from app.factual_verification_tasks import _runtime_version, _wrapped_harness
+    from app.factual_verification_tasks import runtime_version, wrapped_harness
 
-    node, node_marker = _wrapped_harness("assert.equal(2 + 2, 4);", "javascript")
+    node, node_marker = wrapped_harness("assert.equal(2 + 2, 4);", "javascript")
     assert "__PAI_NODE_VERSION__" in node
-    version, completed, output = _runtime_version(
+    version, completed, output = runtime_version(
         "__PAI_NODE_VERSION__:22.14.0\nnode assertion passed\n" + node_marker,
         node_marker, "javascript",
     )
@@ -819,10 +823,10 @@ def test_node_and_rust_harnesses_bind_runtime_and_completion_markers():
     assert completed is True
     assert output == "node assertion passed"
 
-    rust, rust_marker = _wrapped_harness("assert_eq!(2 + 2, 4);", "rust")
+    rust, rust_marker = wrapped_harness("assert_eq!(2 + 2, 4);", "rust")
     assert "fn main()" in rust
     assert "assert_eq!(2 + 2, 4);" in rust
-    version, completed, output = _runtime_version(
+    version, completed, output = runtime_version(
         "__PAI_RUST_VERSION__:1.84.0\nrust assertion passed\n" + rust_marker,
         rust_marker, "rust",
     )
@@ -854,7 +858,7 @@ def test_language_runner_promotes_only_after_exact_runtime_and_completed_harness
     learning_store, monkeypatch, environment_name, version, source_url,
     source_excerpt, test_source, runtime_marker,
 ):
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         knowledge_id = factual_knowledge.create_claim(
             connection,
             f"A versioned {environment_name} assertion checks equality.",
@@ -919,7 +923,7 @@ def test_language_runner_promotes_only_after_exact_runtime_and_completed_harness
     assert result["outcome"] == "passed"
     assert result["evidence_level_promoted"] is True
     assert result["runtime_version"] == version
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         row = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()

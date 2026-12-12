@@ -17,6 +17,11 @@ def learning_store(tmp_path, monkeypatch):
     )
 
 
+def _set_learning_settings(monkeypatch, settings):
+    db.update_settings(settings)
+    monkeypatch.setenv("LEARNING_SETTINGS_JSON", json.dumps(settings, ensure_ascii=False))
+
+
 def _valid_payload(lesson="Python decorators wrap callables and can add reusable behavior."):
     return {
         "lesson": lesson,
@@ -136,7 +141,7 @@ def test_low_quality_lesson_and_source_are_retained_after_worse_repair(learning_
     assert finished["quality"]["generation_budget"]["calls_used"] == 2
     assert finished["quality"]["generation_provenance"]["attempt_count"] == 2
     assert finished["lesson"] == initial["lesson"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         stored = connection.execute(
             "SELECT content, status FROM knowledge_items WHERE job_id=?",
             (job["id"],),
@@ -202,7 +207,7 @@ def test_accepted_initial_lesson_has_no_repair_prompt_provenance(learning_store,
 def test_learning_generation_pins_configured_model_even_when_another_is_cheaper(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "pinned:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
@@ -257,7 +262,7 @@ def test_learning_generation_pins_configured_model_even_when_another_is_cheaper(
 def test_learning_generation_fails_closed_when_no_model_meets_explicit_budget(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "over-budget:latest",
         "learning_model_cost_profiles": {
             "over-budget:latest": {
@@ -291,7 +296,7 @@ def test_learning_generation_fails_closed_when_no_model_meets_explicit_budget(
 def test_learning_generation_does_not_bypass_quality_threshold_when_model_discovery_fails(
     learning_store, monkeypatch
 ):
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_model_cost_profiles": {
             "profiled:latest": {
                 "input_cost_microusd_per_1k_tokens": 100,
@@ -346,7 +351,7 @@ def test_learning_generation_preserves_configured_model_when_cost_profiles_are_a
     finished = learning.get_job(job["id"])
     provenance = finished["quality"]["generation_provenance"]
     assert finished["status"] == "completed"
-    assert calls[0]["model"] == db.get_settings()["learning_ollama_model"]
+    assert calls[0]["model"] == learning.get_settings()["learning_ollama_model"]
     assert provenance["model_selection"]["status"] == "configured_fallback"
     assert provenance["model_selection"]["estimated_cost_microusd"] is None
 
@@ -363,7 +368,7 @@ def test_web_claim_review_uses_selected_model_and_is_included_in_task_cost_estim
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "cheap:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
@@ -418,7 +423,7 @@ def test_web_claim_review_uses_selected_model_and_is_included_in_task_cost_estim
             "reviewer": "local_ollama_model_assisted_not_independent",
         }
 
-    monkeypatch.setattr(claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", fake_review)
     monkeypatch.setattr(
         learning_evidence_gate, "evaluate_lesson_evidence",
         lambda *_args, **_kwargs: {
@@ -472,7 +477,7 @@ def test_web_claim_review_budget_covers_generation_repair_and_review(
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "selected:latest",
         "learning_model_cost_profiles": {
             "selected:latest": {
@@ -517,7 +522,7 @@ def test_web_claim_review_budget_covers_generation_repair_and_review(
             "provider_usage": {"prompt_eval_count": 900, "eval_count": 150},
         }
 
-    monkeypatch.setattr(claim_review, "review_answer_claims", fake_review)
+    monkeypatch.setattr(learning.knowledge_client, "review_answer_claims", fake_review)
     monkeypatch.setattr(
         learning_evidence_gate, "evaluate_lesson_evidence",
         lambda *_args, **_kwargs: {
@@ -566,7 +571,7 @@ def test_web_claim_review_does_not_repeat_an_already_reserved_review_stage(
         "Invalid JSON input may raise a decoding error. Applications should handle malformed input carefully. "
         "The parser reports the location of the invalid input so callers can correct the source data."
     )
-    db.update_settings({
+    _set_learning_settings(monkeypatch, {
         "learning_ollama_model": "cheap:latest",
         "learning_model_cost_profiles": {
             "cheap:latest": {
@@ -593,7 +598,7 @@ def test_web_claim_review_does_not_repeat_an_already_reserved_review_stage(
     )
     review_calls = []
     monkeypatch.setattr(
-        claim_review, "review_answer_claims",
+        learning.knowledge_client, "review_answer_claims",
         lambda *_args, **_kwargs: review_calls.append(True),
     )
     monkeypatch.setattr(
@@ -635,7 +640,7 @@ def test_user_report_creates_automatic_correction_job_without_mutating_original(
     learning_store, monkeypatch
 ):
     original = learning.create_job("Python decorators")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE learning_jobs SET status='completed', lesson=? WHERE id=?""",
             ("Original lesson with a faulty decorator example.", original["id"]),
@@ -660,7 +665,7 @@ def test_user_report_creates_automatic_correction_job_without_mutating_original(
     assert result["queued"] is True
     assert correction["id"] != original["id"]
     assert correction["task_id"] == 991
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         old = connection.execute(
             "SELECT status, lesson FROM learning_jobs WHERE id=?",
             (original["id"],),
@@ -702,7 +707,7 @@ def test_lesson_review_issues_automatically_enqueue_correction_job(learning_stor
         "questions": ["What is a decorator?", "What is a wrapper?", "Why use wraps?"],
         "answer_key": ["A callable wrapper.", "A function around a callable.", "To preserve metadata."],
     }
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', lesson=?, assessment_json=? WHERE id=?",
             ("Original lesson.", json.dumps(assessment, ensure_ascii=False), original["id"]),
@@ -723,7 +728,7 @@ def test_lesson_review_issues_automatically_enqueue_correction_job(learning_stor
     assert saved["correction_job"]["id"] != original["id"]
     assert saved["correction_job"]["task_id"] == 992
     assert "اصلاح خودکار" in saved["note"]
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         review = connection.execute(
             "SELECT issues FROM lesson_reviews WHERE id=?",
             (saved["review_id"],),
@@ -768,7 +773,7 @@ def test_non_json_chat_style_answer_is_retained_when_repair_is_also_unstructured
     assert finished["quality"]["lesson_retained"] is True
     assert finished["quality"]["generation_provenance"]["initial_response_malformed"] is True
     assert finished["quality"]["generation_provenance"]["repair_response_valid"] is False
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         stored = conn.execute(
             "SELECT content, status FROM knowledge_items WHERE job_id=?",
             (job["id"],),

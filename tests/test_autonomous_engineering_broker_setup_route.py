@@ -1,6 +1,8 @@
 from fastapi import HTTPException
 
 from app import autonomous_engineering as agent
+from app.host.adapters.autonomous_engineering import routes as host_routes
+from app.modules.autonomous_engineering import BrokerSetupError
 
 
 def test_broker_setup_route_is_loopback_protected_post():
@@ -16,16 +18,11 @@ def test_broker_setup_route_is_loopback_protected_post():
 
 def test_broker_setup_route_returns_verified_result(monkeypatch):
     expected = {"ready": True, "already_ready": False, "runtime": "Core"}
-    monkeypatch.setattr(
-        "app.autonomous_engineering_broker_setup.setup_state_broker",
-        lambda: expected,
-    )
+    monkeypatch.setattr(host_routes, "setup_state_broker", lambda: expected)
     assert agent.autonomous_engineering_setup_broker() == expected
 
 
 def test_broker_setup_route_preserves_structured_safe_failure(monkeypatch):
-    from app.autonomous_engineering_broker_setup import BrokerSetupError
-
     def fail():
         raise BrokerSetupError(
             "UAC cancelled",
@@ -34,7 +31,7 @@ def test_broker_setup_route_preserves_structured_safe_failure(monkeypatch):
             safe_details={"runtime": "Desktop"},
         )
 
-    monkeypatch.setattr("app.autonomous_engineering_broker_setup.setup_state_broker", fail)
+    monkeypatch.setattr(host_routes, "setup_state_broker", fail)
     try:
         agent.autonomous_engineering_setup_broker()
     except HTTPException as error:

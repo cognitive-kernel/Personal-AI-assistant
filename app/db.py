@@ -33,6 +33,14 @@ def settings_connection() -> sqlite3.Connection:
     return _connect(defaults.settings_db_path)
 
 def learning_connection() -> sqlite3.Connection:
+    """Compatibility entrypoint for the Learning module-owned database."""
+    from .modules.learning.api import learning_service as _learning_service
+
+    return _learning_service.learning_connection()
+
+
+def legacy_learning_connection() -> sqlite3.Connection:
+    """Open the legacy Host Learning database explicitly for one-way migration only."""
     return _connect(defaults.learning_db_path)
 
 _INTERNAL_CODEX_CONTEXT_VARIANT = re.compile(
@@ -138,6 +146,11 @@ def init_databases() -> None:
                     (json.dumps(base_chat_model), "chat_ollama_model"),
                 )
 
+    # Learning owns its schema and database path. Initialize it through the
+    # public module entrypoint instead of creating a second legacy Host store.
+    with learning_connection():
+        pass
+
 def get_settings() -> dict[str, Any]:
     with settings_connection() as conn:
         rows = conn.execute("SELECT key, value_json FROM settings ORDER BY key").fetchall()
@@ -154,7 +167,10 @@ def update_runtime_settings(values: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Unsupported settings: " + ", ".join(sorted(unknown)))
     with _RUNTIME_SETTINGS_LOCK:
         _RUNTIME_SETTINGS_OVERRIDES.update(values)
-    return get_settings()
+    settings = get_settings()
+    from .modules.llm_runtime import ollama as llm_runtime
+    llm_runtime.configure_runtime(settings=settings)
+    return settings
 
 
 def update_settings(values: dict[str, Any]) -> dict[str, Any]:
@@ -169,4 +185,7 @@ def update_settings(values: dict[str, Any]) -> dict[str, Any]:
     with _RUNTIME_SETTINGS_LOCK:
         for key in values:
             _RUNTIME_SETTINGS_OVERRIDES.pop(key, None)
-    return get_settings()
+    settings = get_settings()
+    from .modules.llm_runtime import ollama as llm_runtime
+    llm_runtime.configure_runtime(settings=settings)
+    return settings

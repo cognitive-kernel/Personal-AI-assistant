@@ -6,10 +6,23 @@ from app.learning_tasks import (
     cancel_learning_job,
     cancel_learning_task,
     enqueue_learning_task,
-    handle_learning_job,
+    handle_learning_job as _handle_learning_job,
+    PermanentLearningTaskError,
+    RetryableLearningTaskError,
     reconcile_queued_learning_tasks,
 )
-from app.task_worker import PermanentTaskError, RetryableTaskError, TaskContext
+from app.task_worker import TaskContext
+from app.modules.learning.infrastructure.database import learning_connection as module_learning_connection
+from app.modules.task_runtime.database import connection as task_runtime_connection
+
+
+def handle_learning_job(payload, checkpoint, context):
+    return _handle_learning_job(
+        payload, checkpoint, context,
+        task_runtime=task_manager,
+        learning_connection=module_learning_connection,
+        ollama_error_type=ollama.OllamaError,
+    )
 
 
 @pytest.fixture
@@ -17,7 +30,22 @@ def learning_task_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
+    monkeypatch.setattr(
+        learning_tasks, "_resolve_task_ports",
+        lambda task_runtime=None, learning_connection=None, **ports: (
+            task_runtime or ports.get("task_manager") or task_manager,
+            learning_connection or module_learning_connection,
+        ),
+    )
+    original_record = learning_tasks._record_learning_escalation
+    def record_escalation(*args, **kwargs):
+        kwargs.setdefault("task_runtime", task_manager)
+        kwargs.setdefault("learning_connection", module_learning_connection)
+        return original_record(*args, **kwargs)
+    monkeypatch.setattr(learning_tasks, "_record_learning_escalation", record_escalation)
 
 
 def _claimed_context(job_id):
@@ -30,7 +58,7 @@ def _claimed_context(job_id):
 def test_stale_learning_task_cannot_claim_domain_job(learning_task_store):
     job = learning.create_job("Stale learning task claim")
     context, task = _claimed_context(job["id"])
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -61,7 +89,7 @@ def test_stale_parent_cannot_create_researched_child_job(learning_task_store):
         worker_id="parent-worker",
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         path_id = int(connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("stale-parent-path", "Stale parent path"),
@@ -70,6 +98,7 @@ def test_stale_parent_cannot_create_researched_child_job(learning_task_store):
             "INSERT INTO learning_path_topics(path_id, topic, position) VALUES (?, ?, ?)",
             (path_id, "Child topic", 0),
         ).lastrowid)
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", parent_task["id"]),
@@ -87,7 +116,7 @@ def test_stale_parent_cannot_create_researched_child_job(learning_task_store):
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_jobs WHERE path_topic_id=?",
             (topic_id,),
@@ -109,7 +138,7 @@ def test_stale_learning_task_cannot_persist_source_discovery_fallback(
         worker_id=worker_id,
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -126,7 +155,7 @@ def test_stale_learning_task_cannot_persist_source_discovery_fallback(
             expected_payload=payload,
         )
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM learning_evidence WHERE job_id=?",
             (job["id"],),
@@ -138,7 +167,7 @@ def test_stale_task_epoch_cannot_mutate_learning_job_domain_row(learning_task_st
     job = learning.create_job("Fence stale learning job writer")
     context, task = _claimed_context(job["id"])
 
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00.000000+00:00' WHERE id=?",
             (task["id"],),
@@ -155,7 +184,7 @@ def test_stale_task_epoch_cannot_mutate_learning_job_domain_row(learning_task_st
     saved = learning.get_job(job["id"])
     assert saved["status"] == "queued"
     assert not saved["lesson"]
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         evidence_count = conn.execute(
             "SELECT COUNT(*) FROM learning_evidence WHERE job_id=?", (job["id"],)
         ).fetchone()[0]
@@ -165,7 +194,7 @@ def test_stale_task_epoch_cannot_write_learning_escalation(learning_task_store):
     job = learning.create_job("Fence stale learning escalation writer")
     context, task = _claimed_context(job["id"])
 
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00.000000+00:00' WHERE id=?",
             (task["id"],),
@@ -182,7 +211,7 @@ def test_stale_task_epoch_cannot_write_learning_escalation(learning_task_store):
             expected_payload={"job_id": job["id"]},
         )
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         count = conn.execute(
             "SELECT COUNT(*) FROM learning_escalations WHERE task_id=?", (task["id"],)
         ).fetchone()[0]
@@ -203,7 +232,7 @@ def test_lease_reclaimed_during_learning_generation_blocks_failure_settlement(
 
     def reclaim_during_generation(*args, **kwargs):
         request_calls["count"] += 1
-        with db.learning_connection() as conn:
+        with task_runtime_connection() as conn:
             conn.execute(
                 "UPDATE task_queue SET lease_expires_at='2000-01-01T00:00:00.000000+00:00' WHERE id=?",
                 (task["id"],),
@@ -222,7 +251,7 @@ def test_lease_reclaimed_during_learning_generation_blocks_failure_settlement(
     saved = learning.get_job(job["id"])
     assert saved["status"] == "running"
     assert not saved["lesson"]
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         current_epoch = conn.execute(
             "SELECT lease_epoch FROM task_queue WHERE id=?", (task["id"],)
         ).fetchone()[0]
@@ -231,7 +260,7 @@ def test_lease_reclaimed_during_learning_generation_blocks_failure_settlement(
 def test_learning_task_missing_domain_record_is_permanent(learning_task_store):
     context, _task = _claimed_context(999999)
 
-    with pytest.raises(PermanentTaskError, match="does not exist"):
+    with pytest.raises(PermanentLearningTaskError, match="does not exist"):
         handle_learning_job({"job_id": 999999}, None, context)
 
 
@@ -248,7 +277,7 @@ def test_learning_task_classifies_model_failure_as_retryable(
     monkeypatch.setattr(learning, "run_job", fail)
     context, _task = _claimed_context(job["id"])
 
-    with pytest.raises(RetryableTaskError, match="retry may succeed"):
+    with pytest.raises(RetryableLearningTaskError, match="retry may succeed"):
         handle_learning_job({"job_id": job["id"]}, None, context)
 
 
@@ -258,7 +287,7 @@ def test_learning_task_handler_persists_real_learning_outcome(
     job = learning.create_job("Task handler outcome")
 
     def fake_run_job(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', updated_at=CURRENT_TIMESTAMP WHERE id=?",
                 (job_id,),
@@ -286,14 +315,14 @@ def test_learning_task_handler_recovers_stale_job_for_queue_retry(
     learning_task_store, monkeypatch, stale_status
 ):
     job = learning.create_job("Retry stale learning")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status=?, error='temporary worker interruption' WHERE id=?",
             (stale_status, job["id"]),
         )
 
     def fake_run_job(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='running' WHERE id=?", (job_id,)
             )
@@ -319,7 +348,7 @@ def test_learning_task_handler_does_not_repeat_terminal_job(
     learning_task_store, monkeypatch
 ):
     job = learning.create_job("Already completed learning")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed' WHERE id=?", (job["id"],)
         )
@@ -342,7 +371,7 @@ def test_learning_task_handler_rejects_invalid_job_ids(
 ):
     job = learning.create_job("Invalid task payload")
     context, _task = _claimed_context(job["id"])
-    with pytest.raises(ValueError, match="positive integer job_id"):
+    with pytest.raises(PermanentLearningTaskError, match="positive integer job_id"):
         handle_learning_job(payload, None, context)
 
 
@@ -392,11 +421,11 @@ def test_reconciliation_continues_after_one_job_enqueue_failure(
     original_enqueue = enqueue_learning_task
     attempted = []
 
-    def fail_first_job(job_id, *, priority=0):
+    def fail_first_job(job_id, *, priority=0, **kwargs):
         attempted.append(job_id)
         if job_id == first["id"]:
             raise RuntimeError("injected transient enqueue failure")
-        return original_enqueue(job_id, priority=priority)
+        return original_enqueue(job_id, priority=priority, **kwargs)
 
     monkeypatch.setattr("app.learning_tasks.enqueue_learning_task", fail_first_job)
 
@@ -452,7 +481,7 @@ def test_cancel_learning_job_cancels_active_recovery_task(learning_task_store):
         max_attempts=3,
         dedupe_key=f"learning-job:{job['id']}:recovery:1",
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET status='failed', error='original exhausted' WHERE id=?",
             (original["id"],),
@@ -480,7 +509,7 @@ def test_worker_recovers_when_lesson_commit_precedes_task_completion(
 
     def persist_completed_lesson(job_id, *, task_context=None, expected_task_type=None, expected_payload=None):
         generation_calls.append(job_id)
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 """UPDATE learning_jobs
                    SET status='completed', lesson='persisted lesson',
@@ -516,7 +545,7 @@ def test_worker_recovers_when_lesson_commit_precedes_task_completion(
     assert generation_calls == [job["id"]]
 
     # Make the bounded retry immediately eligible without sleeping in the test.
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET scheduled_at='2000-01-01T00:00:00.000000+00:00' WHERE id=?",
             (task["id"],),
@@ -540,11 +569,12 @@ def test_reconciliation_creates_one_bounded_recovery_for_failed_queue_task(
 ):
     job = learning.create_job("Orphaned learning after terminal queue failure")
     original = enqueue_learning_task(job["id"])
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET status='failed', error='worker exhausted' WHERE id=?",
             (original["id"],),
         )
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='queued', error=NULL WHERE id=?",
             (job["id"],),
@@ -580,7 +610,7 @@ def test_reconciliation_escalates_instead_of_looping_after_recovery_exhaustion(
         max_attempts=3,
         dedupe_key=f"learning-job:{job['id']}:recovery:1",
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET status='failed', error='original exhausted' WHERE id=?",
             (original["id"],),
@@ -589,6 +619,7 @@ def test_reconciliation_escalates_instead_of_looping_after_recovery_exhaustion(
             "UPDATE task_queue SET status='failed', error='recovery exhausted' WHERE id=?",
             (recovery["id"],),
         )
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='queued', error=NULL WHERE id=?",
             (job["id"],),

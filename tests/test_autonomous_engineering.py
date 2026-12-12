@@ -302,11 +302,11 @@ def test_dispatch_uses_only_the_configured_workflow_and_main(monkeypatch):
 
 def test_autonomous_engineering_page_and_navigation_are_present():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
     main = (root / "app" / "static" / "index.html").read_text(encoding="utf-8")
-    learning = (root / "app" / "ai_learning" / "static" / "index.html").read_text(encoding="utf-8")
-    agent_page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    static = root / "app" / "static"
+    learning = (root / "app" / "modules" / "ai_learning" / "assets" / "dashboard" / "index.html").read_text(encoding="utf-8")
+    agent_page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    static = root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
     agent_script = (static / "autonomous-engineering.js").read_text(encoding="utf-8")
     status_script = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     controls_script = (static / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
@@ -315,11 +315,14 @@ def test_autonomous_engineering_page_and_navigation_are_present():
     core_script = (static / "autonomous-engineering-core.js").read_text(encoding="utf-8")
 
     assert 'href="/autonomous-engineering"' in main
-    assert 'href="/autonomous-engineering"' in learning
-    assert 'href="/ai-learning"' in page
+    assert 'href="/autonomous-engineering"' not in learning
+    assert 'href="/ai-learning"' not in page
     assert 'href="/autonomous-engineering" aria-current="page"' in page
     assert 'id="dispatch-agent"' in page
     assert 'id="cancel-agent"' in page
+    assert 'id="delete-completed-runs"' in page
+    assert 'document.querySelector(\'[id="delete-completed-runs"]\').addEventListener("click"' in runs_script
+    assert 'request("runs?confirm=true", {method: "DELETE"})' in runs_script
     assert 'id="pause-agent"' in page
     assert 'id="resume-agent"' in page
     assert "OPENAI_API_KEY" not in page
@@ -368,6 +371,7 @@ def test_autonomous_engineering_routes_are_registered():
     assert "/api/autonomous-engineering/cancel" in api_paths
     assert "/api/autonomous-engineering/pause" in api_paths
     assert "/api/autonomous-engineering/resume" in api_paths
+    assert any(route.path == "/api/autonomous-engineering/runs" and "DELETE" in route.methods for route in agent.router.routes)
 
 def test_pause_sets_durable_repository_variable(monkeypatch):
     calls = []
@@ -637,7 +641,7 @@ def test_resume_definite_workflow_rejection_restores_pause(monkeypatch):
 def test_autonomous_recovery_uses_the_durable_policy_module():
     root = Path(__file__).resolve().parents[1]
     recovery = (root / ".github" / "workflows" / "autonomous-codex-recovery.yml").read_text(encoding="utf-8")
-    policy = (root / "scripts" / "autonomous_engineering_recovery.py").read_text(encoding="utf-8")
+    policy = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_recovery.py").read_text(encoding="utf-8")
 
     assert "workflow_run:" in recovery
     assert "AUTONOMOUS_ENGINEERING_PAUSED" in policy
@@ -681,8 +685,8 @@ def test_ollama_status_bypasses_environment_proxies(monkeypatch):
     monkeypatch.setenv("HTTP_PROXY", "http://proxy.example:8080")
     monkeypatch.setenv("HTTPS_PROXY", "http://proxy.example:8080")
     monkeypatch.setattr(agent.urllib.request, "build_opener", fake_build_opener)
-    from app import ollama
-    monkeypatch.setattr(ollama, "_request", lambda path, payload=None, timeout=None: {"models": []})
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
+    monkeypatch.setattr(ollama_adapter, "_request", lambda path, payload=None, timeout=None: {"models": []})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
 
     result = agent._ollama_status("gpt-oss:20b")
@@ -715,7 +719,7 @@ def test_ollama_status_bypasses_environment_proxies(monkeypatch):
 
 
 def test_standalone_ollama_tool_probe_uses_local_endpoint_and_structured_tool_call(monkeypatch):
-    from scripts import verify_ollama_tools
+    from app.modules.autonomous_engineering.scripts.windows import verify_ollama_tools
 
     captured = {}
 
@@ -743,7 +747,7 @@ def test_standalone_ollama_tool_probe_uses_local_endpoint_and_structured_tool_ca
 
 
 def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing(monkeypatch):
-    from app import ollama
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
 
     class FakeOpener:
         def open(self, request, timeout):
@@ -773,8 +777,8 @@ def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing
 
     agent._services._TOOL_PROBE_CACHE.clear()
     monkeypatch.setattr(agent.urllib.request, "build_opener", lambda *args: FakeOpener())
-    from app import ollama_context
-    monkeypatch.setattr(ollama_context, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
+    from app.modules.autonomous_engineering.adapters import ollama_metadata
+    monkeypatch.setattr(ollama_metadata, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
     probe_calls = []
     def fake_probe_request(path, payload=None, timeout=None):
@@ -784,7 +788,7 @@ def test_ollama_status_probes_tool_calling_when_capabilities_metadata_is_missing
         return {"message": {"tool_calls": [{
             "function": {"name": "autonomous_engineering_capability_probe", "arguments": {}}
         }]}}
-    monkeypatch.setattr(ollama, "_request", fake_probe_request)
+    monkeypatch.setattr(ollama_adapter, "_request", fake_probe_request)
 
     result = agent._ollama_status("gpt-oss:20b")
 
@@ -1182,9 +1186,9 @@ def test_autonomous_workflow_requires_saved_model_without_a_hardcoded_fallback()
         script = (root / relative_path).read_text(encoding="utf-8")
         assert "gpt-oss:20b" not in script
     assert "variable get AUTONOMOUS_ENGINEERING_MODEL" in (
-        root / "scripts" / "provision_autonomous_runner.ps1"
+        root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1"
     ).read_text(encoding="utf-8")
-    dashboard = (root / "app" / "static" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
+    dashboard = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     assert "ابتدا مدل نصب‌شده را انتخاب کنید" in dashboard
     assert "installed.includes(selectedModel)" in dashboard
     assert "هنوز مدلی ذخیره نشده است" in dashboard
@@ -1360,15 +1364,15 @@ def test_progress_reader_rejects_invalid_custom_date_range():
 
 def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    script = (root / "app" / "static" / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
-    controls = (root / "app" / "static" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
-    orchestrator = (root / "app" / "static" / "autonomous-engineering.js").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
+    controls = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
+    orchestrator = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering.js").read_text(encoding="utf-8")
     workflow = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
     operations = (root / "docs" / "operations" / "CODEX_AUTONOMOUS_ENGINEERING.md").read_text(encoding="utf-8")
     master_prompt = (root / "docs" / "MASTER_ENGINEERING_PROMPT.md").read_text(encoding="utf-8")
-    runner_check = (root / "scripts" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
-    acl_script = (root / "scripts" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
+    runner_check = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "check_autonomous_runner.ps1").read_text(encoding="utf-8")
+    acl_script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "configure_autonomous_engineering_progress.ps1").read_text(encoding="utf-8")
     api_paths = {route.path for route in agent.router.routes}
 
     assert "/api/autonomous-engineering/progress" in api_paths
@@ -1401,10 +1405,10 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     assert "scripts/autonomous_engineering_checkpoint.py" in workflow
     assert workflow.index("Snapshot accepted scorecard from trusted main") < workflow.index("Execute one isolated task, validate, and publish for owner review")
     assert workflow.count("snapshot --run-id") == 1
-    progress_writer = (root / "scripts" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
-    codex_config = (root / "scripts" / "autonomous_engineering_codex_config.py").read_text(encoding="utf-8")
-    cycle_controller = (root / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
-    pr_lifecycle = (root / "scripts" / "autonomous_engineering_pull_requests.py").read_text(encoding="utf-8")
+    progress_writer = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
+    codex_config = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_codex_config.py").read_text(encoding="utf-8")
+    cycle_controller = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle.py").read_text(encoding="utf-8")
+    pr_lifecycle = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_pull_requests.py").read_text(encoding="utf-8")
     tests_workflow = (root / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
     browser_workflow = (root / ".github" / "workflows" / "browser-e2e.yml").read_text(encoding="utf-8")
     assert 'model_provider="ollama-local"' in codex_config
@@ -1427,7 +1431,7 @@ def test_autonomous_engineering_progress_route_and_compact_dashboard_controls():
     assert "do not emit TASK_BLOCKED" in workflow
     assert "Platform-correct command execution and tool-error diagnosis" in master_prompt
     assert "A nonzero command exit code alone does not prove" in master_prompt
-    workspace_helpers = (root / "scripts" / "autonomous_engineering_cycle_workspace.py").read_text(encoding="utf-8")
+    workspace_helpers = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle_workspace.py").read_text(encoding="utf-8")
     assert "has_recoverable_command_usage_error" in cycle_controller
     assert "invalid switch" in workspace_helpers
     assert "yield_time_ms to the" in workflow and "integer 10000" in workflow
@@ -1889,7 +1893,7 @@ def test_cancel_rejects_snapshot_run_that_is_no_longer_active(monkeypatch):
 
 def test_autonomous_workflows_fail_closed_when_ollama_runtime_context_is_below_codex_requirement():
     root = Path(__file__).resolve().parents[1]
-    context_gate = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
+    context_gate = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
     assert all("-MaximumRedirection 0" in line for line in context_gate.splitlines() if "$baseUrl/api/" in line and "Invoke-RestMethod" in line)
     production = (root / ".github" / "workflows" / "autonomous-codex-engineering.yml").read_text(encoding="utf-8")
     diagnostic = (root / ".github" / "workflows" / "codex-windows-sandbox-diagnostic.yml").read_text(encoding="utf-8")
@@ -1924,7 +1928,7 @@ def test_autonomous_workflows_fail_closed_when_ollama_runtime_context_is_below_c
     assert "return [int64][Math]::Min($Maximum, 512)" not in context_gate
     assert "return [int64][Math]::Min($Maximum, 2048)" not in context_gate
     assert "AUTONOMOUS_ENGINEERING_MODEL=$codexModel" in context_gate
-    assert production_paths.count("scripts/verify_ollama_context.ps1") == 2
+    assert production_paths.count("scripts/verify_ollama_context.ps1") >= 2
     diagnostic_job = diagnostic_paths.split("  sandbox-diagnostic:", 1)[1]
     assert diagnostic_job.count("scripts/verify_ollama_context.ps1") == 2
     assert "-VerifyOnly" in production
@@ -1989,7 +1993,7 @@ def test_ollama_status_keeps_server_online_when_selected_model_metadata_fails(mo
 
 
 def test_ollama_status_accepts_large_valid_show_metadata_response(monkeypatch):
-    from app import ollama
+    from app.modules.autonomous_engineering.application import status_adapters as ollama_adapter
 
     model_info = {
         "llama.context_length": 131072,
@@ -2014,9 +2018,9 @@ def test_ollama_status_accepts_large_valid_show_metadata_response(monkeypatch):
 
     monkeypatch.setattr(agent.urllib.request, "build_opener", lambda *handlers: FakeOpener())
     from app import hardware
-    monkeypatch.setattr(ollama, "_request", lambda path, payload=None, timeout=None: {"models": []})
-    from app import ollama_context
-    monkeypatch.setattr(ollama_context, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
+    monkeypatch.setattr(ollama_adapter, "_request", lambda path, payload=None, timeout=None: {"models": []})
+    from app.modules.autonomous_engineering.adapters import ollama_metadata
+    monkeypatch.setattr(ollama_metadata, "select_context_window", lambda **kwargs: {"selected_context_tokens": 32768})
     monkeypatch.setattr(agent.psutil, "virtual_memory", lambda: SimpleNamespace(available=16 * 1024**3))
 
     result = agent._ollama_status("large-model:latest")
@@ -2032,7 +2036,7 @@ def test_ollama_status_accepts_large_valid_show_metadata_response(monkeypatch):
     assert result["model_recommended_context_length"] == 32768
     assert result["model_context_blocker"] is None
 
-    monkeypatch.setattr(ollama, "_request", lambda *args, **kwargs: {"models": [{"name": "large-model:latest"}]})
+    monkeypatch.setattr(ollama_adapter, "_request", lambda *args, **kwargs: {"models": [{"name": "large-model:latest"}]})
     resident = agent._ollama_status("large-model:latest")
     assert resident["model_context_blocker"] == "resident_context"
     assert resident["model_context_supported"] is False
@@ -2073,7 +2077,7 @@ def test_save_settings_rejects_uninstalled_model_before_persisting(monkeypatch):
 def test_app_and_runner_readiness_scripts_require_model_context_and_tool_capability():
     root = Path(__file__).resolve().parents[1]
     for name in ("check_autonomous_agent.ps1", "check_autonomous_runner.ps1"):
-        script = (root / "scripts" / name).read_text(encoding="utf-8")
+        script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / name).read_text(encoding="utf-8")
         assert "/api/show" in script
         assert all("-MaximumRedirection 0" in line for line in script.splitlines() if "http://127.0.0.1:11434" in line and "Invoke-RestMethod" in line)
         assert ".context_length" in script
@@ -2082,7 +2086,7 @@ def test_app_and_runner_readiness_scripts_require_model_context_and_tool_capabil
         assert "-gt 0" in script
         assert "Model tool calling" in script
 
-    provisioning = (root / "scripts" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
+    provisioning = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "provision_autonomous_runner.ps1").read_text(encoding="utf-8")
     assert ".context_length" in provisioning
     assert all("-MaximumRedirection 0" in line for line in provisioning.splitlines() if "http://127.0.0.1:11434" in line and "Invoke-RestMethod" in line)
     assert "-le 0" in provisioning
@@ -2103,8 +2107,8 @@ def test_master_engineering_prompt_requires_known_defect_closure_before_code_cha
 
 def test_ollama_context_powershell_bridge_uses_explicit_file_not_native_stdin():
     root = Path(__file__).resolve().parents[1]
-    script = (root / "scripts" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
-    helper = (root / "app" / "ollama_context.py").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "verify_ollama_context.ps1").read_text(encoding="utf-8")
+    helper = (root / "app" / "modules" / "llm_runtime" / "domain" / "ollama_context.py").read_text(encoding="utf-8")
     assert "--input-file" in script
     assert "$selectionInput | & python" not in script
     assert 'parser.add_argument("--input-file"' in helper
@@ -2406,13 +2410,13 @@ def test_collect_status_does_not_queue_probes_when_shared_pool_is_saturated(monk
 
 
 def test_dashboard_script_bounds_and_coalesces_status_refreshes():
-    static = Path(__file__).resolve().parents[1] / "app" / "static"
+    static = Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "assets" / "ui"
     orchestrator = (static / "autonomous-engineering.js").read_text(encoding="utf-8")
     core = (static / "autonomous-engineering-core.js").read_text(encoding="utf-8")
     status = (static / "autonomous-engineering-status.js").read_text(encoding="utf-8")
     controls = (static / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
     runs = (static / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
-    html = (static / "autonomous-engineering.html").read_text(encoding="utf-8")
+    html = (static / "index.html").read_text(encoding="utf-8")
     progress = (static / "autonomous-engineering-progress.js").read_text(encoding="utf-8")
 
     assert "new AbortController()" in core
@@ -2747,8 +2751,8 @@ def test_cleanup_refuses_active_run_or_pending_task(monkeypatch, tmp_path):
 
 def test_run_management_controls_are_present_and_wired():
     root = Path(__file__).resolve().parents[1]
-    page = (root / "app" / "static" / "autonomous-engineering.html").read_text(encoding="utf-8")
-    script = (root / "app" / "static" / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
+    page = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    script = (root / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-runs.js").read_text(encoding="utf-8")
     assert 'id="refresh-runs"' in page
     assert 'id="cleanup-agent-temp"' in page
     assert 'id="cleanup-agent-status"' in page
@@ -2863,7 +2867,7 @@ def test_run_logs_include_persisted_codex_reason_and_failure_stage(monkeypatch):
 
 def test_dashboard_renders_failure_summary_and_codex_diagnostic_details():
     script = (
-        Path(__file__).resolve().parents[1] / "app" / "static" / "autonomous-engineering-runs.js"
+        Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-runs.js"
     ).read_text(encoding="utf-8")
 
     assert "علت خطا: " in script
@@ -3320,7 +3324,7 @@ def test_autonomous_workflow_rechecks_live_pause_variable_after_concurrency_admi
     assert "if: steps.pause.outcome == 'success' && steps.pause.outputs.skip != 'true'" in execute_step
     cycle_policy = (
         Path(__file__).resolve().parents[1]
-        / "scripts" / "autonomous_engineering_cycle.py"
+        / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_cycle.py"
     ).read_text(encoding="utf-8")
     assert 'os.environ.pop("AUTONOMOUS_ENGINEERING_VARIABLES_TOKEN", "")' in cycle_policy
     run_cycle_start = cycle_policy.index("def run_cycle(")

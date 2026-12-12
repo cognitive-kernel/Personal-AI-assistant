@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-learning"
+version = "0.1.0"
+description = "Portable Learning domain module"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2"]
+
+[project.scripts]
+learning-oracles-eval = "learning_module.scripts.evaluate_learning_oracles:main"
+learning-rubric-eval = "learning_module.scripts.evaluate_learning_rubric:main"
+
+[project.optional-dependencies]
+test = ["httpx2>=2.0,<3.0"]
+
+[tool.setuptools]
+packages = ["learning_module", "learning_module.api", "learning_module.application", "learning_module.domain", "learning_module.infrastructure", "learning_module.fixtures", "learning_module.scripts"]
+package-dir = { learning_module = ".", "learning_module.api" = "api", "learning_module.application" = "application", "learning_module.domain" = "domain", "learning_module.infrastructure" = "infrastructure", "learning_module.fixtures" = "fixtures", "learning_module.scripts" = "scripts" }
+
+[tool.setuptools.package-data]
+learning_module = ["assets/ui/*", "docs/learning-artifacts.json", "docs/prompts/*.md"]
+"learning_module.fixtures" = ["learning_rubric_calibration.json", "learning_oracles_golden_v1.json"]

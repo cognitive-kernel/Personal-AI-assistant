@@ -1,0 +1,245 @@
+[module]
+name = "learning"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "learning_module"
+standalone = false
+package = "portable-learning"
+
+[dependencies]
+external = ["fastapi>=0.110,<1", "pydantic>=2"]
+
+[optional_dependencies.knowledge_claim_review]
+enabled_by_default = false
+transport = "http"
+contract = "factual-claim-review"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/claim-review"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "insufficient_evidence"
+
+[optional_dependencies.llm_runtime_usage]
+enabled_by_default = false
+transport = "schema_versioned_exchange_file"
+contract = "llm-usage-export"
+contract_version = 1
+path_env = "LLM_USAGE_EXPORT_PATH"
+default_path = "~/.llm-runtime/usage-export.v1.json"
+timeout_ms = 250
+fallback = "omit_usage_metrics"
+
+[capabilities]
+items = ["Built-in curriculum catalog and deterministic idempotent expansion with defensive copies of topic, prerequisite, level and reference metadata", "Deterministic weighted concept-rubric validation and scoring", "Learning-owned private SQLite store for retained knowledge, candidate-review evidence and legacy learning data", "Persian/Arabic text normalization", "Versioned calibration fixture", "Advisory semantic assessment review with independent evaluator identity and module-owned persistence", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Learning-owned model cost and energy estimation", "Deterministic instructional-quality diagnostics", "Bounded adaptive difficulty guidance", "Deterministic spaced-repetition scheduling policy", "Cycle-safe prerequisite DAG validation and transitive dependency projection", "Portable application service with module-owned persistence, settings, hardware detection and versioned external clients", "Deterministic per-job generation request and token budget", "Auditable curriculum adaptation proposals with explicit human approval", "Deterministic non-autonomous recommendations using review and prerequisite evidence", "Browser learning course lifecycle, bounded retries, and durable worker leases", "Idempotent candidate review-channel ledger with immutable outcomes and attempt fencing", "Candidate review source-domain diversity and SHA-256 integrity policies"]
+
+[database]
+engine = "sqlite"
+environment = "LEARNING_MODULE_DB_PATH"
+default = "~/.learning/learning.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 6
+
+[api]
+base_path = "/api/learning/v1"
+contract_version = 1
+endpoints = ["/candidates", "/candidates/{candidate_id}", "/candidates/{candidate_id}/claims", "/candidates/{candidate_id}/test-plan", "/chat-candidates", "/chat-candidate-context", "/reviewers", "/reviewers/run"]
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "LEARNING_API_TOKEN"
+
+[ui]
+entrypoint = "assets/ui/learning.js"
+integration = "host_menu_section"
+asset_mount = "/static/learning"
+
+
+[optional_dependencies.sandbox_execution_consent]
+enabled_by_default = true
+transport = "http"
+contract = "sandbox-consent-status/v1"
+contract_version = 1
+endpoint = "/api/sandbox/consent"
+base_url_env = "SANDBOX_API_BASE_URL"
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 4000
+fallback = "disable_candidate_sandbox_review"
+
+[optional_dependencies.sandbox_execution]
+enabled_by_default = true
+transport = "http"
+contract = "sandbox-execution/v1"
+contract_version = 1
+endpoint = "/api/sandbox/run"
+base_url_env = "SANDBOX_API_BASE_URL"
+token_env = "SANDBOX_API_TOKEN"
+timeout_ms = 4000
+fallback = "record_unavailable_and_skip_sandbox_tests"
+
+[optional_dependencies.task_runtime_task_control]
+enabled_by_default = true
+transport = "http"
+contract = "task-control/v1"
+contract_version = 1
+endpoints = ["/api/tasks/{task_id}", "/api/tasks/v1/{task_id}/checkpoint", "/api/tasks/{task_id}/pause", "/api/tasks/{task_id}/resume", "/api/tasks/{task_id}/cancel"]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "cancel_or_mark_sandbox_execution_unavailable"
+
+[optional_dependencies.task_runtime_task_lookup]
+enabled_by_default = true
+transport = "http"
+contract = "task-list/v1"
+contract_version = 1
+endpoint = "/api/tasks"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "omit_usage_metrics"
+
+[optional_dependencies.experience_evidence]
+enabled_by_default = true
+transport = "http"
+contract = "experience-list/v1"
+contract_version = 1
+endpoint = "/api/experiences"
+base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_practical_evidence"
+
+[optional_dependencies.research_sources]
+enabled_by_default = true
+transport = "http"
+contract = "research-sources/v1"
+contract_version = 1
+base_url_env = "RESEARCH_API_BASE_URL"
+token_env = "RESEARCH_API_TOKEN"
+endpoints = ["/api/research/v1/sources/discover", "/api/research/v1/sources/fetch"]
+timeout_ms = 12000
+fallback = "no_external_sources"
+
+[optional_dependencies.task_dispatch]
+enabled_by_default = true
+transport = "http"
+contract = "managed-task-dispatch/v1"
+contract_version = 1
+endpoint = "/api/tasks/v1/managed"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "leave_learning_job_queued_for_reconciliation"
+
+[optional_dependencies.peer_ai_review]
+enabled_by_default = false
+transport = "https"
+contract = "openai-compatible-chat-completions"
+contract_version = 1
+endpoint_config_env = "PEER_AI_PROVIDERS_JSON"
+timeout_ms = 15000
+fallback = "record_unconfigured_or_unavailable"
+
+[optional_dependencies.learning_reviewer_api]
+enabled_by_default = true
+transport = "http"
+contract = "learning-reviewers/v1"
+contract_version = 1
+base_url_env = "LEARNING_API_BASE_URL"
+token_env = "LEARNING_API_TOKEN"
+endpoints = ["/api/learning/v1/reviewers", "/api/learning/v1/reviewers/run"]
+timeout_ms = 15000
+fallback = "leave_graph_edge_proposed"
+
+[optional_dependencies.knowledge_source_search]
+enabled_by_default = true
+transport = "http"
+contract = "knowledge-source-search/v1"
+contract_version = 1
+endpoint = "/api/knowledge/v1/sources/search"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_indexed_knowledge_context"
+
+[optional_dependencies.knowledge_factual_retrieval]
+enabled_by_default = true
+transport = "http"
+contract = "factual-retrieval"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/retrieval"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_verified_factual_context"
+
+[optional_dependencies.knowledge_factual_persistence]
+enabled_by_default = true
+transport = "http"
+contract = "factual-reviewed-claims-persistence"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/claims/persist-reviewed"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "do_not_persist_claims"
+
+[optional_dependencies.knowledge_factual_maintenance]
+enabled_by_default = true
+transport = "http"
+contract = "factual-maintenance"
+contract_version = 1
+endpoint = "/api/factual-knowledge/v1/maintenance"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 4000
+fallback = "skip_maintenance_until_next_interval"
+
+[optional_dependencies.experience_failure_search]
+enabled_by_default = true
+transport = "http"
+contract = "experience-failure-search/v1"
+contract_version = 1
+endpoint = "/api/experiences/failures/search"
+base_url_env = "EXPERIENCE_API_BASE_URL"
+token_env = "EXPERIENCE_API_TOKEN"
+timeout_ms = 4000
+fallback = "no_failure_warnings"
+
+[optional_dependencies.ollama_inference]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat/v1"
+contract_version = 1
+endpoint = "/api/chat"
+base_url_env = "OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+token_env = "OLLAMA_API_TOKEN"
+timeout_ms = 300000
+fallback = "leave_learning_jobs_queued_for_retry"
+
+[optional_dependencies.ollama_reviewer]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-chat-api"
+contract_version = 1
+endpoint = "/api/chat"
+base_url_env = "OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+timeout_ms = 45000
+fallback = "reviewer_unavailable"
+
+
+[task_handlers]
+enabled_by_default = true
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/learning/v1/tasks/execute"
+base_url_env = "LEARNING_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+task_types = ["learning.practical", "learning.run_job", "learning.plan_curriculum", "learning.review_candidate", "learning.sandbox_candidate", "learning.review_graph_edge", "learning.validate_candidate"]
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 180000
+fallback = "retry_when_learning_task_endpoint_or_optional_sandbox_dependency_is_unavailable"

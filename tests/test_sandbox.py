@@ -8,6 +8,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app import sandbox, db, learning, learning_capabilities_routes, learning_practical
+from app.modules.learning.infrastructure.database import connection as learning_module_connection
 
 
 IMAGE = "python:3.12-slim@sha256:" + "a" * 64
@@ -520,8 +521,9 @@ def test_workspace_tests_run_only_in_pinned_no_network_container(tmp_path, monke
     assert "--read-only" in args
     assert "--cap-drop=ALL" in args
     assert "--security-opt=no-new-privileges" in args
-    assert "--memory=2g" in args
-    assert "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=768m,uid=65534,gid=65534" in args
+    assert "--memory=3g" in args
+    assert "--memory-swap=3g" in args
+    assert "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=1536m,uid=65534,gid=65534" in args
     assert "--cpus=2" in args
     assert "--pids-limit=128" in args
     assert "--user=65534:65534" in args
@@ -665,10 +667,18 @@ def test_practical_submit_requires_explicit_sandbox_consent(tmp_path, monkeypatc
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     job = learning.create_job("Python JSON processing")
-    with db.learning_connection() as conn:
+    with learning_module_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='completed' WHERE id=?", (job["id"],))
-    monkeypatch.setattr(learning_capabilities_routes.sandbox_consent, "get_consent", lambda: {"enabled": False})
-    monkeypatch.setattr(learning_capabilities_routes, "_practical_sandbox_available", lambda: True)
+    monkeypatch.setattr(
+        learning_practical,
+        "sandbox_execution_status",
+        lambda: {
+            "available": True,
+            "consent_enabled": False,
+            "runtime_configured": True,
+            "execution_enabled": False,
+        },
+    )
     with pytest.raises(Exception) as exc:
         learning_capabilities_routes.submit_practical_exercise(
             "python-json-sum-v1",

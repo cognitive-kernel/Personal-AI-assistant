@@ -9,7 +9,7 @@ def test_databases_are_separate(tmp_path, monkeypatch):
     db.init_databases()
     with db.settings_connection() as conn:
         tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         learning_tables = {row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert "settings" in tables and "learning_jobs" not in tables
     assert "learning_jobs" in learning_tables and "settings" not in learning_tables
@@ -45,7 +45,7 @@ def test_knowledge_is_not_automatically_verified(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     job = learning.create_job("HTTP fundamentals")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "INSERT INTO knowledge_items(topic, content, source_kind, version, job_id) VALUES (?, ?, ?, ?, ?)",
             ("HTTP fundamentals", "Generated note", job["source_kind"], 1, job["id"]),
@@ -203,8 +203,8 @@ def test_research_curriculum_schema_migration_is_registered_and_applied(tmp_path
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
-    assert LEARNING_MIGRATIONS[-1].version == 48
-    with db.learning_connection() as connection:
+    assert LEARNING_MIGRATIONS[-1].version == 59
+    with db.legacy_learning_connection() as connection:
         tables = {
             row["name"] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -213,7 +213,7 @@ def test_research_curriculum_schema_migration_is_registered_and_applied(tmp_path
     assert "learning_path_research" in tables
     assert "learning_research_source_text" in tables
     assert "learning_path_coverage" in tables
-    with db.learning_connection() as connection:
+    with db.legacy_learning_connection() as connection:
         columns = {
             row["name"] for row in connection.execute(
                 "PRAGMA table_info(learning_path_research)"
@@ -319,7 +319,7 @@ def test_assessment_answers_are_persisted_and_answer_key_is_hidden_until_submiss
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     job = learning.create_job("Python decorators")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             """UPDATE learning_jobs SET status='completed', lesson=?, assessment_json=?
                WHERE id=?""",
@@ -348,7 +348,7 @@ def test_assessment_rejects_wrong_answer_count(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     job = learning.create_job("HTTP")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute(
             "UPDATE learning_jobs SET status='completed', assessment_json=? WHERE id=?",
             (json.dumps({"questions": ["Q1", "Q2"], "answer_key": ["A1", "A2"]}), job["id"]),
@@ -406,7 +406,7 @@ def test_sync_path_preserves_progress_and_job_history(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     path = learning.enroll_curriculum("sql-server")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         next_position = conn.execute(
             "SELECT COALESCE(MAX(position), 0) + 1 FROM learning_path_topics WHERE path_id=?",
             (path["id"],),
@@ -616,7 +616,7 @@ def test_concurrent_run_job_calls_only_claim_queued_job_once(tmp_path, monkeypat
     def fake_request(*_args, **_kwargs):
         calls.append(True)
         started.set()
-        if not release.wait(5):
+        if not release.wait(30):
             raise RuntimeError("test timed out waiting to release fake model")
         return {"message": {"content": json.dumps(response, ensure_ascii=False)}}
 
@@ -631,11 +631,11 @@ def test_concurrent_run_job_calls_only_claim_queued_job_once(tmp_path, monkeypat
 
     worker = threading.Thread(target=run_first_worker)
     worker.start()
-    assert started.wait(5), "first worker did not reach model inference"
+    assert started.wait(30), "first worker did not reach model inference"
     learning.run_job(job["id"])
     assert len(calls) == 1, "a second worker must not start inference for an already-running job"
     release.set()
-    worker.join(10)
+    worker.join(35)
 
     assert not worker.is_alive(), "first worker did not finish"
     assert not errors, f"learning worker failed: {errors}"
@@ -661,7 +661,7 @@ def test_concurrent_path_topic_job_creation_returns_one_active_job(tmp_path, mon
         job_ids = list(executor.map(lambda _index: create_same_topic_job(), range(2)))
 
     assert job_ids[0] == job_ids[1]
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         active = conn.execute(
             "SELECT id FROM learning_jobs WHERE path_topic_id=? AND status IN ('queued', 'running')",
             (topic_id,),

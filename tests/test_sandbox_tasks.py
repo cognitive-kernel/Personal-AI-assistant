@@ -1,8 +1,11 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 
 import pytest
 
 from app import db, learning, learning_practical, sandbox_tasks, task_manager
+from app.modules.sandbox.application import tasks as sandbox_module_tasks
 from app.task_worker import TaskContext
 from app.sandbox import SandboxResult
 
@@ -30,64 +33,46 @@ def _configure(monkeypatch, tmp_path):
     return executable
 
 
-def test_stale_sandbox_task_cannot_persist_practical_assessment(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
-    task_manager.initialize_task_store()
-    job = learning.create_job("Python fundamentals")
-    with db.learning_connection() as connection:
-        connection.execute(
-            "UPDATE learning_jobs SET status='completed', lesson='Python lesson' WHERE id=?",
-            (job["id"],),
-        )
-    exercise_id = learning_practical.EXERCISE_ID
-    report = learning_practical.build_grade_report(
-        exercise_id,
-        [
-            {"case_id": case["id"], "passed": True}
-            for case in learning_practical._TEST_CASES[exercise_id]
-        ],
-    )
+def test_stale_learning_practical_lease_cannot_persist_assessment(monkeypatch):
     payload = {
+        "job_id": 7,
+        "exercise_id": learning_practical.EXERCISE_ID,
         "source_code": "print('hello')",
-        "learning_practical": {"exercise_id": exercise_id, "job_id": job["id"]},
     }
-    task = task_manager.create_task(
-        sandbox_tasks.SANDBOX_TASK_TYPE, payload, max_attempts=3
+    monkeypatch.setattr(
+        learning_practical.task_runtime_client,
+        "get_task",
+        lambda _task_id: {
+            "id": 19,
+            "task_type": learning_practical.LEARNING_PRACTICAL_TASK_TYPE,
+            "payload": payload,
+            "worker_id": "learning-worker",
+            "lease_epoch": 3,
+            "status": "running",
+        },
     )
-    worker_id = "sandbox-practical-worker"
-    claimed = task_manager.claim_next_task(worker_id)
-    assert claimed is not None and claimed["id"] == task["id"]
-    context = TaskContext(
-        task_id=task["id"],
-        worker_id=worker_id,
-        lease_epoch=claimed["lease_epoch"],
+    monkeypatch.setattr(
+        learning_practical,
+        "validate_practical_job",
+        lambda *_args: {},
     )
-    with db.learning_connection() as connection:
-        connection.execute(
-            "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
-            ("2000-01-01T00:00:00.000000+00:00", task["id"]),
-        )
-    reclaimed = task_manager.claim_next_task(worker_id)
-    assert reclaimed is not None and reclaimed["id"] == task["id"]
-    assert reclaimed["lease_epoch"] > context.lease_epoch
+    monkeypatch.setattr(
+        learning_practical,
+        "record_practical_attempt",
+        lambda *_args, **_kwargs: pytest.fail("stale lease must not persist an assessment"),
+    )
 
-    with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
-        learning_practical.record_practical_attempt(
-            job["id"], exercise_id, report, payload["source_code"],
-            idempotency_key=f"sandbox-practical-task:{task['id']}",
-            task_context=context,
-            expected_task_type=sandbox_tasks.SANDBOX_TASK_TYPE,
-            expected_payload=payload,
+    with pytest.raises(
+        learning_practical.PracticalTaskRuntimeUnavailable,
+        match="lease ownership changed",
+    ):
+        learning_practical.handle_practical_task(
+            payload,
+            None,
+            task_id=19,
+            worker_id="learning-worker",
+            lease_epoch=2,
         )
-
-    with db.learning_connection() as connection:
-        count = connection.execute(
-            "SELECT COUNT(*) FROM assessment_attempts WHERE job_id=?",
-            (job["id"],),
-        ).fetchone()[0]
-    assert count == 0
 
 
 def test_sandbox_handler_is_disabled_by_default(monkeypatch):
@@ -256,7 +241,7 @@ def test_terminal_container_cleanup_uses_only_durable_terminal_task_ids(
         terminal_query["min_terminal_age_seconds"] = min_terminal_age_seconds
         return [12, 18]
 
-    monkeypatch.setattr(sandbox_tasks.task_manager, "list_terminal_task_ids", fake_terminal_ids)
+    monkeypatch.setattr(sandbox_module_tasks.task_runtime_client, "list_terminal_task_ids", fake_terminal_ids)
 
     def fake_cleanup(**kwargs):
         captured.update(kwargs)
@@ -346,63 +331,18 @@ def test_language_runner_requires_image_and_is_not_enabled_by_default(monkeypatc
         )
 
 
-def test_practical_sandbox_handler_uses_stable_task_idempotency_key(monkeypatch, tmp_path):
+def test_sandbox_module_rejects_learning_domain_payload(monkeypatch, tmp_path):
     _configure(monkeypatch, tmp_path)
     monkeypatch.setattr(sandbox_tasks.sandbox_consent, "is_enabled", lambda: True)
-    monkeypatch.setattr(
-        learning_practical, "build_grader_source", lambda exercise_id, source: "print('grader')"
-    )
-    monkeypatch.setattr(learning_practical, "grade_case_output", lambda *args: True)
-    monkeypatch.setattr(
-        sandbox_tasks.sandbox,
-        "run_python",
-        lambda *args, **kwargs: SandboxResult("succeeded", 0, "ignored", "", 1),
-    )
-    captured = {}
-    expected = {"attempt_id": 9, "score": 100.0, "idempotent_replay": False}
-
-    def fake_record(
-        job_id, exercise_id, report, source_code, *, idempotency_key=None,
-        task_context=None, expected_task_type=None, expected_payload=None,
-    ):
-        captured.update(
-            job_id=job_id,
-            exercise_id=exercise_id,
-            report=report,
-            source_code=source_code,
-            idempotency_key=idempotency_key,
-            task_context=task_context,
-            expected_task_type=expected_task_type,
-            expected_payload=expected_payload,
-        )
-        return expected
-
-    monkeypatch.setattr(learning_practical, "record_practical_attempt", fake_record)
     handler = sandbox_tasks.handler_from_environment(
         expected_task_type=sandbox_tasks.SANDBOX_TASK_TYPE
     )
-    context = FakeContext()
-    result = handler(
-        {
-            "source_code": "print(1 + 2)",
-            "learning_practical": {
-                "exercise_id": learning_practical.EXERCISE_ID,
-                "job_id": 7,
+    with pytest.raises(ValueError, match="unsupported fields"):
+        handler(
+            {
+                "source_code": "print(1 + 2)",
+                "learning_practical": {"exercise_id": "python-json-sum-v1", "job_id": 7},
             },
-        },
-        None,
-        context,
-    )
-
-    assert captured["job_id"] == 7
-    assert captured["idempotency_key"] == f"sandbox-practical-task:{context.task_id}"
-    assert captured["task_context"] is context
-    assert captured["expected_task_type"] == sandbox_tasks.SANDBOX_TASK_TYPE
-    assert captured["expected_payload"] == {
-        "source_code": "print(1 + 2)",
-        "learning_practical": {
-            "exercise_id": learning_practical.EXERCISE_ID,
-            "job_id": 7,
-        },
-    }
-    assert result["practical_assessment"] == expected
+            None,
+            FakeContext(),
+        )

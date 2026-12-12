@@ -59,7 +59,7 @@ def test_accepted_lesson_is_staged_as_unverified_candidate(learning_store, monke
 
     learning.run_job(job["id"])
 
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         candidate = conn.execute(
             "SELECT * FROM temporary_knowledge_candidates WHERE job_id=?",
             (job["id"],),
@@ -87,7 +87,7 @@ def test_low_quality_lesson_is_retained_as_unverified_candidate(learning_store, 
     learning.run_job(job["id"])
 
     saved = learning.get_job(job["id"])
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         candidate = conn.execute(
             "SELECT status, content, quality_report_json FROM temporary_knowledge_candidates WHERE job_id=?",
             (job["id"],),
@@ -101,7 +101,7 @@ def test_low_quality_lesson_is_retained_as_unverified_candidate(learning_store, 
     assert candidate["status"] == "awaiting_test"
     assert candidate["content"] == saved["lesson"]
     assert json.loads(candidate["quality_report_json"])["accepted"] is False
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         knowledge = conn.execute(
             "SELECT status, content FROM knowledge_items WHERE job_id=?",
             (job["id"],),

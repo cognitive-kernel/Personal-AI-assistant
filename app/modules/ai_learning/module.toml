@@ -1,0 +1,67 @@
+[module]
+name = "ai-learning"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "ai_learning.api.app:create_app"
+standalone = false
+package = "portable-ai-learning"
+
+[dependencies]
+external = []
+optional = ["playwright>=1.50,<2.0 (visible browser automation; installed on demand)", "fastapi>=0.110 (optional HTTP routes)", "pydantic>=2.0 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
+
+[database]
+engine = "sqlite"
+environment = "AI_LEARNING_DB_PATH"
+default = "data/ai_learning.db"
+owned = true
+migration_table = "ai_learning_migrations"
+schema_version = 7
+
+[capabilities]
+items = ["Course/topic/lesson/run lifecycle", "Pinned source validation transport", "Visible browser automation and managed Chromium provisioning", "FastAPI routes and dashboard UI", "Bounded chat-context retrieval and query tracing", "Persian/Arabic text normalization and deterministic retrieval/answer evaluation", "Environment-based feature gates and database path configuration", "Private SQLite database with checksummed migrations and fail-closed schema validation"]
+
+[ui]
+entrypoint = "assets/dashboard/index.html"
+integration = "host_menu_route"
+host_route = "/ai-learning"
+asset_route = "/ai-learning-assets/{asset_name}"
+
+
+[optional_dependencies.ollama_embeddings]
+enabled_by_default = true
+transport = "http"
+contract = "ollama-embed-api"
+contract_version = 1
+base_url_env = "AI_LEARNING_OLLAMA_BASE_URL"
+default_base_url = "http://127.0.0.1:11434"
+endpoint = "/api/embed"
+model_env = "AI_LEARNING_OLLAMA_EMBEDDING_MODEL"
+timeout_env = "AI_LEARNING_OLLAMA_TIMEOUT_SECONDS"
+timeout_ms = 8000
+fallback = "raise_bounded_embedding_unavailable_and_do_not_commit_partial_semantic_updates"
+
+
+[api]
+base_path = "/api/ai-learning"
+contract_version = 1
+authentication = "module_owned_loopback_peer_check"
+
+[runtime]
+command = "portable-ai-learning"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8010
+remote_bind = false
+
+[optional_dependencies.playwright_browser]
+enabled_by_default = false
+transport = "python-package+managed-browser-subprocess"
+package = "playwright>=1.50,<2.0"
+browser = "chromium"
+install_command = "python -m playwright install chromium"
+timeout_seconds = 1800
+contract = "ai-learning-visible-browser-automation"
+contract_version = 1
+fallback = "return_structured_browser_unavailable_error_and_keep_run_recoverable"

@@ -1,10 +1,13 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import hashlib
 import json
+from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, learning, learning_durable_budget, learning_review_channels as review, task_manager, sandbox, sandbox_consent
+from app import db, experience, learning, learning_durable_budget, learning_review_channels as review, task_manager
 from app.learning_review_tasks import handle_candidate_review
 from app.main import app
 from app.task_worker import TaskContext
@@ -12,10 +15,59 @@ from app.task_worker import TaskContext
 
 @pytest.fixture
 def review_store(tmp_path, monkeypatch):
+    from tests.module_http_adapters import bridge_learning_experience
+    bridge_learning_experience(monkeypatch)
+    # Task Runtime remains disabled by default; tests that need dispatch install
+    # an HTTP-opener fake at the module-owned client boundary. No Host transport is injected.
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "legacy-learning.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.db"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     db.init_databases()
+    from app.modules.learning.infrastructure import database as learning_database
+    from app.modules.learning.infrastructure.migrations import initialize_learning_store
+    initialize_learning_store()
+    monkeypatch.setattr(db, "learning_connection", learning_database.connection)
     return TestClient(app, client=("127.0.0.1", 12345))
+
+
+
+def _mock_task_runtime_http(monkeypatch):
+    from app.modules.learning.infrastructure import task_runtime_client
+
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8000")
+
+    class Response:
+        def __init__(self, value):
+            self.raw = json.dumps(value).encode("utf-8")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit=-1):
+            return self.raw
+
+    class Opener:
+        def open(self, request, timeout):
+            assert request.full_url == "http://127.0.0.1:8000/api/tasks/v1/managed"
+            assert request.get_header("X-contract-version") == "1"
+            body = json.loads(request.data.decode("utf-8"))
+            task = task_manager.create_task(
+                body["task_type"],
+                body["payload"],
+                priority=body["priority"],
+                max_attempts=body["max_attempts"],
+                dedupe_key=body["dedupe_key"],
+            )
+            return Response(task)
+
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: Opener())
 
 
 def _candidate(*, topic="Python candidate review", content="A temporary lesson with a specific testable claim."):
@@ -44,7 +96,7 @@ def _test_plan_hash(candidate_id: int) -> str:
 
 
 def test_web_research_persists_context_without_promoting_candidate(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     candidate_id, _job_id = _candidate()
     monkeypatch.setattr(
         web_sources,
@@ -58,9 +110,17 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
         ],
     )
 
+    monkeypatch.setattr(
+        review, "review_answer_claims",
+        lambda question, answer, sources, *, model_override=None: {
+            "passed": False, "overall": "insufficient_evidence", "claims": [],
+            "error": "test_review_unavailable",
+        },
+    )
     result = review.research_candidate_online(candidate_id, "Python built-in types", limit=1)
 
     assert result["status"] == "completed"
+    assert result["claim_review"]["error"] == "test_review_unavailable"
     assert result["stored"] == 1
     with db.learning_connection() as connection:
         candidate = connection.execute(
@@ -78,7 +138,7 @@ def test_web_research_persists_context_without_promoting_candidate(review_store,
 
 
 def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, monkeypatch):
-    from app import web_sources
+    from app.modules.learning.infrastructure import research_client as web_sources
     from app.learning_review_tasks import LEARNING_REVIEW_TASK_TYPE
 
     task_manager.initialize_task_store()
@@ -102,7 +162,7 @@ def test_stale_review_worker_cannot_persist_web_or_peer_artifacts(review_store, 
         )
 
     def reclaim(context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", context.task_id),
@@ -343,7 +403,8 @@ def test_peer_provider_rejects_plain_http_non_loopback(review_store, monkeypatch
     assert result["errors"][0]["error"] == "endpoint_must_be_https_or_loopback_without_credentials"
 
 
-def test_candidate_review_queue_is_idempotent_and_hash_gated(review_store):
+def test_candidate_review_queue_is_idempotent_and_hash_gated(review_store, monkeypatch):
+    _mock_task_runtime_http(monkeypatch)
     candidate_id, _job_id = _candidate()
     request = {
         "confirm": True,
@@ -411,9 +472,14 @@ def test_candidate_review_worker_runs_channels_independently_and_never_promotes(
     checkpoints = []
     class Context:
         task_id = 101
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {"status": "unavailable"})
     monkeypatch.setattr(review, "consult_configured_peer_ais", lambda *args, **kwargs: {"status": "unconfigured"})
@@ -465,9 +531,14 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
 
     class Context:
         task_id = 808
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     result = handle_candidate_review(
         {"candidate_id": candidate_id, "query": "Python candidate review", "web_mode": "search"},
@@ -483,6 +554,7 @@ def test_shared_pipeline_budget_blocks_review_actions_when_job_budget_is_exhaust
 
 
 def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_plan(review_store, monkeypatch, tmp_path):
+    _mock_task_runtime_http(monkeypatch)
     candidate_id, _job_id = _candidate(content="A candidate example.\n\n```python\nprint('safe example')\n```")
     request = {"confirm": True, "request_id": "8a1f3e2a-1f3d-4b7e-9d11-2d2e2fba7c88"}
     path = f"/api/learning/candidates/{candidate_id}/sandbox-test"
@@ -500,10 +572,14 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    from app.modules.learning.api import sandbox_client as api_sandbox_client
+    monkeypatch.setattr(api_sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
 
     queued = review_store.post(path, json=request)
-    assert queued.status_code == 202
+    assert queued.status_code == 202, queued.text
     task = task_manager.get_task(queued.json()["task_id"])
     assert task["task_type"] == "learning.sandbox_candidate"
     assert task["payload"]["content_sha256"] == hashlib.sha256(
@@ -515,7 +591,7 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
     assert duplicate.json()["task_id"] == queued.json()["task_id"]
 
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.task_worker import PermanentTaskError
+    from app.learning_review_tasks import PermanentCandidateReviewError
     with db.learning_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET test_plan_json=? WHERE id=?",
@@ -525,17 +601,22 @@ def test_candidate_sandbox_review_requires_consent_configuration_and_reviewed_pl
         )
     class Context:
         task_id = 205
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
-    with pytest.raises(PermanentTaskError, match="test plan changed"):
+    with pytest.raises(PermanentCandidateReviewError, match="test plan changed"):
         handle_candidate_sandbox_review(task["payload"], None, Context())
 
 
 def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Example lesson.\n\n```python\nprint('safe example')\n```"
     candidate_id, _job_id = _candidate(content=content)
@@ -550,18 +631,29 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
-        lambda source, **kwargs: (calls.append(source) or SandboxResult("succeeded", 0, "ok", "", 1)),
+        sandbox_client, "execute_test",
+        lambda source, **kwargs: (calls.append(source) or {
+            "execution_status": "succeeded", "exit_code": 0,
+            "stdout": "ok", "stderr": "", "duration_ms": 1, "reason": None,
+        }),
     )
 
     class Context:
         task_id = 202
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -594,7 +686,7 @@ def test_candidate_sandbox_worker_runs_reviewed_test_code_and_never_promotes(rev
 
 def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Example lesson.\n\n```python\nprint('safe example')\n```"
     candidate_id, _job_id = _candidate(content=content)
@@ -609,14 +701,25 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("unavailable", None, "", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "unavailable", "exit_code": None,
+        "stdout": "", "stderr": "", "duration_ms": 1, "reason": "sandbox service unavailable",
+    })
 
     class Context:
         task_id = 203
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -635,7 +738,7 @@ def test_candidate_sandbox_records_missing_docker_as_unavailable_not_failed(revi
 
 def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Lesson stopped by user."
     candidate_id, _job_id = _candidate(content=content)
@@ -652,14 +755,25 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("cancelled", None, "", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "cancelled", "exit_code": None,
+        "stdout": "", "stderr": "", "duration_ms": 1, "reason": "cancelled",
+    })
 
     class Context:
         task_id = 206
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -674,7 +788,7 @@ def test_cancelled_sandbox_run_does_not_create_test_failure_experience(review_st
 
 def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_store, monkeypatch, tmp_path):
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
+    from app.modules.learning.infrastructure import sandbox_client
 
     content = "Lesson under test."
     candidate_id, _job_id = _candidate(content=content)
@@ -691,14 +805,25 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
-    monkeypatch.setattr(sandbox, "run_python", lambda *args, **kwargs: SandboxResult("succeeded", 0, "actual", "", 1))
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
+    monkeypatch.setattr(sandbox_client, "execute_test", lambda *args, **kwargs: {
+        "execution_status": "succeeded", "exit_code": 0,
+        "stdout": "actual", "stderr": "", "duration_ms": 1, "reason": None,
+    })
 
     class Context:
         task_id = 204
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     result = handle_candidate_sandbox_review(
@@ -721,16 +846,13 @@ def test_candidate_sandbox_expected_stdout_mismatch_is_a_failed_test(review_stor
             "SELECT channel, status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experience = connection.execute(
-            "SELECT status, problem, test_results_json FROM learning_experiences WHERE id=?",
-            (result["failure_experience"]["experience_id"],),
-        ).fetchone()
+    experience_record = experience.get_experience(result["failure_experience"]["experience_id"])
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert attempt["status"] == "failed"
     assert tuple(ledger_run) == ("sandbox", "failed")
-    assert experience["status"] == "failed"
-    assert f"Candidate {candidate_id}" in experience["problem"]
-    assert json.loads(experience["test_results_json"])[0]["passed"] is False
+    assert experience_record["status"] == "failed"
+    assert f"Candidate {candidate_id}" in experience_record["problem"]
+    assert experience_record["test_results"][0]["passed"] is False
     from app.experience import search_relevant_failures
     warnings = search_relevant_failures("sandbox test candidate", limit=5)
     assert any(item["id"] == result["failure_experience"]["experience_id"] for item in warnings)
@@ -757,9 +879,14 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 
     class Context:
         task_id = 901
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): checkpoints.append(value)
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     monkeypatch.setattr(review, "research_candidate_online", lambda *args, **kwargs: {
         "status": "failed", "error_type": "SourceFetchError"
@@ -782,10 +909,10 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT id, topic, problem, status FROM learning_experiences WHERE problem LIKE ? ORDER BY id",
-            (f"Candidate {candidate_id} %",),
-        ).fetchall()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")
     assert len(experiences) == 2
     assert all(item["status"] == "failed" for item in experiences)
@@ -817,8 +944,9 @@ def test_failed_web_and_peer_channels_become_idempotent_searchable_warnings(revi
 
 
 def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store, monkeypatch):
+    from app.modules.learning.infrastructure import sandbox_client
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.task_worker import PermanentTaskError
+    from app.learning_review_tasks import PermanentCandidateReviewError
 
     content = "Python can parse JSON."
     candidate_id, _job_id = _candidate(content=content)
@@ -844,19 +972,24 @@ def test_sandbox_worker_revalidates_curated_oracle_before_execution(review_store
             (json.dumps(plan), candidate_id),
         )
     monkeypatch.setattr(
-        sandbox,
-        "run_python",
+        sandbox_client,
+        "execute_test",
         lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("sandbox must not run")),
     )
 
     class Context:
         task_id = 902
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
-    with pytest.raises(PermanentTaskError, match="Curated oracle validation failed closed"):
+    with pytest.raises(PermanentCandidateReviewError, match="Curated oracle validation failed closed"):
         handle_candidate_sandbox_review(
             {
                 "candidate_id": candidate_id,
@@ -915,7 +1048,7 @@ def test_peer_provider_blocks_public_hostname_resolving_to_private_ip(review_sto
 
 def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(review_store, monkeypatch):
     from app import learning_candidate_channels, learning_durable_budget
-    from app.task_worker import RetryableTaskError
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     candidate_id, job_id = _candidate()
     calls = {"web": 0, "peer": 0, "finish": 0}
@@ -939,12 +1072,17 @@ def test_review_retry_reclaims_running_channel_and_charges_each_attempt_once(rev
 
     class Context:
         task_id = 909
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
 
     payload = {"candidate_id": candidate_id, "query": "Python retry recovery", "web_mode": "search"}
-    with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
+    with pytest.raises(RetryableCandidateReviewError, match="ledger is temporarily unavailable"):
         handle_candidate_review(payload, None, Context())
 
     # A retry reclaims the unfinished web run with a new attempt generation.
@@ -1031,8 +1169,8 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
 ):
     from app import learning_candidate_channels, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
-    from app.task_worker import RetryableTaskError
+    from app.modules.learning.infrastructure import sandbox_client
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     content = "A candidate whose sandbox result must survive a worker crash."
     candidate_id, job_id = _candidate(content=content)
@@ -1057,12 +1195,18 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     sandbox_calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
+        sandbox_client, "execute_test",
         lambda source, **kwargs: (
-            sandbox_calls.append(source) or SandboxResult("succeeded", 0, "ok", "", 1)
+            sandbox_calls.append(source) or {
+                "execution_status": "succeeded", "exit_code": 0,
+                "stdout": "ok", "stderr": "", "duration_ms": 1, "reason": None,
+            }
         ),
     )
 
@@ -1083,9 +1227,14 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
 
     class Context:
         task_id = 991
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
@@ -1095,7 +1244,7 @@ def test_sandbox_retry_after_terminal_ledger_write_failure_is_bounded_and_idempo
         "request_id": "sandbox-crash-recovery",
     }
 
-    with pytest.raises(RetryableTaskError, match="ledger is temporarily unavailable"):
+    with pytest.raises(RetryableCandidateReviewError, match="ledger is temporarily unavailable"):
         handle_candidate_sandbox_review(payload, None, Context())
 
     # The unfinished ledger entry is reclaimed with a new generation. The
@@ -1130,8 +1279,8 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
 ):
     from app import learning_candidate_channels, learning_candidate_experiences, learning_durable_budget
     from app.learning_review_tasks import handle_candidate_sandbox_review
-    from app.sandbox import SandboxResult
-    from app.task_worker import RetryableTaskError
+    from app.modules.learning.infrastructure import sandbox_client
+    from app.learning_review_tasks import RetryableCandidateReviewError
 
     content = "A candidate with a deterministic failing test."
     candidate_id, job_id = _candidate(content=content)
@@ -1155,12 +1304,18 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
     monkeypatch.setenv("SANDBOX_ENABLED", "true")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", str(docker))
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-    sandbox_consent.grant_consent()
+    monkeypatch.setattr(sandbox_client, "execution_status", lambda: {
+        "available": True, "consent_enabled": True,
+        "runtime_configured": True, "execution_enabled": True,
+    })
     sandbox_calls = []
     monkeypatch.setattr(
-        sandbox, "run_python",
+        sandbox_client, "execute_test",
         lambda source, **kwargs: (
-            sandbox_calls.append(source) or SandboxResult("succeeded", 0, "actual", "", 1)
+            sandbox_calls.append(source) or {
+                "execution_status": "succeeded", "exit_code": 0,
+                "stdout": "actual", "stderr": "", "duration_ms": 1, "reason": None,
+            }
         ),
     )
 
@@ -1181,9 +1336,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
 
     class Context:
         task_id = 992
+        worker_id = "test-worker"
+        lease_epoch = 1
         def checkpoint(self, value): pass
         def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
             return None
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            yield lambda: None
         def control_status(self): return "running"
 
     payload = {
@@ -1192,7 +1352,7 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
         "test_plan_sha256": _test_plan_hash(candidate_id),
         "request_id": "sandbox-experience-recovery",
     }
-    with pytest.raises(RetryableTaskError, match="failure was recorded"):
+    with pytest.raises(RetryableCandidateReviewError, match="failure was recorded"):
         handle_candidate_sandbox_review(payload, None, Context())
 
     # The test result is already terminal. Retry must repair the missing
@@ -1214,14 +1374,14 @@ def test_sandbox_failure_experience_persistence_retries_without_rerunning_test(
             "SELECT status FROM learning_candidate_channel_runs WHERE candidate_id=? AND channel='sandbox'",
             (candidate_id,),
         ).fetchone()
-        experiences = connection.execute(
-            "SELECT COUNT(*) AS n FROM learning_experiences WHERE problem LIKE ?",
-            (f"Candidate {candidate_id} %",),
-        ).fetchone()
         candidate = connection.execute(
             "SELECT status, trust_level, learning_status FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
         ).fetchone()
+    experiences = [
+        item for item in experience.list_experiences(limit=5000)
+        if item["problem"].startswith(f"Candidate {candidate_id} ")
+    ]
     assert ledger["status"] == "failed"
-    assert experiences["n"] == 1
+    assert len(experiences) == 1
     assert tuple(candidate) == ("awaiting_test", "L0", "unverified")

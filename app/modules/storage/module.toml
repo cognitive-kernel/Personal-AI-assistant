@@ -1,0 +1,43 @@
+[module]
+name = "storage"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "storage.api.app:create_app"
+standalone = false
+package = "portable-storage-primitives"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
+
+[capabilities]
+items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Verified atomic SQLite backup and restore engine with injected database paths", "Local backup/restore API factory with injected filesystem, database and authentication ports"]
+
+[database]
+engine = "sqlite"
+environment = "STORAGE_DB_PATH"
+default = "~/.storage-module/storage.sqlite3"
+owned = true
+migration_table = "storage_module_migrations"
+
+[runtime]
+command = "portable-storage"
+requires_extra = "server"
+default_host = "127.0.0.1"
+default_port = 8013
+remote_bind = false
+
+[api]
+base_path = "/api/storage"
+contract_version = 1
+authentication = "module_owned_loopback_peer_check"
+
+[optional_dependencies.application_databases]
+enabled_by_default = false
+transport = "sqlite-file"
+path_envs = ["STORAGE_SETTINGS_DB_PATH", "STORAGE_LEARNING_DB_PATH", "STORAGE_CLOUD_RESOURCES_DB_PATH", "STORAGE_TASK_RUNTIME_DB_PATH"]
+timeout_seconds = 10
+contract = "storage-backup-manifest"
+contract_version = 3
+fallback = "return_bounded_error_without_mutating_source_or_destination"

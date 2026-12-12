@@ -1,0 +1,23 @@
+[module]
+name = "quality"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "answer_quality"
+standalone = false
+package = "portable-answer-quality-primitives"
+
+[dependencies]
+external = []
+
+[capabilities]
+items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with injected inference, audit, and model-inventory ports", "Deterministic bilingual lesson-structure diagnostics; not a factual verification or retention gate"]
+
+[database]
+engine = "sqlite"
+environment = "QUALITY_DB_PATH"
+default = "~/.quality/quality.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 1
+tables = ["quality_runs"]

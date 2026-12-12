@@ -1,18 +1,37 @@
 import hashlib
 import json
+import sqlite3
 
 from app import db, learning
 from scripts.repair_legacy_rejected_candidates import repair_legacy_rejected_candidates
+from app.schema_registry import LEARNING_MIGRATIONS, initialize_database_file
+
+
+def _legacy_learning_connection():
+    connection = sqlite3.connect(db.defaults.learning_db_path)
+    connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
+    return connection
+
+
+def _create_legacy_job(job):
+    with _legacy_learning_connection() as connection:
+        connection.execute(
+            "INSERT INTO learning_jobs(id, topic, status, source_kind) VALUES (?, ?, 'queued', 'user_text')",
+            (job["id"], job["topic"]),
+        )
 
 
 def test_repair_finds_corrupted_content_even_when_metadata_is_complete(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    initialize_database_file(db.defaults.learning_db_path, LEARNING_MIGRATIONS)
 
     original = "The exact lesson text retained by the durable learning job."
     job = learning.create_job("Legacy corrupted candidate")
-    with db.learning_connection() as connection:
+    _create_legacy_job(job)
+    with _legacy_learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET lesson=? WHERE id=?",
             (original, job["id"]),
@@ -39,7 +58,7 @@ def test_repair_finds_corrupted_content_even_when_metadata_is_complete(tmp_path,
     assert dry_run["candidates"][0]["content_hash_verified"] is True
     assert dry_run["candidates"][0]["recovered_fields"] == ["content"]
 
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         unchanged = connection.execute(
             "SELECT content, source_urls_json, quality_report_json FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),
@@ -52,7 +71,7 @@ def test_repair_finds_corrupted_content_even_when_metadata_is_complete(tmp_path,
     assert applied["updated"] == 1
     assert applied["candidates"][0]["content_hash_verified"] is True
 
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         repaired = connection.execute(
             "SELECT content, content_sha256, source_urls_json, quality_report_json, failure_reason "
             "FROM temporary_knowledge_candidates WHERE id=?",
@@ -71,10 +90,11 @@ def test_hash_mismatch_preserves_content_but_recovers_independent_metadata(tmp_p
     db.init_databases()
 
     job = learning.create_job("Hash mismatch with recoverable metadata")
+    _create_legacy_job(job)
     expected = "Expected original content that is no longer present."
     corrupted = "Non-empty content with a different digest."
     quality = {"quality_retained": True, "source": "durable-job"}
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET lesson=?, quality_json=? WHERE id=?",
             ("Different durable lesson must not be substituted.", json.dumps(quality), job["id"]),
@@ -104,7 +124,7 @@ def test_hash_mismatch_preserves_content_but_recovers_independent_metadata(tmp_p
     assert "content" not in result["candidates"][0]["recovered_fields"]
     assert set(result["candidates"][0]["recovered_fields"]) == {"source_urls", "quality_report"}
 
-    with db.learning_connection() as connection:
+    with _legacy_learning_connection() as connection:
         row = connection.execute(
             "SELECT content, source_urls_json, quality_report_json FROM temporary_knowledge_candidates WHERE id=?",
             (candidate_id,),

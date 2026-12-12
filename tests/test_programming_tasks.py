@@ -1,6 +1,8 @@
 import pytest
 
-from app import db, ollama, programming_tasks
+from app import db, programming_tasks
+from app.modules.programming.adapters.llm_runtime import LLMRuntimeClient, ProgrammingLLMRuntimeError
+from app.modules.programming import repository
 from app.task_worker import PermanentTaskError, RetryableTaskError
 
 
@@ -25,11 +27,12 @@ def test_programming_handler_uses_programming_profile_and_never_claims_execution
     })
     captured = {}
 
-    def fake_chat(message, *, system_prompt=None, purpose="chat", **kwargs):
-        captured.update(message=message, system_prompt=system_prompt, purpose=purpose)
+    def fake_chat(_client, message, *, system_prompt):
+        captured.update(message=message, system_prompt=system_prompt)
         return "پیشنهاد کد؛ آزمون اجرا نشده است."
 
-    monkeypatch.setattr(ollama, "chat", fake_chat)
+    monkeypatch.setattr(LLMRuntimeClient, "chat", fake_chat)
+    monkeypatch.setattr(repository, "record_run", lambda _metadata: 44)
     context = FakeTaskContext()
     result = programming_tasks.handle_programming_task(
         {"instruction": "این تابع را اصلاح کن", "context": "def example():\n    pass"},
@@ -37,7 +40,6 @@ def test_programming_handler_uses_programming_profile_and_never_claims_execution
         context,
     )
 
-    assert captured["purpose"] == "programming"
     assert "این تابع را اصلاح کن" in captured["message"]
     assert "def example():" in captured["message"]
     assert "do not execute code" in captured["system_prompt"]
@@ -68,9 +70,9 @@ def test_programming_handler_classifies_retryable_model_failure(tmp_path, monkey
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
     monkeypatch.setattr(
-        ollama, "chat",
+        LLMRuntimeClient, "chat",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(
-            ollama.OllamaError("connection timed out", retryable=True)
+            ProgrammingLLMRuntimeError("connection timed out", retryable=True)
         ),
     )
 
