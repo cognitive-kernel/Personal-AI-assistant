@@ -24,13 +24,6 @@ def collect_runner_status(*, native_state_enabled, execution_state_directory, pr
     return ollama_status.runner_status(process_iter=process_iter)
 
 
-def collect_storage_pending_status(*, storage_accessible, pending_work_status):
-    """Compose storage availability and pending-work status from injected ports."""
-    return {
-        "accessible": bool(storage_accessible()),
-        "pending_work": pending_work_status(),
-    }
-
 
 def _request(path: str, payload: dict[str, Any] | None = None, *, timeout: float = 4.0) -> dict[str, Any]:
     request = urllib.request.Request(
