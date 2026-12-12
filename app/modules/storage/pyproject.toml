@@ -3,11 +3,11 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "portable-storage-module"
+name = "portable-storage-primitives"
 version = "0.1.0"
-description = "Portable SQLite migration, backup API and storage primitives"
+description = "Portable SQLite migration, verified backup and restore primitives"
 requires-python = ">=3.10"
-dependencies = ["opentelemetry-api>=1.44,<1.46"]
+dependencies = []
 
 [tool.setuptools]
 packages = ["storage", "storage.api", "storage.application", "storage.infrastructure"]
