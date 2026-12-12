@@ -12,12 +12,27 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
         FactualReviewedClaimsPersistRequest,
     )
 
+    # The handlers are composed on the public router, not exported as module
+    # globals. Build the real router with inert ports for routes that these
+    # focused tests do not invoke, then call its versioned persistence/retrieval
+    # handlers directly.
+    knowledge_router = knowledge_routes.create_factual_router(
+        factual_source_checks=object(),
+        factual_verification_tasks=object(),
+        sandbox_consent=object(),
+        sandbox_tasks=object(),
+        task_manager=object(),
+        active_claim_ids_provider=lambda: set(),
+        get_settings=lambda: {},
+        require_client=lambda: None,
+    )
+
     def persist_reviewed_claims(**payload: Any) -> int:
         request = FactualReviewedClaimsPersistRequest(
             contract_version=1,
             **payload,
         )
-        response = knowledge_routes.persist_reviewed_factual_claims(request)
+        response = knowledge_router.persist_reviewed_factual_claims(request)
         return int(response["persisted_claim_count"])
 
     def retrieve_factual_knowledge(
@@ -34,7 +49,7 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
             environment_name=environment_name,
             environment_version=environment_version,
         )
-        response = knowledge_routes.retrieve_verified_factual_knowledge(request)
+        response = knowledge_router.retrieve_verified_factual_knowledge(request)
         return list(response.get("items", []))
 
     monkeypatch.setattr(
