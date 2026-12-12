@@ -70,7 +70,11 @@ def test_build_plan_uses_bounded_research_plan_inference(monkeypatch):
 
 def test_plan_handler_runs_steps_and_persists_progress(monkeypatch):
     plan = _plan()
-    monkeypatch.setattr(research_planner, "build_plan", lambda *_args, **_kwargs: plan)
+    monkeypatch.setattr(
+        research_planner._plan_api,
+        "build_research_plan",
+        lambda *_args, **_kwargs: plan,
+    )
     answers = []
     monkeypatch.setattr(
         chat_research,
@@ -107,8 +111,8 @@ def test_plan_handler_resumes_from_valid_checkpoint_without_repeating_completed_
         "next_step_index": 1,
     }
     monkeypatch.setattr(
-        research_planner,
-        "build_plan",
+        research_planner._plan_api,
+        "build_research_plan",
         lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("should resume saved plan")),
     )
     calls = []
