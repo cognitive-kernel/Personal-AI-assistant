@@ -123,7 +123,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
     if base is None:
         raise TaskRuntimeUnavailable("Task Runtime is disabled or not configured.")
     request = Request(
-        f"{base}/api/tasks/v1/{task_id}",
+        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}",
         headers=_headers(),
         method="GET",
     )
@@ -172,7 +172,7 @@ def save_checkpoint(
         "checkpoint": checkpoint,
     }
     request = Request(
-        f"{base}/api/tasks/v1/{task_id}/checkpoint",
+        f"{base}/api/tasks/v1/{quote(str(task_id), safe='')}/checkpoint",
         data=json.dumps(body, ensure_ascii=False, allow_nan=False).encode("utf-8"),
         headers=_headers(),
         method="POST",
