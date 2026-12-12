@@ -1,6 +1,6 @@
 # Task Runtime
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = false`. The package core is designed to install and run independently, but the application still registers a limited set of task handlers and maintenance callbacks in-process from the Host. Keep this flag false until those handlers move to owner-module HTTP/CLI endpoints and the integration gates pass.
 
 Standard-library-only durable task queue, event history, lease/fencing, checkpoint, task controls, serialization contracts, and worker-thread scheduler.
 
@@ -17,7 +17,22 @@ The former root imports remain compatibility aliases. Implementations live in th
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import the package as `task_runtime`. To install the optional HTTP server, run `python -m pip install '.[http]'`.
+Core package:
+
+```powershell
+python -m pip install .
+```
+
+Import the package as `task_runtime`. The distribution name is `portable-task-runtime-contracts`.
+
+Optional HTTP server:
+
+```powershell
+python -m pip install ".[http]"
+python -m task_runtime
+```
+
+The `task-runtime` console script is also installed and requires the `http` extra.
 
 ## Database ownership
 
@@ -27,21 +42,34 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 ## Integration boundary
 
-The worker-thread scheduler and allow-listed worker are included. `TaskWorker` accepts module-owned `HTTPTaskEndpoint` configuration and dispatches a versioned request containing task type, task ID, worker identity, lease epoch, payload, and checkpoint. It validates the response envelope and maps unavailable endpoints to retryable failures. `task_runtime.api.start_workers()` owns the worker lifecycle and rejects callable handlers; Host can pass only a JSON-compatible endpoint map declared through `TASK_RUNTIME_TASK_HANDLERS_JSON`. Research answer and plan tasks already use this HTTP boundary. Other task families still use transitional in-process Host adapters and must be moved to module-owned HTTP/CLI endpoints before Task Runtime can be marked fully standalone.
+The package core has no Host imports and no mandatory third-party runtime dependencies. The worker-thread scheduler accepts an injected worker factory; the standalone worker service accepts only a JSON-compatible endpoint map declared through `TASK_RUNTIME_TASK_HANDLERS_JSON`, rejects callable handlers, and owns its worker lifecycle.
 
-The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
+The Host is the composition root and imports Task Runtime through compatibility adapters. Current module-owned HTTP task dispatch is used for:
 
-The module remains `standalone = false` until all module-independence acceptance gates pass. Queue storage, API, authentication, mutation guard, scripts, tests, and SQLite schema are module-owned. Research execution has been moved to versioned HTTP; Learning, Programming, Sandbox, Experience, Knowledge, Cloud Resources, and remaining task families still have transitional in-process handler registrations. The optional legacy importer remains available for a pre-existing queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item.
+- Research answer and plan
+- Learning practical assessment
+- Programming assistance
+- Cloud Resources discovery
+- Sandbox Python and language execution
+- Experience tests
+
+The following registrations still use transitional in-process Host adapters and block final standalone acceptance:
+
+- Learning job, curriculum, candidate review, sandbox review
+- Knowledge validation and Learning knowledge-graph review
+- Factual claim verification
+- Host maintenance callbacks for Learning runtime maintenance and sandbox language-runner cleanup
+
+These handlers must move to versioned HTTP/CLI endpoints owned by their respective modules. Task Runtime must not import those modules or their Host implementations to execute them. The Host may continue to compose the modules through public contracts.
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. Run `python -m task_runtime` to start the standalone HTTP service; it listens on `127.0.0.1:8081` by default and accepts `TASK_RUNTIME_API_HOST` / `TASK_RUNTIME_API_PORT` overrides. `task_runtime.api.start_workers()` and `stop_workers()` own the worker lifecycle. Host may supply only a JSON-compatible mapping of task types to external HTTP endpoint configuration; callable handlers and Host maintenance callbacks are rejected. The configuration contract and environment variables are documented in the `[worker]` section of `module.toml`.
+Install `python -m pip install ".[http]"` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. The server listens on `127.0.0.1:8081` by default and accepts `TASK_RUNTIME_API_HOST` / `TASK_RUNTIME_API_PORT` overrides. `task_runtime.api.start_workers()` and `stop_workers()` own the worker lifecycle. Host may supply only a JSON-compatible mapping of task types to external HTTP endpoint configuration; callable handlers and Host maintenance callbacks are rejected. The configuration contract and environment variables are documented in the `[worker]` section of `module.toml`.
 
 ## Tests
 
-Run `python -m pytest tests`.
-
+Run `python -m pip install ".[test]"` followed by `python -m pytest tests`. The core package can be installed with `--no-deps` and imported without FastAPI, Pydantic, Uvicorn, or the Host package.
 
 ## Host compatibility
 
-The legacy `app.task_manager`, queue-store, lease-manager and control-manager imports now delegate to this module's application/domain/infrastructure APIs. They no longer use the Host-wide SQLite database; Task Runtime owns its queue, leases, checkpoints and events through `TASK_RUNTIME_DB_PATH`.
+The legacy `app.task_manager`, queue-store, lease-manager and control-manager imports delegate to this module's application/domain/infrastructure APIs. They no longer use the Host-wide SQLite database; Task Runtime owns its queue, leases, checkpoints and events through `TASK_RUNTIME_DB_PATH`.
