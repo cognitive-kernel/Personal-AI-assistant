@@ -129,7 +129,9 @@ def test_chat_client_uses_versioned_conversation_endpoints(monkeypatch):
         {"role": "assistant", "content": "answer"},
     ]
     request, _timeout = opener.requests[0]
-    assert request.full_url == "http://127.0.0.1:8000/api/chat/v1/conversations/22/messages"
+    assert request.full_url == "http://127.0.0.1:8000/api/chat/v1/conversations/messages"
+    assert request.get_method() == "POST"
+    assert json.loads(request.data) == {"action": "get", "conversation_id": 22}
     assert request.get_header("X-contract-version") == "1"
     assert request.get_header("Authorization") == "Bearer chat-token"
 
@@ -140,7 +142,14 @@ def test_chat_client_uses_versioned_conversation_endpoints(monkeypatch):
     monkeypatch.setattr(chat_client, "build_opener", lambda *_args: append_opener)
     message = chat_client.append_assistant_message(22, "result", task_id=14)
     assert message["id"] == 30
-    assert json.loads(append_opener.requests[0][0].data)["task_id"] == 14
+    assert append_opener.requests[0][0].full_url == "http://127.0.0.1:8000/api/chat/v1/conversations/messages"
+    assert json.loads(append_opener.requests[0][0].data) == {
+        "role": "assistant",
+        "content": "result",
+        "task_id": 14,
+        "action": "append",
+        "conversation_id": 22,
+    }
 
 
 def test_research_task_binds_checkpoint_and_chat_persistence_to_module_clients(monkeypatch):
