@@ -123,22 +123,19 @@ def chat_conversation_messages(
         }
     if request.role is None or request.content is None:
         raise HTTPException(status_code=422, detail="Message role and content are required.")
-    if request.role == "user":
-        if request.task_id is not None:
-            raise HTTPException(status_code=422, detail="User messages cannot carry a task ID.")
-        try:
+    if request.role == "user" and request.task_id is not None:
+        raise HTTPException(status_code=422, detail="User messages cannot carry a task ID.")
+    try:
+        if request.role == "user":
             message = history.append_user_message(request.conversation_id, request.content)
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
-    else:
-        try:
+        else:
             message = history.append_assistant_message(
                 request.conversation_id,
                 request.content,
                 task_id=request.task_id,
             )
-        except KeyError as exc:
-            raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"contract_version": 1, "message": message}
