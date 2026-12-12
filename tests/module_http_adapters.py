@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 import uvicorn
+from app import main as host_main
 
 
 def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
@@ -92,6 +93,8 @@ def bridge_learning_experience(monkeypatch: Any) -> None:
 @contextmanager
 def live_host_app_client(monkeypatch: Any, app: Any):
     """Run the Host on loopback so module-owned HTTP workers exercise real routes."""
+    # Clear worker lanes left by preceding TestClient-based tests before starting a real server.
+    host_main.shutdown()
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = int(listener.getsockname()[1])
