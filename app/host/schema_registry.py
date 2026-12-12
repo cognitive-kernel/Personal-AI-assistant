@@ -400,15 +400,14 @@ def fingerprint_for_version(migrations: Iterable[Migration], version: int) -> st
         return schema_fingerprint(connection)
 
 
-# Version 58 moves the Self-improvement proposal ledger to its private database.
-# The verified transfer drops these two legacy tables after the normal migration
-# runner has recorded version 58, so that exact post-transfer schema is also valid
-# at version 58. Other schema differences remain fail-closed.
-_LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION = 58
+# Version 59 retires the legacy Self-improvement proposal ledger after its
+# verified transfer to the module-owned database. Fingerprint the exact current
+# post-cutover schema, not the pre-cutover version-58 layout.
+_LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION = 59
 
 
 def fingerprint_for_learning_post_self_improvement_cutover() -> str:
-    """Return the exact schema fingerprint after the verified version-58 ledger transfer."""
+    """Return the exact schema fingerprint after the verified version-59 ledger transfer."""
     selected = tuple(
         migration for migration in LEARNING_MIGRATIONS
         if migration.version <= _LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION
