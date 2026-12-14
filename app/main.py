@@ -582,10 +582,6 @@ class SettingsPatch(BaseModel):
     values: dict[str, Any]
     temporary: StrictBool = False
 
-class LearningRequest(BaseModel):
-    topic: str = Field(min_length=1, max_length=300)
-    source_text: str | None = Field(default=None, max_length=100000)
-
 class LearningCurriculumRequest(BaseModel):
     topic: str = Field(min_length=1, max_length=300)
     batch_size: StrictInt = Field(default=24, ge=8, le=40)
@@ -1012,13 +1008,6 @@ def create_researched_learning_course(request: LearningCurriculumRequest) -> dic
         "message": "پژوهش وب و ساخت فهرست سرفصل‌ها در صف پایدار ثبت شد.",
     }
 
-
-@app.post("/api/learning/jobs", status_code=202)
-def create_learning_job(request: LearningRequest) -> dict[str, Any]:
-    try:
-        return learning.submit_job(request.topic, request.source_text)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 @app.get("/api/learning/jobs")
 def learning_jobs(limit: int = Query(default=50, ge=1, le=200)) -> dict[str, Any]:
