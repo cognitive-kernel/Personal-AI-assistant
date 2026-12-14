@@ -1362,7 +1362,14 @@ def run_job(
                     job_id,
                 )
     except Exception as exc:
-        safe_error = _safe_learning_error_summary(exc)
+        if isinstance(exc, LearningError):
+            # LearningError messages are curated application diagnostics; preserve them.
+            safe_error = str(exc)[:1000]
+            public_error = str(exc)
+        else:
+            # Provider/transport exceptions may contain raw upstream response details.
+            safe_error = _safe_learning_error_summary(exc)
+            public_error = f"Learning job {job_id} failed."
         with learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             if task_context is not None:
@@ -1373,7 +1380,7 @@ def run_job(
                 )
             conn.execute("UPDATE learning_jobs SET status='failed', error=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='running'",
                          (safe_error, job_id))
-        raise LearningError(f"Learning job {job_id} failed.") from exc
+        raise LearningError(public_error) from exc
 
 def get_job(job_id: int) -> dict[str, Any]:
     with learning_connection() as conn:
