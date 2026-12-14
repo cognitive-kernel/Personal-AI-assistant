@@ -2,7 +2,7 @@ import sqlite3
 
 import pytest
 
-from app.modules.cloud_quota.database import (
+from cloud_quota.database import (
     Migration, ModuleDatabaseError, UntrackedSchemaError,
     connection, database_path, initialize_store,
 )
