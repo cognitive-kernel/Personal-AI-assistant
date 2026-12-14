@@ -9,7 +9,8 @@ standalone = false
 package = "portable-cloud-quota-module"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2"]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
 services = ["Oracle Cloud CLI (optional, for OCI queries)", "Kaggle CLI (optional, for Kaggle queries)"]
 
 [capabilities]
