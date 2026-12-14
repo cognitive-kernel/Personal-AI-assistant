@@ -35,6 +35,38 @@ def _success_responses(operation: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _join_route_path(prefix: str, path: str) -> str:
+    if not prefix:
+        return path
+    if not path or path == "/":
+        return prefix.rstrip("/") or "/"
+    return f"{prefix.rstrip('/')}/{path.lstrip('/')}"
+
+
+def _iter_api_routes(application, prefix: str = "", visited: set[int] | None = None):
+    """Walk direct and mounted routers, including module-owned route classes."""
+    if visited is None:
+        visited = set()
+    marker = id(application)
+    if marker in visited:
+        return
+    visited.add(marker)
+    for route in getattr(application, "routes", ()):
+        path = getattr(route, "path", None)
+        if not isinstance(path, str):
+            continue
+        full_path = _join_route_path(prefix, path)
+        endpoint = getattr(route, "endpoint", None)
+        methods = getattr(route, "methods", None)
+        if endpoint is not None and methods:
+            if full_path.startswith("/api/"):
+                yield route, full_path
+            continue
+        child = getattr(route, "app", None)
+        if child is not None and hasattr(child, "routes"):
+            yield from _iter_api_routes(child, full_path, visited)
+
+
 def build_api_contract_inventory(application=app) -> dict[str, Any]:
     """Return a deterministic, read-only inventory of every registered /api route."""
     openapi = application.openapi()
@@ -43,15 +75,14 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
     route_keys: Counter[tuple[str, str]] = Counter()
     operation_ids: defaultdict[str, list[str]] = defaultdict(list)
 
-    for route in application.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api/"):
-            continue
+    route_type_counts = Counter(type(route).__name__ for route in application.routes)
+    for route, route_path in _iter_api_routes(application):
         endpoint = route.endpoint
-        methods = sorted((route.methods or set()) & _HTTP_METHODS)
+        methods = sorted({str(method).upper() for method in (getattr(route, "methods", None) or set())} & _HTTP_METHODS)
         for method in methods:
-            key = (method, route.path)
+            key = (method, route_path)
             route_keys[key] += 1
-            operation = openapi_paths.get(route.path, {}).get(method.lower())
+            operation = openapi_paths.get(route_path, {}).get(method.lower())
             if operation:
                 operation_id = operation.get("operationId")
                 if operation_id:
@@ -93,15 +124,15 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
             route_entries.append(
                 {
                     "method": method,
-                    "path": route.path,
+                    "path": route_path,
                     "endpoint": f"{endpoint.__module__}.{endpoint.__qualname__}",
-                    "route_name": route.name,
+                    "route_name": getattr(route, "name", getattr(endpoint, "__name__", None)),
                     "tags": tags,
                     "summary": summary,
-                    "include_in_schema": bool(route.include_in_schema),
+                    "include_in_schema": bool(getattr(route, "include_in_schema", True)),
                     "operation_id": operation_id,
-                    "status_code": route.status_code,
-                    "response_model": _schema_name(route.response_model),
+                    "status_code": getattr(route, "status_code", None),
+                    "response_model": _schema_name(getattr(route, "response_model", None)),
                     "request_body_required": bool(request_body.get("required", False)),
                     "request_body_schemas": request_schemas,
                     "parameters": parameters,
@@ -173,6 +204,8 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
         },
         "summary": {
             "api_operations": len(route_entries),
+            "top_level_route_count": len(application.routes),
+            "top_level_route_types": dict(sorted(route_type_counts.items())),
             "documented_api_operations": len(documented_operations),
             "api_paths": len({item["path"] for item in route_entries}),
             "mutating_operations": sum(item["mutating"] for item in route_entries),
