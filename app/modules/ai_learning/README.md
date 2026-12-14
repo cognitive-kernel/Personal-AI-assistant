@@ -1,8 +1,19 @@
 # AI Learning module
 
-> **Release status:** `standalone = false`. The package has its own ASGI application, SQLite store, Ollama HTTP client, and optional browser subprocess, but the Host compatibility layer still injects Host database settings and an in-process Ollama callable. Replace that injection with versioned configuration data before standalone acceptance.
+> **Release status:** `standalone = false`. The package core is now installable without FastAPI/Pydantic or browser dependencies. Host composition and repository-level acceptance remain separate release gates; the Host adapter still composes local services and is not part of this distribution.
 
-This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, and private database. Install it with `python -m pip install .` from this directory and import its APIs from `ai_learning`.
+This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, private database, browser automation, API and dashboard assets. Distribution: `portable-ai-learning`; import package: `ai_learning`; Python: `>=3.10`.
+
+## Installation and optional capabilities
+
+The core has no mandatory third-party runtime dependencies. Install core with `python -m pip install .`. Install only the required optional capability:
+
+- HTTP routes: `python -m pip install '.[http]'`
+- Standalone ASGI server: `python -m pip install '.[server]'`
+- Tests: `python -m pip install '.[test]'`
+- Browser automation: `python -m pip install '.[browser]'`
+
+FastAPI, Pydantic, Uvicorn, HTTP test clients and Playwright are not required for core import, evaluation or private database operations.
 
 ## Owned resources
 
