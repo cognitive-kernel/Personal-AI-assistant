@@ -66,3 +66,26 @@ def test_runtime_configuration_rejects_missing_settings_provider():
         assert "settings_provider" in str(exc)
     else:
         raise AssertionError("Invalid Host settings port was accepted.")
+
+
+def test_host_adapter_uses_public_composition_contract():
+    import ast
+    from pathlib import Path
+
+    adapter = Path(__file__).parents[3] / "host" / "adapters" / "learning" / "service.py"
+    tree = ast.parse(adapter.read_text(encoding="utf-8"))
+
+    private_patches = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            continue
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if (
+                isinstance(target, ast.Attribute)
+                and isinstance(target.value, ast.Name)
+                and target.value.id == "_implementation"
+            ):
+                private_patches.append(target.attr)
+
+    assert private_patches == []
