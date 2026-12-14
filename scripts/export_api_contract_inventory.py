@@ -93,7 +93,7 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
     app_endpoint_keys: set[tuple[str, str, str, str]] = set()
     router_endpoint_keys: set[tuple[str, str, str, str]] = set()
     for source_name, source in route_sources:
-        for route, route_path in _iter_api_routes(source):
+        for route, route_path in _iter_api_routes(source, prefix=getattr(source, "prefix", "")):
             endpoint = route.endpoint
             endpoint_module = getattr(endpoint, "__module__", type(endpoint).__module__)
             endpoint_name = getattr(endpoint, "__qualname__", type(endpoint).__qualname__)
@@ -109,66 +109,66 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
                 key = (method, route_path)
                 route_keys[key] += 1
                 operation = openapi_paths.get(route_path, {}).get(method.lower())
-            if operation:
-                operation_id = operation.get("operationId")
-                if operation_id:
-                    operation_ids[operation_id].append(f"{method} {route.path}")
-                parameters = [
-                    {
-                        "name": item.get("name"),
-                        "in": item.get("in"),
-                        "required": bool(item.get("required", False)),
-                        "schema": item.get("schema", {}),
-                    }
-                    for item in operation.get("parameters", [])
-                ]
-                request_body = operation.get("requestBody") or {}
-                body_content = request_body.get("content") or {}
-                request_schemas = {
-                    media_type: value.get("schema", {})
-                    for media_type, value in sorted(body_content.items())
-                }
-                success_responses = _success_responses(operation)
-                response_schemas = {}
-                for code, response in sorted(success_responses.items()):
-                    response_schemas[code] = {
+                if operation:
+                    operation_id = operation.get("operationId")
+                    if operation_id:
+                        operation_ids[operation_id].append(f"{method} {route_path}")
+                    parameters = [
+                        {
+                            "name": item.get("name"),
+                            "in": item.get("in"),
+                            "required": bool(item.get("required", False)),
+                            "schema": item.get("schema", {}),
+                        }
+                        for item in operation.get("parameters", [])
+                    ]
+                    request_body = operation.get("requestBody") or {}
+                    body_content = request_body.get("content") or {}
+                    request_schemas = {
                         media_type: value.get("schema", {})
-                        for media_type, value in sorted((response.get("content") or {}).items())
+                        for media_type, value in sorted(body_content.items())
                     }
-                summary = operation.get("summary")
-                tags = operation.get("tags", [])
-            else:
-                operation_id = None
-                parameters = []
-                request_body = {}
-                request_schemas = {}
-                success_responses = {}
-                response_schemas = {}
-                summary = None
-                tags = []
+                    success_responses = _success_responses(operation)
+                    response_schemas = {}
+                    for code, response in sorted(success_responses.items()):
+                        response_schemas[code] = {
+                            media_type: value.get("schema", {})
+                            for media_type, value in sorted((response.get("content") or {}).items())
+                        }
+                    summary = operation.get("summary")
+                    tags = operation.get("tags", [])
+                else:
+                    operation_id = None
+                    parameters = []
+                    request_body = {}
+                    request_schemas = {}
+                    success_responses = {}
+                    response_schemas = {}
+                    summary = None
+                    tags = []
 
-            route_entries.append(
-                {
-                    "method": method,
-                    "path": route_path,
-                    "endpoint": (
-                        f"{getattr(endpoint, '__module__', type(endpoint).__module__)}."
-                        f"{getattr(endpoint, '__qualname__', type(endpoint).__qualname__)}"
-                    ),
-                    "route_name": getattr(route, "name", getattr(endpoint, "__name__", None)),
-                    "tags": tags,
-                    "summary": summary,
-                    "include_in_schema": bool(getattr(route, "include_in_schema", True)),
-                    "operation_id": operation_id,
-                    "status_code": getattr(route, "status_code", None),
-                    "response_model": _schema_name(getattr(route, "response_model", None)),
-                    "request_body_required": bool(request_body.get("required", False)),
-                    "request_body_schemas": request_schemas,
-                    "parameters": parameters,
-                    "success_response_schemas": response_schemas,
-                    "mutating": method not in {"GET", "HEAD", "OPTIONS"},
-                }
-            )
+                route_entries.append(
+                    {
+                        "method": method,
+                        "path": route_path,
+                        "endpoint": (
+                            f"{getattr(endpoint, '__module__', type(endpoint).__module__)}."
+                            f"{getattr(endpoint, '__qualname__', type(endpoint).__qualname__)}"
+                        ),
+                        "route_name": getattr(route, "name", getattr(endpoint, "__name__", None)),
+                        "tags": tags,
+                        "summary": summary,
+                        "include_in_schema": bool(getattr(route, "include_in_schema", True)),
+                        "operation_id": operation_id,
+                        "status_code": getattr(route, "status_code", None),
+                        "response_model": _schema_name(getattr(route, "response_model", None)),
+                        "request_body_required": bool(request_body.get("required", False)),
+                        "request_body_schemas": request_schemas,
+                        "parameters": parameters,
+                        "success_response_schemas": response_schemas,
+                        "mutating": method not in {"GET", "HEAD", "OPTIONS"},
+                    }
+                )
 
     documented_operations = []
     for path, path_item in sorted(openapi_paths.items()):
