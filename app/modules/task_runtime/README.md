@@ -54,7 +54,7 @@ only the embedded worker lanes and preserves the existing embedded default for
 backwards compatibility. Start the dedicated process from the repository root:
 
 ```bash
-python scripts/run_task_runtime_service.py
+python scripts/run_external_workers.py
 ```
 
 The service binds to loopback only (default `127.0.0.1:8081`). Configure
