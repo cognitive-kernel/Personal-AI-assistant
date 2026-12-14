@@ -825,3 +825,30 @@ The subsequent documentation-only evidence update does not change runtime code a
 - Extracted shared repository/process/host helpers and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`; the facade retains compatibility wrappers only. Broker cleanup-owner selection now belongs to the cleanup service.
 
 - Extracted HTTP endpoint definitions into `app/autonomous_engineering_routes.py`. The Facade now composes the router and re-exports historical route-handler names through compatibility aliases; feature routes resolve injected dependencies at request time so existing monkeypatch seams remain active.
+
+
+## 2026-12-14 — بازبینی مجدد وضعیت واقعی main
+
+- مبنای این بازبینی: `main` در SHA `7860a3c994cabf734aae1c14753305358376da7c`. این یادداشت فقط شواهد قابل مشاهده در مخزن و GitHub Actions را ثبت می‌کند؛ جایگزین پذیرش عملیاتی یا بررسی روی میزبان هدف نیست.
+- وضعیت CI همین SHA هنگام ثبت: Linux full test موفق؛ Windows storage regressions موفق؛ Browser E2E موفق؛ CodeQL موفق؛ Dependency Audit موفق؛ Independent Module Tests موفق. job کامل Windows هنوز `in_progress` بود و تا پایان آن نمی‌توان CI کامل را سبز اعلام کرد.
+- workflow مربوط به Autonomous Engineering با run `49227940634` با نتیجهٔ failure ثبت شده، اما GitHub برای آن هیچ jobی برنگرداند. علت شکست از شواهد فعلی مشخص نیست و باید جداگانه با check-run/log قابل دسترس بررسی شود؛ علت حدس زده نمی‌شود.
+- API contract inventory در تغییر ادغام‌شدهٔ #929 شامل ۲۸۳ operation و ۲۴۷ path است؛ duplicate operation ID، duplicate route key، route مستندنشده، پارامتر integer بدون حداقل مثبت و limit بدون bounds گزارش نشده‌اند. ۱۴ route با `include_in_schema=False` از OpenAPI خارج‌اند و ۵۰ عملیات تغییردهنده بدون request body در صف بازبینی موردی‌اند؛ نبود body به‌تنهایی defect محسوب نمی‌شود.
+- ممیزی import/ownership روی مبنای فعلی، blocker ایستای بین‌ماژولی را گزارش نکرده است؛ این نتیجه، استقلال رفتاری/runtime را ثابت نمی‌کند.
+- هر ۱۷ ماژول موجود در `app/modules/` هنوز در `module.toml` مقدار `standalone = false` دارند. تست نصب/اجرای مستقل CI به‌تنهایی مجوز تغییر این پرچم نیست.
+- Task Runtime هنوز به‌طور کامل از Host جدا نشده است: `app/main.py` در startup دیتابیس صف را initialize می‌کند، handlerها را از manifestها کشف می‌کند، worker laneها را با `start_worker_lanes()` در همان فرایند راه‌اندازی می‌کند و در shutdown با `stop_workers()` متوقف می‌کند. API و worker implementation در بستهٔ Task Runtime وجود دارند، اما lifecycle و bootstrap فعلی هنوز Host-driven است. README خود ماژول نیز transitional handlerهای Learning، Programming، Sandbox، Experience، Knowledge و Cloud Resources را ثبت کرده است.
+- در مخزن migration runnerهای checksumدار، تاریخچهٔ schema، backup پیش از upgrade و fail-closed برای schema ناشناخته وجود دارند. این بازبینی هیچ دیتابیس محلی/عملیاتی را باز نکرده و هیچ migration یا حذف دیتابیسی اجرا نکرده است؛ تست‌های fresh DB، upgrade، rollback، restore و multi-process باید برای هر ماژول با شواهد دقیق جداگانه تأیید شوند.
+- ۱۴ PR باز در این snapshot وجود داشت: #925 و #923 تا #913 به base قدیمی `refactor/independent-module-layout` متصل‌اند؛ #912 مستندات واگرا روی main و #911 تغییر حذف گروهی runهاست. هیچ‌یک صرفاً بر اساس mergeable metadata یا عنوان، آمادهٔ ادغام تلقی نمی‌شوند.
+- Issueهای #52 (بازبینی امنیت مستقل)، #290 (پذیرش نهایی و UI/عملیات) و #769 (بازاعتبارسنجی کارهای تاریخی) همچنان بازند؛ متن #769 خود snapshot قدیمی دارد و باید با وضعیت PRهای فعلی همگام شود.
+
+### کارهای باز بر اساس اولویت
+
+1. تکمیل و بررسی نتیجهٔ Windows full test روی SHA دقیق؛ تشخیص علت failure گردش‌کار Autonomous Engineering با evidence قابل دسترس.
+2. انتقال Task Runtime از lifecycle درون‌پردازه‌ای Host به سرویس/فرایند مستقل با قرارداد نسخه‌دار؛ حذف initialize/worker lifecycle مستقیم از Host فقط پس از اثبات مسیر جایگزین و regressionهای queue، lease، fencing، retry، checkpoint، shutdown و recovery.
+3. حذف تمام handlerهای transitional و تزریق callable/object بین Host و ماژول‌ها؛ جایگزینی با HTTP/CLI/file contract نسخه‌دار، همراه timeout، auth، retry، fallback و تست عدم دسترسی.
+4. اجرای clean-copy/install/start/stop و آزمون DB fresh/upgrade/rollback/restore برای هر ماژول؛ فقط پس از پذیرش کامل، تغییر جداگانهٔ `standalone = true` همان ماژول.
+5. بازبینی و به‌روزرسانی مستندات معماری/وضعیت که snapshotهای 2026-11-29 و 2026-12-08 را به‌عنوان وضعیت جاری نمایش می‌دهند.
+6. بازبینی PRهای قدیمی به‌صورت انتقال گزینشی commit/patch به شاخه‌های تازه از main؛ ممنوعیت ادغام مستقیم branchهای واگرا پابرجاست.
+7. تکمیل ماژول‌های مستقل فاقد بستهٔ مشخص در معماری هدف: زبان و ارتباطات، ریاضیات، بینایی و صوت، و هستهٔ مرکزی orchestration؛ ابتدا inventory قابلیت‌های موجود و مرزهای مسئولیت باید تعریف شود تا کد تکراری یا monolith جدید ایجاد نشود.
+8. تکمیل پذیرش UI RTL فارسی و accessibility، تست‌های واقعی مدل فارسی/انگلیسی با human adjudication، target-host Windows crash/restart/soak/rollback و بازبینی مستقل امنیت Issue #52.
+
+هیچ‌یک از موارد بالا با صرف وجود کد، موفقیت تست محدود یا خالی بودن دیتابیس بسته‌شده تلقی نمی‌شود.
