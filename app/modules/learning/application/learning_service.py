@@ -114,6 +114,13 @@ def configure_runtime(
     _cancel_learning_job_task = cancel_learning_job_task
 
 
+def cancel_job(job_id: int):
+    """Cancel a Learning job through the currently composed Task Runtime port."""
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        raise ValueError("job_id must be a positive integer.")
+    return _cancel_learning_job_task(job_id)
+
+
 def _request(*args, **kwargs):
     return ollama.request(*args, **kwargs)
 
