@@ -45,3 +45,28 @@ Run `python -m pytest tests`.
 ## Host compatibility
 
 The legacy `app.task_manager`, queue-store, lease-manager and control-manager imports now delegate to this module's application/domain/infrastructure APIs. They no longer use the Host-wide SQLite database; Task Runtime owns its queue, leases, checkpoints and events through `TASK_RUNTIME_DB_PATH`.
+
+## Dedicated worker process (opt-in)
+
+The Host can leave worker execution to a separate Task Runtime process. Set
+`TASK_RUNTIME_WORKER_MODE=external` in the Host environment; this suppresses
+only the embedded worker lanes and preserves the existing embedded default for
+backwards compatibility. Start the dedicated process from the repository root:
+
+```bash
+python scripts/run_task_runtime_service.py
+```
+
+The service binds to loopback only (default `127.0.0.1:8081`). Configure
+`TASK_RUNTIME_SERVICE_HOST` only with a loopback address and
+`TASK_RUNTIME_SERVICE_PORT` for the port. The Host and worker service MUST use
+the same absolute `TASK_RUNTIME_DB_PATH` and `TASK_RUNTIME_LOCK_PATH`; do not
+run them against different queue databases. Both processes must use the same
+module API origins and authentication environment variables. Module execution
+continues through manifest-declared versioned HTTP endpoints; no Python
+callables are transferred between processes.
+
+This is an opt-in process boundary, not yet a complete production supervisor:
+deployment automation, health-based restart policy, Windows service registration,
+and end-to-end multi-process crash/recovery acceptance remain required before
+external mode can become the default.
