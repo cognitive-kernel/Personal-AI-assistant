@@ -7,8 +7,6 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
-from fastapi.routing import APIRoute
-
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -125,7 +123,10 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
                 {
                     "method": method,
                     "path": route_path,
-                    "endpoint": f"{endpoint.__module__}.{endpoint.__qualname__}",
+                    "endpoint": (
+                        f"{getattr(endpoint, '__module__', type(endpoint).__module__)}."
+                        f"{getattr(endpoint, '__qualname__', type(endpoint).__qualname__)}"
+                    ),
                     "route_name": getattr(route, "name", getattr(endpoint, "__name__", None)),
                     "tags": tags,
                     "summary": summary,
