@@ -6,33 +6,101 @@ import sys
 from pathlib import Path
 
 
-def test_package_installs_and_imports_without_host_repository(tmp_path: Path) -> None:
-    module_root = Path(__file__).resolve().parents[1]
-    target = tmp_path / "target"
+def _install(module_root: Path, target: Path, extra: str | None = None) -> None:
     target.mkdir()
+    requirement = f".[{extra}]" if extra else str(module_root)
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), str(module_root)],
+        [sys.executable, "-m", "pip", "install", "--no-deps", "--target", str(target), requirement]
+        if extra is None
+        else [sys.executable, "-m", "pip", "install", "--target", str(target), requirement],
+        cwd=module_root if extra else None,
         check=True,
         capture_output=True,
         text=True,
     )
-    isolated_env = os.environ.copy()
-    isolated_env.pop("PYTHONPATH", None)
+
+
+def test_cloud_quota_core_installs_without_host_or_http_dependencies(tmp_path: Path) -> None:
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "core-target"
+    _install(module_root, target)
+    database = tmp_path / "cloud-quota.sqlite3"
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env["CLOUD_QUOTA_DB_PATH"] = str(database)
+    probe = (
+        "import importlib.util, sys; "
+        f"sys.path.insert(0, {str(target)!r}); "
+        "import cloud_quota; "
+        "from cloud_quota import provider_store; "
+        "assert callable(cloud_quota.parse_quota_csv) and callable(cloud_quota.parse_limits_json); "
+        "provider_store.initialize_store(); "
+        "assert provider_store.get_provider_consent()['enabled'] is False; "
+        "assert provider_store.get_oci_limit_consent()['enabled'] is False; "
+        "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
+        "assert all(importlib.util.find_spec(name) is None for name in ('fastapi','pydantic','uvicorn','httpx'))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", probe],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0, f"core smoke stdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    assert database.is_file()
+
+
+def test_http_extra_exposes_host_free_api_factory(tmp_path: Path) -> None:
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "http-target"
+    _install(module_root, target, "http")
+    probe = (
+        "import sys; "
+        f"sys.path.insert(0, {str(target)!r}); "
+        "from cloud_quota.api.routes import create_router; "
+        "from cloud_quota.api.app import create_app; "
+        "assert callable(create_router); "
+        "assert '/healthz' in create_app().openapi()['paths']"
+    )
     subprocess.run(
-        [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, r'%s'); import cloud_quota; from cloud_quota.api.routes import create_router; from cloud_quota.api.app import create_app; assert callable(create_router) and callable(create_app); import cloud_quota.oci_quota_client; import cloud_quota.kaggle_quota_client; assert callable(cloud_quota.fetch_service_limits); assert callable(cloud_quota.fetch_quota_snapshot); assert callable(cloud_quota.get_provider_consent); assert callable(cloud_quota.save_oci_limit_snapshot)" % target],
+        [sys.executable, "-I", "-S", "-c", probe],
         check=True,
         capture_output=True,
         text=True,
-        env=isolated_env,
+    )
+
+
+def test_server_extra_exposes_loopback_server_entrypoint(tmp_path: Path) -> None:
+    module_root = Path(__file__).resolve().parents[1]
+    target = tmp_path / "server-target"
+    _install(module_root, target, "server")
+    probe = (
+        "import sys; "
+        f"sys.path.insert(0, {str(target)!r}); "
+        "from importlib.metadata import distribution; "
+        "entries = distribution('portable-cloud-quota-module').entry_points; "
+        "assert any(entry.group == 'console_scripts' and entry.name == 'portable-cloud-quota' for entry in entries); "
+        "from cloud_quota.api.app import create_app; "
+        "assert '/api/cloud-resources/kaggle-quota' in create_app().openapi()['paths']"
+    )
+    subprocess.run(
+        [sys.executable, "-I", "-S", "-c", probe],
+        check=True,
+        capture_output=True,
+        text=True,
     )
 
 
 def test_cloud_quota_manifest_keeps_standalone_disabled_until_all_gates_pass():
-    from pathlib import Path
     manifest = (Path(__file__).resolve().parents[1] / "module.toml").read_text(encoding="utf-8")
+    pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
     assert "standalone = false" in manifest
     assert "standalone = true" not in manifest
-    assert "external = [\"fastapi>=0.110,<1\", \"pydantic>=2\"]" in manifest
+    assert "external = []" in manifest
     assert "[optional_dependencies.kaggle_cli]" in manifest
     assert "[optional_dependencies.oci_cli]" in manifest
     assert 'authentication = "module_owned_loopback_peer_and_optional_bearer"' in manifest
+    assert "dependencies = []" in pyproject
+    assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]' in pyproject
+    assert 'portable-cloud-quota = "cloud_quota.api.app:main"' in pyproject
