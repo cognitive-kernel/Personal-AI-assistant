@@ -7,15 +7,17 @@ name = "portable-cloud-quota-module"
 version = "1.0.0"
 description = "Standalone read-only OCI and Kaggle quota adapters"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "pydantic>=2"]
+dependencies = []
 
 [project.scripts]
 portable-cloud-quota = "cloud_quota.api.app:main"
 
 [project.optional-dependencies]
-test = ["pytest>=8", "httpx2>=2.0,<3.0"]
-server = ["uvicorn[standard]>=0.27,<1"]
+# httpx2 supplies the FastAPI TestClient dependency for isolated contract tests.
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
 
 [tool.setuptools]
 packages = ["cloud_quota", "cloud_quota.api", "cloud_quota.domain", "cloud_quota.adapters", "cloud_quota.infrastructure"]
-package-dir = { cloud_quota = "." }
+package-dir = { cloud_quota = ".", "cloud_quota.api" = "api", "cloud_quota.domain" = "domain", "cloud_quota.adapters" = "adapters", "cloud_quota.infrastructure" = "infrastructure" }
