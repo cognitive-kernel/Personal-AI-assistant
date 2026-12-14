@@ -73,6 +73,18 @@ def test_url_parser_rejects_any_userinfo_component(url):
         web_sources._parse_public_url(url)
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://[2001:4860::1%25eth0]/",
+        "https://[2001:4860::1%eth0]/",
+    ],
+)
+def test_url_parser_rejects_scoped_ipv6_zone_identifiers(url):
+    with pytest.raises(web_sources.SourceFetchError, match="IPv6 zone identifiers"):
+        web_sources._parse_public_url(url)
+
+
 def test_parse_public_url_wraps_malformed_ipv6_authority():
     with pytest.raises(web_sources.SourceFetchError, match="syntax"):
         web_sources._parse_public_url("https://[not-an-ip]/")
