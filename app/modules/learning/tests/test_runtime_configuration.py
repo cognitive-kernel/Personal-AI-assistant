@@ -43,10 +43,11 @@ def test_runtime_configuration_binds_host_ports_and_task_runtime(monkeypatch):
     assert learning_service.get_settings() == {"configured_by": "host"}
     assert learning_service.web_sources is web_sources
     assert learning_service.ollama is ollama
-    assert learning_service._enqueue_learning_job(41)["id"] == 41
+    assert learning_service._enqueue_learning_job(41, priority=7)["id"] == 41
     assert learning_service._cancel_learning_job_task(41)["status"] == "cancelled"
 
     assert enqueue_calls[0][0] == (41,)
+    assert enqueue_calls[0][1]["priority"] == 7
     assert enqueue_calls[0][1]["task_runtime"] is task_runtime
     assert enqueue_calls[0][1]["learning_connection"] is learning_service.learning_connection
     assert cancel_calls[0][0] == (41,)
