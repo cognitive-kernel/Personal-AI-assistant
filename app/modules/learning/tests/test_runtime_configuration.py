@@ -90,3 +90,27 @@ def test_host_adapter_uses_public_composition_contract():
                 private_patches.append(target.attr)
 
     assert private_patches == []
+
+    imports = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+    ]
+    assert not any(
+        node.module == "app" and any(alias.name == "learning_tasks" for alias in node.names)
+        for node in imports
+    )
+    assert "on_cancel=handle_task_cancelled" in adapter.read_text(encoding="utf-8")
+
+
+def test_public_task_cancel_callback_validates_and_delegates(monkeypatch):
+    from app.modules.learning.api import handle_task_cancelled
+
+    calls = []
+    monkeypatch.setattr(learning_service, "cancel_job", lambda job_id: calls.append(job_id) or {"id": job_id})
+
+    assert handle_task_cancelled(None) is None
+    assert handle_task_cancelled({"task_type": "other", "payload": {"job_id": 41}}) is None
+    assert handle_task_cancelled({"task_type": "learning.run_job", "payload": {"job_id": True}}) is None
+    assert handle_task_cancelled({"task_type": "learning.run_job", "payload": {"job_id": "41"}}) is None
+    assert handle_task_cancelled({"task_type": "learning.run_job", "payload": {"job_id": 41}}) == {"id": 41}
+    assert calls == [41]
