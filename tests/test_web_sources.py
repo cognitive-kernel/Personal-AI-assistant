@@ -85,6 +85,12 @@ def test_url_parser_rejects_scoped_ipv6_zone_identifiers(url):
         web_sources._parse_public_url(url)
 
 
+def test_public_unscoped_ipv6_literal_remains_allowed():
+    parsed = web_sources._validate_public_url("https://[2606:4700:4700::1111]/")
+
+    assert parsed.hostname == "2606:4700:4700::1111"
+
+
 def test_parse_public_url_wraps_malformed_ipv6_authority():
     with pytest.raises(web_sources.SourceFetchError, match="syntax"):
         web_sources._parse_public_url("https://[not-an-ip]/")
