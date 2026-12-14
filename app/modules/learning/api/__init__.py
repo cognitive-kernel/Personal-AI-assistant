@@ -49,7 +49,11 @@ def configure_host_ports(
     )
 
 
-def handle_task_cancelled(task: dict[str, Any]) -> Any | None:
+def handle_task_cancelled(
+    task: dict[str, Any],
+    *,
+    task_runtime: Any | None = None,
+) -> Any | None:
     """Synchronize a cancelled Host Task Runtime record with Learning's domain job."""
     if not isinstance(task, dict) or task.get("task_type") != "learning.run_job":
         return None
@@ -57,9 +61,19 @@ def handle_task_cancelled(task: dict[str, Any]) -> Any | None:
     job_id = payload.get("job_id") if isinstance(payload, dict) else None
     if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
         return None
-    from ..application import learning_service
+    if task_runtime is None:
+        from ..application import learning_service
 
-    return learning_service.cancel_job(job_id)
+        return learning_service.cancel_job(job_id)
+
+    from ..application import task_lifecycle
+    from ..infrastructure.database import learning_connection
+
+    return task_lifecycle.cancel_learning_job(
+        job_id,
+        task_runtime=task_runtime,
+        learning_connection=learning_connection,
+    )
 
 
 def get_module_settings() -> dict[str, Any]:
