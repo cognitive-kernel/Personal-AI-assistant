@@ -93,7 +93,7 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
     app_endpoint_keys: set[tuple[str, str, str, str]] = set()
     router_endpoint_keys: set[tuple[str, str, str, str]] = set()
     for source_name, source in route_sources:
-        for route, route_path in _iter_api_routes(source, prefix=getattr(source, "prefix", "")):
+        for route, route_path in _iter_api_routes(source):
             endpoint = route.endpoint
             endpoint_module = getattr(endpoint, "__module__", type(endpoint).__module__)
             endpoint_name = getattr(endpoint, "__qualname__", type(endpoint).__qualname__)
