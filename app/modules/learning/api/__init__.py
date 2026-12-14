@@ -55,7 +55,9 @@ def handle_task_cancelled(
     task_runtime: Any | None = None,
 ) -> Any | None:
     """Synchronize a cancelled Host Task Runtime record with Learning's domain job."""
-    if not isinstance(task, dict) or task.get("task_type") != "learning.run_job":
+    from ..application.task_lifecycle import LEARNING_TASK_TYPE
+
+    if not isinstance(task, dict) or task.get("task_type") != LEARNING_TASK_TYPE:
         return None
     payload = task.get("payload")
     job_id = payload.get("job_id") if isinstance(payload, dict) else None
