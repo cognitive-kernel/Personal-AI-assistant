@@ -49,6 +49,19 @@ def configure_host_ports(
     )
 
 
+def handle_task_cancelled(task: dict[str, Any]) -> Any | None:
+    """Synchronize a cancelled Host Task Runtime record with Learning's domain job."""
+    if not isinstance(task, dict) or task.get("task_type") != "learning.run_job":
+        return None
+    payload = task.get("payload")
+    job_id = payload.get("job_id") if isinstance(payload, dict) else None
+    if isinstance(job_id, bool) or not isinstance(job_id, int) or job_id < 1:
+        return None
+    from ..application import learning_service
+
+    return learning_service.cancel_job(job_id)
+
+
 def get_module_settings() -> dict[str, Any]:
     """Return Learning's module-owned default settings without Host composition."""
     from ..infrastructure.settings import get_settings
@@ -103,6 +116,7 @@ def configure_assessment_review(*, settings_provider, ollama_provider):
 
 __all__ = [
     "configure_host_ports",
+    "handle_task_cancelled",
     "get_module_settings",
     "get_storage_contract",
     "get_assessment_attempt",
