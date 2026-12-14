@@ -1,6 +1,7 @@
 """Host adapter that mounts Task Runtime's public standalone HTTP API."""
 from __future__ import annotations
 
+from app import task_manager as _host_task_runtime
 from app.modules.learning.api import handle_task_cancelled
 from app.modules.task_runtime.api import (
     TaskCreateRequest,
@@ -13,8 +14,13 @@ from app.modules.task_runtime.api import (
 )
 
 
+def _on_task_cancelled(task: dict):
+    """Pass the Host-owned Task Runtime port to Learning's public callback."""
+    return handle_task_cancelled(task, task_runtime=_host_task_runtime)
+
+
 FEATURE_MANAGED_TASK_TYPES = get_managed_task_types()
-router = create_router(on_cancel=handle_task_cancelled)
+router = create_router(on_cancel=_on_task_cancelled)
 
 # Transitional endpoint aliases for existing Host integrations.
 for _route in router.routes:
