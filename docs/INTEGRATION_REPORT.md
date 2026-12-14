@@ -124,7 +124,7 @@ PRهای قدیمی #462، #495، #459، #370، #369 و تلاش ادغام قد
 
 - اجرای کل `pytest` روی commit نهایی.
 - بررسی موفقیت workflowهای Linux و Windows، به‌علاوهٔ browser E2E و sandbox integration در محیطی که پیش‌نیازهای آن فراهم است.
-- بررسی خروجی `python scripts/generate_learning_artifacts.py --check` و `python scripts/check_import_cycles.py`.
+- بررسی خروجی `python -m app.modules.learning.scripts.generate_learning_artifacts --check` و `python scripts/check_import_cycles.py`.
 - اجرای backup و restore آزمایشی روی staging و تأیید حفظ داده‌ها.
 - fault-injection برای crash/retry/lease/cancel و بازیابی صف.
 - آزمون زندهٔ Ollama و ارزیابی کیفیت پاسخ با مجموعهٔ نسخه‌دار و داوری انسانی.

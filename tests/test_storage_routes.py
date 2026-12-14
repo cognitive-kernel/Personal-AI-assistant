@@ -1,16 +1,22 @@
 from fastapi.testclient import TestClient
 
-from app import cloud_resources, db
+from app import cloud_resources, db, task_manager
 from app.main import app
 
 
 def _isolate_app(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setattr(db.defaults, "database_backup_dir", str(tmp_path / "backups"))
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task_runtime.db"))
+    db.init_databases()
+    cloud_resources.initialize_store()
+    task_manager.initialize_task_store()
     monkeypatch.setattr(
         cloud_resources,
         "ensure_daily_discovery_scheduled",
@@ -30,7 +36,7 @@ def test_backup_api_requires_confirmation_and_creates_complete_verified_bundle(t
         assert body["status"] == "created"
         assert body["verified"] is True
         assert body["complete"] is True
-        assert body["database_roles"] == ["cloud_resources", "learning", "settings"]
+        assert body["database_roles"] == ["cloud_resources", "learning", "settings", "task_runtime"]
         assert str(tmp_path) not in created.text
 
         backup_dir = tmp_path / "backups" / body["id"]
@@ -38,6 +44,7 @@ def test_backup_api_requires_confirmation_and_creates_complete_verified_bundle(t
         assert (backup_dir / "settings.sqlite3").is_file()
         assert (backup_dir / "learning.sqlite3").is_file()
         assert (backup_dir / "cloud_resources.sqlite3").is_file()
+        assert (backup_dir / "task_runtime.sqlite3").is_file()
 
         listed = client.get("/api/storage/backups")
         assert listed.status_code == 200
@@ -82,6 +89,7 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
             tmp_path / "settings.db",
             tmp_path / "learning.db",
             tmp_path / "cloud_resources.db",
+            tmp_path / "task_runtime.db",
         ]
 
         def digests():
@@ -103,7 +111,7 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
         body = restored.json()
         assert body["status"] == "staged"
         assert body["source_backup_id"] == backup_id
-        assert body["database_roles"] == ["cloud_resources", "learning", "settings"]
+        assert body["database_roles"] == ["cloud_resources", "learning", "settings", "task_runtime"]
         assert body["verified"] is True
         assert body["live_databases_changed"] is False
         assert str(tmp_path) not in restored.text
@@ -111,7 +119,8 @@ def test_restore_api_stages_verified_backup_without_changing_live_databases(tmp_
         assert (staging_dir / "settings.sqlite3").is_file()
         assert (staging_dir / "learning.sqlite3").is_file()
         assert (staging_dir / "cloud_resources.sqlite3").is_file()
-        for name in ("settings.sqlite3", "learning.sqlite3", "cloud_resources.sqlite3"):
+        assert (staging_dir / "task_runtime.sqlite3").is_file()
+        for name in ("settings.sqlite3", "learning.sqlite3", "cloud_resources.sqlite3", "task_runtime.sqlite3"):
             with sqlite3.connect(staging_dir / name) as connection:
                 assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert digests() == before

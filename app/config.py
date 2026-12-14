@@ -1,5 +1,6 @@
 from __future__ import annotations
 import os
+from pathlib import Path
 from dataclasses import dataclass
 from dotenv import load_dotenv
 
@@ -31,7 +32,10 @@ class Defaults:
     factual_review_ollama_model: str = os.getenv("FACTUAL_REVIEW_OLLAMA_MODEL", "")
     settings_db_path: str = os.getenv("SETTINGS_DB_PATH", "data/settings.db")
     learning_db_path: str = os.getenv("LEARNING_DB_PATH", "data/learning.db")
-    cloud_resources_db_path: str = os.getenv("CLOUD_RESOURCES_DB_PATH", "data/cloud_resources.db")
+    cloud_resources_db_path: str = os.getenv(
+        "CLOUD_RESOURCES_DB_PATH",
+        str(Path(__file__).resolve().parent / "modules" / "cloud_resources" / "cloud_resources.sqlite3"),
+    )
     database_backup_dir: str = os.getenv("DATABASE_BACKUP_DIR", "data/backups")
     database_backup_interval_hours: int = _int_env("DATABASE_BACKUP_INTERVAL_HOURS", 0)
     host: str = os.getenv("HOST", "127.0.0.1")

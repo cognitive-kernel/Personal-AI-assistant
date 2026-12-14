@@ -1,26 +1,7 @@
-from __future__ import annotations
+"""Compatibility alias for Autonomous Engineering checkpoint_lock."""
+from importlib import import_module as _import_module
+import sys as _sys
 
-from contextlib import contextmanager
-from pathlib import Path
-from typing import Iterator
-
-from .autonomous_engineering_state import exclusive_file_lock
-
-
-LOCK_FILE_NAME = "autonomous-checkpoint-store.lock"
-
-
-@contextmanager
-def checkpoint_store_lock(
-    state_directory: Path,
-    *,
-    timeout_seconds: float = 10.0,
-) -> Iterator[None]:
-    """Own checkpoint-store mutation/lifetime using the shared OS lock primitive."""
-    lock_path = Path(state_directory) / LOCK_FILE_NAME
-    with exclusive_file_lock(
-        lock_path,
-        timeout_seconds=0.0 if timeout_seconds < 0 else timeout_seconds,
-        timeout_message="Timed out waiting for exclusive autonomous checkpoint-store ownership.",
-    ):
-        yield
+_prefix = f"{__package__}.modules.autonomous_engineering" if __package__ == "app" else __package__
+_implementation = _import_module(f"{_prefix}.infrastructure.checkpoint_lock")
+_sys.modules[__name__] = _implementation

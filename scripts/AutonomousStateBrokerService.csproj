@@ -12,9 +12,10 @@
     <DebugSymbols>false</DebugSymbols>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OutputPath>../app/modules/autonomous_engineering/scripts/windows/bin\</OutputPath>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="AutonomousStateBrokerService.cs" />
+    <Compile Include="../app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs" Link="AutonomousStateBrokerService.cs" />
     <Reference Include="System.ServiceProcess" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.IO.Pipes.AccessControl" />

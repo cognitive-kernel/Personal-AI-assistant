@@ -8,7 +8,7 @@ _ROOT = Path(__file__).resolve().parents[1]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from app.autonomous_engineering_state import (
+from app.modules.autonomous_engineering.infrastructure.state import (
     execution_state_directory as _resolve_execution_state_directory,
 )
 

@@ -2,12 +2,13 @@ import json
 
 import pytest
 
-from app import db, experience, ollama
+from app import db, experience, learning, ollama
 
 
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
 
@@ -85,9 +86,7 @@ def test_invalid_hypothesis_output_fails_closed_without_creating_records(
     with pytest.raises(ValueError):
         experience.propose_hypotheses("Topic", "A reproducible problem.")
 
-    with db.learning_connection() as connection:
-        count = connection.execute("SELECT COUNT(*) FROM learning_experiences").fetchone()[0]
-    assert count == 0
+    assert experience.list_experiences(limit=10) == []
 
 
 @pytest.mark.parametrize(
@@ -111,12 +110,21 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
     from app import learning
 
     job = learning.create_job("Retained source lesson")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'retained_after_review', ?)""",
             ("Cache consistency", "Retained knowledge content.", "web_retrieved", 1, job["id"]),
         ).lastrowid)
+    def retained_knowledge(knowledge_id):
+        with learning.learning_connection() as connection:
+            row = connection.execute(
+                "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
+                (knowledge_id,),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    monkeypatch.setattr(experience.learning_client, "get_retained_knowledge_item", retained_knowledge)
     monkeypatch.setattr(ollama, "chat", lambda *_args, **kwargs: json.dumps(_proposal()))
 
     items = experience.propose_hypotheses_from_retained_knowledge(
@@ -127,11 +135,7 @@ def test_experience_hypotheses_require_and_link_retained_knowledge(tmp_path, mon
     assert items[0]["originating_knowledge_id"] == knowledge_id
     assert items[0]["originating_knowledge_version"] == 1
     assert items[0]["status"] == "identified"
-    with db.learning_connection() as connection:
-        row = connection.execute(
-            "SELECT originating_knowledge_id FROM learning_experiences WHERE id=?",
-            (items[0]["id"],),
-        ).fetchone()
+    row = experience.get_experience(items[0]["id"])
     assert row["originating_knowledge_id"] == knowledge_id
 
 
@@ -140,12 +144,22 @@ def test_experience_hypotheses_do_not_start_from_unretained_knowledge(tmp_path, 
     from app import learning
 
     job = learning.create_job("Unretained source lesson")
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, ?, 'unverified', ?)""",
             ("Cache consistency", "Unverified content.", "web_retrieved", 1, job["id"]),
         ).lastrowid)
+
+    def retained_knowledge(knowledge_id):
+        with learning.learning_connection() as connection:
+            row = connection.execute(
+                "SELECT id, topic, content, status, version FROM knowledge_items WHERE id=?",
+                (knowledge_id,),
+            ).fetchone()
+        return dict(row) if row is not None else None
+
+    monkeypatch.setattr(experience.learning_client, "get_retained_knowledge_item", retained_knowledge)
 
     with pytest.raises(ValueError, match="requires retained_after_review"):
         experience.propose_hypotheses_from_retained_knowledge(

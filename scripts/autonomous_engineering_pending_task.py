@@ -1,42 +1,22 @@
+"""Host compatibility entrypoint; implementation is owned by Autonomous Engineering."""
 from __future__ import annotations
 
-from typing import Any
+from importlib import import_module
+from pathlib import Path
+import runpy
+import sys
 
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
-def _is_open_autonomous_pr(item: Any, repository: str) -> bool:
-    if not isinstance(item, dict):
-        return False
-    head = item.get("head") or {}
-    base = item.get("base") or {}
-    author = (item.get("user") or {}).get("login")
-    head_repo = (head.get("repo") or {}).get("full_name")
-    branch = head.get("ref")
-    return (
-        author == "github-actions[bot]"
-        and head_repo == repository
-        and isinstance(branch, str)
-        and branch.startswith("codex/local-engineering-")
-        and base.get("ref") == "main"
-        and item.get("state", "open") == "open"
-    )
-
-
-def validate_manual_task_submission(
-    *,
-    manual_task: str,
-    pending_task: str,
-    open_pull_requests: list[dict[str, Any]],
-    repository: str,
-) -> None:
-    """Prevent a new manual request from replacing work that is not yet accepted."""
-    if not manual_task:
-        return
-    if any(_is_open_autonomous_pr(item, repository) for item in open_pull_requests):
-        raise ValueError(
-            "A previous autonomous task PR is still open. Its exact task must be recovered "
-            "and accepted before another manual task can be queued."
-        )
-    if pending_task and pending_task != manual_task:
-        raise ValueError(
-            "Another manual task is still pending. It cannot be replaced before its verified merge."
-        )
+_TARGET = "app.modules.autonomous_engineering.scripts.autonomous_engineering_pending_task"
+if __name__ == "__main__":
+    runpy.run_module(_TARGET, run_name="__main__")
+else:
+    _implementation = import_module(_TARGET)
+    _parent_name, _, _child_name = __name__.rpartition(".")
+    _parent = sys.modules.get(_parent_name)
+    if _parent is not None:
+        setattr(_parent, _child_name, _implementation)
+    sys.modules[__name__] = _implementation

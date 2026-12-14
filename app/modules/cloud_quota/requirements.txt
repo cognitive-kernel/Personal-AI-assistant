@@ -1,0 +1,3 @@
+# Optional HTTP API dependencies; provider CLIs remain optional external executables.
+fastapi>=0.110,<1
+pydantic>=2

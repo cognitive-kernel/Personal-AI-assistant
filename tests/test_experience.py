@@ -6,6 +6,7 @@ from app import db, experience
 def setup_learning_db(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     experience.init_experience_tables()
 
@@ -138,6 +139,10 @@ def test_learning_generation_gets_bounded_failed_experience_warnings(tmp_path, m
     from app import learning
 
     setup_learning_db(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        learning.experience_client, "search_relevant_failures",
+        lambda query, *, limit=3: experience.search_relevant_failures(query, limit=limit),
+    )
     item = experience.create_experience(
         "Python candidate review",
         "Candidate 42 failed a sandbox output comparison.",
@@ -291,3 +296,39 @@ def test_experience_retrieval_treats_legacy_evidence_as_unknown_not_fresh(tmp_pa
     freshness = experience_retrieval._source_freshness(item)
     assert freshness["status"] == "stale_or_unknown"
     assert freshness["multiplier"] == 0.8
+
+
+def test_experience_task_fencing_uses_task_runtime_protocol_not_learning_database(
+    monkeypatch,
+):
+    from contextlib import contextmanager
+
+    calls = []
+
+    class TaskContext:
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            calls.append(("enter", expected_task_type, expected_payload))
+            yield lambda: calls.append(("assert",))
+            calls.append(("exit",))
+
+    monkeypatch.setattr(
+        db,
+        "learning_connection",
+        lambda: pytest.fail("Experience must not open or attach the Learning database"),
+    )
+    context = TaskContext()
+    with experience.task_mutation_guard(
+        context,
+        expected_task_type="experience.test",
+        expected_payload={"experience_id": 42},
+    ):
+        calls.append(("mutation",))
+
+    assert calls == [
+        ("enter", "experience.test", {"experience_id": 42}),
+        ("assert",),
+        ("mutation",),
+        ("assert",),
+        ("exit",),
+    ]

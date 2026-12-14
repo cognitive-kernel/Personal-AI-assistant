@@ -1,12 +1,15 @@
 import pytest
 
 from app import chat_feedback, chat_history, db
+from app.modules.chat import storage as chat_storage
 
 
 def _configure_databases(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
     db.init_databases()
 
 
@@ -25,7 +28,7 @@ def test_response_feedback_is_persistent_changeable_and_not_knowledge(tmp_path, 
     assert second["rating"] == 1
     messages = chat_history.list_messages(conversation["id"])
     assert messages[1]["feedback_rating"] == 1
-    with db.settings_connection() as connection:
+    with chat_storage.settings_connection() as connection:
         rows = connection.execute(
             "SELECT message_id, rating FROM chat_message_feedback"
         ).fetchall()

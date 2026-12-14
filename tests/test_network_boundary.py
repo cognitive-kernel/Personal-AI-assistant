@@ -5,6 +5,7 @@ from app.ai_learning import (
     config as ai_learning_config,
     routes as ai_learning_routes,
 )
+from app import db
 from app.main import app
 
 
@@ -41,7 +42,10 @@ def test_dns_rebinding_and_nonlocal_host_headers_cannot_access_local_app():
         assert response.json()["detail"] == "This application is available from localhost only."
 
 
-def test_supported_loopback_host_headers_remain_usable():
+def test_supported_loopback_host_headers_remain_usable(tmp_path, monkeypatch):
+    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    db.init_databases()
     client = TestClient(app, client=("127.0.0.1", 54321))
     for host in ("127.0.0.1:8000", "localhost:8000", "[::1]:8000"):
         response = client.get("/api/health", headers={"host": host})

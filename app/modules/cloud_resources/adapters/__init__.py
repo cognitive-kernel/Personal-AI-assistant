@@ -1,0 +1,1 @@
+"""External cloud provider adapters."""

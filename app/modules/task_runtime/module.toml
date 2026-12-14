@@ -1,0 +1,64 @@
+[module]
+name = "task-runtime"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "task_runtime"
+standalone = false
+package = "portable-task-runtime-contracts"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "uvicorn>=0.27,<1 (standalone ASGI server)"]
+
+[capabilities]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Allow-listed worker supporting versioned external HTTP task endpoints", "Module-owned worker lifecycle that rejects in-process Host callables and accepts only versioned endpoint configuration", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Standalone versioned Task Runtime HTTP API with module-owned queue, task policy and authentication", "Versioned HTTP task dispatcher with bounded timeout, bearer-token support, response validation and retry mapping"]
+
+[database]
+engine = "sqlite"
+environment = "TASK_RUNTIME_DB_PATH"
+default = "~/.task-runtime/task_runtime.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+
+
+[api]
+base_path = "/api/tasks"
+entrypoint = "task_runtime.api.create_app"
+router_entrypoint = "task_runtime.api.create_router"
+contract_version = 1
+endpoints = ["POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
+authentication = "loopback_client_and_optional_bearer_token"
+token_env = "TASK_RUNTIME_API_TOKEN"
+
+[cli]
+entrypoint = "python -m task_runtime"
+host_env = "TASK_RUNTIME_API_HOST"
+port_env = "TASK_RUNTIME_API_PORT"
+default_host = "127.0.0.1"
+default_port = 8081
+
+[worker]
+entrypoint = "task_runtime.api.start_workers"
+stop_entrypoint = "task_runtime.api.stop_workers"
+config_env = "TASK_RUNTIME_TASK_HANDLERS_JSON"
+config_contract = "module-task-execution-endpoint-map"
+contract_version = 1
+worker_count_env = "TASK_RUNTIME_WORKER_COUNT"
+worker_prefix_env = "TASK_RUNTIME_WORKER_PREFIX"
+poll_interval_env = "TASK_RUNTIME_POLL_INTERVAL"
+lease_seconds_env = "TASK_RUNTIME_LEASE_SECONDS"
+handlers_must_be_external_http = true
+host_callbacks_allowed = false
+
+[task_dispatch]
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+request_fields = ["task_type", "task_id", "worker_id", "lease_epoch", "payload", "checkpoint"]
+response_fields = ["contract_version", "result"]
+timeout_min_ms = 100
+timeout_max_ms = 300000
+retry_status_codes = [404, 429, 500, 502, 503, 504]
+task_interrupted_status_code = 409
+fallback = "retry_when_module_endpoint_is_unavailable_and_fail_closed_on_invalid_contract"

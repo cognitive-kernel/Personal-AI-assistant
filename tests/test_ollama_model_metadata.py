@@ -50,6 +50,13 @@ def test_model_details_does_not_invent_context_or_kv_estimate(monkeypatch):
         raise AssertionError(path)
     monkeypatch.setattr(ollama, "_request", fake_request)
     monkeypatch.setattr(ollama, "list_models", lambda: [{"name": "model:7b", "size": 4_000_000_000}])
+    monkeypatch.setattr(ollama, "get_settings", lambda: {
+        "ram_budget_max_gb": 25, "ram_safety_reserve_gb": 4, "gpu_enabled": False
+    })
+    monkeypatch.setattr(ollama, "detect_hardware", lambda: {
+        "logical_cpu_count": 8, "total_ram_gb": 32, "available_ram_gb": 25,
+        "gpu_devices": [], "gpu_available": False,
+    })
 
     result = ollama.model_details("model:7b", context_tokens=4096)
 

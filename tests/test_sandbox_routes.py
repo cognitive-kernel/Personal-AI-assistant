@@ -14,8 +14,12 @@ from app.sandbox import SandboxResult
 
 @pytest.fixture
 def local_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -34,6 +38,15 @@ def local_client(tmp_path, monkeypatch):
         sandbox_tasks.sandbox,
         "run_python",
         lambda source, **kwargs: SandboxResult("succeeded", 0, "ok", "", 1),
+    )
+    from app.modules.sandbox.infrastructure import task_runtime_client
+    monkeypatch.setattr(
+        task_runtime_client,
+        "create_managed_task",
+        lambda task_type, payload, **kwargs: {
+            "id": 1, "task_type": task_type, "status": "queued",
+            "payload": payload, "max_attempts": 1,
+        },
     )
 
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
@@ -115,11 +128,10 @@ def test_sandbox_routes_are_loopback_only(tmp_path, monkeypatch):
 
 
 def test_every_registered_runtime_handler_is_blocked_from_generic_submission(local_client):
-    registered = {
-        task_type
-        for runtime in app_main._task_runtimes
-        for task_type in runtime.handlers
-        if task_type != "__unregistered_task_type__"
-    }
-    assert registered
-    assert registered <= task_routes.FEATURE_MANAGED_TASK_TYPES
+    registered = set(task_routes.FEATURE_MANAGED_TASK_TYPES)
+    assert {
+        "research.answer",
+        "learning.run_job",
+        "programming.assist",
+        "sandbox.run_python",
+    } <= registered

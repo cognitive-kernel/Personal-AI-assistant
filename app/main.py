@@ -1,6 +1,7 @@
 from __future__ import annotations
 import ipaddress
 import math
+import os
 import re
 import sqlite3
 from contextlib import asynccontextmanager
@@ -14,22 +15,34 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, ConfigDict
-from . import backup_scheduler, assessment_review, browser_learning, knowledge_lifecycle_tasks, learning_knowledge_graph_tasks, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_feedback, chat_history, chat_research, cloud_resources, curricula, db, experience_tasks, factual_verification_tasks, learning, ollama, programming_tasks, research_planner, research_tasks, sandbox_tasks, storage_health, storage_routes, task_manager
-from .learning_tasks import LEARNING_TASK_TYPE, enqueue_learning_task, handle_learning_job, list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
-from . import learning_review_tasks, learning_curriculum_tasks
+from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience, learning, ollama, storage_health, storage_routes, task_manager
+from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
+from .modules.learning.api.task_execution import router as learning_task_execution_router
+from .modules import sandbox as sandbox_module
+from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
+from .learning_tasks import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
+from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
 from .learning_observability import collect_learning_operational_metrics
-from .task_runtime import TaskRuntime
 from .config import defaults
 from .hardware import detect_hardware, runtime_limits
 from .task_routes import require_loopback_client, router as task_router
-from .cloud_resource_routes import router as cloud_resource_router
+from .host.adapters.cloud_resource_routes import router as cloud_resource_router
+from .host.module_registry import discover_task_handlers
+from .host.adapters.learning_task_routes import job_router as learning_job_router, router as learning_task_router
+from .host.adapters.learning.review_api import router as learning_review_api_router
+from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
-from .experience_routes import router as experience_router
+from .experience_routes import router as experience_router, experience_v1_router
+from .modules.experience.api import task_handlers as experience_tasks
+from .modules.experience import service as experience_service
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
 from .self_improvement_routes import router as self_improvement_router
 from .factual_verification_routes import router as factual_verification_router
+from .modules.chat.api.routes import router as chat_router
 from .learning_candidate_routes import router as learning_candidate_router
+from .host.adapters.learning.chat_candidates import router as learning_chat_candidate_router
+from .modules.learning import migrate_legacy_chat_candidates
 from .learning_review_routes import router as learning_review_router
 from .learning_source_sync_routes import router as learning_source_sync_router
 from .knowledge_base_routes import router as knowledge_base_router
@@ -38,7 +51,7 @@ from .learning_prerequisites_routes import router as learning_prerequisites_rout
 from .learning_knowledge_graph_routes import router as learning_knowledge_graph_router
 from .knowledge_lifecycle_routes import router as knowledge_lifecycle_router
 from .ai_learning.routes import router as ai_learning_router
-from .ai_learning import config as ai_learning_config, integration as ai_learning_integration
+from .ai_learning import config as ai_learning_config, integration as ai_learning_integration, service as ai_learning_service
 from .ai_learning import browser_automation as ai_learning_browser_automation
 from .ai_learning.ui import router as ai_learning_ui_router
 from .autonomous_engineering import router as autonomous_engineering_router
@@ -60,16 +73,24 @@ app = FastAPI(
     description="Local-first personal assistant; learning storage is isolated from settings.",
     lifespan=lifespan,
 )
+app.include_router(llm_runtime_api_router)
 
 app.include_router(task_router)
+app.include_router(learning_task_router)
+app.include_router(learning_job_router)
+app.include_router(learning_task_execution_router)
+app.include_router(learning_review_api_router)
 app.include_router(cloud_resource_router)
 app.include_router(sandbox_router)
 app.include_router(experience_router)
+app.include_router(experience_v1_router)
 app.include_router(research_router)
+app.include_router(research_source_api_router)
 app.include_router(programming_router)
 app.include_router(self_improvement_router)
 app.include_router(factual_verification_router)
 app.include_router(learning_candidate_router)
+app.include_router(learning_chat_candidate_router)
 app.include_router(learning_review_router)
 app.include_router(learning_source_sync_router)
 app.include_router(curriculum_evolution_router)
@@ -82,6 +103,7 @@ app.include_router(ai_learning_router)
 app.include_router(ai_learning_ui_router)
 app.include_router(autonomous_engineering_router)
 app.include_router(storage_routes.router)
+app.include_router(chat_router)
 
 logger = logging.getLogger("personal_ai_assistant.http")
 
@@ -303,13 +325,28 @@ async def add_local_security_headers(request, call_next):
 
 
 STATIC_DIR = Path(__file__).parent / "static"
+AUTONOMOUS_ENGINEERING_UI_DIR = Path(__file__).parent / "modules" / "autonomous_engineering" / "assets" / "ui"
+LEARNING_UI_DIR = Path(__file__).parent / "modules" / "learning" / "assets" / "ui"
+
+# Module-owned UI bundles are mounted before the generic Host static directory.
+# A module's browser assets are never loaded from another module's directory.
+app.mount(
+    "/static/autonomous-engineering",
+    StaticFiles(directory=AUTONOMOUS_ENGINEERING_UI_DIR),
+    name="autonomous-engineering-ui",
+)
+app.mount(
+    "/static/learning",
+    StaticFiles(directory=LEARNING_UI_DIR),
+    name="learning-ui",
+)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/autonomous-engineering", include_in_schema=False, dependencies=[Depends(require_loopback_client)])
 def autonomous_engineering_page() -> FileResponse:
-    """Serve the local autonomous engineering operations console."""
-    return FileResponse(STATIC_DIR / "autonomous-engineering.html", media_type="text/html")
+    """Serve the local Autonomous Engineering module-owned UI."""
+    return FileResponse(AUTONOMOUS_ENGINEERING_UI_DIR / "index.html", media_type="text/html")
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -317,7 +354,6 @@ def favicon() -> FileResponse:
     """Serve the local app icon so browsers do not log a missing favicon."""
     return FileResponse(STATIC_DIR / "favicon.ico", media_type="image/vnd.microsoft.icon")
 
-_task_runtimes: list[TaskRuntime] = []
 _startup_storage_error: str | None = None
 
 
@@ -362,10 +398,30 @@ def _maintain_learning_runtime() -> None:
 
 
 def startup() -> None:
-    global _task_runtimes, _startup_storage_error
+    global _startup_storage_error
     _startup_storage_error = None
     try:
         db.init_databases()
+        # AI Learning receives serializable settings only after the Host settings DB is initialized.
+        ai_learning_service.configure_from_host_settings()
+        # Chat owns its private conversation store and imports legacy rows after Host DB migrations.
+        chat_history.configure()
+        # Pass plain settings data; LLM Runtime owns its hardware and telemetry adapters.
+        runtime_settings = db.get_settings()
+        # Autonomous Engineering's module-owned HTTP client reads the same
+        # serializable endpoint configuration; no Host callable is injected.
+        os.environ["OLLAMA_BASE_URL"] = str(
+            runtime_settings.get("ollama_base_url") or defaults.ollama_base_url
+        )
+        ollama.configure_runtime(settings=runtime_settings)
+        # Learning owns its private candidate store; copy legacy records once and verify them before use.
+        migrate_legacy_chat_candidates(defaults.learning_db_path)
+        # Task Runtime owns a separate SQLite database; initialize its schema
+        # through the module API before any Host worker can claim queued tasks.
+        task_manager.initialize_task_store()
+        # Experience owns its private SQLite store; initialize it before
+        # any Learning worker can report a lease-fenced failure warning.
+        experience_service.init_experience_tables()
         browser_learning.recover_interrupted_courses()
         browser_learning.dispatch_next_course()
     except UntrackedSchemaError:
@@ -378,6 +434,21 @@ def startup() -> None:
         )
         return
     try:
+        # Host passes only primitive endpoint/database configuration. The module
+        # owns all Task Runtime, Research and Cloud Quota HTTP clients.
+        os.environ.setdefault("CLOUD_RESOURCES_DB_PATH", str(defaults.cloud_resources_db_path))
+        os.environ.setdefault(
+            "TASK_RUNTIME_API_BASE_URL",
+            os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", "http://127.0.0.1:8000"),
+        )
+        os.environ.setdefault(
+            "CLOUD_RESOURCES_RESEARCH_API_BASE_URL",
+            os.environ.get("RESEARCH_API_BASE_URL", "http://127.0.0.1:8000"),
+        )
+        os.environ.setdefault(
+            "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL",
+            os.environ.get("CLOUD_QUOTA_API_BASE_URL", "http://127.0.0.1:8000"),
+        )
         cloud_resources.initialize_store()
         cloud_resources.ensure_daily_discovery_scheduled()
     except Exception:
@@ -403,107 +474,63 @@ def startup() -> None:
             ai_learning_browser_automation.recover_pending_runs()
         except Exception:
             logger.exception("AI-learning persisted queue recovery failed; the dashboard remains available.")
-    if _task_runtimes and all(runtime.is_healthy for runtime in _task_runtimes):
-        # A fully healthy runtime set makes repeated startup calls idempotent.
+    if workers_running():
         backup_scheduler.start_backup_scheduler()
         return
-    if _task_runtimes:
-        # Do not treat a partially started worker set as healthy: that would leave
-        # missing task lanes permanently offline after a transient startup failure.
-        # Stop the surviving workers before rebuilding the complete set so a retry
-        # cannot create duplicate consumers for the same lane.
-        stopped = True
-        for runtime in _task_runtimes:
-            if runtime.is_running and not runtime.stop(timeout=10.0):
-                stopped = False
-                logger.error(
-                    "Cannot rebuild task runtimes because %s did not stop.",
-                    runtime.worker_prefix,
-                )
-        if not stopped:
-            backup_scheduler.start_backup_scheduler()
-            return
-        _task_runtimes = []
+
     settings = db.get_settings()
-    chat_handlers = {
-        research_tasks.RESEARCH_TASK_TYPE: research_tasks.handle_research_task,
-        research_planner.RESEARCH_PLAN_TASK_TYPE: research_planner.handle_research_plan_task,
-    }
-    learning_handlers = {
-        LEARNING_TASK_TYPE: handle_learning_job,
-        learning_curriculum_tasks.CURRICULUM_TASK_TYPE: learning_curriculum_tasks.handle_curriculum_task,
-        learning_review_tasks.LEARNING_REVIEW_TASK_TYPE: learning_review_tasks.handle_candidate_review,
-        learning_review_tasks.LEARNING_SANDBOX_REVIEW_TASK_TYPE: learning_review_tasks.handle_candidate_sandbox_review,
-        knowledge_lifecycle_tasks.KNOWLEDGE_VALIDATE_TASK_TYPE: knowledge_lifecycle_tasks.handle_validate_candidate,
-        learning_knowledge_graph_tasks.KNOWLEDGE_GRAPH_REVIEW_TASK_TYPE: learning_knowledge_graph_tasks.handle_review_graph_edge,
-    }
-    programming_handlers: dict[str, Any] = {
-        programming_tasks.PROGRAMMING_TASK_TYPE: programming_tasks.handle_programming_task,
-    }
-    system_handlers = {
-        cloud_resources.CLOUD_DISCOVERY_TASK_TYPE: cloud_resources.handle_discovery_task,
-    }
-    sandbox_handler = sandbox_tasks.handler_from_environment(expected_task_type=sandbox_tasks.SANDBOX_TASK_TYPE)
-    if sandbox_handler is not None:
-        programming_handlers[sandbox_tasks.SANDBOX_TASK_TYPE] = sandbox_handler
-    sandbox_language_handler = sandbox_tasks.handler_from_environment(allow_language_runners=True, expected_task_type=sandbox_tasks.SANDBOX_LANGUAGE_TASK_TYPE)
-    if sandbox_language_handler is not None:
-        programming_handlers[sandbox_tasks.SANDBOX_LANGUAGE_TASK_TYPE] = sandbox_language_handler
-    experience_test_handler = experience_tasks.handler_from_environment()
-    if experience_test_handler is not None:
-        programming_handlers[experience_tasks.EXPERIENCE_TEST_TASK_TYPE] = experience_test_handler
-    factual_verification_handler = factual_verification_tasks.handler_from_environment(sandbox_language_handler)
-    if factual_verification_handler is not None:
-        programming_handlers[factual_verification_tasks.FACTUAL_VERIFY_TASK_TYPE] = factual_verification_handler
+    chat_handlers = discover_task_handlers(module_names={"research"})
+    learning_handlers = discover_task_handlers(module_names={"learning"})
+    programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
+    system_handlers = discover_task_handlers(module_names={"cloud_resources"})
+    programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
+    programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
+    programming_handlers.update(discover_task_handlers(module_names={"experience"}))
 
-    # Each runtime claims only its own task types, so slow learning or code-test
-    # work cannot consume the chat lane's worker slots.
-    runtime_specs: list[tuple[dict[str, Any], int, str, Any]] = [
-        (chat_handlers, int(settings.get("chat_max_concurrent_jobs", 1)), "chat-worker", None),
-        (learning_handlers, int(settings.get("learning_max_concurrent_jobs", 1)), "learning-worker", _maintain_learning_runtime),
-        (system_handlers, 1, "system-worker", None),
-    ]
+    try:
+        sandbox_module.cleanup_terminal_containers()
+    except Exception:
+        logger.exception("Sandbox startup cleanup failed; the module will retry on its next maintenance cycle.")
+
+    worker_lanes: list[dict[str, Any]] = []
+    if chat_handlers:
+        worker_lanes.append({
+            "handlers": chat_handlers,
+            "worker_count": max(1, min(8, int(settings.get("chat_max_concurrent_jobs", 1)))),
+            "worker_prefix": "chat-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if learning_handlers:
+        worker_lanes.append({
+            "handlers": learning_handlers,
+            "worker_count": max(1, min(8, int(settings.get("learning_max_concurrent_jobs", 1)))),
+            "worker_prefix": "learning-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if system_handlers:
+        worker_lanes.append({
+            "handlers": system_handlers,
+            "worker_count": 1,
+            "worker_prefix": "system-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
     if programming_handlers:
-        runtime_specs.append((
-            programming_handlers,
-            int(settings.get("programming_max_concurrent_jobs", 1)),
-            "programming-worker",
-            sandbox_tasks.cleanup_terminal_containers if sandbox_handler is not None else None,
-        ))
-
-    _task_runtimes = []
-    for lane_handlers, configured_workers, prefix, maintenance in runtime_specs:
-        runtime = TaskRuntime(
-            lane_handlers,
-            worker_count=max(1, min(8, configured_workers)),
-            worker_prefix=prefix,
-            poll_interval=0.5,
-            lease_seconds=300,
-            maintenance_callback=maintenance,
-            maintenance_interval=30.0,
-            restrict_task_types=True,
-        )
-        # Register before starting so lifespan shutdown can stop partially started runtimes.
-        _task_runtimes.append(runtime)
-        runtime.start()
-
-    # Preserve fail-closed behavior for tasks whose type has no registered handler.
-    known_task_types = tuple(
-        task_type for lane_handlers, _count, _prefix, _maintenance in runtime_specs
-        for task_type in lane_handlers
-    )
-    fallback_placeholder = "__unregistered_task_type__"
-    fallback_runtime = TaskRuntime(
-        {fallback_placeholder: lambda *_args: {"ok": True}},
-        worker_count=1,
-        worker_prefix="dead-letter-worker",
-        poll_interval=0.5,
-        lease_seconds=300,
-        exclude_task_types=known_task_types + (fallback_placeholder,),
-    )
-    # Track the fallback runtime before start for the same partial-start cleanup guarantee.
-    _task_runtimes.append(fallback_runtime)
-    fallback_runtime.start()
+        worker_lanes.append({
+            "handlers": programming_handlers,
+            "worker_count": max(1, min(8, int(settings.get("programming_max_concurrent_jobs", 1)))),
+            "worker_prefix": "programming-worker",
+            "poll_interval": 0.5,
+            "lease_seconds": 300,
+            "restrict_task_types": True,
+        })
+    if worker_lanes:
+        start_worker_lanes(worker_lanes)
     backup_scheduler.start_backup_scheduler()
 
 def shutdown() -> None:
@@ -514,18 +541,8 @@ def shutdown() -> None:
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
     backup_scheduler.stop_backup_scheduler(timeout=5.0)
-    for runtime in _task_runtimes:
-        if not runtime.stop(timeout=10.0):
-            logger.warning("Task runtime %s did not stop before the shutdown deadline.", runtime.worker_prefix)
-
-@app.get("/ai-learning", include_in_schema=False)
-def ai_learning_page() -> FileResponse:
-    """Serve the isolated learning console only when its feature flag is enabled."""
-    from .ai_learning.config import is_enabled
-    if not is_enabled():
-        raise HTTPException(status_code=404, detail="AI-learning module is disabled.")
-    return FileResponse(STATIC_DIR / "ai-learning.html")
-
+    if not stop_workers(timeout=10.0):
+        logger.warning("One or more module-owned Task Runtime worker lanes did not stop before the shutdown deadline.")
 
 @app.get("/", include_in_schema=False)
 def index() -> FileResponse:
@@ -560,9 +577,6 @@ def dashboard_section_page(page_id: str) -> FileResponse:
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=30)
-
-class ChatMessageFeedbackRequest(BaseModel):
-    rating: StrictInt
 
 class SettingsPatch(BaseModel):
     values: dict[str, Any]
@@ -720,55 +734,6 @@ def hardware_diagnostics(
         )
     except ollama.OllamaError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-
-@app.get("/api/conversations")
-def list_chat_conversations(limit: int = Query(default=100, ge=1, le=500)) -> dict[str, Any]:
-    return {"conversations": chat_history.list_conversations(limit=limit)}
-
-
-@app.post("/api/conversations", status_code=201)
-def create_chat_conversation() -> dict[str, Any]:
-    return {"conversation": chat_history.create_conversation()}
-
-
-@app.delete("/api/conversations/{conversation_id}")
-def delete_chat_conversation(conversation_id: int) -> dict[str, Any]:
-    if not chat_history.delete_conversation(conversation_id):
-        raise HTTPException(status_code=404, detail="Chat conversation not found.")
-    return {"deleted": True, "conversation_id": conversation_id}
-
-
-@app.get("/api/conversations/{conversation_id}/messages")
-def list_chat_messages(conversation_id: int) -> dict[str, Any]:
-    try:
-        conversation = chat_history.get_conversation(conversation_id)
-        if conversation is None:
-            raise HTTPException(status_code=404, detail="Chat conversation not found.")
-        return {"conversation": conversation, "messages": chat_history.list_messages(conversation_id)}
-    except KeyError as exc:
-        raise HTTPException(status_code=404, detail="Chat conversation not found.") from exc
-
-
-@app.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback")
-def set_chat_message_feedback(
-    conversation_id: int,
-    message_id: int,
-    request: ChatMessageFeedbackRequest,
-) -> dict[str, Any]:
-    try:
-        return {
-            "feedback": chat_feedback.set_message_feedback(
-                conversation_id, message_id, request.rating
-            )
-        }
-    except KeyError as exc:
-        raise HTTPException(
-            status_code=404,
-            detail="Message not found in this conversation.",
-        ) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/api/chat")
@@ -1011,11 +976,9 @@ def patch_settings(request: SettingsPatch) -> dict[str, Any]:
                 detail="learning_task_budget_microusd must be null or a non-negative safe integer.",
             )
     try:
-        return (
-            db.update_runtime_settings(values)
-            if request.temporary
-            else db.update_settings(values)
-        )
+        if request.temporary:
+            return db.update_runtime_settings(values)
+        return db.update_settings(values)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

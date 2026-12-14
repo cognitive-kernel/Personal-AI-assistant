@@ -6,6 +6,7 @@ from app.task_manager import TaskManagerError
 
 from app import db, task_manager, task_manager_core, task_queue_store, task_lease_manager
 from app.task_worker import TaskContext
+from app.modules.task_runtime.database import connection as task_runtime_connection
 
 
 @pytest.fixture
@@ -13,6 +14,8 @@ def task_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     db.init_databases()
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
     task_manager.initialize_task_store()
 
 
@@ -37,7 +40,7 @@ def test_stale_parent_cannot_create_child_task(task_store):
         worker_id="parent-worker",
         lease_epoch=claimed["lease_epoch"],
     )
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         connection.execute(
             "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", parent["id"]),
@@ -309,7 +312,7 @@ def test_list_terminal_task_ids_waits_for_terminal_grace_period(task_store):
     assert task["id"] not in task_manager.list_terminal_task_ids(
         min_terminal_age_seconds=60
     )
-    with db.learning_connection() as conn:
+    with task_runtime_connection() as conn:
         conn.execute(
             "UPDATE task_queue SET updated_at=? WHERE id=?",
             ("2000-01-01T00:00:00.000000+00:00", task["id"]),

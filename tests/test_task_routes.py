@@ -7,10 +7,14 @@ from app import cloud_resources, db, learning, task_manager, task_queue_store
 from app.learning_tasks import enqueue_learning_task
 from app.main import app
 from app.task_routes import cancel_task as cancel_task_route
+from tests.module_http_adapters import live_host_app_client
 
 
 @pytest.fixture(autouse=True)
 def isolate_cloud_discovery_for_task_route_tests(tmp_path, monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "task-runtime.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "task-runtime.lock"))
+    monkeypatch.delenv("TASK_RUNTIME_API_BASE_URL", raising=False)
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
@@ -167,7 +171,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
 
     def fake_run_job(job_id, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', error=NULL, "
                 "updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -175,7 +179,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
             )
 
     monkeypatch.setattr(learning, "run_job", fake_run_job)
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    with live_host_app_client(monkeypatch, app) as client:
         created = client.post(
             "/api/learning/jobs", json={"topic": "Runtime lifecycle integration"}
         )
@@ -192,7 +196,7 @@ def test_fastapi_runtime_executes_durable_learning_task_and_shuts_down(tmp_path,
             time.sleep(0.05)
 
         assert task is not None
-        assert task["status"] == "succeeded"
+        assert task["status"] == "succeeded", f"task status={task.get('status')!r}; task error={task.get('error')!r}"
         assert learning.get_job(job["id"])["status"] == "completed"
 
 
@@ -204,11 +208,11 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
     db.init_databases()
     task_manager.initialize_task_store()
     job = learning.create_job("Recover running record on startup")
-    with db.learning_connection() as conn:
+    with learning.learning_connection() as conn:
         conn.execute("UPDATE learning_jobs SET status='running' WHERE id=?", (job["id"],))
 
     def fake_run_job(job_id, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as conn:
+        with learning.learning_connection() as conn:
             conn.execute(
                 "UPDATE learning_jobs SET status='completed', error=NULL, "
                 "updated_at=CURRENT_TIMESTAMP WHERE id=?",
@@ -216,7 +220,7 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
             )
 
     monkeypatch.setattr(learning, "run_job", fake_run_job)
-    with TestClient(app, client=("127.0.0.1", 12345)) as client:
+    with live_host_app_client(monkeypatch, app) as client:
         deadline = time.monotonic() + 5.0
         task = None
         while time.monotonic() < deadline:
@@ -226,7 +230,7 @@ def test_startup_recovers_running_learning_record_without_task(tmp_path, monkeyp
             time.sleep(0.05)
 
         assert task is not None
-        assert task["status"] == "succeeded"
+        assert task["status"] == "succeeded", f"task status={task.get('status')!r}; task error={task.get('error')!r}"
         assert learning.get_job(job["id"])["status"] == "completed"
 
 

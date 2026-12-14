@@ -1,14 +1,14 @@
 import pytest
 
-from app import db, learning, learning_prerequisites
+from app import learning, learning_prerequisites
+from app.modules.learning.infrastructure.migrations import initialize_learning_store
 
 
 @pytest.fixture
 def prerequisite_store(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
-    with db.learning_connection() as connection:
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
+    initialize_learning_store()
+    with learning.learning_connection() as connection:
         path_id = int(connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("custom-prerequisites", "Custom prerequisites"),
@@ -46,7 +46,7 @@ def test_custom_prerequisite_dag_rejects_cycles(prerequisite_store):
 
 def test_prerequisite_edges_must_stay_inside_same_path(prerequisite_store):
     path_id, (a_id, b_id, _c_id) = prerequisite_store
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         other_path = int(connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES (?, ?)",
             ("other-prerequisites", "Other prerequisites"),
@@ -85,7 +85,7 @@ def test_blocked_topic_start_does_not_mutate_topic_status(prerequisite_store):
     with pytest.raises(ValueError, match="Prerequisite topic is not completed: A foundation"):
         learning.start_topic_learning(path_id, dependent_id)
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         topic = connection.execute(
             "SELECT status FROM learning_path_topics WHERE id=?", (dependent_id,)
         ).fetchone()
@@ -100,7 +100,7 @@ def test_blocked_regeneration_preserves_existing_lesson(prerequisite_store):
     path_id, (foundation_id, _independent_id, dependent_id) = prerequisite_store
     learning_prerequisites.set_path_mode(path_id, "custom")
     old_job = learning.create_job("Dependent topic", path_topic_id=dependent_id)
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE learning_jobs SET status='completed', lesson=? WHERE id=?",
             ("Existing lesson that must not be deleted.", old_job["id"]),
@@ -113,7 +113,7 @@ def test_blocked_regeneration_preserves_existing_lesson(prerequisite_store):
     with pytest.raises(ValueError, match="Prerequisite topic is not completed: A foundation"):
         learning.regenerate_topic_learning(path_id, dependent_id)
 
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         saved_job = connection.execute(
             "SELECT status, lesson FROM learning_jobs WHERE id=?", (old_job["id"],)
         ).fetchone()

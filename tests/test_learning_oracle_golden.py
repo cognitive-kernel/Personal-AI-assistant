@@ -4,7 +4,7 @@ from pathlib import Path
 from app.learning_oracles import evaluate_candidate_claim
 
 
-FIXTURE = Path(__file__).parent / "fixtures" / "learning_oracles_golden_v1.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "app" / "modules" / "learning" / "fixtures" / "learning_oracles_golden_v1.json"
 
 
 def test_versioned_oracle_golden_policy_cases():

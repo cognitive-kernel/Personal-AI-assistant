@@ -1,9 +1,16 @@
+
+from app.modules.task_runtime.database import connection as task_runtime_connection
 import pytest
 
 from app import db, experience, experience_tasks, sandbox_tasks, task_manager
 from app.task_worker import TaskContext
 from app.sandbox import SandboxResult
 from types import SimpleNamespace
+
+
+@pytest.fixture(autouse=True)
+def isolated_experience_store(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
 
 
 class FakeContext:
@@ -72,7 +79,7 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
         "test_name": "lease-fenced test",
         "source_code": "assert True",
         "timeout_seconds": 5,
-        "max_output_bytes": 1000,
+        "max_output_bytes": 1024,
     }
     task = task_manager.create_task(
         experience_tasks.EXPERIENCE_TEST_TASK_TYPE, payload, max_attempts=3
@@ -87,7 +94,7 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
     )
 
     def sandbox_handler(_payload, _checkpoint, worker_context):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -108,8 +115,13 @@ def test_stale_experience_task_cannot_persist_test_result(tmp_path, monkeypatch)
             "image": "python:test",
         }
 
-    monkeypatch.setattr(sandbox_tasks, "handler_from_environment", lambda **_kwargs: sandbox_handler)
-    monkeypatch.setattr(sandbox_tasks.sandbox_consent, "is_enabled", lambda: True)
+    monkeypatch.setattr(experience_tasks.sandbox_client, "is_configured", lambda: True)
+    monkeypatch.setattr(experience_tasks.sandbox_client, "is_enabled", lambda: True)
+    monkeypatch.setattr(
+        experience_tasks.sandbox_client,
+        "run_test_harness",
+        lambda _source, **kwargs: sandbox_handler(payload, None, kwargs["task_context"]),
+    )
     monkeypatch.setattr(
         experience_tasks, "_verify_live_source_evidence",
         lambda value: [
@@ -156,9 +168,17 @@ def test_controlled_runner_records_real_sandbox_success_and_verifies_only_with_e
 
     monkeypatch.setattr(experience_tasks.experience, "update_experience", fake_update)
     monkeypatch.setattr(
-        sandbox_tasks.sandbox,
-        "run_python",
-        lambda _source, **_kwargs: SandboxResult("succeeded", 0, "assertion passed\n", "", 12),
+        experience_tasks.sandbox_client,
+        "run_test_harness",
+        lambda _source, **_kwargs: {
+            "execution_status": "succeeded",
+            "exit_code": 0,
+            "stdout": "assertion passed\\n",
+            "stderr": "",
+            "duration_ms": 12,
+            "source_sha256": "a" * 64,
+            "image": "python:3.12-slim",
+        },
     )
 
     handler = experience_tasks.handler_from_environment()
@@ -169,7 +189,7 @@ def test_controlled_runner_records_real_sandbox_success_and_verifies_only_with_e
             "test_name": "empty input regression",
             "source_code": "assert [] == list()",
             "timeout_seconds": 5,
-            "max_output_bytes": 1000,
+            "max_output_bytes": 1024,
         },
         None,
         FakeContext(),

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from app.modules.task_runtime.database import connection as task_runtime_connection
+
 import hashlib
 import json
 import sqlite3
@@ -15,11 +17,13 @@ from app.schema_registry import CLOUD_RESOURCE_MIGRATIONS, initialize_database_f
 
 
 def _configure_paths(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(tmp_path / "cloud_quota.db"))
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     db.init_databases()
     task_manager.initialize_task_store()
     cloud_resources.initialize_store()
@@ -249,17 +253,106 @@ def test_cloud_resource_store_uses_its_own_versioned_database(tmp_path, monkeypa
             )
         }
         assert {
-            "schema_migrations",
+            "module_schema_migrations",
             "cloud_resource_candidates",
             "cloud_resource_discovery_runs",
             "cloud_resource_claims",
             "cloud_resource_selection_plans",
             "cloud_resource_selection_decisions",
         } <= tables
+        assert not {
+            "provider_access_consents",
+            "provider_access_consent_events",
+            "provider_quota_snapshots",
+            "oci_limit_access_consents",
+            "oci_limit_consent_events",
+            "oci_limit_snapshots",
+        } & tables
         assert connection.execute(
-            "SELECT MAX(version) FROM schema_migrations"
-        ).fetchone()[0] == 8
+            "SELECT MAX(version) FROM module_schema_migrations"
+        ).fetchone()[0] == 10
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_provider_consent_and_quota_rows_move_to_cloud_quota_database(tmp_path, monkeypatch):
+    from app.modules.cloud_quota import database as quota_database
+
+    cloud_path = tmp_path / "legacy-cloud-resources.db"
+    quota_path = tmp_path / "cloud-quota.sqlite3"
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(quota_path))
+    with sqlite3.connect(cloud_path) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS[:-2]).apply(connection) == 8
+        connection.execute(
+            """INSERT INTO provider_access_consents(
+                provider_id,enabled,user_consent,executable_path,consent_version,consented_at
+            ) VALUES ('kaggle',1,1,'/usr/bin/kaggle','kaggle-quota-readonly-v1','2026-11-30T07:00:00+00:00')"""
+        )
+        connection.execute(
+            """INSERT INTO provider_access_consent_events(
+                provider_id,event_type,consent_version
+            ) VALUES ('kaggle','consent_granted','kaggle-quota-readonly-v1')"""
+        )
+        connection.execute(
+            """INSERT INTO provider_quota_snapshots(
+                provider_id,resource,used_hours,remaining_hours,total_hours,observed_at,refresh_at
+            ) VALUES ('kaggle','GPU',1.0,9.0,10.0,'2026-11-30T07:00:00+00:00','2026-11-30T08:00:00+00:00')"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_access_consents(
+                provider_id,enabled,user_consent,executable_path,config_file,profile,
+                region,compartment_id,consent_version,consented_at
+            ) VALUES (
+                'oracle_cloud',1,1,'/usr/bin/oci','/home/test/.oci/config','DEFAULT',
+                'us-ashburn-1','ocid1.compartment.oc1..exampleuniqueID',
+                'oci-readonly-limits-v1','2026-11-30T07:01:00+00:00'
+            )"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_consent_events(
+                provider_id,event_type,consent_version
+            ) VALUES ('oracle_cloud','consent_granted','oci-readonly-limits-v1')"""
+        )
+        connection.execute(
+            """INSERT INTO oci_limit_snapshots(
+                provider_id,resource_name,limit_value,used_value,available_value,
+                scope_type,scope_value,region,observed_at
+            ) VALUES (
+                'oracle_cloud','core-count',4,1,3,'AD','AD-1','us-ashburn-1',
+                '2026-11-30T07:01:00+00:00'
+            )"""
+        )
+
+    monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(cloud_path))
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(cloud_path))
+    assert cloud_resources.initialize_store() == 10
+    with sqlite3.connect(cloud_path) as cloud:
+        assert cloud.execute(
+            "SELECT MAX(version) FROM module_schema_migrations"
+        ).fetchone()[0] == 10
+        names = {
+            row[0] for row in cloud.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        assert not {
+            "provider_access_consents","provider_access_consent_events","provider_quota_snapshots",
+            "oci_limit_access_consents","oci_limit_consent_events","oci_limit_snapshots",
+        } & names
+    with quota_database.connection() as quota:
+        assert tuple(quota.execute(
+            "SELECT enabled,executable_path FROM provider_access_consents WHERE provider_id='kaggle'"
+        ).fetchone()) == (1,"/usr/bin/kaggle")
+        assert tuple(quota.execute(
+            "SELECT resource,used_hours,remaining_hours FROM provider_quota_snapshots"
+        ).fetchone()) == ("GPU",1.0,9.0)
+        assert tuple(quota.execute(
+            "SELECT enabled,region,compartment_id FROM oci_limit_access_consents WHERE provider_id='oracle_cloud'"
+        ).fetchone()) == (1,"us-ashburn-1","ocid1.compartment.oc1..exampleuniqueID")
+        assert tuple(quota.execute(
+            "SELECT resource_name,limit_value,available_value FROM oci_limit_snapshots"
+        ).fetchone()) == ("core-count",4.0,3.0)
+        assert quota.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
 def test_discovery_persists_provenance_and_keeps_candidates_unreviewed(
@@ -751,7 +844,7 @@ def test_stale_cloud_discovery_task_cannot_upsert_candidates(tmp_path, monkeypat
         nonlocal query_count, reclaimed
         query_count += 1
         if query_count == len(cloud_resources.DISCOVERY_QUERIES):
-            with db.learning_connection() as connection:
+            with task_runtime_connection() as connection:
                 connection.execute(
                     "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                     ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -891,7 +984,7 @@ def test_discovery_handler_does_not_schedule_after_lease_reclaim(tmp_path, monke
     )
 
     def lose_lease(**_kwargs):
-        with db.learning_connection() as connection:
+        with task_runtime_connection() as connection:
             connection.execute(
                 "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
                 ("2000-01-01T00:00:00.000000+00:00", task["id"]),
@@ -907,7 +1000,7 @@ def test_discovery_handler_does_not_schedule_after_lease_reclaim(tmp_path, monke
     with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
         cloud_resources.handle_discovery_task(payload, None, context)
 
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
@@ -948,7 +1041,7 @@ def test_discovery_handler_keeps_daily_chain_after_cooperative_pause(tmp_path, m
     assert abandoned is not None
     assert abandoned["status"] == "failed"
     assert abandoned["error_summary"] == "discovery_abandoned:task_lease_lost"
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
@@ -980,8 +1073,8 @@ def test_final_run_update_pause_is_settled_after_candidate_commit(tmp_path, monk
 
     scheduled = []
 
-    def schedule_next_daily_run(*, task_context=None):
-        scheduled.append(task_context)
+    def schedule_next_daily_run(*, task_context=None, expected_task_type=None, expected_payload=None):
+        scheduled.append((task_context, expected_task_type, expected_payload))
 
     monkeypatch.setattr(web_sources, "discover_sources", lambda _query, limit=5: [_document()])
     monkeypatch.setattr(cloud_resources, "_update_run", pause_after_candidate_commit)
@@ -1030,7 +1123,7 @@ def test_discovery_handler_keeps_daily_chain_when_pause_races_with_child_insert(
         cloud_resources.handle_discovery_task(payload, None, context)
 
     assert task_manager.get_task(task["id"])["status"] == "paused"
-    with db.learning_connection() as connection:
+    with task_runtime_connection() as connection:
         scheduled = connection.execute(
             "SELECT COUNT(*) FROM task_queue WHERE task_type=? AND dedupe_key LIKE 'cloud-discovery:%'",
             (cloud_resources.CLOUD_DISCOVERY_TASK_TYPE,),
@@ -1041,7 +1134,7 @@ def test_discovery_handler_keeps_daily_chain_when_pause_races_with_child_insert(
 def test_cloud_discovery_migrations_can_initialize_a_fresh_database():
     with sqlite3.connect(":memory:") as connection:
         from app.schema_migrations import MigrationRunner
-        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS).apply(connection) == 8
+        assert MigrationRunner(CLOUD_RESOURCE_MIGRATIONS).apply(connection) == 10
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 
 
@@ -1075,7 +1168,7 @@ def test_review_candidate_requires_current_hash_and_https_terms(tmp_path, monkey
             expected_content_sha256="0" * 64,
             review_status="approved",
             availability_status="available",
-            terms_url="https://compute.example.org/terms",
+            terms_url="http://compute.example.org/terms",
         )
     with pytest.raises(cloud_resources.CloudResourceError, match="HTTPS"):
         cloud_resources.review_candidate(
@@ -1140,7 +1233,7 @@ def test_cloud_resource_v1_upgrade_invalidates_legacy_approval(tmp_path):
         )
         connection.commit()
 
-    assert initialize_database_file(path, CLOUD_RESOURCE_MIGRATIONS) == 8
+    assert initialize_database_file(path, CLOUD_RESOURCE_MIGRATIONS) == 10
     with sqlite3.connect(path) as connection:
         row = connection.execute(
             """SELECT review_status, availability_status, quota_json, terms_url,

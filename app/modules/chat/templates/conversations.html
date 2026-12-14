@@ -1,0 +1,11 @@
+<p class="chat-muted">گفتگوها در پایگاه دادهٔ محلی ذخیره می‌شوند و با رفتن به صفحه‌های دیگر یا تازه‌سازی حذف نمی‌شوند. ایجاد گفتگوی جدید، گفتگوهای قبلی را نگه می‌دارد.</p>
+<div class="chat-actions">
+ <label for="chat-conversation-select">تاریخچهٔ گفتگو
+  <select id="chat-conversation-select"><option value="">در حال بارگذاری…</option></select>
+ </label>
+ <button id="chat-new-conversation" type="button">گفتگوی جدید</button>
+ <button id="chat-delete-conversation" type="button" class="chat-danger" disabled>حذف گفتگوی انتخاب‌شده</button>
+ <button id="chat-refresh-conversations" type="button">به‌روزرسانی تاریخچه</button>
+</div>
+<div id="chat-messages" aria-live="polite" aria-label="پیام‌های گفتگو"></div>
+<pre id="chat-history-output" role="status" aria-live="polite"></pre>

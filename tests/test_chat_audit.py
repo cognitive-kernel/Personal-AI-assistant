@@ -5,12 +5,24 @@ import sqlite3
 import pytest
 
 from app import chat_audit, chat_research, db, ollama
+from app.modules.chat import database as chat_audit_database
 
 
 def _setup(tmp_path, monkeypatch):
+    monkeypatch.delenv("CHAT_API_BASE_URL", raising=False)
+    from app.main import app as _host_app  # configures the module-owned HTTP contract over ASGI
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("CHAT_MODULE_DB_PATH", str(tmp_path / "chat.sqlite3"))
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.db"))
     db.init_databases()
+    # Research persists audit records through Chat's versioned HTTP contract in
+    # production; this unit test exercises the receiving service without a live server.
+    monkeypatch.setattr(
+        chat_research.chat_audit,
+        "record_research_run",
+        chat_audit.record_research_run,
+    )
 
 
 def test_research_audit_stores_hashes_and_provenance_without_raw_content(tmp_path, monkeypatch):
@@ -48,7 +60,7 @@ def test_research_audit_stores_hashes_and_provenance_without_raw_content(tmp_pat
         duration_ms=123,
     )
 
-    with db.learning_connection() as connection:
+    with chat_audit_database.connection() as connection:
         row = connection.execute("SELECT * FROM chat_research_runs WHERE id=?", (run_id,)).fetchone()
     assert row["query_sha256"] == hashlib.sha256(question.encode()).hexdigest()
     assert row["answer_sha256"] == hashlib.sha256(answer.encode()).hexdigest()
@@ -150,7 +162,7 @@ def test_research_audit_bounds_duration_and_rejects_unknown_status(tmp_path, mon
         review_status="no_sources",
         duration_ms=-50,
     )
-    with db.learning_connection() as connection:
+    with chat_audit_database.connection() as connection:
         row = connection.execute(
             "SELECT duration_ms, source_count FROM chat_research_runs WHERE id=?", (run_id,)
         ).fetchone()
@@ -191,20 +203,20 @@ def test_research_chat_persists_audit_without_raw_question_or_answer(tmp_path, m
             },
         ),
     )
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: "The database answer is model-generated.")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "The database answer is model-generated.")
 
     question = "How does a database query plan work?"
     answer = chat_research.answer(question)
     assert "not independently reviewed" in answer
 
-    with db.learning_connection() as connection:
+    with chat_audit_database.connection() as connection:
         row = connection.execute(
             "SELECT query_sha256, answer_sha256, review_status FROM chat_research_runs ORDER BY id DESC LIMIT 1"
         ).fetchone()
     assert row["query_sha256"] == hashlib.sha256(question.encode()).hexdigest()
     assert row["answer_sha256"] == hashlib.sha256(answer.encode()).hexdigest()
     assert row["review_status"] == "no_sources"
-    with db.learning_connection() as connection:
+    with chat_audit_database.connection() as connection:
         summary_row = connection.execute(
             "SELECT review_summary_json FROM chat_research_runs ORDER BY id DESC LIMIT 1"
         ).fetchone()
@@ -260,12 +272,12 @@ def test_research_chat_retains_provider_diagnostics_when_search_fails(tmp_path, 
         raise failure
 
     monkeypatch.setattr(chat_research.web_sources, "discover_sources", fail_discovery)
-    monkeypatch.setattr(ollama, "chat", lambda *_args, **_kwargs: "A cautious answer without external sources.")
+    monkeypatch.setattr(chat_research.ollama, "chat", lambda *_args, **_kwargs: "A cautious answer without external sources.")
 
     answer = chat_research.answer("How does a database query plan work?")
     assert "No usable external source was found" in answer
 
-    with db.learning_connection() as connection:
+    with chat_audit_database.connection() as connection:
         row = connection.execute(
             "SELECT review_summary_json FROM chat_research_runs ORDER BY id DESC LIMIT 1"
         ).fetchone()

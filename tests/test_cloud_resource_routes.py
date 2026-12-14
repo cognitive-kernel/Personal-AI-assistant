@@ -15,11 +15,13 @@ def _configure(tmp_path, monkeypatch):
     monkeypatch.setattr(
         db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db")
     )
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(tmp_path / "cloud_resources.db"))
     monkeypatch.setattr(
         cloud_resources,
         "ensure_daily_discovery_scheduled",
         lambda: {"status": "disabled_for_test"},
     )
+    monkeypatch.setenv("CLOUD_QUOTA_DB_PATH", str(tmp_path / "cloud_quota.sqlite3"))
 
 
 def test_cloud_resource_api_lists_candidates_and_latest_run(tmp_path, monkeypatch):
@@ -551,7 +553,8 @@ def test_resource_plan_api_reports_eligible_candidate_and_rejects_stale_evidence
              "source_content_sha256": "a" * 64, "review_status": "accepted", "is_current": 1},
         ],
     }
-    monkeypatch.setattr(cloud_resources, "list_candidates", lambda limit=100: [candidate])
+    from app.modules.cloud_resources.infrastructure import repository as cloud_resources_repository
+    monkeypatch.setattr(cloud_resources_repository, "list_candidates", lambda **kwargs: [candidate])
 
     with TestClient(app, client=("127.0.0.1", 12345)) as client:
         eligible = client.post(

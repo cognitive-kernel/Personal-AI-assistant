@@ -1,0 +1,68 @@
+[module]
+name = "knowledge"
+version = "0.1.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "knowledge"
+standalone = false
+package = "portable-knowledge-primitives"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[capabilities]
+items = ["Fail-closed claim-to-test structural coverage", "Deterministic retrieval ranking metrics", "Versioned multidomain acceptance benchmark", "Independent source-attributed HTML index with FTS5 and DNS-pinned HTTPS transport", "Bounded factual-source freshness history with injected claim and network ports", "Deterministic factual semantic review with injected model identity and inference ports", "Portable factual claim lifecycle and evidence policy with Knowledge-owned schema and copy-verified legacy transfer (Host cutover pending)", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Injected-port factual verification workflow for Python, SQLite, JavaScript/Node and Rust sandbox runners"]
+
+[database]
+engine = "sqlite"
+environment = "KNOWLEDGE_DB_PATH"
+default = "~/.knowledge/knowledge.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 3
+factual_tables = ["factual_knowledge", "factual_evidence", "factual_tests", "knowledge_relations", "factual_review_cache", "factual_claim_revisions", "factual_knowledge_review_events", "factual_knowledge_manual_reviews", "factual_source_checks", "factual_oracle_reviews"]
+tables = ["knowledge_sources", "knowledge_chunks", "knowledge_chunks_fts", "knowledge_source_revalidation_history", "factual_knowledge", "factual_evidence", "factual_tests", "knowledge_relations", "factual_review_cache", "factual_claim_revisions", "factual_knowledge_review_events", "factual_knowledge_manual_reviews", "factual_source_checks", "factual_oracle_reviews"]
+
+[api]
+base_path = "/api/factual-knowledge"
+contract_version = 1
+endpoints = ["/v1/claim-review", "/v1/retrieval", "/v1/claims/persist-reviewed", "/v1/maintenance"]
+source_base_path = "/api/knowledge"
+source_contract_version = 1
+source_endpoints = ["/v1/sources", "/v1/sources/search"]
+authentication = "loopback_client"
+
+[optional_dependencies.learning_review]
+enabled_by_default = false
+transport = "http"
+contract = "learning-reviewer/v1"
+contract_version = 1
+endpoints = ["/api/learning/v1/reviewers", "/api/learning/v1/reviewers/run"]
+base_url_env = "LEARNING_API_BASE_URL"
+token_env = "LEARNING_API_TOKEN"
+timeout_ms = 45000
+fallback = "leave_candidate_temporary"
+
+[optional_dependencies.task_runtime_task_control]
+enabled_by_default = true
+transport = "http"
+contract = "task-control/v1"
+contract_version = 1
+endpoints = ["/api/tasks/{task_id}", "/api/tasks/v1/{task_id}/checkpoint"]
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "retry_task"
+
+[task_handlers]
+enabled_by_default = true
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/knowledge/v1/tasks/execute"
+base_url_env = "KNOWLEDGE_API_BASE_URL"
+task_types = ["factual.verify_claim"]
+token_env = "KNOWLEDGE_API_TOKEN"
+timeout_ms = 60000
+fallback = "retry_task_when_knowledge_endpoint_is_unavailable"

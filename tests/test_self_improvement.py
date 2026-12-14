@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import db, self_improvement
-from app.db import learning_connection
+from app.modules.self_improvement.database import connection, initialize_store
 
 
 def _git(root: Path, *args: str) -> str:
@@ -41,8 +41,8 @@ def proposal_repo(tmp_path, monkeypatch):
     _git(root, "commit", "-qm", "baseline")
     monkeypatch.setenv("SELF_IMPROVEMENT_REPO_ROOT", str(root))
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
+    monkeypatch.setenv("SELF_IMPROVEMENT_DB_PATH", str(tmp_path / "self-improvement.db"))
+    initialize_store()
     return root
 
 
@@ -50,7 +50,7 @@ def _enable_static_check(monkeypatch):
     monkeypatch.setenv("SANDBOX_ENABLED", "1")
     monkeypatch.setenv("SANDBOX_DOCKER_EXECUTABLE", sys.executable)
     monkeypatch.setenv("SANDBOX_PYTHON_IMAGE", "python:3.11-slim@sha256:" + "b" * 64)
-    monkeypatch.setenv("SANDBOX_TEST_IMAGE", "sha256:" + "c" * 64)
+    monkeypatch.setenv("SANDBOX_TEST_IMAGE", "python:3.11-slim@sha256:" + "b" * 64)
     monkeypatch.setattr(self_improvement.sandbox_consent, "is_enabled", lambda: True)
     monkeypatch.setattr(
         self_improvement.sandbox,

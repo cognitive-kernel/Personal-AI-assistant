@@ -57,7 +57,7 @@ def test_negated_concept_does_not_receive_credit():
 
 
 def test_calibration_fixture_has_no_false_acceptance():
-    path = Path(__file__).resolve().parent / "fixtures" / "learning_rubric_calibration.json"
+    path = Path(__file__).resolve().parents[1] / "app" / "modules" / "learning" / "fixtures" / "learning_rubric_calibration.json"
     fixture = json.loads(path.read_text(encoding="utf-8"))
     threshold = float(fixture["pass_threshold"])
     for case in fixture["cases"]:

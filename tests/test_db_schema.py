@@ -5,7 +5,10 @@ from app import db, task_manager
 
 def _init_stores(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning-legacy.db"))
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("SANDBOX_DB_PATH", str(tmp_path / "sandbox.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     db.init_databases()
     task_manager.initialize_task_store()
 
@@ -35,22 +38,32 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
             table: {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
             for table in learning_tables
         }
-        indexes = {
+        foreign_key_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+
+    from app.modules.task_runtime.infrastructure import database as task_runtime_database
+    with task_runtime_database.connection() as conn:
+        task_runtime_tables = {
+            row["name"]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+        task_runtime_columns = {
+            row["name"] for row in conn.execute("PRAGMA table_info(task_queue)")
+        }
+        task_runtime_indexes = {
             row["name"] for row in conn.execute("PRAGMA index_list(task_queue)")
         }
-        foreign_key_violations = conn.execute("PRAGMA foreign_key_check").fetchall()
 
     assert settings_tables == {
         "settings",
-        "sandbox_execution_consent",
-        "sandbox_execution_consent_events",
-        "experience_auto_capture_consent",
-        "experience_auto_capture_consent_events",
         "chat_conversations",
         "chat_messages",
         "chat_message_feedback",
     }
     assert {"key", "value_json", "updated_at"} <= settings_columns
+    assert "chat_research_runs" not in learning_tables
+    assert not {"learning_experience_source_checks", "learning_experience_feedback", "learning_experience_embeddings", "learning_experiences", "learning_experience_versions", "factual_source_revalidation_history"} & learning_tables
     assert {
         "learning_jobs",
         "learning_evidence",
@@ -58,23 +71,21 @@ def test_current_sqlite_schema_contracts(tmp_path, monkeypatch):
         "knowledge_items",
         "assessment_attempts",
         "assessment_semantic_reviews",
-        "self_improvement_proposals",
-        "self_improvement_events",
         "learning_review_schedule",
         "learning_review_events",
         "lesson_reviews",
         "learning_paths",
         "learning_path_topics",
-        "task_queue",
     } <= learning_tables
     assert {"quality_json", "path_topic_id"} <= columns["learning_jobs"]
-    assert {"static_check_json", "static_checked_at"} <= columns["self_improvement_proposals"]
-    assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= columns["task_queue"]
+    assert not {"self_improvement_proposals", "self_improvement_events"} & learning_tables
+    assert "task_queue" in task_runtime_tables
+    assert {"dedupe_key", "lease_owner", "lease_expires_at", "checkpoint_json"} <= task_runtime_columns
     assert {
-        "idx_task_queue_ready",
-        "idx_task_queue_lease",
-        "idx_task_queue_dedupe_key",
-    } <= indexes
+        "idx_task_runtime_ready",
+        "idx_task_runtime_lease",
+        "idx_task_runtime_dedupe_key",
+    } <= task_runtime_indexes
     assert foreign_key_violations == []
 
 
@@ -230,3 +241,16 @@ def test_ephemeral_chat_model_is_normalized_even_when_environment_model_is_set(
     db.init_databases()
 
     assert db.get_settings()["chat_ollama_model"] == "qwen2.5:7b"
+
+
+def test_settings_updates_publish_plain_data_to_llm_runtime(tmp_path, monkeypatch):
+    _init_stores(tmp_path, monkeypatch)
+    from app.modules.llm_runtime import ollama as llm_runtime
+    try:
+        db.update_settings({"ollama_base_url": "http://127.0.0.1:11435"})
+        assert llm_runtime.get_settings()["ollama_base_url"] == "http://127.0.0.1:11435"
+
+        db.update_runtime_settings({"ollama_base_url": "http://127.0.0.1:11436"})
+        assert llm_runtime.get_settings()["ollama_base_url"] == "http://127.0.0.1:11436"
+    finally:
+        llm_runtime.configure_runtime()

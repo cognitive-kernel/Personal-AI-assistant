@@ -1,15 +1,44 @@
+import json
+from urllib.parse import urlsplit
+
 import pytest
 
 from app import db, experience, learning_capabilities, task_manager, usage_metrics, learning
-from app.db import learning_connection
 
 
 def _setup(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("EXPERIENCE_DB_PATH", str(tmp_path / "experience.db"))
     monkeypatch.setattr(db.defaults, "cloud_resources_db_path", str(tmp_path / "cloud_resources.db"))
+    monkeypatch.setenv("LLM_RUNTIME_DB_PATH", str(tmp_path / "llm_runtime.db"))
+    monkeypatch.setenv("LLM_USAGE_EXPORT_PATH", str(tmp_path / "llm-usage-export.v1.json"))
+    monkeypatch.setenv("EXPERIENCE_API_BASE_URL", "http://127.0.0.1:8126")
+    from app import main
+    from app.modules.learning.infrastructure import experience_client, task_runtime_client
+    from fastapi.testclient import TestClient
+
+    client = TestClient(main.app, client=("127.0.0.1", 12345))
+
+    class _Response:
+        def __init__(self, content): self._content = content
+        def __enter__(self): return self
+        def __exit__(self, *_args): return False
+        def read(self, _limit): return self._content
+
+    class _Opener:
+        def open(self, request, timeout):
+            parsed = urlsplit(request.full_url)
+            target = parsed.path + (("?" + parsed.query) if parsed.query else "")
+            response = client.get(target)
+            return _Response(response.content)
+
+    monkeypatch.setattr(experience_client, "build_opener", lambda *_args: _Opener())
+    monkeypatch.setenv("TASK_RUNTIME_API_BASE_URL", "http://127.0.0.1:8126")
+    monkeypatch.setattr(task_runtime_client, "build_opener", lambda *_args: _Opener())
     db.init_databases()
-    with learning_connection() as connection:
+    task_manager.initialize_task_store()
+    with learning.learning_connection() as connection:
         path_id = connection.execute(
             "INSERT INTO learning_paths(curriculum_slug, title) VALUES ('capability-test', 'Capability test')"
         ).lastrowid
@@ -86,7 +115,7 @@ def test_learning_dashboard_exposes_capability_map_control():
 
     root = Path(__file__).parents[1] / "app" / "static"
     page = (root / "index.html").read_text(encoding="utf-8")
-    script = (root / "learning.js").read_text(encoding="utf-8")
+    script = (Path(__file__).parents[1] / "app" / "modules" / "learning" / "assets" / "ui" / "learning.js").read_text(encoding="utf-8")
     assert 'id="refresh-capability-map"' in page
     assert 'id="capability-map-output"' in page
     assert '"/api/learning/capabilities?limit=200"' in script
@@ -146,7 +175,7 @@ def test_capability_map_does_not_count_unprovenanced_or_duplicate_practical_runs
 
 def test_capability_map_reports_measured_model_tokens_and_inference_time(tmp_path, monkeypatch):
     path_id, topic_ids = _setup(tmp_path, monkeypatch)
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         job_id = connection.execute(
             "INSERT INTO learning_jobs(topic, status, source_kind, path_topic_id) VALUES ('Not assessed', 'completed', 'model_knowledge_no_external_source', ?)",
             (topic_ids[0],),
@@ -173,7 +202,7 @@ def test_capability_map_reports_measured_model_tokens_and_inference_time(tmp_pat
 def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge_for_transfer(tmp_path, monkeypatch):
     path_id, topic_ids = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -206,11 +235,7 @@ def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
@@ -222,7 +247,7 @@ def test_capability_map_requires_distinct_scenarios_linked_to_retained_knowledge
 def test_transfer_evidence_deduplicates_problem_statements_after_normalization(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -255,11 +280,7 @@ def test_transfer_evidence_deduplicates_problem_statements_after_normalization(t
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
@@ -271,7 +292,7 @@ def test_transfer_evidence_deduplicates_problem_statements_after_normalization(t
 def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -301,11 +322,7 @@ def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")
@@ -319,7 +336,7 @@ def test_transfer_evidence_does_not_count_near_duplicate_problem_paraphrases(tmp
 def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(tmp_path, monkeypatch):
     path_id, _ = _setup(tmp_path, monkeypatch)
     job = learning.create_job("Strong topic")
-    with learning_connection() as connection:
+    with learning.learning_connection() as connection:
         knowledge_id = int(connection.execute(
             """INSERT INTO knowledge_items(topic, content, source_kind, version, status, job_id)
                VALUES (?, ?, ?, 1, 'retained_after_review', ?)""",
@@ -350,11 +367,7 @@ def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(t
             }],
             _controlled_run=True,
         )
-        with learning_connection() as connection:
-            connection.execute(
-                "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-                (knowledge_id, item["id"]),
-            )
+        experience.records.set_originating_knowledge_id(item["id"], knowledge_id)
 
     # This later-created record resembles both valid scenarios but has no source
     # provenance in its test result, so it must not reserve their canonical identity.
@@ -373,11 +386,7 @@ def test_unprovenanced_near_duplicate_cannot_collapse_valid_transfer_scenarios(t
         }],
         _controlled_run=True,
     )
-    with learning_connection() as connection:
-        connection.execute(
-            "UPDATE learning_experiences SET originating_knowledge_id=? WHERE id=?",
-            (knowledge_id, invalid["id"]),
-        )
+    experience.records.set_originating_knowledge_id(invalid["id"], knowledge_id)
 
     result = learning_capabilities.get_capability_map(path_id=path_id)
     transfer = next(row for row in result["capabilities"] if row["capability"] == "Strong topic")

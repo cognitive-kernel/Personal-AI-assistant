@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "portable-self-improvement-ledger"
+version = "0.1.0"
+description = "Portable governed self-improvement service, proposal ledger, Git/GitHub integration, and optional HTTP API"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["self_improvement", "self_improvement.api", "self_improvement.domain", "self_improvement.application", "self_improvement.infrastructure"]
+package-dir = { self_improvement = ".", "self_improvement.api" = "api", "self_improvement.domain" = "domain", "self_improvement.application" = "application", "self_improvement.infrastructure" = "infrastructure" }
+
+[project.optional-dependencies]
+http = ["fastapi>=0.110,<1"]

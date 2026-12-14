@@ -1,0 +1,65 @@
+name: Module Isolation Audit
+
+concurrency:
+  group: module-isolation-audit-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches:
+      - refactor/independent-module-layout
+    paths:
+      - "app/**"
+      - "tests/**"
+      - "scripts/**"
+      - "docs/architecture/**"
+      - ".github/workflows/module-isolation-audit.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "tests/**"
+      - "scripts/**"
+      - ".github/workflows/module-isolation-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install audit test runner
+        run: python -m pip install pytest
+      - name: Test module-boundary audit rules
+        run: python -m pytest -q scripts/module_migration/tests/test_audit.py
+      - name: Generate read-only dependency inventory
+        run: python scripts/module_migration/audit.py --output artifacts/module-isolation-audit.json
+      - name: Upload dependency inventory
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: module-isolation-audit
+          path: artifacts/module-isolation-audit.json
+          if-no-files-found: error
+      - name: Verify the Learning-owned schema from its private migrations
+        if: always()
+        run: python scripts/module_migration/export_learning_schema.py --output artifacts/learning-owned-schema.json
+      - name: Test the generated Learning-owned database schema
+        if: always()
+        run: python -m pytest -q app/modules/learning/tests/test_owned_schema.py
+      - name: Upload Learning-owned schema snapshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: learning-owned-schema
+          path: artifacts/learning-owned-schema.json
+          if-no-files-found: error

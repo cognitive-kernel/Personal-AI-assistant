@@ -1,0 +1,34 @@
+# Experience module
+
+The Experience package owns versioned records, source evidence, retrieval, feedback, private persistence, and its controlled-test lifecycle. It imports no Host or sibling-module implementation. Optional peers are accessed only through module-owned HTTP or subprocess adapters.
+
+## Install and run
+
+Copy this directory into an empty project and run `python -m pip install .`. Start the standalone loopback API with `experience-api` (default port 8016) or construct it with `experience.api.create_app()`. Import public functionality from `experience`.
+
+## Public APIs
+
+- `experience.service`: hypothesis proposals, record lifecycle, version history and rollback.
+- `experience.retrieval`: hybrid lexical/vector retrieval with rebuildable, module-owned cache.
+- `experience.source_checks`: source revalidation history and versioned export/import.
+- `experience.task_handlers`: controlled-test validation and worker HTTP entrypoint.
+- `experience.api`: standalone HTTP app and versioned API.
+- `experience.infrastructure.http_clients`: typed clients for Task Runtime, Research and LLM Runtime.
+
+## External module contracts
+
+Task Runtime, Research, LLM Runtime and Learning are accessed with HTTP contract version 1. Each independent client owns URL validation, bearer-token handling, timeout, response-size checks, version validation, and typed unavailable errors. Peer services can be independently disabled with the manifest environment flags. When unavailable, Experience keeps its local record and lexical retrieval functionality available; evidence-dependent verification, lease-protected writes and LLM generation fail closed.
+
+Sandbox consent is queried over `GET /api/sandbox/consent` using contract v1. The module does not import Sandbox code. Controlled harnesses execute in a module-owned Docker subprocess with a digest-pinned official Python image, no network, a read-only workspace, dropped capabilities, no-new-privileges, and bounded time/output/resources. Sandbox execution is disabled by default; a user must explicitly grant consent.
+
+## Private database
+
+Set `EXPERIENCE_DB_PATH`; default `~/.experience/experience.sqlite3`. Experience owns connection lifecycle, transactions, checksummed schema history and all tables in this database. The embedding cache is rebuildable. Cross-module IDs are external identifiers only; there are no foreign keys into other module databases.
+
+## Host composition
+
+Host discovers the manifest, supplies primitive endpoint/configuration values, mounts the documented API, and registers the task execution endpoint from `[task_handlers]`. Task execution is dispatched over HTTP. Host must not inject service objects, callables, repositories, task contexts, database connections, LLM providers, or Sandbox providers.
+
+## Tests
+
+Run `python -m pytest tests`. The suite covers clean-copy installation, fresh private schema, local records, active and unavailable HTTP contracts, lease/checkpoint validation, Sandbox consent states, and Docker isolation arguments.

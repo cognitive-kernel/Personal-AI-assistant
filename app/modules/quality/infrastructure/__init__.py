@@ -1,0 +1,1 @@
+"""Quality-owned persistence infrastructure."""

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from app import db, learning, learning_candidates
+from app import learning
+from app.modules.learning.application import candidates as learning_candidates
 
 
 def _initialize_learning_database(tmp_path, monkeypatch):
-    monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
-    monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
-    db.init_databases()
+    monkeypatch.setenv("LEARNING_MODULE_DB_PATH", str(tmp_path / "learning-module.sqlite3"))
 
 
 def _capture_candidate(*, conversation_id: int, query: str, answer: str):

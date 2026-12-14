@@ -3,8 +3,12 @@ import json
 
 from fastapi.testclient import TestClient
 
-from app import claim_review, db, learning, task_manager
+from app import db, learning, task_manager
+from app.modules.knowledge.api import factual_routes as claim_review
+from app.host.adapters import learning_task_routes
+from app.modules.knowledge import repository as knowledge_repository
 from app.main import app
+from tests.module_http_adapters import bridge_learning_knowledge
 
 
 def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotion(
@@ -12,7 +16,9 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
 ):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
+    bridge_learning_knowledge(monkeypatch, learning)
     task_manager.initialize_task_store()
 
     url = "https://docs.python.org/3/library/stdtypes.html"
@@ -26,7 +32,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     source_hash = hashlib.sha256(source_chunk.encode("utf-8")).hexdigest()
 
     def discover(job_id, _topic, *, task_context=None, expected_task_type=None, expected_payload=None):
-        with db.learning_connection() as connection:
+        with learning.learning_connection() as connection:
             connection.execute(
                 """INSERT INTO learning_evidence(
                        job_id, evidence_type, source_ref, content_hash, note
@@ -43,7 +49,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     }
     monkeypatch.setattr(learning, "_discover_and_store_sources", discover)
     monkeypatch.setattr(
-        learning, "_enqueue_learning_job", lambda _job_id, **_kwargs: {"id": 987654}
+        learning_task_routes, "enqueue_learning_task", lambda _job_id: {"id": 987654}
     )
     monkeypatch.setattr(
         learning,
@@ -56,7 +62,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
         lambda *_args, **_kwargs: {"accepted": True, "score": 95, "reasons": []},
     )
     monkeypatch.setattr(
-        claim_review,
+        learning.knowledge_client,
         "review_answer_claims",
         lambda *_args, **_kwargs: {
             "passed": True,
@@ -91,7 +97,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     finished = learning.get_job(created["id"])
     assert finished["status"] == "completed"
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claims = connection.execute(
             "SELECT id, claim, evidence_level, lifecycle_status FROM factual_knowledge"
         ).fetchall()
@@ -108,7 +114,7 @@ def test_learning_api_job_to_factual_claim_preserves_provenance_without_promotio
     assert len(evidence) == 1
     assert evidence[0]["source_type"] == "official_docs"
     assert evidence[0]["source_ref"] == url
-    assert evidence[0]["source_hash"] == source_hash
+    assert evidence[0]["source_hash"] == hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
     applicability = json.loads(evidence[0]["applicability_json"])
     assert applicability["model_assisted_review_only"] is True
     assert applicability["independent_verification"] is False

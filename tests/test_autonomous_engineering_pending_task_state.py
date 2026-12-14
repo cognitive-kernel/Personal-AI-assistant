@@ -150,7 +150,7 @@ def test_owner_record_is_portable_between_windows_and_unix_newlines(tmp_path: Pa
     ],
 )
 def test_powershell_and_python_compute_identical_task_digest(task: str):
-    module_path = Path(__file__).resolve().parents[1] / "scripts" / "AutonomousEngineeringTaskState.psm1"
+    module_path = Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousEngineeringTaskState.psm1"
     escaped = task.replace("`", "``").replace('"', '`"').replace("\r", "`r").replace("\n", "`n")
     script = (
         f"Import-Module '{module_path}'; "
@@ -262,7 +262,7 @@ def test_powershell_reads_and_advances_the_explicit_owner_fencing_epoch(tmp_path
     }
     owner_path = pending_task_owner_path(tmp_path)
     owner_path.write_text(json.dumps(record), encoding="utf-8")
-    module_path = Path(__file__).resolve().parents[1] / "scripts" / "AutonomousEngineeringTaskState.psm1"
+    module_path = Path(__file__).resolve().parents[1] / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousEngineeringTaskState.psm1"
     script = f"""
 $ErrorActionPreference = "Stop"
 Import-Module '{module_path}' -Force

@@ -1,0 +1,1 @@
+"""Application Host composition root."""

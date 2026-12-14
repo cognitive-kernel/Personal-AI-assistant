@@ -2,17 +2,19 @@ import pytest
 from fastapi import HTTPException
 
 from app import db, factual_knowledge, factual_verification_routes
+from app.modules.knowledge import repository as knowledge_repository
 
 
 @pytest.fixture
 def review_store(tmp_path, monkeypatch):
     monkeypatch.setattr(db.defaults, "settings_db_path", str(tmp_path / "settings.db"))
     monkeypatch.setattr(db.defaults, "learning_db_path", str(tmp_path / "learning.db"))
+    monkeypatch.setenv("KNOWLEDGE_DB_PATH", str(tmp_path / "knowledge.db"))
     db.init_databases()
 
 
 def _claim_with_source(*, risk_level="low", source_ref="https://docs.python.org/3/library/stdtypes.html"):
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         knowledge_id = factual_knowledge.create_claim(
             connection,
             "Python lists are mutable sequences.",
@@ -55,7 +57,7 @@ def test_explicit_human_source_review_promotes_only_to_l1_and_audits(review_stor
     assert result["lifecycle_status"] == "active"
     assert "not proof from an independent test" in result["message"]
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -99,7 +101,7 @@ def test_source_review_requires_explicit_confirmation(review_store):
     with pytest.raises(HTTPException) as raised:
         factual_verification_routes.approve_factual_source(knowledge_id, request)
     assert raised.value.status_code == 422
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         level = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()[0]
@@ -116,7 +118,7 @@ def test_source_review_rejects_untrusted_or_non_https_source(review_store):
     with pytest.raises(HTTPException) as raised:
         factual_verification_routes.approve_factual_source(knowledge_id, request)
     assert raised.value.status_code == 409
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         level = connection.execute(
             "SELECT evidence_level FROM factual_knowledge WHERE id=?", (knowledge_id,)
         ).fetchone()[0]
@@ -148,7 +150,7 @@ def test_explicit_source_rejection_quarantines_without_claiming_false(review_sto
     assert result["lifecycle_status"] == "needs_review"
     assert "does not establish that the claim is false" in result["message"]
 
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),
@@ -178,7 +180,7 @@ def test_source_rejection_requires_explicit_confirmation_and_note(review_store):
     with pytest.raises(HTTPException) as raised:
         factual_verification_routes.reject_factual_source(knowledge_id, request)
     assert raised.value.status_code == 422
-    with db.learning_connection() as connection:
+    with knowledge_repository.connection() as connection:
         claim = connection.execute(
             "SELECT evidence_level, lifecycle_status FROM factual_knowledge WHERE id=?",
             (knowledge_id,),

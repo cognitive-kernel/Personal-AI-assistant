@@ -1,0 +1,104 @@
+[module]
+name = "cloud-resources"
+version = "0.2.0"
+api_version = 1
+python = ">=3.10"
+entrypoint = "cloud_resources"
+standalone = false
+package = "portable-cloud-resource-primitives"
+
+[dependencies]
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)"]
+
+[capabilities]
+items = [
+  "Evidence-bound cloud resource claim extraction",
+  "Fail-closed free-tier and provider policy assessment",
+  "Resource selection planning without execution authorization",
+  "Strict HTTPS source normalization, evidence-bound candidate extraction, and provider-source classification",
+  "Module-owned private SQLite database and checksummed schema history",
+  "Independent HTTP clients for Task Runtime, Research source acquisition and Cloud Quota",
+  "Versioned HTTP task execution endpoint with remote lease/checkpoint validation",
+  "Optional dependency behavior remains reduced and recoverable when a peer module is disabled or unavailable",
+]
+
+[database]
+engine = "sqlite"
+environment = "CLOUD_RESOURCES_DB_PATH"
+default = "~/.cloud-resources/cloud_resources.sqlite3"
+owned = true
+migration_table = "module_schema_migrations"
+schema_version = 10
+legacy_history_adoption = "exact_migration_checksum_schema_integrity"
+tables = ["cloud_resource_candidates", "cloud_resource_claims", "cloud_resource_discovery_runs", "cloud_resource_selection_plans", "cloud_resource_selection_decisions"]
+
+[api]
+entrypoint = "cloud_resources.api.create_app"
+base_path = "/api/cloud-resources"
+contract_version = 1
+authentication = "module_owned_loopback_peer_and_optional_bearer"
+token_env = "CLOUD_RESOURCES_API_TOKEN"
+task_execution_endpoint = "/api/cloud-resources/v1/tasks/execute"
+
+[optional_dependencies.task_runtime]
+target_module = "task_runtime"
+enabled_by_default = true
+enabled_env = "CLOUD_RESOURCES_TASK_RUNTIME_ENABLED"
+transport = "http"
+contract = "task-runtime-managed-api"
+contract_version = 1
+endpoint = "/api/tasks/v1"
+base_url_env = "TASK_RUNTIME_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8081"
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 4000
+fallback = "discovery_scheduling_and_task_controls_return_a_bounded_unavailable_error_without_crash_or_partial_task_state"
+
+[optional_dependencies.research_sources]
+target_module = "research"
+enabled_by_default = true
+enabled_env = "CLOUD_RESOURCES_RESEARCH_ENABLED"
+transport = "http"
+contract = "research-sources"
+contract_version = 1
+base_url_env = "CLOUD_RESOURCES_RESEARCH_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8000"
+token_env = "RESEARCH_API_TOKEN"
+endpoints = ["/api/research/v1/sources/discover", "/api/research/v1/sources/fetch"]
+timeout_ms = 15000
+fallback = "skip_unavailable_query_and_persist_only_verified_sources; use bounded official-reference fallback"
+
+[optional_dependencies.cloud_quota]
+target_module = "cloud_quota"
+enabled_by_default = true
+enabled_env = "CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED"
+transport = "http"
+contract = "cloud-quota-api"
+contract_version = 1
+base_url_env = "CLOUD_RESOURCES_CLOUD_QUOTA_API_BASE_URL"
+default_base_url = "http://127.0.0.1:8012"
+token_env = "CLOUD_QUOTA_API_TOKEN"
+endpoints = ["/api/cloud-resources/kaggle-quota", "/api/cloud-resources/oci-limits"]
+timeout_ms = 15000
+fallback = "show_quota_status_as_unavailable_and_do_not_create_or_modify_foreign_quota_state"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "CLOUD_RESOURCES_TASK_HANDLER_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/cloud-resources/v1/tasks/execute"
+base_url_env = "CLOUD_RESOURCES_API_BASE_URL"
+task_types = ["cloud.discover_resources"]
+token_env = "CLOUD_RESOURCES_API_TOKEN"
+timeout_ms = 300000
+fallback = "Task Runtime retries when Cloud Resources endpoint is unavailable; stale lease requests are rejected and no task-owned database mutation is committed"
+
+[runtime]
+command = "cloud-resources-api"
+requires_extra = "http"
+default_host = "127.0.0.1"
+default_port = 8015
+remote_bind = false

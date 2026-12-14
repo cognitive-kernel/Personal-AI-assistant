@@ -17,7 +17,7 @@ def candidate_store(tmp_path, monkeypatch):
 
 
 def _candidate(job_id: int, *, content: str = "A lesson held for independent testing.") -> int:
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         cursor = connection.execute(
             """INSERT INTO temporary_knowledge_candidates(
                    job_id, topic, content, source_kind, source_urls_json,
@@ -111,7 +111,7 @@ def test_candidate_test_plan_requires_explicit_confirmation_and_independent_orac
     detail = candidate_store.get(f"/api/learning/candidates/{candidate_id}").json()["candidate"]
     assert detail["status"] == "awaiting_test"
     assert detail["test_plan"]["tests"][0]["name"] == "behavior contract"
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         assert connection.execute(
             "SELECT COUNT(*) FROM knowledge_items WHERE job_id=?", (job["id"],)
         ).fetchone()[0] == 0
@@ -147,7 +147,7 @@ def test_candidate_test_plan_is_immutable_without_a_revision_workflow(candidate_
 def test_candidate_detail_allows_read_only_audit_when_content_hash_is_corrupt(candidate_store):
     job = learning.create_job("Corrupt candidate")
     candidate_id = _candidate(job["id"])
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             "UPDATE temporary_knowledge_candidates SET content='modified after staging' WHERE id=?",
             (candidate_id,),
@@ -301,7 +301,7 @@ def test_rejected_candidate_remains_listable_and_readable_with_retained_evidence
         "rejected_after_review: independent reviewers and source domains contradicted this claim; "
         "content and provenance retained; promotion blocked."
     )
-    with db.learning_connection() as connection:
+    with learning.learning_connection() as connection:
         connection.execute(
             """UPDATE temporary_knowledge_candidates
                SET status='failed', failure_reason=? WHERE id=?""",

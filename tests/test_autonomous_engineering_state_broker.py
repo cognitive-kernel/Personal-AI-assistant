@@ -115,10 +115,10 @@ def test_windows_broker_dispatch_admission_protocol_roundtrip():
 
 
 def test_broker_dispatch_admission_is_allowlisted_in_both_service_transports():
-    client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
-    unix = (ROOT / "app" / "autonomous_engineering_state_broker_unix.py").read_text(encoding="utf-8")
-    windows = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
-    posix = (ROOT / "app" / "autonomous_engineering_state_store.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker.py").read_text(encoding="utf-8")
+    unix = (ROOT / "app" / "modules" / "autonomous_engineering" / "adapters" / "state_broker_unix.py").read_text(encoding="utf-8")
+    windows = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    posix = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_store.py").read_text(encoding="utf-8")
 
     for source in (client, unix):
         assert '"/v1/dispatch-admission/acquire"' in source
@@ -134,21 +134,21 @@ def test_broker_dispatch_admission_is_allowlisted_in_both_service_transports():
 
 
 def test_windows_app_state_paths_are_mediated_by_the_broker():
-    progress = (ROOT / "app" / "autonomous_engineering_progress.py").read_text(encoding="utf-8")
-    agent = (ROOT / "app" / "autonomous_engineering.py").read_text(encoding="utf-8")
-    client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
+    progress = (ROOT / "app" / "modules" / "autonomous_engineering" / "application" / "progress.py").read_text(encoding="utf-8")
+    agent = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker.py").read_text(encoding="utf-8")
 
-    assert "from .autonomous_engineering_state_broker import health" in progress
-    assert "from .autonomous_engineering_state_broker import pending_work" in progress
-    assert "from .autonomous_engineering_state_broker import progress" in progress
-    assert "from .autonomous_engineering_state_broker import diagnostics" in progress
-    assert "from .autonomous_engineering_state_broker import cleanup" in progress
+    assert "from ..infrastructure.state_broker import health" in progress
+    assert "from ..infrastructure.state_broker import pending_work" in progress
+    assert "from ..infrastructure.state_broker import progress" in progress
+    assert "from ..infrastructure.state_broker import diagnostics" in progress
+    assert "from ..infrastructure.state_broker import cleanup" in progress
     assert "cleanup_shared_progress_data" in agent
     assert "_MAX_RESPONSE_BYTES = 16 * 1024 * 1024" in client
 
 
 def test_broker_service_has_no_generic_file_path_operation():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
 
     assert 'path == "/v1/health"' in service
     assert 'path == "/v1/pending-work"' in service
@@ -184,7 +184,7 @@ def test_progress_reader_returns_degraded_payload_when_broker_is_unavailable(mon
 
 
 def test_broker_pipe_io_uses_overlapped_handles_and_a_shared_deadline():
-    client = (ROOT / "app" / "autonomous_engineering_state_broker.py").read_text(encoding="utf-8")
+    client = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "state_broker.py").read_text(encoding="utf-8")
 
     assert "_FILE_FLAG_OVERLAPPED = 0x40000000" in client
     assert "_SECURITY_SQOS_PRESENT = 0x00100000" in client
@@ -356,7 +356,7 @@ def test_broker_pipe_open_waits_for_busy_instance(monkeypatch):
 
 
 def test_broker_pipe_acl_grants_local_service_minimal_server_instance_rights():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
 
     local_service = service.index('new SecurityIdentifier("S-1-5-19")')
     server_rights = service.index(
@@ -372,13 +372,13 @@ def test_broker_pipe_acl_grants_local_service_minimal_server_instance_rights():
 
 
 def test_broker_live_windows_integration_rejects_worker_loop_diagnostics():
-    service_test = (ROOT / "scripts" / "test_autonomous_state_broker_service.ps1").read_text(encoding="utf-8")
+    service_test = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "test_autonomous_state_broker_service.ps1").read_text(encoding="utf-8")
 
     assert '$workerDiagnosticsPath = Join-Path $stateRoot "service-errors.log"' in service_test
     assert "recorded unexpected exceptions" in service_test
 
 def test_broker_cleanup_enforces_repository_state_and_checkpoint_lock_order():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
     cleanup_start = service.index("private object CleanupProgress()")
     repository_lock = service.index("WithRepositoryExecutionLock", cleanup_start)
     state_lock = service.index("WithStateLock", repository_lock)
@@ -506,7 +506,7 @@ def test_broker_pipe_open_waits_for_busy_instance_repeated_regression(monkeypatc
 
 
 def test_broker_pipe_acl_grants_local_service_minimal_server_instance_rights_repeated_regression():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
 
     local_service = service.index('new SecurityIdentifier("S-1-5-19")')
     server_rights = service.index(
@@ -522,13 +522,13 @@ def test_broker_pipe_acl_grants_local_service_minimal_server_instance_rights_rep
 
 
 def test_broker_live_windows_integration_rejects_worker_loop_diagnostics_repeated_regression():
-    service_test = (ROOT / "scripts" / "test_autonomous_state_broker_service.ps1").read_text(encoding="utf-8")
+    service_test = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "test_autonomous_state_broker_service.ps1").read_text(encoding="utf-8")
 
     assert '$workerDiagnosticsPath = Join-Path $stateRoot "service-errors.log"' in service_test
     assert "recorded unexpected exceptions" in service_test
 
 def test_broker_cleanup_enforces_repository_state_and_checkpoint_lock_order_repeated_regression():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
     cleanup_start = service.index("private object CleanupProgress()")
     repository_lock = service.index("WithRepositoryExecutionLock", cleanup_start)
     state_lock = service.index("WithStateLock", repository_lock)
@@ -602,7 +602,7 @@ def test_python_broker_health_preserves_posix_and_extends_windows_contract_repea
 
 
 def test_broker_cleanup_failures_are_returned_as_protocol_errors_instead_of_closing_the_pipe():
-    service = (ROOT / "scripts" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
+    service = (ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "windows" / "AutonomousStateBrokerService.cs").read_text(encoding="utf-8")
     route = service[service.index('if (method == "POST" && path == "/v1/cleanup")'):]
 
     assert "catch (Exception exception)" in route
