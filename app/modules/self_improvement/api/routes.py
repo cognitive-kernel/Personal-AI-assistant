@@ -1,5 +1,7 @@
 """Portable self-improvement proposal routes with injected service and auth ports."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 from typing import Any, Callable
 
@@ -75,7 +77,7 @@ def create_self_improvement_router(
             _proposal_error(exc)
 
     @router.get("/proposals/{proposal_id}")
-    def get_proposal(proposal_id: int) -> dict[str, Any]:
+    def get_proposal(proposal_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         try:
             proposal = service.get_proposal(proposal_id)
             if proposal is None:
@@ -85,14 +87,14 @@ def create_self_improvement_router(
             _proposal_error(exc)
 
     @router.get("/proposals/{proposal_id}/events")
-    def get_proposal_events(proposal_id: int) -> dict[str, Any]:
+    def get_proposal_events(proposal_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         try:
             return {"events": service.proposal_events(proposal_id)}
         except (proposal_error, KeyError) as exc:
             _proposal_error(exc)
 
     @router.post("/proposals/{proposal_id}/validate")
-    def validate_proposal(proposal_id: int) -> dict[str, Any]:
+    def validate_proposal(proposal_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         try:
             return {"proposal": service.validate_proposal(proposal_id)}
         except (proposal_error, KeyError) as exc:
@@ -100,7 +102,7 @@ def create_self_improvement_router(
 
     @router.post("/proposals/{proposal_id}/static-check")
     def static_check_proposal(
-        proposal_id: int, request: ExplicitConfirmation
+        proposal_id: Annotated[int, ApiPath(ge=1)], request: ExplicitConfirmation
     ) -> dict[str, Any]:
         try:
             return {
@@ -112,7 +114,7 @@ def create_self_improvement_router(
             _proposal_error(exc)
 
     @router.post("/proposals/{proposal_id}/approve")
-    def approve_proposal(proposal_id: int, request: ExplicitConfirmation) -> dict[str, Any]:
+    def approve_proposal(proposal_id: Annotated[int, ApiPath(ge=1)], request: ExplicitConfirmation) -> dict[str, Any]:
         try:
             return {
                 "proposal": service.approve_for_pr(
@@ -124,7 +126,7 @@ def create_self_improvement_router(
 
     @router.post("/proposals/{proposal_id}/open-pr")
     def open_proposal_pull_request(
-        proposal_id: int, request: ExplicitConfirmation
+        proposal_id: Annotated[int, ApiPath(ge=1)], request: ExplicitConfirmation
     ) -> dict[str, Any]:
         try:
             return {
@@ -137,7 +139,7 @@ def create_self_improvement_router(
 
     @router.post("/proposals/{proposal_id}/rollback-pr")
     def open_proposal_rollback_pull_request(
-        proposal_id: int, request: ExplicitConfirmation
+        proposal_id: Annotated[int, ApiPath(ge=1)], request: ExplicitConfirmation
     ) -> dict[str, Any]:
         try:
             return {
@@ -150,7 +152,7 @@ def create_self_improvement_router(
 
     @router.post("/proposals/{proposal_id}/reject")
     def reject_proposal(
-        proposal_id: int, request: RejectProposalRequest
+        proposal_id: Annotated[int, ApiPath(ge=1)], request: RejectProposalRequest
     ) -> dict[str, Any]:
         try:
             return {

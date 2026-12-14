@@ -1,5 +1,7 @@
 """Loopback API for proposing, reviewing, and retrieving accepted knowledge graph edges."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -56,7 +58,7 @@ def create_graph_edge_proposal(request: EdgeProposalRequest) -> dict[str, Any]:
 
 
 @router.post("/edges/{edge_id}/review", status_code=202)
-def enqueue_graph_edge_review(edge_id: int) -> dict[str, Any]:
+def enqueue_graph_edge_review(edge_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     if isinstance(edge_id, bool) or edge_id < 1:
         raise HTTPException(status_code=422, detail="edge_id must be positive.")
     with db.learning_connection() as connection:

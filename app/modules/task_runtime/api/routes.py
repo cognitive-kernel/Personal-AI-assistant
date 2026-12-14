@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Callable, Collection
+from typing import Annotated, Any, Callable, Collection
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field, StrictInt
 
 from ..application import manager as module_task_service
@@ -175,7 +175,7 @@ def create_task_router(
         return {"contract_version": 1, "task_ids": task_ids}
 
     @router.delete("/{task_id}")
-    def delete_task(task_id: int) -> dict[str, Any]:
+    def delete_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
@@ -190,7 +190,7 @@ def create_task_router(
 
     @router.get("/{task_id}/events")
     def get_task_events(
-        task_id: int,
+        task_id: Annotated[int, Path(ge=1)],
         limit: int = Query(default=50, ge=1, le=100),
         before_id: int | None = Query(default=None, ge=1),
     ) -> dict[str, Any]:
@@ -202,21 +202,21 @@ def create_task_router(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.get("/{task_id:int}")
-    def get_task(task_id: int) -> dict[str, Any]:
+    def get_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
         return task
 
     @router.post("/{task_id}/pause")
-    def pause_task(task_id: int) -> dict[str, Any]:
+    def pause_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         try:
             return task_service.request_pause(task_id)
         except task_manager_error as exc:
             _raise_task_error(exc)
 
     @router.post("/{task_id}/resume")
-    def resume_task(task_id: int) -> dict[str, Any]:
+    def resume_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         try:
             return task_service.resume_task(task_id)
         except task_manager_error as exc:
@@ -225,7 +225,7 @@ def create_task_router(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.post("/{task_id}/cancel")
-    def cancel_task(task_id: int) -> dict[str, Any]:
+    def cancel_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         try:
             task = task_service.request_cancel(task_id)
             if on_cancel is not None:
@@ -235,7 +235,7 @@ def create_task_router(
             _raise_task_error(exc)
 
     @router.patch("/{task_id}/priority")
-    def set_task_priority(task_id: int, request: TaskPriorityRequest) -> dict[str, Any]:
+    def set_task_priority(task_id: Annotated[int, Path(ge=1)], request: TaskPriorityRequest) -> dict[str, Any]:
         try:
             return task_service.update_task_priority(task_id, request.priority)
         except task_manager_error as exc:
@@ -244,7 +244,7 @@ def create_task_router(
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @router.patch("/{task_id}/schedule")
-    def reschedule_task(task_id: int, request: TaskScheduleRequest) -> dict[str, Any]:
+    def reschedule_task(task_id: Annotated[int, Path(ge=1)], request: TaskScheduleRequest) -> dict[str, Any]:
         try:
             return task_service.reschedule_task(task_id, request.scheduled_at)
         except task_manager_error as exc:
@@ -329,7 +329,7 @@ def create_task_router(
         return {"contract_version": 1, "task": _public_task(task)}
 
     @router.get("/v1/{task_id}")
-    def get_managed_task(task_id: int) -> dict[str, Any]:
+    def get_managed_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
@@ -366,7 +366,7 @@ def create_task_router(
 
     @router.post("/v1/{task_id}/checkpoint")
     def save_managed_task_checkpoint(
-        task_id: int,
+        task_id: Annotated[int, Path(ge=1)],
         request: TaskCheckpointRequest,
     ) -> dict[str, Any]:
         if request.contract_version != 1:
@@ -388,7 +388,7 @@ def create_task_router(
         return {"contract_version": 1, "task": _public_task(task)}
 
     @router.post("/v1/{task_id}/cancel")
-    def cancel_managed_task(task_id: int) -> dict[str, Any]:
+    def cancel_managed_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         try:
             return _public_task(task_service.request_cancel(task_id))
         except task_manager_error as exc:

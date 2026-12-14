@@ -6,6 +6,8 @@ monkeypatch/compatibility seams for existing callers and tests.
 """
 
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 import uuid
 from typing import Any, Callable
@@ -255,7 +257,7 @@ def build_autonomous_engineering_router(
     exports["delete_all_autonomous_engineering_runs"] = delete_all_autonomous_engineering_runs
 
     @router.get("/runs/{run_id}/logs")
-    def autonomous_engineering_run_logs(run_id: int) -> dict[str, Any]:
+    def autonomous_engineering_run_logs(run_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         return resolve_dependency("_run_operations").run_logs(
             run_id,
             _authenticated_gh=resolve_dependency("_authenticated_gh"),
@@ -272,7 +274,7 @@ def build_autonomous_engineering_router(
     exports["autonomous_engineering_run_logs"] = autonomous_engineering_run_logs
 
     @router.delete("/runs/{run_id}")
-    def delete_autonomous_engineering_run(run_id: int) -> dict[str, Any]:
+    def delete_autonomous_engineering_run(run_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         return resolve_dependency("_run_operations").delete_run(
             run_id,
             _authenticated_gh=resolve_dependency("_authenticated_gh"),

@@ -4,6 +4,8 @@ The API deliberately cannot mark an experience verified or submit test results.
 Only a controlled runner may attach actual execution evidence and promote records.
 """
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 from typing import Any, Literal
 from pathlib import Path
@@ -57,7 +59,7 @@ def experience_ui_markup() -> HTMLResponse:
 
 
 @router.get("/tasks/{task_id}")
-def get_experience_task(task_id: int) -> dict[str, Any]:
+def get_experience_task(task_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     task = task_manager.get_task(task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found.")
@@ -308,7 +310,7 @@ class ExperienceTaskExecutionRequest(BaseModel):
 
 @router.post("/{experience_id}/run-test", status_code=status.HTTP_202_ACCEPTED)
 def queue_experience_test(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     request: ExperienceTestRunRequest,
 ) -> dict[str, Any]:
     if request.confirm is not True:
@@ -367,7 +369,7 @@ def queue_experience_test(
 
 @router.post("/{experience_id}/feedback")
 def set_experience_feedback(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     request: ExperienceFeedbackRequest,
 ) -> dict[str, Any]:
     try:
@@ -383,7 +385,7 @@ def set_experience_feedback(
 
 
 @router.get("/{experience_id}/feedback")
-def get_experience_feedback(experience_id: int) -> dict[str, Any]:
+def get_experience_feedback(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     try:
         item = experience.get_experience(experience_id)
         feedback = experience_feedback.get_feedback_map([experience_id]).get(experience_id)
@@ -393,7 +395,7 @@ def get_experience_feedback(experience_id: int) -> dict[str, Any]:
 
 
 @router.delete("/{experience_id}/feedback")
-def delete_experience_feedback(experience_id: int) -> dict[str, Any]:
+def delete_experience_feedback(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     try:
         deleted = experience_feedback.delete_feedback(
             experience_id, get_experience_status=_get_experience_status
@@ -405,7 +407,7 @@ def delete_experience_feedback(experience_id: int) -> dict[str, Any]:
 
 @router.post("/{experience_id}/refresh-sources")
 def refresh_experience_sources(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     request: ExperienceSourceRefreshRequest,
 ) -> dict[str, Any]:
     if request.confirm is not True:
@@ -422,7 +424,7 @@ def refresh_experience_sources(
 
 @router.get("/{experience_id}/source-checks")
 def get_experience_source_checks(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     limit: int = Query(default=30, ge=1, le=100),
 ) -> dict[str, Any]:
     try:
@@ -436,7 +438,7 @@ def get_experience_source_checks(
 
 
 @router.get("/{experience_id}/evolution")
-def get_experience_evolution(experience_id: int) -> dict[str, Any]:
+def get_experience_evolution(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     try:
         return experience.list_experience_evolution(experience_id)
     except KeyError as exc:
@@ -446,7 +448,7 @@ def get_experience_evolution(experience_id: int) -> dict[str, Any]:
 
 
 @router.get("/{experience_id}/versions")
-def get_experience_versions(experience_id: int) -> dict[str, Any]:
+def get_experience_versions(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     try:
         versions = experience.list_experience_versions(experience_id)
     except KeyError as exc:
@@ -496,7 +498,7 @@ def propose_hypotheses(request: HypothesisProposalRequest) -> dict[str, Any]:
 
 
 @router.get("/{experience_id}")
-def get_experience(experience_id: int) -> dict[str, Any]:
+def get_experience(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     try:
         item = experience.get_experience(experience_id)
     except KeyError as exc:
@@ -506,7 +508,7 @@ def get_experience(experience_id: int) -> dict[str, Any]:
 
 @router.patch("/{experience_id}")
 def update_experience(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     request: ExperienceUpdateRequest,
 ) -> dict[str, Any]:
     changes = (
@@ -608,13 +610,13 @@ def v1_create_experience(request: ExperienceCreateRequest) -> dict[str, Any]:
 
 
 @experience_v1_router.get("/experiences/{experience_id}")
-def v1_get_experience(experience_id: int) -> dict[str, Any]:
+def v1_get_experience(experience_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
     return get_experience(experience_id)
 
 
 @experience_v1_router.patch("/experiences/{experience_id}")
 def v1_update_experience(
-    experience_id: int,
+    experience_id: Annotated[int, ApiPath(ge=1)],
     request: ExperienceUpdateRequest,
 ) -> dict[str, Any]:
     return update_experience(experience_id, request)

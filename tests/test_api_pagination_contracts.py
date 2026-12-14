@@ -108,3 +108,26 @@ def test_every_api_limit_parameter_has_explicit_bounded_openapi_constraints():
                 assert bounds.get("minimum", 0) >= 1, (method, path, parameter)
                 assert 1 <= bounds.get("maximum", 0) <= 500, (method, path, parameter)
     assert inspected >= 10
+
+def test_every_integer_api_path_parameter_requires_a_positive_id():
+    schema = app.openapi()
+    inspected = 0
+    violations = []
+    for path, path_item in schema["paths"].items():
+        if not path.startswith("/api/"):
+            continue
+        for method, operation in path_item.items():
+            if method not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            for parameter in operation.get("parameters", []):
+                if parameter.get("in") != "path":
+                    continue
+                bounds = _resolve_openapi_schema(parameter["schema"], schema)
+                if bounds.get("type") != "integer":
+                    continue
+                inspected += 1
+                if bounds.get("minimum", 0) < 1:
+                    violations.append((method, path, parameter.get("name"), bounds))
+    assert inspected >= 20
+    assert not violations, violations
+

@@ -5,7 +5,9 @@ Task Runtime read port here; the Learning package never imports Task Runtime.
 """
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from ... import learning, learning_tasks as _learning_tasks, task_manager
@@ -34,7 +36,7 @@ def list_learning_tasks(
 
 @router.get("/{task_id}/events")
 def list_learning_task_events(
-    task_id: int,
+    task_id: Annotated[int, Path(ge=1)],
     limit: int = Query(default=100, ge=1, le=100),
     before_id: int | None = Query(default=None, ge=1),
 ) -> dict:

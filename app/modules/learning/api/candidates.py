@@ -1,5 +1,7 @@
 """Versioned HTTP boundary for Learning-owned chat candidate staging and retrieval."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 import hmac
 import os
@@ -166,7 +168,7 @@ def create_router(
 
     @router.get("/retained-knowledge/{knowledge_id}")
     def get_retained_knowledge(
-        knowledge_id: int,
+        knowledge_id: Annotated[int, ApiPath(ge=1)],
         x_contract_version: str = Header(default=""),
         authorization: str | None = Header(default=None),
     ) -> dict[str, Any]:
