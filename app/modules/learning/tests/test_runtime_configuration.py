@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from app.modules.learning.application import learning_service, task_lifecycle
 
 
@@ -56,16 +58,12 @@ def test_runtime_configuration_binds_host_ports_and_task_runtime(monkeypatch):
 
 
 def test_runtime_configuration_rejects_missing_settings_provider():
-    try:
+    with pytest.raises(TypeError, match="settings_provider"):
         learning_service.configure_runtime(
             settings_provider=None,
             web_sources_provider=object(),
             ollama_provider=object(),
         )
-    except TypeError as exc:
-        assert "settings_provider" in str(exc)
-    else:
-        raise AssertionError("Invalid Host settings port was accepted.")
 
 
 def test_host_adapter_uses_public_composition_contract():
@@ -73,6 +71,9 @@ def test_host_adapter_uses_public_composition_contract():
     from pathlib import Path
 
     adapter = Path(__file__).parents[3] / "host" / "adapters" / "learning" / "service.py"
+    if not adapter.is_file():
+        pytest.skip("Host adapter is outside the isolated Learning package.")
+
     tree = ast.parse(adapter.read_text(encoding="utf-8"))
 
     private_patches = []
