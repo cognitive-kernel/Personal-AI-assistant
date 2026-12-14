@@ -536,7 +536,7 @@ def startup() -> None:
             })
         if worker_lanes:
             start_worker_lanes(worker_lanes)
-    
+
     backup_scheduler.start_backup_scheduler()
 
 def shutdown() -> None:
