@@ -99,12 +99,14 @@
   if (refreshing) return;
   refreshing = true;
   const select = el("chat-conversation-select");
-  const selected = select.value ? Number(select.value) : currentId;
   try {
    let conversations = (await api("/api/chat/v1/conversations?limit=200")).conversations || [];
    if (!conversations.length && options.createIfEmpty !== false) {
     conversations = [(await api("/api/chat/v1/conversations", {method: "POST"})).conversation];
    }
+   // Read the selection after the asynchronous list request: the user may
+   // have selected another conversation while refresh was in flight.
+   const selected = select.value ? Number(select.value) : currentId;
    select.replaceChildren();
    if (!conversations.length) {
     const option = document.createElement("option");
