@@ -34,6 +34,11 @@ from ..infrastructure import hardware
 from ..infrastructure import research_client as web_sources
 
 
+def _safe_learning_error_summary(exc: BaseException, *, stage: str = "Learning job") -> str:
+    """Return a stable diagnostic without persisting provider/server exception text."""
+    return f"{stage} failed ({type(exc).__name__})."
+
+
 class LearningError(RuntimeError):
     """A Learning workflow could not complete under its configured safety policy."""
 
@@ -846,7 +851,7 @@ def run_job(
             for item in indexed_knowledge
         )[:4000]
     except Exception as exc:
-        safe_error = f"Learning preparation failed ({type(exc).__name__})."
+        safe_error = _safe_learning_error_summary(exc, stage="Learning preparation")
         with learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             if task_context is not None:
@@ -1357,6 +1362,14 @@ def run_job(
                     job_id,
                 )
     except Exception as exc:
+        if isinstance(exc, LearningError):
+            # LearningError messages are curated application diagnostics; preserve them.
+            safe_error = str(exc)[:1000]
+            public_error = str(exc)
+        else:
+            # Provider/transport exceptions may contain raw upstream response details.
+            safe_error = _safe_learning_error_summary(exc)
+            public_error = f"Learning job {job_id} failed."
         with learning_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             if task_context is not None:
@@ -1366,8 +1379,8 @@ def run_job(
                     expected_payload=expected_payload,
                 )
             conn.execute("UPDATE learning_jobs SET status='failed', error=?, updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='running'",
-                         (str(exc)[:1000], job_id))
-        raise LearningError(f"Learning job {job_id} failed: {exc}") from exc
+                         (safe_error, job_id))
+        raise LearningError(public_error) from exc
 
 def get_job(job_id: int) -> dict[str, Any]:
     with learning_connection() as conn:

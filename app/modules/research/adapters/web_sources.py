@@ -97,6 +97,9 @@ def _parse_public_url(url: str) -> urllib.parse.ParseResult:
         raise SourceFetchError("Only absolute HTTP(S) URLs are supported.")
     if parsed.username is not None or parsed.password is not None:
         raise SourceFetchError("URLs containing credentials are not allowed.")
+    hostname = parsed.hostname.rstrip(".").lower()
+    if ":" in hostname and "%" in hostname:
+        raise SourceFetchError("IPv6 zone identifiers are not allowed.")
     try:
         port = parsed.port
     except ValueError as exc:
@@ -105,7 +108,6 @@ def _parse_public_url(url: str) -> urllib.parse.ParseResult:
         raise SourceFetchError("URL port is invalid.")
     if port not in {None, 80, 443}:
         raise SourceFetchError("Non-standard ports are not allowed.")
-    hostname = parsed.hostname.rstrip(".").lower()
     if any(
         hostname == blocked or hostname.endswith("." + blocked)
         for blocked in AUTOMATED_FETCH_BLOCKED_HOSTS
