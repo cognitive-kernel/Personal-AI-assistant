@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from app import main as main_module
 from app.main import app
 
 
@@ -65,6 +66,20 @@ def _iter_api_routes(application, prefix: str = "", visited: set[int] | None = N
             yield from _iter_api_routes(child, full_path, visited)
 
 
+def _registered_router_sources(application):
+    """Return router objects composed into app.main, including module-owned routers."""
+    for name, value in sorted(vars(main_module).items()):
+        if value is application:
+            continue
+        candidate = None
+        if name.endswith("_router") and hasattr(value, "routes"):
+            candidate = value
+        elif name.endswith("_routes"):
+            candidate = getattr(value, "router", None)
+        if candidate is not None and hasattr(candidate, "routes"):
+            yield name, candidate
+
+
 def build_api_contract_inventory(application=app) -> dict[str, Any]:
     """Return a deterministic, read-only inventory of every registered /api route."""
     openapi = application.openapi()
@@ -74,13 +89,26 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
     operation_ids: defaultdict[str, list[str]] = defaultdict(list)
 
     route_type_counts = Counter(type(route).__name__ for route in application.routes)
-    for route, route_path in _iter_api_routes(application):
-        endpoint = route.endpoint
-        methods = sorted({str(method).upper() for method in (getattr(route, "methods", None) or set())} & _HTTP_METHODS)
-        for method in methods:
-            key = (method, route_path)
-            route_keys[key] += 1
-            operation = openapi_paths.get(route_path, {}).get(method.lower())
+    route_sources = [("app", application), *_registered_router_sources(application)]
+    app_endpoint_keys: set[tuple[str, str, str, str]] = set()
+    router_endpoint_keys: set[tuple[str, str, str, str]] = set()
+    for source_name, source in route_sources:
+        for route, route_path in _iter_api_routes(source):
+            endpoint = route.endpoint
+            endpoint_module = getattr(endpoint, "__module__", type(endpoint).__module__)
+            endpoint_name = getattr(endpoint, "__qualname__", type(endpoint).__qualname__)
+            methods = sorted({str(method).upper() for method in (getattr(route, "methods", None) or set())} & _HTTP_METHODS)
+            for method in methods:
+                endpoint_key = (method, route_path, endpoint_module, endpoint_name)
+                if source_name != "app":
+                    if endpoint_key in app_endpoint_keys or endpoint_key in router_endpoint_keys:
+                        continue
+                    router_endpoint_keys.add(endpoint_key)
+                else:
+                    app_endpoint_keys.add(endpoint_key)
+                key = (method, route_path)
+                route_keys[key] += 1
+                operation = openapi_paths.get(route_path, {}).get(method.lower())
             if operation:
                 operation_id = operation.get("operationId")
                 if operation_id:
@@ -207,6 +235,7 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
             "api_operations": len(route_entries),
             "top_level_route_count": len(application.routes),
             "top_level_route_types": dict(sorted(route_type_counts.items())),
+            "registered_router_sources": [name for name, _router in _registered_router_sources(application)],
             "documented_api_operations": len(documented_operations),
             "api_paths": len({item["path"] for item in route_entries}),
             "mutating_operations": sum(item["mutating"] for item in route_entries),
