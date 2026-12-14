@@ -329,7 +329,7 @@ def create_task_router(
         return {"contract_version": 1, "task": _public_task(task)}
 
     @router.get("/v1/{task_id}")
-    def get_managed_task(task_id: int) -> dict[str, Any]:
+    def get_managed_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
@@ -366,7 +366,7 @@ def create_task_router(
 
     @router.post("/v1/{task_id}/checkpoint")
     def save_managed_task_checkpoint(
-        task_id: int,
+        task_id: Annotated[int, Path(ge=1)],
         request: TaskCheckpointRequest,
     ) -> dict[str, Any]:
         if request.contract_version != 1:
@@ -388,7 +388,7 @@ def create_task_router(
         return {"contract_version": 1, "task": _public_task(task)}
 
     @router.post("/v1/{task_id}/cancel")
-    def cancel_managed_task(task_id: int) -> dict[str, Any]:
+    def cancel_managed_task(task_id: Annotated[int, Path(ge=1)]) -> dict[str, Any]:
         try:
             return _public_task(task_service.request_cancel(task_id))
         except task_manager_error as exc:
