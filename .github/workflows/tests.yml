@@ -34,8 +34,10 @@ jobs:
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
       - name: Export API contract inventory
+        if: always()
         run: python scripts/export_api_contract_inventory.py --output api-contract-inventory.json
       - name: Upload API contract inventory
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: api-contract-inventory-${{ github.sha }}
