@@ -43,27 +43,64 @@ def _join_route_path(prefix: str, path: str) -> str:
 
 
 def _iter_api_routes(application, prefix: str = "", visited: set[int] | None = None):
-    """Walk direct and mounted routers, including module-owned route classes."""
+    """Walk FastAPI's effective route tree without assuming routes are flat."""
+    routes = getattr(application, "routes", ())
+    try:
+        from fastapi.routing import iter_route_contexts
+    except ImportError:
+        iter_route_contexts = None
+
+    if iter_route_contexts is not None:
+        for context in iter_route_contexts(routes):
+            route = getattr(context, "route", None)
+            path = getattr(context, "path", None)
+            if route is None or not isinstance(path, str) or not path.startswith("/api/"):
+                continue
+            if getattr(route, "endpoint", None) is not None and getattr(route, "methods", None):
+                yield route, path
+        return
+
+    # Compatibility path for FastAPI versions that still expose a flat route list.
     if visited is None:
         visited = set()
     marker = id(application)
     if marker in visited:
         return
     visited.add(marker)
-    for route in getattr(application, "routes", ()):
+    for route in routes:
         path = getattr(route, "path", None)
-        if not isinstance(path, str):
-            continue
-        full_path = _join_route_path(prefix, path)
-        endpoint = getattr(route, "endpoint", None)
-        methods = getattr(route, "methods", None)
-        if endpoint is not None and methods:
-            if full_path.startswith("/api/"):
-                yield route, full_path
-            continue
-        child = getattr(route, "app", None)
-        if child is not None and hasattr(child, "routes"):
-            yield from _iter_api_routes(child, full_path, visited)
+        if isinstance(path, str):
+            full_path = _join_route_path(prefix, path)
+            endpoint = getattr(route, "endpoint", None)
+            methods = getattr(route, "methods", None)
+            if endpoint is not None and methods:
+                if full_path.startswith("/api/"):
+                    yield route, full_path
+                continue
+        else:
+            effective = getattr(route, "effective_route_contexts", None)
+            if callable(effective):
+                for context in effective():
+                    nested_route = getattr(context, "route", None)
+                    nested_path = getattr(context, "path", None)
+                    if (
+                        nested_route is not None
+                        and isinstance(nested_path, str)
+                        and nested_path.startswith("/api/")
+                        and getattr(nested_route, "endpoint", None) is not None
+                        and getattr(nested_route, "methods", None)
+                    ):
+                        yield nested_route, nested_path
+                continue
+            original_router = getattr(route, "original_router", None)
+            include_context = getattr(route, "include_context", None)
+            nested_prefix = getattr(include_context, "prefix", "")
+            if original_router is not None:
+                yield from _iter_api_routes(original_router, _join_route_path(prefix, nested_prefix), visited)
+                continue
+            child = getattr(route, "app", None)
+            if child is not None and hasattr(child, "routes"):
+                yield from _iter_api_routes(child, prefix, visited)
 
 
 def _registered_router_sources(application):
@@ -89,7 +126,7 @@ def build_api_contract_inventory(application=app) -> dict[str, Any]:
     operation_ids: defaultdict[str, list[str]] = defaultdict(list)
 
     route_type_counts = Counter(type(route).__name__ for route in application.routes)
-    route_sources = [("app", application), *_registered_router_sources(application)]
+    route_sources = [("app", application)]
     app_endpoint_keys: set[tuple[str, str, str, str]] = set()
     router_endpoint_keys: set[tuple[str, str, str, str]] = set()
     for source_name, source in route_sources:
