@@ -112,6 +112,7 @@ def test_every_api_limit_parameter_has_explicit_bounded_openapi_constraints():
 def test_every_integer_api_path_parameter_requires_a_positive_id():
     schema = app.openapi()
     inspected = 0
+    violations = []
     for path, path_item in schema["paths"].items():
         if not path.startswith("/api/"):
             continue
@@ -125,11 +126,8 @@ def test_every_integer_api_path_parameter_requires_a_positive_id():
                 if bounds.get("type") != "integer":
                     continue
                 inspected += 1
-                assert bounds.get("minimum", 0) >= 1, (
-                    method,
-                    path,
-                    parameter.get("name"),
-                    bounds,
-                )
+                if bounds.get("minimum", 0) < 1:
+                    violations.append((method, path, parameter.get("name"), bounds))
     assert inspected >= 20
+    assert not violations, violations
 
