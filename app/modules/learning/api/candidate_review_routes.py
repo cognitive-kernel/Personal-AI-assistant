@@ -1,5 +1,7 @@
 """Loopback-only endpoints for queuing and inspecting candidate evidence review."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 import hashlib
 import json
@@ -68,7 +70,7 @@ def create_candidate_review_router(
     )
 
     @router.post("/{candidate_id}/review", status_code=202)
-    def queue_candidate_review(candidate_id: int, request: CandidateReviewRequest) -> dict[str, Any]:
+    def queue_candidate_review(candidate_id: Annotated[int, ApiPath(ge=1)], request: CandidateReviewRequest) -> dict[str, Any]:
         if request.confirm is not True:
             raise HTTPException(status_code=422, detail="Explicit confirmation to start evidence review is required.")
         if isinstance(candidate_id, bool) or candidate_id < 1:
@@ -122,7 +124,7 @@ def create_candidate_review_router(
     
     
     @router.get("/{candidate_id}/review-history")
-    def get_candidate_review_history(candidate_id: int) -> dict[str, Any]:
+    def get_candidate_review_history(candidate_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         if isinstance(candidate_id, bool) or candidate_id < 1:
             raise HTTPException(status_code=422, detail="candidate_id must be a positive integer.")
         try:
@@ -190,7 +192,7 @@ def create_candidate_review_router(
     
     @router.post("/{candidate_id}/sandbox-test", status_code=202)
     def queue_candidate_sandbox_review(
-        candidate_id: int, request: CandidateSandboxReviewRequest
+        candidate_id: Annotated[int, ApiPath(ge=1)], request: CandidateSandboxReviewRequest
     ) -> dict[str, Any]:
         if request.confirm is not True:
             raise HTTPException(status_code=422, detail="Explicit confirmation to execute candidate examples is required.")

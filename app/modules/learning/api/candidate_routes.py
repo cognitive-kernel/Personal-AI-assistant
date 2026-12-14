@@ -4,6 +4,8 @@ A structurally accepted lesson remains temporary and unverified. This module
 never promotes candidates or treats a proposed test plan as an executed test.
 """
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 import hashlib
 import json
@@ -190,19 +192,19 @@ def create_candidate_router(
     
     
     @router.get("/{candidate_id}/claims")
-    def get_learning_candidate_claims(candidate_id: int) -> dict[str, Any]:
+    def get_learning_candidate_claims(candidate_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         """Return stable, positional claim IDs for explicit test-plan coverage mapping."""
         return _get_learning_candidate_claims(learning_connection, candidate_id, extract_candidate_claims)
 
 
     @router.get("/{candidate_id}")
-    def get_learning_candidate(candidate_id: int) -> dict[str, Any]:
+    def get_learning_candidate(candidate_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         return _get_learning_candidate(learning_connection, candidate_id)
 
 
     @router.post("/{candidate_id}/test-plan", status_code=201)
     def save_candidate_test_plan(
-        candidate_id: int,
+        candidate_id: Annotated[int, ApiPath(ge=1)],
         request: CandidateTestPlanRequest,
     ) -> dict[str, Any]:
         if request.confirm is not True:

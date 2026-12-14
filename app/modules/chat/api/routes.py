@@ -4,6 +4,8 @@ FastAPI is an optional transport dependency. Persistence and domain behavior
 remain owned by this package; no Host or other module internals are imported.
 """
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 from typing import Any, Literal
 from pathlib import Path
@@ -90,7 +92,7 @@ def create_chat_conversation(
 @router.delete("/api/chat/v1/conversations/{conversation_id}")
 @router.delete("/api/conversations/{conversation_id}", include_in_schema=False)
 def delete_chat_conversation(
-    conversation_id: int,
+    conversation_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)],
     x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:
     _require_chat_contract_version(x_contract_version)
@@ -144,7 +146,7 @@ def chat_conversation_messages(
 @router.post("/api/chat/v1/conversations/{conversation_id}/messages", status_code=201)
 @router.post("/api/conversations/{conversation_id}/messages", status_code=201, include_in_schema=False)
 def append_chat_message(
-    conversation_id: int,
+    conversation_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)],
     request: ChatMessageCreateRequest,
     x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:
@@ -170,7 +172,7 @@ def append_chat_message(
 @router.get("/api/chat/v1/conversations/{conversation_id}/messages")
 @router.get("/api/conversations/{conversation_id}/messages", include_in_schema=False)
 def list_chat_messages(
-    conversation_id: int,
+    conversation_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)],
     x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:
     _require_chat_contract_version(x_contract_version)
@@ -190,8 +192,8 @@ def list_chat_messages(
 @router.post("/api/chat/v1/conversations/{conversation_id}/messages/{message_id}/feedback")
 @router.post("/api/conversations/{conversation_id}/messages/{message_id}/feedback", include_in_schema=False)
 def set_chat_message_feedback(
-    conversation_id: int,
-    message_id: int,
+    conversation_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)],
+    message_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)],
     request: ChatMessageFeedbackRequest,
     x_contract_version: str = Header(default="1"),
 ) -> dict[str, Any]:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -54,6 +55,8 @@ def _iter_api_routes(application, prefix: str = "", visited: set[int] | None = N
         for context in iter_route_contexts(routes):
             route = getattr(context, "route", None)
             path = getattr(context, "path", None)
+            if isinstance(path, str):
+                path = re.sub(r"\{([A-Za-z_][A-Za-z0-9_]*):[^}]+\}", r"{\1}", path)
             if route is None or not isinstance(path, str) or not path.startswith("/api/"):
                 continue
             if getattr(route, "endpoint", None) is not None and getattr(route, "methods", None):

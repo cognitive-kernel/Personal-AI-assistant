@@ -1,5 +1,7 @@
 """Research HTTP routes using module-owned Chat and Task Runtime clients."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 
 import os
 import uuid
@@ -217,7 +219,7 @@ def create_router() -> APIRouter:
 
     @router.get("/v1/plans/{task_id}")
     @router.get("/plans/{task_id}", include_in_schema=False)
-    def get_research_plan_progress(task_id: int) -> dict[str, Any]:
+    def get_research_plan_progress(task_id: Annotated[int, ApiPath(ge=1)]otated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         if isinstance(task_id, bool) or task_id < 1:
             raise HTTPException(status_code=422, detail="task_id must be a positive integer.")
         try:

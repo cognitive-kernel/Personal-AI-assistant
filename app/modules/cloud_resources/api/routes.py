@@ -1,5 +1,7 @@
 """Portable Cloud Resources HTTP routes with service and authentication ports injected."""
 from __future__ import annotations
+from typing import Annotated
+from fastapi import Path as ApiPath
 import sqlite3
 from typing import Any, Callable
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -117,7 +119,7 @@ def create_cloud_resources_router(*, resource_service: Any | None = None, planne
             raise HTTPException(status_code=503, detail="Resource plan history is unavailable.") from exc
 
     @router.get("/plans/{plan_id}")
-    def get_resource_selection_plan(plan_id: int) -> dict[str, Any]:
+    def get_resource_selection_plan(plan_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         try:
             return resource_service.get_resource_selection_plan(plan_id)
         except not_found_error as exc:
@@ -153,7 +155,7 @@ def create_cloud_resources_router(*, resource_service: Any | None = None, planne
             raise HTTPException(status_code=503, detail="Manual cloud resource could not be saved.") from exc
 
     @router.delete("/{candidate_id}")
-    def delete_cloud_resource(candidate_id: int) -> dict[str, Any]:
+    def delete_cloud_resource(candidate_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
         try:
             return {"deleted": True, "candidate": resource_service.delete_candidate(candidate_id)}
         except not_found_error as exc:
@@ -166,7 +168,7 @@ def create_cloud_resources_router(*, resource_service: Any | None = None, planne
             raise HTTPException(status_code=503, detail="Cloud resource could not be deleted.") from exc
 
     @router.patch("/{candidate_id}/review")
-    def review_cloud_resource(candidate_id: int, request: CandidateReviewRequest) -> dict[str, Any]:
+    def review_cloud_resource(candidate_id: Annotated[int, ApiPath(ge=1)], request: CandidateReviewRequest) -> dict[str, Any]:
         try:
             candidate = resource_service.review_candidate(candidate_id,
                 expected_content_sha256=request.expected_content_sha256,
@@ -183,7 +185,7 @@ def create_cloud_resources_router(*, resource_service: Any | None = None, planne
             raise HTTPException(status_code=503, detail="Cloud resource review storage is unavailable.") from exc
 
     @router.patch("/{candidate_id}/claims/{claim_id}/review")
-    def review_cloud_resource_claim(candidate_id: int, claim_id: int,
+    def review_cloud_resource_claim(candidate_id: Annotated[int, ApiPath(ge=1)], claim_id: Annotated[int, ApiPath(ge=1)],
         request: ClaimReviewRequest) -> dict[str, Any]:
         try:
             claim = resource_service.review_claim(candidate_id, claim_id,
