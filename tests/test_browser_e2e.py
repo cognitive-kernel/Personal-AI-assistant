@@ -57,7 +57,7 @@ def test_dashboard_loads_and_core_panels_work_without_a_live_model():
         assert storage_result["read_only"] is True
         assert storage_result["repair_performed"] is False
         assert {item["name"] for item in storage_result["databases"]} == {
-            "settings", "learning", "cloud_resources"
+            "settings", "learning", "cloud_resources", "task_runtime"
         }
         assert all(item["status"] == "ok" for item in storage_result["databases"])
 
@@ -91,7 +91,7 @@ def test_dashboard_loads_and_core_panels_work_without_a_live_model():
         assert restore_result["status"] == "staged"
         assert restore_result["restore_id"].startswith("restore-")
         assert set(restore_result["database_roles"]) == {
-            "settings", "learning", "cloud_resources"
+            "settings", "learning", "cloud_resources", "task_runtime"
         }
 
         recommendations_response = page.request.get(
@@ -1580,8 +1580,8 @@ def test_learning_lesson_history_survives_refresh_and_shows_task_events():
 
         page.route("**/api/learning/paths", lambda route: fulfill_json(route, path_data))
         page.route("**/api/learning/jobs*", lambda route: fulfill_json(route, job_data))
-        page.route("**/api/tasks*", lambda route: fulfill_json(route, task_data))
-        page.route("**/api/tasks/28/events*", lambda route: fulfill_json(route, events_data))
+        page.route("**/api/learning/tasks*", lambda route: fulfill_json(route, task_data))
+        page.route("**/api/learning/tasks/28/events*", lambda route: fulfill_json(route, events_data))
         page.route("**/api/learning/curricula", lambda route: fulfill_json(route, {"curricula": []}))
         page.route("**/api/learning/reviews/due*", lambda route: fulfill_json(route, {"items": []}))
         page.route("**/api/learning/recommendations*", lambda route: fulfill_json(route, {"recommendations": []}))
@@ -3413,7 +3413,7 @@ def test_browser_learning_course_task_history_loads_older_cursor_pages():
                 fulfill_json(route, path_data)
             elif "/api/learning/jobs" in url:
                 fulfill_json(route, job_data)
-            elif "/api/tasks/28/events" in url:
+            elif "/api/learning/tasks/28/events" in url:
                 event_requests.append(url)
                 if "before_id=81" in url:
                     fulfill_json(route, {
@@ -3427,7 +3427,7 @@ def test_browser_learning_course_task_history_loads_older_cursor_pages():
                         "has_more": True,
                         "next_before_id": 81,
                     })
-            elif "/api/tasks" in url:
+            elif "/api/learning/tasks" in url:
                 fulfill_json(route, task_data)
             elif "/api/learning/curricula" in url:
                 fulfill_json(route, {"curricula": []})
@@ -3590,7 +3590,9 @@ def test_autonomous_engineering_console_renders_and_reports_local_status():
         response = page.goto(base_url.rstrip("/") + "/autonomous-engineering", wait_until="domcontentloaded")
         assert response is not None and response.status == 200
         assert page.get_by_role("heading", name="عامل مهندسی خودکار").is_visible()
-        assert page.get_by_role("navigation", name="منوی اصلی").get_by_role("link", name="یادگیری از هوش مصنوعی").is_visible()
+        nav = page.get_by_role("navigation", name="ناوبری ماژول")
+        assert nav.get_by_role("link", name="بازگشت به فرم اصلی").is_visible()
+        assert nav.get_by_role("link", name="عامل مهندسی خودکار").is_visible()
         assert page.locator("#dispatch-agent").is_disabled()
         page.wait_for_function(
             "() => document.querySelector('#agent-readiness')?.textContent !== 'در حال بررسی'",
@@ -3767,14 +3769,14 @@ def test_chat_message_timestamps_are_rendered_in_browser_local_timezone():
 
         def mock_api(route):
             url = route.request.url
-            if route.request.method == "GET" and "/api/conversations?" in url:
+            if route.request.method == "GET" and "/api/chat/v1/conversations?" in url:
                 route.fulfill(
                     status=200,
                     content_type="application/json",
                     body=json.dumps({"conversations": [conversation]}),
                 )
                 return
-            if route.request.method == "GET" and "/api/conversations/901/messages" in url:
+            if route.request.method == "GET" and "/api/chat/v1/conversations/901/messages" in url:
                 route.fulfill(
                     status=200,
                     content_type="application/json",
@@ -4579,7 +4581,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
     def mock_api(route):
         request = route.request
         path = request.url.split("?", 1)[0].removeprefix(base_url.rstrip("/"))
-        if request.method == "GET" and path == "/api/conversations":
+        if request.method == "GET" and path == "/api/chat/v1/conversations":
             conversations = [conversation_a]
             if state["deleted_id"] != 902:
                 conversations.append(conversation_b)
@@ -4588,7 +4590,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
                 body=json.dumps({"conversations": conversations}, ensure_ascii=False),
             )
             return
-        if request.method == "GET" and path == "/api/conversations/901/messages":
+        if request.method == "GET" and path == "/api/chat/v1/conversations/901/messages":
             route.fulfill(
                 status=200, content_type="application/json",
                 body=json.dumps({
@@ -4600,7 +4602,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
                 }, ensure_ascii=False),
             )
             return
-        if request.method == "GET" and path == "/api/conversations/902/messages":
+        if request.method == "GET" and path == "/api/chat/v1/conversations/902/messages":
             route.fulfill(
                 status=200, content_type="application/json",
                 body=json.dumps({
@@ -4612,7 +4614,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
                 }, ensure_ascii=False),
             )
             return
-        if request.method == "DELETE" and path == "/api/conversations/902":
+        if request.method == "DELETE" and path == "/api/chat/v1/conversations/902":
             state["deleted_id"] = 902
             route.fulfill(
                 status=200, content_type="application/json",
@@ -4631,7 +4633,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
                 let delayed = false;
                 window.fetch = (resource, options) => {
                     const url = typeof resource === "string" ? resource : resource.url;
-                    if (!delayed && url.endsWith("/api/conversations/901/messages")) {
+                    if (!delayed && url.endsWith("/api/chat/v1/conversations/901/messages")) {
                         delayed = true;
                         window.__delayedConversation901Started = true;
                         return new Promise((resolve, reject) => {
@@ -4647,7 +4649,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
                 };
             })();
         """)
-        page.route("**/api/conversations**", mock_api)
+        page.route("**/api/chat/v1/conversations**", mock_api)
         response = page.goto(base_url, wait_until="domcontentloaded")
         assert response is not None and response.status == 200
 
@@ -4670,7 +4672,7 @@ def test_chat_ignores_stale_conversation_messages_and_keeps_delete_target_in_syn
         page.on("dialog", lambda dialog: dialog.accept())
         with page.expect_request(
             lambda request: request.method == "DELETE"
-            and request.url.endswith("/api/conversations/902"),
+            and request.url.endswith("/api/chat/v1/conversations/902"),
             timeout=10000,
         ):
             page.locator("#chat-delete-conversation").click()
@@ -5027,15 +5029,15 @@ def test_chat_refresh_preserves_a_newer_conversation_selection():
     def mock_api(route):
         request = route.request
         path = request.url.split("?", 1)[0].removeprefix(base_url.rstrip("/"))
-        if request.method == "GET" and path == "/api/conversations":
+        if request.method == "GET" and path == "/api/chat/v1/conversations":
             route.fulfill(
                 status=200, content_type="application/json",
                 body=json.dumps({"conversations": [conversation_a, conversation_b]}, ensure_ascii=False),
             )
             return
-        if request.method == "GET" and path == "/api/conversations/901/messages":
+        if request.method == "GET" and path == "/api/chat/v1/conversations/901/messages":
             conversation, message_id, content = conversation_a, 1901, "پیام اول"
-        elif request.method == "GET" and path == "/api/conversations/902/messages":
+        elif request.method == "GET" and path == "/api/chat/v1/conversations/902/messages":
             conversation, message_id, content = conversation_b, 1902, "پیام دوم"
         else:
             route.continue_()
@@ -5062,7 +5064,7 @@ def test_chat_refresh_preserves_a_newer_conversation_selection():
                 let listReads = 0;
                 window.fetch = (resource, options) => {
                     const url = typeof resource === "string" ? resource : resource.url;
-                    if (url.endsWith("/api/conversations?limit=200")) {
+                    if (url.endsWith("/api/chat/v1/conversations?limit=200")) {
                         listReads += 1;
                         if (listReads === 2) {
                             const pendingResponse = originalFetch(resource, options);
@@ -5081,7 +5083,7 @@ def test_chat_refresh_preserves_a_newer_conversation_selection():
                 };
             })();
         """)
-        page.route("**/api/conversations**", mock_api)
+        page.route("**/api/chat/v1/conversations**", mock_api)
         response = page.goto(base_url, wait_until="domcontentloaded")
         assert response is not None and response.status == 200
 
@@ -5643,7 +5645,7 @@ def test_autonomous_engineering_progress_module_failure_isolated_from_other_modu
         browser = playwright.chromium.launch()
         page = browser.new_page()
         page.on("pageerror", lambda error: browser_errors.append(str(error)))
-        page.route("**/static/autonomous-engineering-progress.js", lambda route: route.abort())
+        page.route("**/static/autonomous-engineering/autonomous-engineering-progress.js", lambda route: route.abort())
         page.route("**/api/autonomous-engineering/status", lambda route: route.fulfill(status=200, json=status_payload))
         page.route("**/api/autonomous-engineering/runs**", mock_runs)
         response = page.goto(base_url.rstrip("/") + "/autonomous-engineering", wait_until="domcontentloaded")
