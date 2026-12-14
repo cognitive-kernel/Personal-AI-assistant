@@ -33,6 +33,17 @@ jobs:
         run: python -m pytest -vv tests/test_autonomous_engineering_cycle.py -k "checkpoint or repository_execution_lock"
       - name: Run test suite
         run: pytest -vv --durations=25 -o faulthandler_timeout=60
+      - name: Export API contract inventory
+        if: always()
+        run: python scripts/export_api_contract_inventory.py --output api-contract-inventory.json
+      - name: Upload API contract inventory
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-contract-inventory-${{ github.sha }}
+          path: api-contract-inventory.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify generated learning artifacts
         run: python -m app.modules.learning.scripts.generate_learning_artifacts --check
       - name: Validate repository-local Markdown links
