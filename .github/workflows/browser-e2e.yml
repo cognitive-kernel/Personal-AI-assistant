@@ -5,13 +5,27 @@ env:
   GIT_CONFIG_VALUE_0: "main"
 
 on:
+  pull_request:
+    paths:
+      - "app/main.py"
+      - "app/host/adapters/**"
+      - "app/modules/**/api/**"
+      - "app/modules/**/assets/**"
+      - "app/modules/**/templates/**"
+      - "app/static/**"
+      - "tests/test_browser_e2e.py"
+      - ".github/workflows/browser-e2e.yml"
   push:
     branches: [main]
     paths:
       - "app/main.py"
-      - "app/templates/**"
+      - "app/host/adapters/**"
+      - "app/modules/**/api/**"
+      - "app/modules/**/assets/**"
+      - "app/modules/**/templates/**"
       - "app/static/**"
       - "tests/test_browser_e2e.py"
+      - ".github/workflows/browser-e2e.yml"
   workflow_dispatch:
 
 permissions:
