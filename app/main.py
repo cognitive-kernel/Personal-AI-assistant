@@ -494,45 +494,49 @@ def startup() -> None:
     except Exception:
         logger.exception("Sandbox startup cleanup failed; the module will retry on its next maintenance cycle.")
 
-    worker_lanes: list[dict[str, Any]] = []
-    if chat_handlers:
-        worker_lanes.append({
-            "handlers": chat_handlers,
-            "worker_count": max(1, min(8, int(settings.get("chat_max_concurrent_jobs", 1)))),
-            "worker_prefix": "chat-worker",
-            "poll_interval": 0.5,
-            "lease_seconds": 300,
-            "restrict_task_types": True,
-        })
-    if learning_handlers:
-        worker_lanes.append({
-            "handlers": learning_handlers,
-            "worker_count": max(1, min(8, int(settings.get("learning_max_concurrent_jobs", 1)))),
-            "worker_prefix": "learning-worker",
-            "poll_interval": 0.5,
-            "lease_seconds": 300,
-            "restrict_task_types": True,
-        })
-    if system_handlers:
-        worker_lanes.append({
-            "handlers": system_handlers,
-            "worker_count": 1,
-            "worker_prefix": "system-worker",
-            "poll_interval": 0.5,
-            "lease_seconds": 300,
-            "restrict_task_types": True,
-        })
-    if programming_handlers:
-        worker_lanes.append({
-            "handlers": programming_handlers,
-            "worker_count": max(1, min(8, int(settings.get("programming_max_concurrent_jobs", 1)))),
-            "worker_prefix": "programming-worker",
-            "poll_interval": 0.5,
-            "lease_seconds": 300,
-            "restrict_task_types": True,
-        })
-    if worker_lanes:
-        start_worker_lanes(worker_lanes)
+    # External mode lets the dedicated Task Runtime process own all worker threads.
+    # Embedded mode remains the backwards-compatible default until deployments opt in.
+    if os.environ.get("TASK_RUNTIME_WORKER_MODE", "embedded").strip().casefold() != "external":
+        worker_lanes: list[dict[str, Any]] = []
+        if chat_handlers:
+            worker_lanes.append({
+                "handlers": chat_handlers,
+                "worker_count": max(1, min(8, int(settings.get("chat_max_concurrent_jobs", 1)))),
+                "worker_prefix": "chat-worker",
+                "poll_interval": 0.5,
+                "lease_seconds": 300,
+                "restrict_task_types": True,
+            })
+        if learning_handlers:
+            worker_lanes.append({
+                "handlers": learning_handlers,
+                "worker_count": max(1, min(8, int(settings.get("learning_max_concurrent_jobs", 1)))),
+                "worker_prefix": "learning-worker",
+                "poll_interval": 0.5,
+                "lease_seconds": 300,
+                "restrict_task_types": True,
+            })
+        if system_handlers:
+            worker_lanes.append({
+                "handlers": system_handlers,
+                "worker_count": 1,
+                "worker_prefix": "system-worker",
+                "poll_interval": 0.5,
+                "lease_seconds": 300,
+                "restrict_task_types": True,
+            })
+        if programming_handlers:
+            worker_lanes.append({
+                "handlers": programming_handlers,
+                "worker_count": max(1, min(8, int(settings.get("programming_max_concurrent_jobs", 1)))),
+                "worker_prefix": "programming-worker",
+                "poll_interval": 0.5,
+                "lease_seconds": 300,
+                "restrict_task_types": True,
+            })
+        if worker_lanes:
+            start_worker_lanes(worker_lanes)
+    
     backup_scheduler.start_backup_scheduler()
 
 def shutdown() -> None:
