@@ -1,0 +1,118 @@
+[object Object]
+
+### 2026-12-08 — Knowledge / PR #921
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`.
+- شاخه: `module/knowledge-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit ثبت‌شده: `1f52e03093907acc1f78426823b211a0980bd2ec`.
+- Distribution: `portable-knowledge-primitives`؛ import: `knowledge`.
+- تغییرات: حذف FastAPI/Pydantic/OpenTelemetry از mandatory core؛ optional HTTP/test extras؛ تکمیل package-dir mapping برای api و تمام لایه‌ها؛ اصلاح Host-only test imports؛ AST boundary test؛ core/http packaging tests؛ package-data benchmark assets.
+- شواهد: [Knowledge Standalone run #48125787143](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787143)؛ Linux **95 passed** و Windows **95 passed**؛ core clean-install smoke test در هر دو موفق؛ acceptance benchmark **10/10**.
+- Independent Module Tests: job `knowledge (isolated)` موفق در [run #48125787218](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787218).
+- Dependency Audit موفق در [run #48125787081](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787081).
+- شکست job جداگانه Legacy schema registry مربوط به Learning migration fingerprint و ownership جدول Self Improvement است؛ به‌عنوان نقص Knowledge isolated job ثبت نمی‌شود.
+- موارد باز: legacy Learning factual-data transfer/rollback؛ Host task ownership cutover؛ Sandbox/Task Runtime ports؛ Learning reviewer HTTP contract؛ source-index DNS-pinned HTTPS/freshness؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
+- مستندات: [گزارش تکمیل Knowledge](KNOWLEDGE_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند. PR #921 باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-08 — Learning / PR #922
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_LEGACY_SCHEMA_GATE_BLOCKED`.
+- شاخه: `module/learning-independence`؛ base: `refactor/independent-module-layout`.
+- آخرین commit ثبت‌شده: `4b40c616c418623409e1860afccfa812693e02e1`.
+- Distribution: `portable-learning`؛ import: `learning_module`.
+- تغییرات: حذف FastAPI/Pydantic/OpenTelemetry از mandatory core؛ optional HTTP/test extras؛ اصلاح package-data و package-dir؛ اصلاح test-only Host imports در API، schema، legacy transfer، browser، candidate و task tests؛ اصلاح generated artifact CLI به public package command؛ AST boundary test؛ core/http packaging tests.
+- شواهد: [Learning Standalone run #48128038723](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038723)؛ Linux **282 passed** و Windows **282 passed**؛ core clean-install smoke test در هر دو موفق.
+- Independent Module Tests: job `learning (isolated)` موفق و Learning Host composition/review integration نیز موفق در [run #48128039261](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128039261).
+- Dependency Audit موفق در [run #48128038721](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038721).
+- Host legacy schema blocker: canonical fingerprint assertion مشاهده **40** مقدار یکتا در برابر انتظار **38**؛ همچنین `self_improvement_proposals` هنوز در Learning legacy schema است. انتقال و حذف این جدول باید با Self Improvement ownership migration انجام شود. Full project acceptance suite به علت این gate skip شده است.
+- موارد باز: schema fingerprint baseline؛ Self Improvement legacy transfer/drop؛ Learning factual-data transfer/rollback؛ Host task ownership cutover؛ injected Sandbox/Task Runtime ports؛ Learning reviewer HTTP contract؛ full-project integration؛ local Windows validation و بازبینی نهایی PR.
+- مستندات: [گزارش تکمیل Learning](LEARNING_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند. PR #922 باز و draft است؛ merge به `main` انجام نشده.
+
+
+### 2026-12-09 — AI Learning
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / REPOSITORY_LEGACY_SCHEMA_GATE_BLOCKED`.
+- شاخه: `module/ai-learning-independence`؛ base: `refactor/independent-module-layout`.
+- Distribution: `portable-ai-learning`؛ import: `ai_learning`؛ schema: v7.
+- تغییرات: core با `dependencies=[]`؛ extras مجزای http/server/test/browser/web؛ package-dir صریح برای تمام لایه‌ها؛ CLI entrypoint؛ package-data برای dashboard و browser extension؛ AST architecture boundary test؛ packaging tests برای core/http/server؛ README استقلال و پیکربندی مستقل.
+- Dedicated workflow: [run #48220462690](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462690)؛ Linux **225 passed** و Windows **225 passed**؛ core clean-install smoke test در هر دو موفق.
+- Independent Module Tests: `ai_learning (isolated)` موفق در [run #48220462696](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462696).
+- Dependency Audit: موفق در [run #48220462627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462627).
+- کل مخزن هنوز سبز نیست: Legacy schema registry Host orchestration در run #48220462696 شکست خورده و full-project acceptance skip شده؛ general test run #48220462762 نیز روی Linux/Windows شکست دارد. این‌ها از dedicated module tests تفکیک می‌شوند.
+- موارد باز: بررسی Host composition/route registration؛ Ollama HTTP و pinned network contracts؛ API security؛ migration upgrade/rollback؛ browser subprocess lifecycle؛ رفع legacy schema gate؛ full-project acceptance؛ final diff review و local Windows validation.
+- مستندات: [گزارش تکمیل AI Learning](AI_LEARNING_MODULE_COMPLETION.md).
+- تصمیم: `standalone=false` باقی می‌ماند؛ هیچ merge به `main` انجام نشده.
+
+
+### انتخاب ماژول بعدی — Experience
+
+- شرط انتخاب برقرار شد: AI Learning در dedicated workflow، Linux و Windows هرکدام **225 passed** و core clean-install smoke test موفق داشته‌اند.
+- ماژول انتخاب‌شده: `experience`؛ شاخه جدید `module/experience-independence` از `refactor/independent-module-layout` ایجاد شد.
+- دلیل اولویت: ماژول شامل domain/application/infrastructure/api، پایگاه داده خصوصی schema v7، UI، API و چند peer integration نسخه‌دار است؛ بنابراین برای بررسی استقلال و مرزهای ارتباط بین‌ماژولی گزینه مناسب بعدی است.
+- ریسک اولیه قابل بررسی: `module.toml` فعلی FastAPI/Pydantic/Uvicorn/httpx2 را در `external` اجباری اعلام می‌کند، در حالی که README می‌گوید peerها با HTTP قراردادمحور و قابل غیرفعال‌سازی هستند. ابتدا dependency و import graph، packaging و تست‌های موجود ممیزی می‌شوند؛ هیچ فرضی درباره مستقل بودن کامل بر اساس README پذیرفته نیست.
+- کار بعدی: package install/core extras، Host/sibling import boundary، migration ownership، peer HTTP contracts، Sandbox/Docker isolation، Linux/Windows clean-copy workflow و Host composition.
+- قاعده: تا تکمیل تست مستقل Linux و Windows و ثبت شواهد، ماژول بعدی انتخاب نمی‌شود.
+
+
+### 2026-12-09 — Experience CI checkpoint
+
+- وضعیت: `LINUX_ISOLATED_PASS / WINDOWS_ISOLATED_TEST_FAILURE`.
+- شاخه: `module/experience-independence`؛ base: `refactor/independent-module-layout`.
+- Commit آزمایش‌شده: `cc2021d67f39f66a00e614e96223dc3fb59e0254`.
+- شواهد: [Experience Standalone run #48234831075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48234831075).
+- Linux job: تمام مراحل موفق؛ شامل اجرای تست‌های Experience و core clean-install smoke test.
+- Windows job: **63 passed, 1 failed**؛ نصب test extras موفق؛ شکست در `tests/test_runtime_clients.py::test_experience_docker_runner_uses_hardened_flags_and_current_consent`.
+- علت: mock تست در Windows هنگام اجرای `subprocess.Popen` به `WinError 193` منتهی شده و runner آن را به `SandboxUnavailable` تبدیل کرده است. باید قرارداد mock و invocation تست برای Windows اصلاح و سپس همان workflow مجدداً اجرا شود.
+- core smoke test ویندوز به دلیل fail شدن مرحله تست اجرا نشده است؛ بنابراین نتیجه clean-install ویندوز هنوز تأیید نشده.
+- اقدام بعدی: اصلاح فقط همین تست/مسیر مرتبط پس از بازبینی کد و اجرای مجدد Linux/Windows.
+- تصمیم: Experience هنوز gate را پاس نکرده؛ ماژول بعدی انتخاب نمی‌شود. `standalone=false) و عدم merge به `main` پابرجاست.
+
+
+### 2026-12-09 — Experience Windows test correction
+
+- علت شکست قبلی Windows در run #48234831075 بررسی شد: تست Docker runner یک فایل POSIX shebang را مستقیماً با `subprocess.Popen` اجرا می‌کرد؛ Windows خطای `WinError 193` می‌داد.
+- تست اصلاح شد تا `Popen` را با fake process جایگزین کند و همچنان آرگومان‌های امنیتی Docker را اعتبارسنجی کند؛ production sandbox implementation دست‌نخورده ماند.
+- Commit: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- اجرای مجدد dedicated workflow: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
+- وضعیت هنگام ثبت: هر دو job Linux و Windows در حال اجرا؛ هنوز هیچ نتیجه موفقیت نهایی ثبت نشده است.
+- قاعده انتخاب ماژول بعدی بدون تغییر است: هر دو job باید کامل و سبز شوند.
+
+
+### 2026-12-09 — Experience isolated test gate passed
+
+- وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_ACCEPTANCE_PENDING`.
+- Branch: `module/experience-independence`; tested commit: `12a0d2fbe27579fe48793f1604e5e9f76e348fa7`.
+- Dedicated workflow: [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857).
+- Linux: **64 passed** و core clean-install smoke test موفق.
+- Windows: **64 passed** و core clean-install smoke test موفق.
+- Windows-safe mock اصلاح‌شده، تست Docker flags را بدون اجرای POSIX executable بررسی می‌کند.
+- تصمیم: شرط انتخاب ماژول بعدی (تست مستقل Linux و Windows) برقرار شد.
+- موارد باز Experience: Host composition، schema migration/rollback، peer HTTP contracts، Sandbox/Docker integration واقعی، full-project acceptance و local Windows validation.
+- `standalone=false` باقی می‌ماند؛ PR/branch merge نشده و `main` تغییر نکرده.
+
+
+### 2026-12-09 — انتخاب ماژول بعدی: Research
+
+- شرط انتخاب برقرار شد: Experience در [run #48248876857](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48248876857) در Linux و Windows هرکدام **64 passed** و core clean-install smoke test موفق داشت.
+- ماژول بعدی: `research`.
+- شاخه کاری: `module/research-independence`؛ base: `refactor/independent-module-layout`.
+- ممیزی اولیه: README core را standard-library-only معرفی می‌کند، اما `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را اجباری کرده است. همچنین peer contracts نسخه‌دار با Knowledge، Chat، Experience، Ollama و Task Runtime و مسیرهای امنیتی SSRF/DNS-pinning باید در کد واقعی بررسی شوند.
+- هدف: portable package با core بدون third-party dependencies، extras اختیاری، import boundary tests، private SQLite migration ownership، HTTP peer contracts، امنیت source acquisition و clean-copy Linux/Windows workflow.
+- مستند انتخاب و برنامه: `RESEARCH_MODULE_STATUS.md`.
+- وضعیت: فقط branch ایجاد شده و هنوز سورس Research تغییر نکرده است.
+- قاعده: تا موفقیت تست مستقل Linux و Windows، ماژول دیگری انتخاب نمی‌شود؛ `standalone=false) و عدم merge به `main` پابرجاست.
+
+
+### 2026-12-09 — Research initial implementation checkpoint
+
+- Branch: `module/research-independence`; base: `refactor/independent-module-layout`.
+- Core package dependencies set to empty; HTTP/server/observability/test dependencies moved to optional extras.
+- README and requirements guide updated; package mapping corrected to valid TOML.
+- Packaging tests now probe dependency-free core with `python -I -S`, private SQLite plan history and optional HTTP imports.
+- AST architecture test added for Host/sibling import boundaries.
+- Dedicated clean-copy Linux/Windows workflow added and smoke probes corrected to use Research public APIs and actual migration table.
+- CI: [run #48249873741](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48249873741), pending at documentation time.
+- Research remains in progress; no Linux/Windows pass is claimed yet.
