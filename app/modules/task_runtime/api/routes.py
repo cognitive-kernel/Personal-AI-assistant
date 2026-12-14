@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Callable, Collection
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field, StrictInt
 
 from ..application import manager as module_task_service
@@ -175,7 +175,7 @@ def create_task_router(
         return {"contract_version": 1, "task_ids": task_ids}
 
     @router.delete("/{task_id}")
-    def delete_task(task_id: int) -> dict[str, Any]:
+    def delete_task(task_id: int = Path(ge=1)) -> dict[str, Any]:
         task = task_service.get_task(task_id)
         if task is None:
             raise HTTPException(status_code=404, detail="Task not found.")
