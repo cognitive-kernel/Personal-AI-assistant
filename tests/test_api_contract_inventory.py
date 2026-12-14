@@ -17,6 +17,9 @@ def test_api_contract_inventory_covers_every_documented_api_operation():
     assert summary["missing_operation_ids"] == 0
     assert summary["duplicate_operation_ids"] == 0
     assert summary["missing_success_responses"] == 0
+    assert summary["integer_path_parameters_without_positive_minimum"] == 0, (
+        inventory["findings"]["integer_path_parameters_without_positive_minimum"]
+    )
 
     route_keys = [(route["method"], route["path"]) for route in inventory["routes"]]
     assert len(route_keys) == len(set(route_keys))
