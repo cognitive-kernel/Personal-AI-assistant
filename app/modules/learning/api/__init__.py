@@ -15,13 +15,24 @@ def configure_host_ports(
     web_sources: Any,
     usage_metrics: Any,
     ollama: Any,
+    task_runtime: Any | None = None,
 ) -> None:
     """Bind Host capabilities to Learning's candidate lifecycle via a public API."""
     if not callable(get_settings):
         raise TypeError("get_settings must be callable.")
-    from ..application import candidate_lifecycle, curriculum_tasks as curriculum_task_service
+    from ..application import (
+        candidate_lifecycle,
+        curriculum_tasks as curriculum_task_service,
+        learning_service,
+    )
     from ..infrastructure.database import ensure_initialized, learning_connection
 
+    learning_service.configure_runtime(
+        settings_provider=get_settings,
+        web_sources_provider=web_sources,
+        ollama_provider=ollama,
+        task_runtime=task_runtime,
+    )
     curriculum_task_service.web_sources = web_sources
     curriculum_task_service.ollama = ollama
     curriculum_task_service.get_settings = get_settings
@@ -36,6 +47,13 @@ def configure_host_ports(
         usage_metrics=usage_metrics,
         ollama=ollama,
     )
+
+
+def get_module_settings() -> dict[str, Any]:
+    """Return Learning's module-owned default settings without Host composition."""
+    from ..infrastructure.settings import get_settings
+
+    return get_settings()
 
 
 def get_storage_contract() -> dict[str, Any]:
@@ -85,6 +103,7 @@ def configure_assessment_review(*, settings_provider, ollama_provider):
 
 __all__ = [
     "configure_host_ports",
+    "get_module_settings",
     "get_storage_contract",
     "get_assessment_attempt",
     "configure_assessment_review",
