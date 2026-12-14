@@ -106,7 +106,12 @@ def test_public_task_cancel_callback_validates_and_delegates(monkeypatch):
     from app.modules.learning.api import handle_task_cancelled
 
     calls = []
-    monkeypatch.setattr(learning_service, "cancel_job", lambda job_id: calls.append(job_id) or {"id": job_id})
+
+    def cancel_job(job_id):
+        calls.append(job_id)
+        return {"id": job_id}
+
+    monkeypatch.setattr(learning_service, "cancel_job", cancel_job)
 
     assert handle_task_cancelled(None) is None
     assert handle_task_cancelled({"task_type": "other", "payload": {"job_id": 41}}) is None
