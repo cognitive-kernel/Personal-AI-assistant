@@ -87,12 +87,14 @@ def configure_runtime(
     def enqueue_learning_job(
         job_id,
         *,
+        priority=0,
         task_context=None,
         expected_task_type=None,
         expected_payload=None,
     ):
         return task_lifecycle.enqueue_learning_task(
             int(job_id),
+            priority=priority,
             task_context=task_context,
             expected_task_type=expected_task_type,
             expected_payload=expected_payload,
