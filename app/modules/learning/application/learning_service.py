@@ -61,6 +61,57 @@ def get_settings(*args, **kwargs):
     return _module_get_settings()
 
 
+def configure_runtime(
+    *,
+    settings_provider,
+    web_sources_provider,
+    ollama_provider,
+    task_runtime=None,
+) -> None:
+    """Configure Host-owned capabilities through Learning's public composition port."""
+    if not callable(settings_provider):
+        raise TypeError("settings_provider must be callable.")
+    if web_sources_provider is None or ollama_provider is None:
+        raise TypeError("web_sources_provider and ollama_provider are required.")
+
+    global get_settings, web_sources, ollama
+    get_settings = settings_provider
+    web_sources = web_sources_provider
+    ollama = ollama_provider
+
+    if task_runtime is None:
+        return
+
+    from . import task_lifecycle
+
+    def enqueue_learning_job(
+        job_id,
+        *,
+        task_context=None,
+        expected_task_type=None,
+        expected_payload=None,
+    ):
+        return task_lifecycle.enqueue_learning_task(
+            int(job_id),
+            task_context=task_context,
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+            task_runtime=task_runtime,
+            learning_connection=learning_connection,
+        )
+
+    def cancel_learning_job_task(job_id):
+        return task_lifecycle.cancel_learning_job(
+            int(job_id),
+            task_runtime=task_runtime,
+            learning_connection=learning_connection,
+        )
+
+    global _enqueue_learning_job, _cancel_learning_job_task
+    _enqueue_learning_job = enqueue_learning_job
+    _cancel_learning_job_task = cancel_learning_job_task
+
+
 def _request(*args, **kwargs):
     return ollama.request(*args, **kwargs)
 
