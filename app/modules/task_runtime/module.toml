@@ -21,7 +21,6 @@ default = "~/.task-runtime/task_runtime.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
 
-
 [api]
 base_path = "/api/tasks"
 entrypoint = "task_runtime.api.create_app"
@@ -33,6 +32,7 @@ token_env = "TASK_RUNTIME_API_TOKEN"
 
 [cli]
 entrypoint = "python -m task_runtime"
+console_script = "task-runtime"
 host_env = "TASK_RUNTIME_API_HOST"
 port_env = "TASK_RUNTIME_API_PORT"
 default_host = "127.0.0.1"
@@ -62,3 +62,9 @@ timeout_max_ms = 300000
 retry_status_codes = [404, 429, 500, 502, 503, 504]
 task_interrupted_status_code = 409
 fallback = "retry_when_module_endpoint_is_unavailable_and_fail_closed_on_invalid_contract"
+
+[host_integration]
+composition_root = "app.main"
+remaining_in_process_task_families = ["Learning job, curriculum and review handlers", "Knowledge validation and Learning knowledge-graph review handlers", "Factual claim verification handler"]
+remaining_host_maintenance_callbacks = ["Learning runtime maintenance", "Sandbox language-runner cleanup"]
+completion_requirement = "Move each task handler to its owning module's versioned HTTP/CLI endpoint and remove callable Host registrations before setting standalone=true."
