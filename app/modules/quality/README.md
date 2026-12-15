@@ -1,39 +1,61 @@
 # Quality primitives module
 
-This package owns strict versioned bilingual dataset validation, transparent lexical diagnostics, deterministic lesson-structure diagnostics, and redacted benchmark run history. Host-specific Ollama and Chat-audit integrations are injected by the application CLI. This is a portable library/benchmark module and intentionally has no web UI or application-specific HTTP routes.
+## Scope and current acceptance state
 
-## Install and use
+Quality is an independently installable Python package. It owns versioned Persian/English benchmark data, strict dataset validation, lexical answer-surface diagnostics, deterministic lesson-structure diagnostics, a portable benchmark runner, versioned HTTP adapters, and private redacted SQLite run history.
 
-Copy this directory to another project and run `python -m pip install .`. Import from `answer_quality`.
+The core package has no third-party runtime dependencies (Python >=3.10; standard library only). Its source does not import the application Host or sibling modules. The module manifest deliberately keeps `standalone = false` until the new CLI, HTTP boundary, Host consumers, and integration acceptance are verified on the current main-based branch.
 
-## APIs
+The module does not claim semantic or factual verification. Lexical diagnostics are triage signals only and must never be represented as a model-quality score.
+
+## Install and test
+
+From this directory:
+
+```bash
+python -m pip install .
+quality-evaluate --help
+python -m pytest tests
+```
+
+The distribution exposes the `answer_quality` import package and `quality-evaluate` console command. Benchmark JSONL fixtures are packaged as data; no repository root or Host installation is required.
+
+## Standalone execution contract
+
+The CLI communicates with services through versioned HTTP/JSON contracts:
+
+- Answer generation: POST JSON `{"contract":"quality.answer.v1","prompt":"..."}`; response `{"answer":"..."}`.
+- Audit lookup (optional): POST JSON `{"contract":"quality.audit.v1","question":"..."}`; response is an audit metadata object or JSON `null`.
+- Model inventory: GET the configured endpoint with `X-Quality-Contract: quality.models.v1`; response is a list of model objects or `{"models":[...]}`.
+
+Example:
+
+```bash
+quality-evaluate \
+  --answer-endpoint http://127.0.0.1:8082/v1/quality/answer \
+  --models-endpoint http://127.0.0.1:11434/api/tags \
+  --model local-model \
+  --output reports/quality-v1.json \
+  --redact-answers
+```
+
+The audit endpoint is optional. Timeouts are bounded and response bodies are capped. Redirects are rejected. Plain HTTP is permitted only for loopback endpoints; remote endpoints must use HTTPS. Credentials, query strings, and fragments are not accepted in endpoint URLs. Endpoint providers remain responsible for authentication and authorization.
+
+## Public Python API
 
 - `load_cases` validates the packaged JSONL benchmark.
-- `evaluate_answer_surface` and `summarize_surface_results` return lexical diagnostics only, not a semantic quality score.
-- `run_evaluation` executes a benchmark using injected answer-generation, audit-lookup and model-inventory callables; it has no Host or database imports.
+- `evaluate_answer_surface` and `summarize_surface_results` return lexical diagnostics only.
+- `run_evaluation` executes with explicit callable ports for in-process library consumers; the standalone CLI supplies these ports using module-owned HTTP adapters.
 - `evaluate_learning_value` provides a deterministic bilingual lesson-structure heuristic. Its score is advisory only and is never factual verification or an automatic retention decision.
 
-## Tests
+## Data ownership
 
-Run `python -m pytest tests`. No host application or model server is required; database tests use a temporary private SQLite path.
+Quality owns its SQLite database via `QUALITY_DB_PATH` (default: `~/.quality/quality.sqlite3`). It has a private connection lifecycle, checksummed migration history, fail-closed handling of untracked schemas, and a redacted `quality_runs` table. Report storage omits raw answer and prompt fields. Use `--no-persist` to disable history storage.
 
+## Host compatibility adapter
 
-## Private database foundation
+The repository-level `scripts/run_answer_quality_eval.py` remains a legacy Host orchestration entry point for the application's live Research pipeline and human-adjudication workflow. It is not part of the Quality distribution and is not imported by the module. New consumers should use the installable package and versioned HTTP interfaces.
 
-This module owns its SQLite database path through `QUALITY_DB_PATH` (default: `~/.quality/quality.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
+## Acceptance
 
-The module owns a checksummed `quality_runs` history table. `repository.save_report()` stores run metadata and a redacted report (assistant answer and prompt text are omitted); `get_report()` and `list_reports()` provide bounded retrieval. The Host CLI injects `save_report` into the portable runner, so the benchmark can still run without persistence when no store port is supplied.
-
-
-## Portable benchmark runner
-
-`runner.py` executes the benchmark without importing the application Host, Chat, database, or model client. It receives answer generation, privacy-preserving audit lookup, and model inventory as callables; dataset metadata and runtime provenance are explicit values. The application script is a thin adapter that injects those ports.
-
-
-## Internal layout
-
-- `domain/`: benchmark dataset validation and deterministic answer/learning diagnostics.
-- `application/`: benchmark execution with injected inference and audit ports.
-- `infrastructure/`: private database, schema and redacted run-history repository.
-- `benchmarks/`: versioned packaged JSONL fixtures.
-- Root-level modules remain compatibility facades.
+Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other repository modules. Independent Linux/Windows tests, Host consumer review, and full-project integration are separate acceptance gates. Do not set `standalone = true` based on package tests alone.
