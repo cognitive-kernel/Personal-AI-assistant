@@ -703,6 +703,9 @@
     "tests/test_usage_metrics.py": "host",
     "tests/test_web_sources.py": "host",
     ".github/workflows/llm-runtime-standalone.yml": "host",
-    ".github/workflows/quality-standalone-windows.yml": "host"
+    ".github/workflows/quality-standalone-windows.yml": "host",
+    ".github/workflows/task-runtime-standalone.yml": "host",
+    "Module separation documentation/TASK_RUNTIME_MODULE_COMPLETION.md": "host",
+    "docs/PROJECT_COMPLETION_STATUS_2026-12-15.fa.md": "host"
   }
 }
