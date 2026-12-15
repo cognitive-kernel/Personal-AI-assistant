@@ -69,7 +69,7 @@ async def lifespan(_app: FastAPI):
         if _startup_storage_error is None:
             maintenance_task = asyncio.create_task(
                 _host_runtime_maintenance_loop(),
-                name="learning-runtime-maintenance",
+                name="host-runtime-maintenance",
             )
         yield
     finally:
