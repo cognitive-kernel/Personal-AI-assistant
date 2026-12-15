@@ -2,7 +2,7 @@
 
 > گزارش وضعیت مخزن بر اساس شواهد GitHub و CI؛ این گزارش ادعای اجرای عملیاتی روی میزبان واقعی یا اتصال به دیتابیس محلی کاربر ندارد.
 >
-> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #944، #943، #942، #941، #940 و #939.  
+> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #946، #945، #944، #943، #942، #941، #940 و #939.  
 > **قاعده پذیرش:** تست مستقل موفق به‌تنهایی به معنی استقلال عملیاتی یا آمادگی بهره‌برداری نیست.
 
 ## 1. خلاصه اجرایی
@@ -10,6 +10,7 @@
 پروژه شامل ۱۷ ماژول دامنه‌ای است. ساختار package، تست‌های مستقل، قراردادهای HTTP نسخه‌دار، SQLite خصوصی برای برخی ماژول‌ها، migrationهای نسخه‌دار و pipelineهای Linux/Windows در مخزن وجود دارد.
 
 در این نوبت:
+- PR #946 (ثبت نتیجه ادغام #945، شواهد CI و وضعیت Autonomous Engineering) پس از موفقیت همه checkهای فعال روی HEAD دقیق در `main` ادغام شد.
 - PR #942 (Task Runtime) پس از موفقیت gateهای ثبت‌شده در مستند قبلی در `main` ادغام شد.
 - PR #943 (به‌روزرسانی مستند وضعیت) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و Dependency Audit ادغام شد.
 - PR #944 (چرخه نگهداری Host) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E ادغام شد.
@@ -30,6 +31,7 @@
 
 | PR | تغییر | نتیجه |
 |---|---|---|
+| #946 | ثبت نتیجه PR #945، شواهد CI و وضعیت Workflow Autonomous Engineering | ادغام شد؛ commit `9bb37721b2a6effa01b93d61d68098f7a661cecf` |
 | #944 | Host maintenance: اجرای دوره‌ای Learning maintenance تحت FastAPI lifespan، اجرای کار blocking در thread pool، لغو/انتظار در shutdown، retry دوره‌ای Sandbox cleanup و جداسازی خطاهای Learning/Sandbox | ادغام شد؛ commit `64a1a273c820d784c5d7926a88e69abf6cbad7b2` |
 | #943 | به‌روزرسانی گزارش وضعیت پروژه پس از PR #942 | ادغام شد؛ commit `5bb35c6e136ad4fe79679eccd57b12968b51c47f` |
 | #942 | Task Runtime: CLI، وابستگی‌های اختیاری، clean-install، تست مرز معماری، CI مستقل Linux/Windows و اصلاح مسیر دیتابیس تست | ادغام شد؛ commit `2205dc3831aec29765a610126894e5db6cf42c13` |
@@ -107,6 +109,8 @@ Runها:
 
 وضعیت «پیاده‌سازی موجود» نشان‌دهنده وجود کد در main است. «تست مستقل موفق» به اجرای job مستقل اشاره دارد و به‌تنهایی استقلال عملیاتی، صحت همه رفتارها یا پذیرش نهایی را ثابت نمی‌کند.
 
+**نتیجهٔ بازبینی manifestها روی main:** هر ۱۷ فایل `app/modules/*/module.toml` مقدار `standalone = false` دارند. بنابراین در وضعیت فعلی هیچ‌یک از ۱۷ ماژول، حتی ماژول‌هایی که CLI، HTTP API یا تست clean-install دارند، طبق manifest به‌عنوان ماژول مستقلِ پذیرفته‌شده علامت نخورده‌اند. این مقدار نباید بدون تکمیل نصب تمیز، اجرای مستقل، مرز معماری، مالکیت داده و پذیرش عملیاتی تغییر کند.
+
 | ماژول | قابلیت‌های موجود در مخزن | وضعیت فعلی و کار باقیمانده |
 |---|---|---|
 | `ai_learning` | دریافت و مدیریت دوره/سرفصل/درس، مرورگر، ذخیره‌سازی و ارزیابی دانش | تست مستقل موفق؛ port انتخابی PR قدیمی #923 و پذیرش browser/data lifecycle باقی است |
@@ -153,7 +157,8 @@ Runها:
 ## 5. وضعیت Pull Requestها
 
 ### ادغام‌شده
-- #945 مستند وضعیت پروژه پس از PRهای #943 و #944؛ ادغام squash با SHA `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0`.
+- #946 ثبت شواهد CI و وضعیت پروژه؛ ادغام squash با SHA `9bb37721b2a6effa01b93d61d68098f7a661cecf`.
+- #945 مستند وضعیت پروژه پس از PRهای #943 و #944؛ ادغام squash با SHA `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0`. 
 - #944 Host maintenance lifecycle.
 - #943 گزارش وضعیت پروژه.
 - #937 Platform Adapters.
@@ -169,7 +174,7 @@ Runها:
 - #921 Knowledge.
 - #922 Learning.
 - #923 AI Learning.
-- #911 پاک‌سازی گروهی تاریخچهٔ اجراهای Workflow؛ هنوز باز و بدون شواهد CI روی PR است. به‌دلیل حذف غیرقابل‌بازگشت، تا بازبینی مستقل scope، احراز هویت، pagination، re-verification، رفتار crash و تست‌های کامل نباید ادغام شود.
+- #911 پاک‌سازی گروهی تاریخچهٔ اجراهای Workflow؛ تمام checkهای فعال روی HEAD دقیق `8efd6a61f829b09311d7112d655994f430ee28cc` موفق‌اند، اما هنوز باز و **غیرقابل‌ادغام** است: وضعیت job در حافظهٔ process و FastAPI BackgroundTasks نگهداری می‌شود و با restart/چند worker قابل بازیابی نیست. بررسی فنی این مانع در [گفت‌وگوی PR](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/911#issuecomment-7733356295) ثبت شد. قبل از ادغام باید job پایدار، checkpoint/idempotency و تست crash/restart اضافه شود.
 - #925 اصلاح مشترک integration handler routing.
 
 ### بسته‌شده / جایگزین‌شده
@@ -198,7 +203,7 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 ## 7. کارهای باقی‌مانده با اولویت
 
 ### P0 — موانع تکمیل معماری
-- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49516878344) و اصلاح امکان مشاهده log/job.
+- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Runهای #49516878344 و #49528725943) و اصلاح امکان مشاهده log/job.
 - [x] زمان‌بندی maintenance دوره‌ای Host و retry cleanup مربوط به Sandbox در PR #944 اضافه شد.
 - [ ] تکمیل crash/restart recovery، lease expiry، worker supervision و پذیرش عملیاتی Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
 - [x] زمان‌بندی `_maintain_learning_runtime()` در طول عمر FastAPI، اجرای blocking در thread pool و مدیریت shutdown در PR #944 انجام شد.
@@ -238,8 +243,11 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 9. بازبینی امنیتی و پذیرش عملیاتی متناسب با قابلیت.
 10. مستندات نصب، تنظیم، اجرا، محدودیت‌ها و recovery به‌روز.
 
-## 9. منابع
+## 9. منابع و issueهای پذیرش
 
+- [Issue #290 — برنامهٔ اصلی بستن همهٔ دروازه‌های پذیرش و تکمیل UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)؛ مرجع سطح برنامه برای UI، API، کیفیت یادگیری، تاب‌آوری، امنیت و پذیرش نهایی.
+- [Issue #52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)؛ تا ثبت reviewer مستقل و نتایج بازبینی نباید بسته شود.
+- [Issue #769 — بازسازی انتخابی PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769)؛ فهرست تاریخی آن نیازمند تطبیق با وضعیت فعلی main و PRهای جدید است.
 - [مخزن اصلی](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - [گزارش مستقل Quality PR #940](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/940)
 - [گزارش مستندات PR #939](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/939)
@@ -251,10 +259,12 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 
 ---
 
-**وضعیت پس از ادغام #945 (۱۵ دسامبر ۲۰۲۶):** PR #945 پس از موفقیت همهٔ checkهای فعال روی HEAD دقیق `78a3d755254d05c6fac67cddb0718b90e69368c0` با روش squash در `main` ادغام شد. Merge commit: `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0`. روی HEAD این PR، Full test suite Linux و Windows، Windows storage regressions، CodeQL، pip-audit، commit-broker-package و تست اصلی موفق بودند؛ دو job مربوط به runner-python-package و Managed Python bootstrap به‌صورت skipped ثبت شدند.
+**وضعیت پس از ادغام #946 (۱۵ دسامبر ۲۰۲۶):** PR #946 پس از موفقیت همه checkهای فعال روی HEAD دقیق `72202c10ea6a86bb1e33bc0e5823d53b10b0675c` با روش squash در `main` ادغام شد. Merge commit و SHA شاخهٔ `main` بلافاصله پس از ادغام #946: `9bb37721b2a6effa01b93d61d68098f7a661cecf`. روی HEAD این PR، `commit-broker-package`، CodeQL، Analyze Python and JavaScript، Windows storage regressions، Full test suite Linux، Full test suite Windows و `pip-audit` موفق بودند؛ `runner-python-package` و Managed Python bootstrap به‌صورت skipped ثبت شدند.
 
-CI پس از ادغام روی SHA `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0` در زمان این به‌روزرسانی هنوز در حال اجراست (Full test suite، Windows storage regressions، CodeQL، pip-audit و package check). بنابراین نتیجهٔ post-merge هنوز قطعی نیست.
+**Post-merge CI روی SHA `9bb37721b2a6effa01b93d61d68098f7a661cecf` کامل و موفق شد:** Full test suite Linux و Windows، Windows storage regressions و runner-python-package در Run [49521206528](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206528)؛ Dependency Audit در Run [49521206535](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206535)؛ CodeQL در Run [49521206358](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206358). jobهای Managed Python bootstrap و commit-broker-package به‌صورت skipped ثبت شدند و اجرای موفق آن‌ها محسوب نمی‌شوند.
 
-Autonomous Engineering run شماره [49516878344](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49516878344) روی push مربوط به SHA `64a1a273c820d784c5d7926a88e69abf6cbad7b2` با conclusion برابر failure ثبت شده، اما API مربوط به jobs آرایهٔ خالی برگردانده است؛ هیچ job یا log قابل بررسی در دسترس نیست. فایل workflow نشان می‌دهد trigger مربوط به push روی main باید وارد `schedule-gate` شود و در حالت continuous اجرای بعدی را فعال کند؛ علت اینکه GitHub برای این Run هیچ jobی ثبت نکرده هنوز نامشخص است. این موضوع باید جداگانه با بررسی تنظیمات/وضعیت workflow و رویداد GitHub Actions پیگیری شود و نباید به‌عنوان خطای کد یا skip عادی تلقی شود.
+Autonomous Engineering روی pushهای اخیر نیز تکراراً با failure ثبت شده است؛ از جمله [Run #49516878344](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49516878344) و [Run #49528725943](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49528725943) روی main. برای Run جدید #49528725943، Workflow با وضعیت `active` ثبت شده اما API مربوط به jobs آرایهٔ خالی و endpoint دانلود log پاسخ 404 داده است. بنابراین هنوز هیچ job/step/log برای تشخیص علت در دسترس نیست؛ علت دقیق نامشخص است و نباید آن را به خطای کد، خطای Runner یا skip نسبت داد. فایل workflow در main triggerهای push/schedule و jobهای schedule-gate را دارد؛ بررسی پیکربندی و event processing GitHub Actions همچنان لازم است.
+
+هیچ اتصال یا تغییری در دیتابیس توسعه کاربر انجام نشده است؛ مجوز و خالی بودن دیتابیس به‌تنهایی دسترسی اتصال ایجاد نمی‌کند.
 
 **قاعده نگهداری:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این سند همراه تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. skipped، success، failure و پذیرش انسانی/میزبان نباید با یکدیگر یکی فرض شوند.
