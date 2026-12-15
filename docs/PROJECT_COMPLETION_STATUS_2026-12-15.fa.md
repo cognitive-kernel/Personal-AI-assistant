@@ -153,10 +153,11 @@ Runها:
 ## 5. وضعیت Pull Requestها
 
 ### ادغام‌شده
-- #937 Platform Adapters.
-- #938 LLM Runtime.
+- #945 مستند وضعیت پروژه پس از PRهای #943 و #944؛ ادغام squash با SHA `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0`.
 - #944 Host maintenance lifecycle.
 - #943 گزارش وضعیت پروژه.
+- #937 Platform Adapters.
+- #938 LLM Runtime.
 - #940 Quality main-based.
 - #939 گزارش وضعیت و مستندات.
 
@@ -197,7 +198,7 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 ## 7. کارهای باقی‌مانده با اولویت
 
 ### P0 — موانع تکمیل معماری
-- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49494586507) و اصلاح امکان مشاهده log/job.
+- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49516878344) و اصلاح امکان مشاهده log/job.
 - [x] زمان‌بندی maintenance دوره‌ای Host و retry cleanup مربوط به Sandbox در PR #944 اضافه شد.
 - [ ] تکمیل crash/restart recovery، lease expiry، worker supervision و پذیرش عملیاتی Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
 - [x] زمان‌بندی `_maintain_learning_runtime()` در طول عمر FastAPI، اجرای blocking در thread pool و مدیریت shutdown در PR #944 انجام شد.
@@ -250,6 +251,10 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 
 ---
 
-**وضعیت پس از ادغام #943 و #944:** SHA فعلی main در زمان ثبت `64a1a273c820d784c5d7926a88e69abf6cbad7b2` است. اجرای push CI برای همین SHA شامل `tests`، `Independent Module Tests`، `browser-e2e`، `dependency-audit` و `CodeQL` آغاز شده؛ نتایج نهایی باید پس از اتمام به سند افزوده شوند. Workflow مستقل Autonomous Engineering نیز روی همین push با failure ثبت شده است و علت هنوز بررسی نشده است.
+**وضعیت پس از ادغام #945 (۱۵ دسامبر ۲۰۲۶):** PR #945 پس از موفقیت همهٔ checkهای فعال روی HEAD دقیق `78a3d755254d05c6fac67cddb0718b90e69368c0` با روش squash در `main` ادغام شد. Merge commit: `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0`. روی HEAD این PR، Full test suite Linux و Windows، Windows storage regressions، CodeQL، pip-audit، commit-broker-package و تست اصلی موفق بودند؛ دو job مربوط به runner-python-package و Managed Python bootstrap به‌صورت skipped ثبت شدند.
+
+CI پس از ادغام روی SHA `7cf99c05a7f2815d2e6cf685c0238716ece2b4c0` در زمان این به‌روزرسانی هنوز در حال اجراست (Full test suite، Windows storage regressions، CodeQL، pip-audit و package check). بنابراین نتیجهٔ post-merge هنوز قطعی نیست.
+
+Autonomous Engineering run شماره [49516878344](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49516878344) روی push مربوط به SHA `64a1a273c820d784c5d7926a88e69abf6cbad7b2` با conclusion برابر failure ثبت شده، اما API مربوط به jobs آرایهٔ خالی برگردانده است؛ هیچ job یا log قابل بررسی در دسترس نیست. فایل workflow نشان می‌دهد trigger مربوط به push روی main باید وارد `schedule-gate` شود و در حالت continuous اجرای بعدی را فعال کند؛ علت اینکه GitHub برای این Run هیچ jobی ثبت نکرده هنوز نامشخص است. این موضوع باید جداگانه با بررسی تنظیمات/وضعیت workflow و رویداد GitHub Actions پیگیری شود و نباید به‌عنوان خطای کد یا skip عادی تلقی شود.
 
 **قاعده نگهداری:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این سند همراه تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. skipped، success، failure و پذیرش انسانی/میزبان نباید با یکدیگر یکی فرض شوند.
