@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+import asyncio
 from typing import Annotated
 from fastapi import Path as ApiPath
 import ipaddress
@@ -35,7 +37,6 @@ from .host.adapters.learning.review_api import router as learning_review_api_rou
 from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router, experience_v1_router
-from .modules.experience.api import task_handlers as experience_tasks
 from .modules.experience import service as experience_service
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
@@ -61,11 +62,23 @@ from .schema_migrations import UntrackedSchemaError
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Run blocking startup/shutdown work outside the event loop."""
+    """Run Host lifecycle work and supervised periodic maintenance."""
+    maintenance_task: asyncio.Task[None] | None = None
     try:
         await run_in_threadpool(startup)
+        if _startup_storage_error is None:
+            maintenance_task = asyncio.create_task(
+                _host_runtime_maintenance_loop(),
+                name="host-runtime-maintenance",
+            )
         yield
     finally:
+        if maintenance_task is not None:
+            maintenance_task.cancel()
+            try:
+                await maintenance_task
+            except asyncio.CancelledError:
+                pass
         await run_in_threadpool(shutdown)
 
 
@@ -397,6 +410,30 @@ def _maintain_learning_runtime() -> None:
                 ai_learning_browser_automation.recover_orphaned_runs()
         except Exception:
             logger.exception("Orphaned AI-learning run recovery failed; it will retry next interval.")
+
+
+def _maintain_host_runtime() -> None:
+    """Run independent Host maintenance adapters without coupling module internals."""
+    try:
+        _maintain_learning_runtime()
+    except Exception:
+        logger.exception("Learning runtime maintenance failed; it will retry next interval.")
+    try:
+        sandbox_module.cleanup_terminal_containers()
+    except Exception:
+        logger.exception("Sandbox terminal-container cleanup failed; it will retry next interval.")
+
+
+async def _host_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
+    """Run Host-owned periodic maintenance until lifespan shutdown."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            await run_in_threadpool(_maintain_host_runtime)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Learning runtime maintenance cycle failed unexpectedly.")
 
 
 def startup() -> None:
