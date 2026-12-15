@@ -402,3 +402,96 @@ Run مربوط به Autonomous Engineering با conclusion برابر `failure` 
 ### تصمیم پذیرش کلی
 
 پروژه **در حال توسعه و تست** است و تکمیل نهایی اعلام نمی‌شود. دلیل‌های قطعی: صفر ماژول با `standalone=true`، PRهای ماژولی باز و مبتنی بر شاخه قدیمی، عملیات حذف گروهی غیر durable در PR #911، شکست Autonomous Engineering workflow، و بازبودن پذیرش‌های target-host، live-model، accessibility و independent security. Issue #290 همچنان مرجع معیار پذیرش نهایی است.
+
+
+---
+
+## بازبینی زنده و اصلاح سیاست CI — 2026-12-15
+
+### مبنای بازبینی
+
+- شاخهٔ اصلی: `main`
+- SHA اصلی در زمان بازبینی: `5f4fa8c1aa81edd831c2ebd1a0de72f867f40eb1`
+- آخرین ادغام ثبت‌شده: PR #949؛ تغییرات runtime و دیتابیس پس از آن در main این snapshot ثبت نشده‌اند.
+- تعداد PRهای باز: ۱۰ مورد (#950، #925، #923، #922، #921، #920، #919، #918، #914 و #911).
+- وضعیت محافظت main در آخرین دادهٔ موجود: غیرفعال؛ تنظیم Required Checks نیازمند دسترسی مدیریتی مخزن است.
+
+### CI روی main
+
+| Workflow | نتیجه روی SHA اصلی |
+|---|---|
+| Tests (Linux) | موفق |
+| Full test suite (Windows) | موفق |
+| Windows storage regressions | موفق |
+| CodeQL Security Analysis | موفق |
+| Dependency Audit | موفق |
+| Autonomous Engineering | شکست تکرارشونده؛ Jobs API خروجی خالی داده و علت از log قابل دسترس مشخص نشده است |
+
+شکست Autonomous Engineering را نباید به شکست تست‌های کد تعبیر کرد؛ علت هنوز نامشخص است و باید از گزارش تشخیصی خود GitHub Actions استخراج شود.
+
+### تغییرات CI در این شاخه
+
+برای جلوگیری از اجرای Full Suite در هر PR کوچک، دو workflow موجود اصلاح شده‌اند:
+
+- `tests.yml` اکنون ابتدا scope را تعیین می‌کند. تغییر فقط در یک بستهٔ ماژولی، تست کامل Linux را اجرا نمی‌کند؛ تغییرات چندماژولی/مشترک/ناشناخته به Full Suite برمی‌گردند. تغییر در ماژول‌های Windows-sensitive، Windows regressions را حفظ می‌کند. مستندات Markdown به‌تنهایی Full Suite را اجرا نمی‌کنند، اما بررسی‌های سریع مخزن و لینک‌ها باقی می‌مانند.
+- `independent-module-tests.yml` تست هر ماژول را در runner مستقل ادامه می‌دهد؛ Full project suite دیگر برای هر PR ماژولی اجرا نمی‌شود و به پذیرش نهایی (همهٔ manifestها مستقل) یا شاخهٔ مخصوص پذیرش محدود شده است.
+- CodeQL، Dependency Audit و Browser E2E حذف یا غیرفعال نشده‌اند.
+- سند سیاست و ماتریس انتخاب تست: [CI_TEST_SELECTION.fa.md](CI_TEST_SELECTION.fa.md).
+- این تغییر هنوز روی exact head اجرا نشده است؛ نتیجهٔ آن فقط پس از تکمیل CI معتبر است.
+
+### وضعیت جاری اجزای پروژه
+
+| حوزه | انجام‌شده / موجود در main | در حال انجام | باقی‌مانده برای پذیرش |
+|---|---|---|---|
+| ساختار ماژول‌ها | ۱۷ بسته و ۱۷ manifest در `app/modules`؛ تست‌های ایزوله و قرارداد جداسازی موجود | PRهای استقلال Storage، Sandbox، Cloud Resources، Cloud Quota، Knowledge، Learning و AI Learning | هر ۱۷ بسته هنوز `standalone=false`؛ clean install، نبود وابستگی پنهان، lifecycle و مالکیت داده باید اثبات شوند |
+| Chat و ارتباط | ماژول Chat و مسیرهای Host موجود | اصلاح مرزهای API و سازگاری | پذیرش end-to-end، زبان‌پذیری و UI کامل |
+| LLM Runtime | adapterهای Ollama/Codex، محدودیت‌های loopback و تست‌های regression | سخت‌سازی و بررسی workflow تشخیصی | ارزیابی زنده با مدل ثابت، تست میزبان واقعی و independent security review |
+| Research | بستهٔ Research، کشف منبع و مسیرهای HTTP/CLI | تکمیل مرزهای Host و استقلال بسته | ارزیابی کیفیت منابع، provenance و تست‌های end-to-end |
+| Learning و AI Learning | pipelineها، curriculum، review و persistence با تست‌های متعدد | PRهای #922 و #923 | اثبات بازیابی/پایداری در اجرای بعدی، human review و پذیرش مستقل |
+| Knowledge و Experience | ذخیره‌سازی، retrieval، evidence/review و کنترل promotion | PR #921 و بهبودهای evidence | آزمون کامل provenance، تعارض منابع، کالیبراسیون عدم‌قطعیت و ارزیابی انسانی |
+| Programming و Quality | packageها، ابزارها و تست‌های کیفیت موجود | اصلاح قراردادهای یکپارچه و تست‌ها | پذیرش مستقل و benchmark انسانی/مدلی |
+| Sandbox | اجرای محدودشده و تست‌های unit/integration موجود | PR #918 | clean install مستقل، Docker/network isolation و crash/cleanup acceptance |
+| Storage | backup، restore، schema/migration و health primitives | PR #914 | پذیرش staging restore/rollback و استقلال کامل |
+| Task Runtime | queue، lease/fencing، checkpoint، worker و API نسخه‌دار | تکمیل انتقال lifecycle و اتصال خانواده‌های task | recovery چندفرایندی، startup/shutdown مستقل، عملیات durable و پذیرش target-host |
+| Autonomous Engineering | orchestration، UI، GitHub integration، checkpoint و workflowها موجود | PR #911 برای حذف گروهی سوابق | durable job state، snapshot، idempotency، checkpoint هر حذف، crash/restart و multi-worker؛ علت failure workflow جاری نیز باید تشخیص داده شود |
+| UI | داشبورد RTL، navigation، focus و Browser E2E موجود | تکمیل parity جریان‌های اصلی | مرور دستی screen reader، contrast، keyboard و پذیرش روی میزبان واقعی |
+| امنیت | CodeQL، dependency audit، loopback/network guardها و regressionها موجود | triage یافته‌ها و اصلاحات بعدی | بررسی مستقل Issue #52 و ثبت reviewer، commit، یافته‌ها و retest |
+| پایگاه داده | migration runner، schema history/checksum، backup و تست‌های restore موجود | انتقال مالکیت schema و migration به بسته‌های مستقل | تست fresh DB/upgrade/rollback برای هر ماژول و پذیرش واقعی روی محیط تست؛ در این بازبینی DB متصل/ویرایش نشده است |
+| حوزه‌های علمی | زیرساخت عمومی یادگیری/Research/Programming موجود | — | ماژول‌های مستقل Math، NLP/Language، Vision/Audio و علوم تخصصی هنوز در فهرست ماژول‌ها نیستند |
+| انتشار و عملیات | workflowهای CI و مستندات عملیات موجود | اصلاح scope تست‌ها در این PR | branch protection، required checks، target-host soak/crash/recovery و release/rollback rehearsal |
+
+### PRهای باز و تصمیم
+
+| PR | وضعیت فعلی | تصمیم |
+|---|---|---|
+| #950 | مستندات audit قدیمی؛ فقط مستندات | با ثبت snapshot جدید در این شاخه، نیاز به همگام‌سازی/بستن به‌عنوان superseded دارد؛ تا بررسی exact-head ادغام نشود |
+| #911 | تغییر حذف گروهی؛ state در حافظه و FastAPI BackgroundTasks | عدم ادغام تا انتقال به Task Runtime durable و تست crash/restart/multi-worker |
+| #914 | استقلال Storage؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #918 | استقلال Sandbox؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #919 | استقلال Cloud Resources؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #920 | استقلال Cloud Quota؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #921 | استقلال Knowledge؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #922 | استقلال Learning؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #923 | استقلال AI Learning؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست مستقل |
+| #925 | یکپارچه‌سازی API ماژول‌ها؛ base قدیمی و واگرا | انتقال گزینشی روی main و تست قراردادهای Host/API |
+
+تمام PRهای ماژولی #914 و #918–#923 و #925 بر مبنای `refactor/independent-module-layout` قدیمی‌اند؛ بر اساس مقایسه با main در این snapshot، branchها diverged هستند و ادغام مستقیم آن‌ها مجاز نیست. PR #911 نیز به علت مسئلهٔ durability آمادهٔ ادغام نیست.
+
+### اولویت‌های اجرایی باقی‌مانده
+
+1. تکمیل و اعتبارسنجی CI مبتنی بر دامنهٔ تغییرات در همین PR؛ رفع هر شکست روی exact head.
+2. انتقال PRهای ماژولی به branchهای تازه از main، یکی‌یکی، با اجرای تست مستقل و contract test مربوط.
+3. پیاده‌سازی durability برای عملیات cleanup در PR #911 با Task Runtime و fault-injection.
+4. تکمیل استقلال واقعی ماژول‌ها و فقط پس از پذیرش تغییر manifest به `standalone=true`.
+5. تشخیص failure تکراری Autonomous Engineering workflow از logهای GitHub Actions.
+6. تکمیل تست‌های migration/restore/rollback و multi-process برای دیتابیس‌های disposable هر ماژول.
+7. انجام independent security review برای Issue #52.
+8. تکمیل browser E2E، manual accessibility و parity UI.
+9. اجرای benchmark زندهٔ فارسی/انگلیسی با model digest ثابت و adjudication انسانی.
+10. اجرای target-host Windows startup/soak/crash-recovery/restore/rollback.
+11. طراحی و پیاده‌سازی ماژول‌های Math، Language/NLP، Vision/Audio و علوم تخصصی در صورت تأیید دامنهٔ محصول.
+12. فعال‌سازی branch protection و Required Checks و تکمیل تمام gateهای Issue #290.
+
+### محدودیت شواهد
+
+این بازبینی مخزن و CI از طریق GitHub انجام شده است. اتصال به دیتابیس توسعه، میزبان Windows، Ollama/Codex زنده یا محیط Docker کاربر انجام نشده؛ بنابراین هیچ migration یا تغییر داده‌ای اجرا نشده و پذیرش عملیاتی ادعا نمی‌شود. خالی بودن دیتابیس توسعه فقط امکان تست روی دیتابیس disposable را فراهم می‌کند، نه مجوز اجرای بدون بررسی روی هر connection.
