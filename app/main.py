@@ -1,4 +1,6 @@
 from __future__ import annotations
+
+import asyncio
 from typing import Annotated
 from fastapi import Path as ApiPath
 import ipaddress
@@ -61,11 +63,23 @@ from .schema_migrations import UntrackedSchemaError
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Run blocking startup/shutdown work outside the event loop."""
+    """Run Host lifecycle work and periodic maintenance with bounded shutdown."""
+    maintenance_task: asyncio.Task[None] | None = None
     try:
         await run_in_threadpool(startup)
+        if _startup_storage_error is None:
+            maintenance_task = asyncio.create_task(
+                _learning_runtime_maintenance_loop(),
+                name="learning-runtime-maintenance",
+            )
         yield
     finally:
+        if maintenance_task is not None:
+            maintenance_task.cancel()
+            try:
+                await maintenance_task
+            except asyncio.CancelledError:
+                pass
         await run_in_threadpool(shutdown)
 
 
@@ -397,6 +411,18 @@ def _maintain_learning_runtime() -> None:
                 ai_learning_browser_automation.recover_orphaned_runs()
         except Exception:
             logger.exception("Orphaned AI-learning run recovery failed; it will retry next interval.")
+
+
+async def _learning_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
+    """Run recoverable learning maintenance periodically until lifespan shutdown."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            await run_in_threadpool(_maintain_learning_runtime)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Learning runtime maintenance cycle failed unexpectedly.")
 
 
 def startup() -> None:
