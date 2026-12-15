@@ -1,205 +1,204 @@
 # وضعیت جامع تکمیل پروژه — 2026-12-15
 
-> این سند snapshot شواهدی از وضعیت مخزن است؛ وضعیت اجرای واقعی روی سیستم مقصد، کیفیت پاسخ مدل زنده یا پذیرش امنیتی مستقل را جایگزین نمی‌کند.
+> گزارش وضعیت مخزن بر اساس شواهد GitHub و CI؛ این گزارش ادعای اجرای عملیاتی روی میزبان واقعی یا اتصال به دیتابیس محلی کاربر ندارد.
 >
-> **مبنای بررسی:** شاخه `main`، commit `20fb041f46bc5437f827194d4bd9c67daf6db5d0`  
-> **آخرین بررسی CI:** 2026-12-15، اجرای مرتبط با همین SHA  
-> **قاعده وضعیت:** «تست مستقل موفق» به معنی «استقلال عملیاتی کامل» یا «آماده بهره‌برداری» نیست.
+> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #940 و #939.  
+> **قاعده پذیرش:** تست مستقل موفق به‌تنهایی به معنی استقلال عملیاتی یا آمادگی بهره‌برداری نیست.
 
 ## 1. خلاصه اجرایی
 
-پروژه از مرحله ساخت اسکلت اولیه عبور کرده و دارای ۱۷ ماژول دامنه‌ای، قراردادهای HTTP نسخه‌دار، ذخیره‌سازی خصوصی ماژول‌ها، migrationهای نسخه‌دار، تست‌های مرز معماری، clean-install و workflowهای مستقل است.
+پروژه شامل ۱۷ ماژول دامنه‌ای است. ساختار package، تست‌های مستقل، قراردادهای HTTP نسخه‌دار، SQLite خصوصی برای برخی ماژول‌ها، migrationهای نسخه‌دار و pipelineهای Linux/Windows در مخزن وجود دارد.
 
-در آخرین اجرای بررسی‌شده:
+در این نوبت:
+- PR #940 (Quality) پس از موفقیت تست‌های Linux و Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، CodeQL، Dependency Audit، Browser E2E و تست اختصاصی Windows ماژول Quality در `main` ادغام شد.
+- PR #939 (این مستندات) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و pip-audit در `main` ادغام شد.
+- SHA ادغام PR #940: `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa`.
+- SHA ادغام PR #939: `5ba5a5f99f20d5eefc71aca1fa8d014e76916744`.
+- همه ۱۷ ماژول در تست‌های مستقل موجود CI بررسی شده‌اند؛ با این حال مقدار `standalone=false` باید تا عبور هر ماژول از پذیرش integration/عملیاتی حفظ شود.
+- هیچ اتصال به دیتابیس نصب‌شده کاربر و هیچ migration واقعی در این نوبت اجرا نشده است.
+- اجرای Workflow مربوط به Autonomous Engineering با failure ثبت شده و GitHub برای آن Run هیچ Job قابل مشاهده‌ای برنگردانده است؛ علت دقیق هنوز اثبات نشده است.
 
-- تست‌های مستقل هر ۱۷ ماژول موفق شدند.
-- آزمون‌های Host composition برای Autonomous Engineering، Research و Learning موفق شدند.
-- آزمون Legacy Schema Registry و آزمون Full Project Acceptance Suite پس از جداسازی ماژول‌ها موفق شدند.
-- تست کامل Linux موفق شد.
-- Windows-specific storage/process/broker regressions موفق شدند.
-- Browser E2E، CodeQL و Dependency Audit موفق شدند.
-- تست کامل Windows هنگام ثبت این snapshot هنوز در حال اجرا بود؛ نتیجه نهایی آن در این سند ادعا نمی‌شود.
-- Workflow مربوط به Autonomous Engineering با نتیجه failure تمام شد، اما GitHub برای آن اجرای خاص هیچ Job قابل مشاهده‌ای برنگرداند؛ علت شکست نامشخص است.
+**نتیجه:** پروژه در وضعیت توسعه و پذیرش مهندسی پیشرفته است، اما هنوز تکمیل نهایی/آماده بهره‌برداری اعلام نمی‌شود.
 
-**نتیجه:** وضعیت مهندسی و CI پیشرفت قابل‌توجهی دارد، اما پروژه هنوز پذیرش عملیاتی نهایی ندارد. تمام ۱۷ فایل `module.toml` در `main` مقدار `standalone = false` دارند؛ این مقدار تا عبور از دروازه‌های integration و عملیاتی نباید تغییر کند.
+## 2. تغییرات ادغام‌شده در این نوبت
 
-## 2. شواهد CI روی main
-
-Commit مورد بررسی: `20fb041f46bc5437f827194d4bd9c67daf6db5d0`
-
-| Workflow / Gate | نتیجه مشاهده‌شده | تفسیر |
+| PR | تغییر | نتیجه |
 |---|---|---|
-| Full project tests — Linux | موفق | تست کامل Linux و مراحل قراردادی/benchmark موفق |
-| Full project tests — Windows | در حال اجرا هنگام snapshot | نتیجه نهایی هنوز تأیید نشده |
-| Windows storage regressions | موفق | launcher، process ownership، checkpoint recovery، broker، PowerShell و SQLite regressionها |
-| Independent Module Tests | موفق | همه ۱۷ ماژول و Host/schema integration jobs موفق |
-| Full Project Acceptance Suite پس از module isolation | موفق | gate انتهایی این workflow موفق |
-| Browser E2E | موفق | آزمون مرورگر روی همین SHA |
-| CodeQL Security Analysis | موفق | تحلیل خودکار؛ جایگزین بازبینی مستقل امنیتی نیست |
-| Dependency Audit | موفق | ممیزی وابستگی‌ها |
-| Autonomous Codex Engineering | ناموفق، بدون Job قابل مشاهده | علت هنوز تشخیص داده نشده |
+| #940 | Quality: CLI مستقل، HTTP/JSON adapterهای نسخه‌دار، کنترل redirect/URL/timeout/اندازه پاسخ، تست معماری و packaging | ادغام شد؛ commit `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa` |
+| #939 | مستند وضعیت جامع ۱۷ ماژول، CI، DB، PRها و معیار پذیرش | ادغام شد؛ commit `5ba5a5f99f20d5eefc71aca1fa8d014e76916744` |
 
-### اجرای مرجع
+### شواهد تست PR #940
 
-- Full tests: [run 49491186632](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186632)
-- Independent modules: [run 49491186571](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186571)
-- Browser E2E: [run 49491186420](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186420)
-- CodeQL: [run 49491186585](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186585)
-- Dependency Audit: [run 49491186548](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186548)
-- Autonomous Engineering failure: [run 49491184491](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491184491)
+تمام موارد زیر روی HEAD نهایی PR #940 موفق بودند:
+- Full test suite Linux.
+- Full test suite Windows.
+- Windows storage regressions.
+- Independent Module Tests و Full Project Acceptance Suite؛ jobهای مستقل هر ۱۷ ماژول موفق.
+- Quality Standalone Windows clean-install.
+- CodeQL.
+- Dependency Audit.
+- Browser E2E.
+- Module Isolation Audit.
 
-در اجرای Independent Module Tests، jobهای زیر موفق بودند: Host composition مربوط به Autonomous Engineering، Research و Learning؛ Legacy schema registry؛ و تست مستقل تک‌تک ماژول‌ها شامل `knowledge`، `chat`، `cloud_quota`، `cloud_resources`، `autonomous_engineering`، `ai_learning`، `learning`، `llm_runtime`، `sandbox`، `research`، `programming`، `self_improvement`، `experience`، `task_runtime`، `platform_adapters`، `quality` و `storage`.
+Runهای اصلی:
+- Full/Windows tests: [49494594606](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594606)
+- Independent modules: [49494594454](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594454)
+- Quality Windows: [49494594477](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594477)
+- CodeQL: [49494594472](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594472)
+- Dependency Audit: [49494594499](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594499)
+- Browser E2E: [49494594516](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494594516)
+
+Run شماره [49494586507](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49494586507) برای Autonomous Engineering با conclusion برابر failure ثبت شده، اما endpoint مربوط به jobs آرایه خالی برگردانده است. این failure در فهرست checkهای الزامی PR #940 نبود و تست‌های پروژه فوق موفق بودند؛ بااین‌حال علت این Run نامشخص است و باید مستقل بررسی شود. تا وقتی job/log قابل مشاهده یا علت قطعی به دست نیاید، نباید علت آن را به خطای کد یا صرفاً skip نسبت داد.
+
+### شواهد تست PR #939
+
+- Full test suite Linux و Windows: موفق.
+- Windows storage regressions: موفق.
+- CodeQL: موفق.
+- pip-audit: موفق.
+- Managed Python bootstrap و runner-python-package به‌صورت skipped ثبت شده‌اند؛ skipped معادل موفقیت اجرای آن بخش نیست.
+
+Runها:
+- Full/Windows tests: [49493991035](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493991035)
+- CodeQL: [49493991068](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493991068)
+- pip-audit: [49493990996](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493990996)
 
 ## 3. وضعیت ۱۷ ماژول
 
-معیار این جدول:
-- **پیاده‌سازی موجود:** کد و قابلیت‌های ماژول در `main` وجود دارد.
-- **تست مستقل موفق:** job مستقل ماژول در اجرای مرجع فوق موفق شده است.
-- **ادغام استقلال در main:** تغییرات نهایی بسته‌بندی/مرز مستقل و تمام integrationهای مرتبط در main ادغام و پذیرفته شده‌اند.
-- **پذیرش نهایی:** شامل Host، migration، سیستم‌عامل مقصد، امنیت و اجرای عملیاتی است؛ با سبز بودن تست مستقل به‌تنهایی حاصل نمی‌شود.
+وضعیت «پیاده‌سازی موجود» نشان‌دهنده وجود کد در main است. «تست مستقل موفق» به اجرای job مستقل اشاره دارد و به‌تنهایی استقلال عملیاتی، صحت همه رفتارها یا پذیرش نهایی را ثابت نمی‌کند.
 
-| ماژول | پیاده‌سازی و دامنه موجود | تست مستقل در اجرای مرجع | وضعیت ادغام/پذیرش |
-|---|---|---:|---|
-| `ai_learning` | دریافت و مدیریت دوره/سرفصل/درس، مرورگر، ذخیره‌سازی و ارزیابی دانش | موفق | PR #923 باز و مبتنی بر شاخه قدیمی؛ استقلال نهایی ادغام نشده |
-| `autonomous_engineering` | صف و اجرای کار مهندسی، Git/Codex، checkpoint، recovery و کنترل اجرا | موفق | ماژول موجود؛ Workflow خودکار main شکست نامشخص دارد؛ پذیرش Runner زنده باز |
-| `chat` | API گفتگو، تاریخچه، بازخورد و مرزهای اتصال به Learning | موفق | تست مستقل موفق؛ پذیرش کامل integration و عملیاتی باز |
-| `cloud_quota` | جمع‌آوری read-only سهمیه OCI/Kaggle با رضایت صریح | موفق | PR #920 باز و مبتنی بر شاخه قدیمی؛ ادغام نشده |
-| `cloud_resources` | کشف/ارزیابی منابع، ادعاهای مبتنی بر شواهد و برنامه انتخاب | موفق | PR #919 باز و مبتنی بر شاخه قدیمی؛ ادغام نشده |
-| `experience` | حافظه تجربه، نسخه‌ها، retrieval ترکیبی، بازخورد و اعتبارسنجی منبع | موفق | تست مستقل موفق؛ گزارش پذیرش عملیاتی و integration نهایی لازم |
-| `knowledge` | منبع/قطعه دانش، FTS5، ارزیابی ادعا و شواهد factual | موفق | PR #921 باز و مبتنی بر شاخه قدیمی؛ cutover داده و integration باید بازبینی شود |
-| `learning` | curriculum، lesson، retained knowledge، review و ارزیابی یادگیری | موفق | PR #922 باز و مبتنی بر شاخه قدیمی؛ migration و انتقال مالکیت داده نیازمند بازبینی |
-| `llm_runtime` | اتصال Ollama و providerهای سازگار، context/resource guard و usage telemetry | موفق | PR #938 در main ادغام شده؛ پذیرش provider زنده و Host consumerها همچنان لازم |
-| `platform_adapters` | کشف قابلیت‌های سیستم، سخت‌افزار، PowerShell و diagnostics | موفق | PR #937 در main ادغام شده؛ اعتبارسنجی روی میزبان واقعی باقی است |
-| `programming` | قرارداد اجرای وظیفه برنامه‌نویسی، اتصال LLM/Task Runtime و history | موفق | تست مستقل موفق؛ پذیرش end-to-end با ابزارها و runtime واقعی باز |
-| `quality` | اعتبارسنجی dataset، diagnostics و اجرای benchmark | موفق | PR #913 باز و مبتنی بر شاخه قدیمی؛ ادغام نشده |
-| `research` | کشف منبع HTTPS، کنترل SSRF/DNS، برنامه‌ریزی و اجرای task | موفق | تست مستقل و Host composition موفق؛ امنیت شبکه و پذیرش عملیاتی کامل لازم |
-| `sandbox` | اجرای محدود و digest-pinned، consent، timeout و audit | موفق | PR #918 باز و مبتنی بر شاخه قدیمی؛ ادغام نشده |
-| `self_improvement` | proposal ledger، lifecycle و کنترل تغییرات | موفق | تست مستقل موفق؛ بازبینی integration و اجرای کنترل‌شده باقی است |
-| `storage` | migration، backup/restore و integrity verification | موفق | PR #914 باز و مبتنی بر شاخه قدیمی؛ پذیرش restore واقعی و integration لازم |
-| `task_runtime` | صف پایدار، worker، lease، checkpoint، fencing و API | موفق | PR #915 باز و مبتنی بر شاخه قدیمی؛ انتقال تمام handlerهای Host و lifecycle کامل لازم |
+| ماژول | قابلیت‌های موجود در مخزن | وضعیت فعلی و کار باقیمانده |
+|---|---|---|
+| `ai_learning` | دریافت و مدیریت دوره/سرفصل/درس، مرورگر، ذخیره‌سازی و ارزیابی دانش | تست مستقل موفق؛ port انتخابی PR قدیمی #923 و پذیرش browser/data lifecycle باقی است |
+| `autonomous_engineering` | صف و اجرای کار مهندسی، Git/Codex، checkpoint، recovery و کنترل اجرا | تست مستقل و Host composition موفق؛ Workflow خودکار بدون Job قابل مشاهده failure داده؛ پذیرش Runner زنده باقی است |
+| `chat` | API گفتگو، تاریخچه، بازخورد و اتصال‌های یادگیری | تست مستقل موفق؛ پذیرش end-to-end و integration کامل باقی است |
+| `cloud_quota` | گردآوری read-only سهمیه OCI/Kaggle با رضایت صریح | تست مستقل موفق؛ انتقال انتخابی PR #920 و آزمون provider failure modes باقی است |
+| `cloud_resources` | کشف/ارزیابی منابع و برنامه انتخاب مبتنی بر شواهد | تست مستقل موفق؛ انتقال انتخابی PR #919 و بازبینی peer contracts باقی است |
+| `experience` | حافظه تجربه، نسخه‌ها، retrieval ترکیبی، feedback و اعتبارسنجی منبع | تست مستقل Linux/Windows موفق؛ integration و پذیرش عملیاتی باقی است |
+| `knowledge` | منابع و قطعات دانش، FTS5، ارزیابی ادعا و شواهد factual | تست مستقل موفق؛ انتقال مالکیت داده، migration و port انتخابی PR #921 باقی است |
+| `learning` | curriculum، lesson، retained knowledge، review و ارزیابی یادگیری | تست مستقل موفق؛ migration/legacy transfer و port انتخابی PR #922 باقی است |
+| `llm_runtime` | اتصال Ollama/providerهای سازگار، context/resource guard و telemetry | PR #938 در main ادغام شده؛ آزمون provider زنده و مصرف‌کننده‌های واقعی Host باقی است |
+| `platform_adapters` | کشف قابلیت‌های سیستم، سخت‌افزار، PowerShell و diagnostics | PR #937 در main ادغام شده؛ اعتبارسنجی روی میزبان واقعی باقی است |
+| `programming` | قرارداد اجرای وظیفه برنامه‌نویسی و اتصال LLM/Task Runtime | تست مستقل موفق؛ پذیرش end-to-end با ابزارها و runtime واقعی باقی است |
+| `quality` | اعتبارسنجی dataset، diagnostics، benchmark، CLI و HTTP/JSON adapters | PR #940 در main ادغام شده؛ تست‌های CI موفق؛ `standalone=false` و پذیرش Host/عملیاتی باقی است |
+| `research` | کشف منبع HTTPS، کنترل SSRF/DNS، برنامه‌ریزی و اجرای task | تست مستقل و Host composition موفق؛ بازبینی امنیت شبکه و پذیرش عملیاتی باقی است |
+| `sandbox` | اجرای محدود، digest-pinned، consent، timeout و audit | تست مستقل موفق؛ port انتخابی PR #918 و پذیرش عملیاتی باقی است |
+| `self_improvement` | proposal ledger، lifecycle و کنترل تغییرات | تست مستقل موفق؛ بازبینی integration و اجرای کنترل‌شده باقی است |
+| `storage` | migration، backup/restore و integrity verification | تست مستقل و Windows storage regressions موفق؛ port انتخابی PR #914 و restore واقعی باقی است |
+| `task_runtime` | صف پایدار، worker، lease، checkpoint، fencing و API | تست مستقل موفق؛ انتقال handlerهای in-process باقی‌مانده از Host و port انتخابی PR #915 باقی است |
 
-**محدودیت مهم:** این جدول موفقیت jobهای مستقل روی main را ثبت می‌کند. PRهای باز، تغییرات پیشنهادی همان شاخه‌های قدیمی‌اند و صرفاً به دلیل موفقیت jobهای فعلی، معادل ادغام آن تغییرات نیستند.
-
-## 4. تغییرات ادغام‌شده در main
-
-- **Platform Adapters — PR #937:** نسخه port شده بر پایه main، تست مستقل Linux/Windows و مرز معماری؛ ادغام شد. PR قدیمی #916 بسته شد.
-- **LLM Runtime — PR #938:** نسخه port شده بر پایه main، clean-install، تست مستقل Linux/Windows و مرز معماری؛ ادغام شد. PR قدیمی #917 بسته شد.
-- سایر قابلیت‌های قبلی پروژه که پیش‌تر در main ادغام شده‌اند در تاریخچه commitها و گزارش‌های موجود ثبت شده‌اند؛ این سند فقط ادغام‌های قطعی مرتبط با موج فعلی تفکیک ماژول‌ها را به‌عنوان وضعیت جاری برجسته می‌کند.
-
-## 5. PRهای باز و تصمیم ادغام
-
-در snapshot فعلی، PRهای زیر باز هستند:
-
-| PR | دامنه | شاخه مقصد فعلی | وضعیت تصمیم |
-|---|---|---|---|
-| #913 | Quality | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ ادغام مستقیم ممنوع |
-| #914 | Storage | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ ادغام مستقیم ممنوع |
-| #915 | Task Runtime | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ Host handlers blocker |
-| #918 | Sandbox | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ ادغام مستقیم ممنوع |
-| #919 | Cloud Resources | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ peer contracts بازبینی شود |
-| #920 | Cloud Quota | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ provider failure modes بازبینی شود |
-| #921 | Knowledge | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ diff چندماژولی و migration حساس |
-| #922 | Learning | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ legacy data/schema ownership حساس |
-| #923 | AI Learning | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ browser/data lifecycle بازبینی شود |
-| #940 | Quality | `main` | PR جدید main-based؛ CLI و HTTP boundary در حال CI؛ `standalone=false` حفظ شده |
-| #925 | integration handler routing | `refactor/independent-module-layout` | diff مشترک ۳۷ فایلی؛ باید از main بازسازی و فقط اصلاح دقیق منتقل شود |
-| #911 | پاک‌سازی bulk workflow runs | شاخه قدیمی | تا بازبینی مجدد و CI روی main ادغام نشود |
-
-PRهای #913 تا #923 هرکدام صدها commit و بیش از صد فایل تغییر دارند و بر پایه `refactor/independent-module-layout` هستند. این PRها را نباید مستقیماً به main متصل یا merge کرد. روش مجاز: ساخت branch تازه از SHA جاری main، انتقال فقط فایل‌ها/تغییرات متعلق به ماژول هدف، بازسازی Host wiring به‌صورت جداگانه، اجرای تست دقیق همان HEAD و سپس merge مشروط به موفقیت تمام checks.
-
-## 6. معماری و پایگاه داده
+## 4. معماری و استقلال ماژول‌ها
 
 ### انجام‌شده / دارای شواهد
+- ۱۷ ماژول در مسیر `app/modules` وجود دارند.
+- تست‌های مستقل و clean-install برای چندین ماژول و تست‌های مرز معماری AST در CI وجود دارند.
+- قراردادهای HTTP نسخه‌دار برای ارتباط میان برخی ماژول‌ها پیاده‌سازی شده‌اند.
+- Platform Adapters و LLM Runtime در main ادغام شده‌اند.
+- Quality اکنون CLI و adapterهای HTTP/JSON مالک ماژول را دارد و تغییرات آن بدون انتقال فایل‌های Host یا sibling module به main رسیده است.
+- Linux و Windows full test suite و تست مستقل ۱۷ ماژول روی HEAD مربوط به PR #940 موفق بوده‌اند.
 
-- ۱۷ ماژول دارای ساختار package و تست مستقل هستند.
-- برای ماژول‌های متعددی core بدون third-party runtime dependency و قابلیت‌های HTTP/server به‌صورت optional تعریف شده‌اند.
-- تست AST/architecture boundary برای جلوگیری از import مستقیم Host یا sibling modules وجود دارد.
-- مسیر clean-copy برای نصب و تست مستقل روی Linux و Windows وجود دارد.
-- قراردادهای HTTP نسخه‌دار برای ارتباط میان ماژول‌ها پیاده‌سازی شده‌اند.
-- چندین ماژول دارای SQLite خصوصی، migration نسخه‌دار و checksum هستند.
-- تست‌های migration، integrity، backup/restore و Host schema registry در CI اجرا شده‌اند.
-- آخرین اجرای Legacy Schema Registry Host orchestration موفق بوده است.
+### در حال انجام
+- انتقال مرحله‌ای ماژول‌های باقی‌مانده از PRهای قدیمی به branchهای تازه مبتنی بر main.
+- تکمیل HTTP boundary و حذف import/callback مستقیم Host و sibling module.
+- تکمیل integration واقعی ماژول‌ها با Host از طریق قراردادهای نسخه‌دار.
+- تعیین مالکیت داده و migration مستقل هر ماژول.
+- تکمیل recovery و lifecycle مربوط به workerها و سرویس‌ها.
 
-### در حال انجام / نیازمند تکمیل
+### باقی‌مانده
+- همه ماژول‌ها باید clean-install، import و اجرای entrypoint مستقل خارج از checkout را اثبات کنند.
+- تمام ارتباطات بین‌ماژولی باید قرارداد نسخه‌دار، timeout، retry، authentication و رفتار peer-unavailable مشخص داشته باشند.
+- وابستگی‌های متقاطع و دسترسی مستقیم به private internals باید با AST و تست runtime رد شوند.
+- `standalone=false` فقط پس از تکمیل پذیرش هر ماژول تغییر کند.
 
-- انتقال کامل task handlerهای باقی‌مانده از Host به API ماژول مالک.
-- حذف callbackهای in-process و تکمیل lifecycle مستقل Task Runtime.
-- ممیزی مصرف‌کننده‌های واقعی Host و جلوگیری از وابستگی به private internals.
-- بازبینی دقیق ترتیب migrationها، legacy adoption، انتقال داده و rollback برای تمام ماژول‌ها.
-- آزمون بازیابی پس از crash/restart و قطع ارتباط میان سرویس‌ها.
-- بازبینی تمام endpointها، نسخه قراردادها، authentication، timeout، retry و رفتار peer unavailable.
-- بازبینی package data، entrypointها و وابستگی‌های optional روی هر دو سیستم‌عامل.
+## 5. وضعیت Pull Requestها
 
-### وضعیت دیتابیس
+### ادغام‌شده
+- #937 Platform Adapters.
+- #938 LLM Runtime.
+- #940 Quality main-based.
+- #939 گزارش وضعیت و مستندات.
 
-کاربر اعلام کرده دیتابیس توسعه خالی است و تغییر schema مجاز است. این مجوز به معنی اجرای migration روی دیتابیس متصل نیست. در این بررسی هیچ اتصال به دیتابیس واقعی برنامه برقرار و هیچ migration واقعی اجرا نشده است. پیش از پذیرش نهایی باید روی محیط توسعه خالی، از ابتدا تا انتها این موارد اجرا و گزارش شوند: ایجاد schema، اجرای ترتیبی migrationها، اجرای مجدد idempotent، checksum، foreign-key/integrity، backup، restore، rollback و forward recovery.
+### باز و نیازمند انتقال انتخابی
+- #913 Quality قدیمی.
+- #914 Storage.
+- #915 Task Runtime.
+- #918 Sandbox.
+- #919 Cloud Resources.
+- #920 Cloud Quota.
+- #921 Knowledge.
+- #922 Learning.
+- #923 AI Learning.
+- #925 اصلاح مشترک integration handler routing.
+- #911 پاک‌سازی bulk workflow runs.
+
+PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/independent-module-layout` هستند و با main فعلی اختلاف زیادی دارند. ادغام مستقیم آن‌ها مجاز نیست. تغییرات ارزشمند باید در branch جدید از main، ماژول‌به‌ماژول و با scope محدود منتقل و دوباره روی exact HEAD تست شوند. PR #925 نیز به علت تغییرات مشترک Host و تعداد زیاد فایل‌ها باید به اصلاح محدود و مستقل بازسازی شود.
+
+## 6. پایگاه داده و migration
+
+### انجام‌شده / دارای شواهد
+- چندین ماژول دارای SQLite خصوصی و migration نسخه‌دار هستند.
+- تست‌های migration، integrity، schema registry و بخشی از backup/restore در CI وجود دارند.
+- Windows storage regressions در Runهای مرتبط موفق شده‌اند.
+
+### در حال انجام / باقی‌مانده
+- مالکیت مستقل schema برای هر ماژول باید بررسی و در عمل اثبات شود.
+- migrationها باید از دیتابیس خالی، ترتیبی، idempotent و با checksum اجرا شوند.
+- rollback، forward recovery، foreign-key/integrity، backup و restore مستقل باید روی محیط توسعه واقعی تست شوند.
+- دسترسی مستقیم ماژول‌ها به جداول ماژول‌های دیگر باید حذف یا از طریق API رسمی انجام شود.
+- رفتار crash/restart هنگام migration و بازیابی backup باید آزموده شود.
+
+**محدودیت این نوبت:** کاربر مجوز تغییر دیتابیس توسعه خالی را داده است، اما هیچ اتصال به دیتابیس محلی/واقعی در این نوبت برقرار نشده و هیچ schema یا migration واقعی تغییر نکرده است. بنابراین موفقیت تست‌های SQLite در CI را نباید معادل پذیرش دیتابیس نصب‌شده دانست.
 
 ## 7. کارهای باقی‌مانده با اولویت
 
-### P0 — موانع پذیرش و یکپارچگی
+### P0 — موانع تکمیل معماری
+- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده و اصلاح امکان مشاهده log/job.
+- [ ] انتقال handlerهای in-process باقی‌مانده از Host به API ماژول مالک؛ اولویت با Task Runtime.
+- [ ] بازسازی PRهای قدیمی بر پایه main و انتقال انتخابی تغییرات، بدون merge مستقیم شاخه‌های diverged.
+- [ ] ممیزی consumerهای Host و sibling imports پس از هر انتقال.
+- [ ] تکمیل integration مستقل برای ماژول‌هایی که هنوز فقط تست مستقل دارند.
 
-- [ ] تشخیص علت شکست run #49491184491 در Autonomous Engineering؛ Job/diagnostic evidence باید قابل مشاهده شود.
-- [ ] تکمیل تست کامل Windows روی SHA فعلی و ثبت نتیجه نهایی.
-- [ ] بازسازی PRهای قدیمی روی branchهای تازه مبتنی بر main؛ هیچ merge مستقیم از شاخه پایه قدیمی انجام نشود.
-- [ ] انتقال handlerهای باقیمانده Host به ماژول مالک و حذف اجرای in-process از Task Runtime.
-- [ ] بازبینی دقیق migration ownership و legacy transfer برای Knowledge، Learning و Self Improvement.
-- [ ] ممیزی consumerهای Host، مسیرهای API و قراردادهای بین‌ماژولی پس از انتقال هر PR.
+### P1 — داده، امنیت و پایداری
+- [ ] اجرای migration از دیتابیس توسعه خالی، idempotency، checksum، rollback و forward recovery.
+- [ ] اجرای backup/restore واقعی و بررسی integrity پس از restore.
+- [ ] crash/restart، lease expiry، stale worker، checkpoint recovery و قطع/وصل peer.
+- [ ] بازبینی مستقل امنیتی؛ CodeQL جایگزین ممیزی دستی نیست.
+- [ ] بازبینی SSRF، DNS pinning، redirect، TLS، secret redaction و محدودیت پاسخ.
+- [ ] ارزیابی کیفیت معنایی فارسی و انگلیسی با مدل زنده و داوری انسانی؛ تست lexical benchmark کافی نیست.
+- [ ] load/soak test و اندازه‌گیری CPU/RAM/VRAM و latency.
 
-### P1 — کیفیت، امنیت و پایداری
-
-- [ ] تست crash/restart، lease expiry، stale worker، checkpoint recovery و قطع/وصل peerها.
-- [ ] اجرای migration و backup/restore روی دیتابیس توسعه خالی و گزارش خروجی واقعی.
-- [ ] اجرای تست امنیتی مستقل؛ Issue #52 هنوز gate جداگانه است.
-- [ ] بررسی SSRF، DNS pinning، redirect، TLS، secret redaction و محدودیت پاسخ در ارتباطات خارجی.
-- [ ] ارزیابی زنده کیفیت پاسخ فارسی و انگلیسی با مدل مشخص و داوری انسانی؛ benchmark واژگانی معادل کیفیت معنایی نیست.
-- [ ] soak/load test و اندازه‌گیری مصرف CPU/RAM/VRAM و latency.
-
-### P2 — پذیرش عملیاتی و انتشار
-
+### P2 — پذیرش عملیاتی
 - [ ] اجرای end-to-end روی Windows میزبان واقعی با Runner، Ollama و Codex.
-- [ ] تست واقعی شروع/توقف/ادامه/لغو، ساخت PR، بازیابی پس از crash و مالکیت process.
-- [ ] تست نصب تمیز، update، backup، restore و rollback.
-- [ ] تکمیل runbook نصب/به‌روزرسانی/بازیابی و ثبت تنظیمات امن.
-- [ ] بازبینی دسترس‌پذیری UI، keyboard-only و screen-reader.
-- [ ] تغییر `standalone=false` فقط برای هر ماژول پس از عبور مستند از تمام معیارهای پذیرش آن ماژول.
+- [ ] تست شروع/توقف/ادامه/لغو، ساخت PR، بازیابی پس از crash و مالکیت process.
+- [ ] نصب تمیز، update، backup، restore و rollback.
+- [ ] تکمیل runbook نصب، پیکربندی امن، به‌روزرسانی و بازیابی.
+- [ ] بازبینی UI، دسترس‌پذیری، keyboard-only و screen-reader.
 
 ## 8. معیار تعریف «انجام‌شده»
 
-هیچ ماژولی صرفاً به دلیل وجود کد یا تست سبز «کامل» اعلام نمی‌شود. تکمیل نهایی هر ماژول مستلزم تمام موارد زیر است:
-
+هر ماژول فقط وقتی کامل محسوب می‌شود که همه موارد مرتبط زیر شواهد قابل تکرار داشته باشند:
 1. نصب core در محیط تمیز خارج از checkout.
 2. import و اجرای entrypoint مستقل بدون Host.
-3. تست مستقل Linux و Windows با ثبت passed/failed/skipped.
+3. تست مستقل Linux و Windows.
 4. architecture test بدون import ممنوع یا چرخه وابستگی.
-5. API/HTTP contract و رفتار خطا/timeout/auth نسخه‌دار و آزموده‌شده.
+5. API/HTTP contract نسخه‌دار با رفتار آزموده‌شده خطا، timeout و authentication.
 6. مالکیت DB، migration، checksum، backup/restore و rollback تأییدشده.
 7. Host composition و تمام consumerهای واقعی روی main آزموده‌شده.
 8. CI روی exact HEAD و post-merge main موفق.
 9. بازبینی امنیتی و پذیرش عملیاتی متناسب با قابلیت.
 10. مستندات نصب، تنظیم، اجرا، محدودیت‌ها و recovery به‌روز.
 
-## 9. پیوند به منابع اصلی
+## 9. منابع
 
-- [Module separation documentation](../Module%20separation%20documentation/README.md)
-- [Master module independence checklist](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md)
-- [Module dependency map](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md)
-- [PR integration register](../Module%20separation%20documentation/PR_INTEGRATION_REGISTER.md)
-- [Architecture](ARCHITECTURE.md)
-- [Roadmap acceptance](ROADMAP_ACCEPTANCE.md)
-- [Database backup](DATABASE_BACKUP.md)
-- [Windows crash recovery acceptance](WINDOWS_CRASH_RECOVERY_HOST_ACCEPTANCE.fa.md)
+- [مخزن اصلی](https://github.com/cognitive-kernel/Personal-AI-assistant)
+- [گزارش مستقل Quality PR #940](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/940)
+- [گزارش مستندات PR #939](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/939)
+- [مستندات جداسازی ماژول‌ها](../Module%20separation%20documentation/README.md)
+- [معماری](ARCHITECTURE.md)
+- [راهنمای توسعه](DEVELOPMENT.md)
+- [راهنمای backup دیتابیس](DATABASE_BACKUP.md)
+- [معیار پذیرش](ACCEPTANCE_SCORECARD.md)
 
 ---
 
-**قاعده نگهداری سند:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این فایل با تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. وضعیت‌های «در حال اجرا»، «موفق»، «ناموفق» و «نیازمند پذیرش انسانی/میزبان» نباید با یکدیگر ادغام شوند.
-
-
-## 10. به‌روزرسانی پس از snapshot اولیه — 2026-12-15 08:08 UTC
-
-- اجرای کامل تست‌های main روی SHA `20fb041f46bc5437f827194d4bd9c67daf6db5d0` اکنون با نتیجه **success** پایان یافته است؛ هر دو job اصلی Linux و Windows موفق‌اند. [Full test run #49491186632](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186632)
-- بنابراین وضعیت Full test suite — Windows از «در حال اجرا» به **موفق** تغییر کرد. تمام Windows storage regressions نیز موفق بودند.
-- PR جدید [#940](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/940) برای انتقال محدود Quality از شاخه قدیمی به branch تازه مبتنی بر main ساخته شد. فقط ۱۲ فایل مرتبط با Quality/تست/Workflow در آن تغییر کرده‌اند؛ هیچ Host یا sibling module منتقل نشده است.
-- در PR #940، HTTP redirect مسدود شده، HTTP غیر TLS فقط برای loopback پذیرفته می‌شود، URL دارای credentials/query/fragment رد می‌شود، timeout و اندازه پاسخ محدود است. مقدار `standalone=false` تا پذیرش integration حفظ شده است.
-- Windows clean-install اختصاصی Quality در اجرای [run #49493868911](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493868911) هنگام این به‌روزرسانی در حال اجرا بود؛ نتیجه آن هنوز ثبت نشده است.
-- PR #939 همین سند همچنان در انتظار تکمیل exact-head CI است. هیچ‌یک از PRهای جدید #939 و #940 در این زمان merge نشده‌اند.
-- Autonomous Engineering همچنان failure است؛ اجرای بعدی [run #49493383009](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493383009) نیز بدون Job قابل مشاهده ثبت شده است. علت دقیق همچنان نامشخص است.
+**قاعده نگهداری:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این سند همراه تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. skipped، success، failure و پذیرش انسانی/میزبان نباید با یکدیگر یکی فرض شوند.
