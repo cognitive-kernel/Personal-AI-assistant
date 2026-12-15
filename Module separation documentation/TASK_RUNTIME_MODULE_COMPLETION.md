@@ -6,8 +6,8 @@
 - Distribution: `portable-task-runtime-contracts`
 - Python import: `task_runtime`
 - CLI: `task-runtime` و `python -m task_runtime`
-- وضعیت پذیرش: `PACKAGE_BOUNDARY_PASS / HOST_INTEGRATION_PENDING`
-- `standalone = false` تا حذف handlerهای in-process و callbackهای Host از مسیر اجرای برنامه
+- وضعیت پذیرش: `PACKAGE_BOUNDARY_PASS / OPERATIONAL_ACCEPTANCE_PENDING`
+- `standalone = false` تا تکمیل پذیرش عملیاتی و بررسی نهایی چرخه عمر Host
 
 ## مرز معماری
 
@@ -17,6 +17,7 @@
 - پایگاه داده صف، رویدادها، leaseها، checkpointها و migration history متعلق به خود ماژول است و از `TASK_RUNTIME_DB_PATH` تنظیم می‌شود.
 - Worker و scheduler مستقل هستند و worker factory/queue API را از طریق dependency injection دریافت می‌کنند.
 - Worker service مستقل فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callable handlers را رد می‌کند.
+- بررسی manifestهای main نشان می‌دهد task familyهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از endpointهای HTTP نسخه‌دار استفاده می‌کنند؛ Host برای این task typeها callable handler به Task Runtime نمی‌دهد.
 - API مستقل، queue manager، task policy، authentication و worker lifecycle خود ماژول را به کار می‌گیرد.
 - Legacy importer فقط برای انتقال غیرمخرب داده‌های صف قدیمی از Learning است؛ در نصب تازه لازم نیست.
 
@@ -27,7 +28,7 @@
 - افزودن AST architecture-boundary test برای منع import از Host و ماژول‌های دیگر.
 - تقویت clean-install test با `pip install --no-deps`، import خارج از checkout و بررسی نبود FastAPI/Pydantic/Uvicorn و `app`.
 - افزودن clean-copy CI اختصاصی Linux و Windows.
-- ثبت صریح handlerها و maintenance callbackهای Host که هنوز مانع پذیرش کامل‌اند.
+- ثبت مرز واقعی integration در main: task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند؛ debt باقی‌مانده در lifecycle/maintenance و پذیرش عملیاتی است.
 
 ## شواهد تست
 
@@ -35,20 +36,20 @@
 
 ## موانع پذیرش کامل
 
-برنامه Host هنوز برای بخشی از task types از callable handlerهای in-process استفاده می‌کند. این موارد باید در ماژول مالک خودشان به endpointهای HTTP/CLI نسخه‌دار منتقل شوند؛ Task Runtime نباید پیاده‌سازی آن ماژول‌ها را import کند:
+در وضعیت فعلی main، task familyهای فعال در manifestهای Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research به endpointهای HTTP نسخه‌دار متصل‌اند. ممیزی app/main.py و app/host/module_registry.py نشان می‌دهد discover_task_handlers() فقط تنظیمات endpoint را از manifestها می‌خواند و start_worker_lanes() همان map را به Task Runtime می‌دهد؛ callable handlerها از Host به worker منتقل نمی‌شوند.
 
-- Learning job، curriculum، candidate review و sandbox review
-- Knowledge validation و Learning knowledge-graph review
-- Factual claim verification
-- Host maintenance callbacks برای Learning runtime maintenance و sandbox language-runner cleanup
+موارد نیازمند بررسی چرخه عمر و مالکیت:
+- تابع _maintain_learning_runtime() در app/main.py تعریف شده و تست مستقیم دارد، اما در کد main هیچ فراخوانی زمان‌بندی‌شده‌ای برای آن پیدا نشد؛ باید درباره حذف یا انتقال آن به Learning تصمیم‌گیری شود.
+- پاک‌سازی containerهای Sandbox هنگام startup از طریق API عمومی ماژول فراخوانی می‌شود؛ این composition call است، نه task handler درون‌پردازه‌ای.
+- import قدیمی experience_tasks در app/main.py در همان فایل مصرف نمی‌شود و باید در cleanup بعدی بررسی شود.
 
-مسئولیت Task Runtime فراهم‌کردن قرارداد و worker transport مستقل است. مهاجرت منطق دامنه به endpointهای مالک باید در PRهای ماژول‌های Learning، Knowledge و سایر مالکان انجام شود.
+مسئولیت Task Runtime فراهم‌کردن صف، lease، checkpoint، worker transport و قرارداد اجرای نسخه‌دار است؛ منطق دامنه در ماژول مالک باقی می‌ماند.
 
 ## موارد باقی‌مانده
 
-- [ ] انتقال تمام handlerهای in-process باقی‌مانده به endpointهای ماژول مالک
-- [ ] جایگزینی maintenance callbacks با قرارداد lifecycle/HTTP مستقل
-- [ ] حذف ثبت callable handlerها از Host composition برای مسیر standalone
+- [ ] تعیین تکلیف تابع maintenance بلااستفاده/زمان‌بندی‌نشده Learning در Host و انتقال یا حذف آن با تست‌های مربوط
+- [ ] تعیین قرارداد lifecycle برای cleanup دوره‌ای Sandbox؛ در حال حاضر فقط cleanup زمان startup دیده شد
+- [ ] حذف importهای compatibility بلااستفاده از Host پس از بررسی همه consumerها
 - [ ] تست end-to-end تمام task types از طریق endpointهای نسخه‌دار
 - [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows
 - [ ] بازبینی dependency/contract graph و consumerهای Host
@@ -58,4 +59,4 @@
 
 ## محدودیت ادعا
 
-تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. این شواهد به‌تنهایی ثابت نمی‌کنند که تمام task handlerهای برنامه از Host جدا شده‌اند. تا تکمیل موارد بالا، Task Runtime یک package مستقلِ معتبر با integration ناتمام است، نه ماژول نهایی پذیرفته‌شده.
+تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. بررسی manifestها و Host composition روی main نیز نشان می‌دهد task handlerهای فعال از endpointهای HTTP نسخه‌دار استفاده می‌کنند. با این حال، این موارد به‌تنهایی پذیرش عملیاتی، recovery چندپردازه، Windows service lifecycle یا تکمیل چرخه عمر maintenance را ثابت نمی‌کنند؛ بنابراین standalone=false باقی می‌ماند.
