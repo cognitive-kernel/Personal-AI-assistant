@@ -62,7 +62,7 @@ from .schema_migrations import UntrackedSchemaError
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Run Host lifecycle work and periodic maintenance with bounded shutdown."""
+    """Run Host lifecycle work and supervised periodic maintenance."""
     maintenance_task: asyncio.Task[None] | None = None
     try:
         await run_in_threadpool(startup)
