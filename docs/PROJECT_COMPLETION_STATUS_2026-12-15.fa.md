@@ -259,7 +259,7 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 
 ---
 
-**وضعیت پس از ادغام #946 (۱۵ دسامبر ۲۰۲۶):** PR #946 پس از موفقیت همه checkهای فعال روی HEAD دقیق `72202c10ea6a86bb1e33bc0e5823d53b10b0675c` با روش squash در `main` ادغام شد. Merge commit و SHA فعلی `main`: `9bb37721b2a6effa01b93d61d68098f7a661cecf`. روی HEAD این PR، `commit-broker-package`، CodeQL، Analyze Python and JavaScript، Windows storage regressions، Full test suite Linux، Full test suite Windows و `pip-audit` موفق بودند؛ `runner-python-package` و Managed Python bootstrap به‌صورت skipped ثبت شدند.
+**وضعیت پس از ادغام #946 (۱۵ دسامبر ۲۰۲۶):** PR #946 پس از موفقیت همه checkهای فعال روی HEAD دقیق `72202c10ea6a86bb1e33bc0e5823d53b10b0675c` با روش squash در `main` ادغام شد. Merge commit و SHA شاخهٔ `main` بلافاصله پس از ادغام #946: `9bb37721b2a6effa01b93d61d68098f7a661cecf`. روی HEAD این PR، `commit-broker-package`، CodeQL، Analyze Python and JavaScript، Windows storage regressions، Full test suite Linux، Full test suite Windows و `pip-audit` موفق بودند؛ `runner-python-package` و Managed Python bootstrap به‌صورت skipped ثبت شدند.
 
 **Post-merge CI روی SHA `9bb37721b2a6effa01b93d61d68098f7a661cecf` کامل و موفق شد:** Full test suite Linux و Windows، Windows storage regressions و runner-python-package در Run [49521206528](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206528)؛ Dependency Audit در Run [49521206535](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206535)؛ CodeQL در Run [49521206358](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49521206358). jobهای Managed Python bootstrap و commit-broker-package به‌صورت skipped ثبت شدند و اجرای موفق آن‌ها محسوب نمی‌شوند.
 
