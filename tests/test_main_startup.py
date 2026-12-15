@@ -181,3 +181,23 @@ def test_host_runtime_maintenance_retries_sandbox_cleanup(monkeypatch, caplog):
     assert learning_calls == [True]
     assert sandbox_calls == [True]
     assert "Sandbox terminal-container cleanup failed" in caplog.text
+
+ 
+def test_host_runtime_maintenance_runs_sandbox_cleanup_after_learning_failure(monkeypatch, caplog):
+    sandbox_calls = []
+
+    monkeypatch.setattr(
+        main,
+        "_maintain_learning_runtime",
+        lambda: (_ for _ in ()).throw(RuntimeError("learning maintenance failed")),
+    )
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "cleanup_terminal_containers",
+        lambda: sandbox_calls.append(True),
+    )
+
+    main._maintain_host_runtime()
+
+    assert sandbox_calls == [True]
+    assert "Learning runtime maintenance failed" in caplog.text
