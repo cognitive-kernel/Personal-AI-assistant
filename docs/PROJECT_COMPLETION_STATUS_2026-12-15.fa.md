@@ -402,3 +402,17 @@ Run مربوط به Autonomous Engineering با conclusion برابر `failure` 
 ### تصمیم پذیرش کلی
 
 پروژه **در حال توسعه و تست** است و تکمیل نهایی اعلام نمی‌شود. دلیل‌های قطعی: صفر ماژول با `standalone=true`، PRهای ماژولی باز و مبتنی بر شاخه قدیمی، عملیات حذف گروهی غیر durable در PR #911، شکست Autonomous Engineering workflow، و بازبودن پذیرش‌های target-host، live-model، accessibility و independent security. Issue #290 همچنان مرجع معیار پذیرش نهایی است.
+
+
+---
+
+## بازبینی پس از ادغام PR #949 — 2026-12-15
+
+- مبنای این بازبینی: `main` در commit `5f4fa8c1aa81edd831c2ebd1a0de72f867f40eb1`.
+- PR #949 با موفقیت به‌صورت squash ادغام شد؛ commit ادغام `5f4fa8c1aa81edd831c2ebd1a0de72f867f40eb1` است. این PR فقط همین سند را به‌روزرسانی می‌کرد.
+- CI روی head دقیق PR #949 موفق بود: تست کامل Linux، تست کامل Windows، Windows storage regressions، CodeQL و pip-audit همگی موفق شدند. دو job اختیاری Managed Python bootstrap و runner-python-package در آن PR به‌صورت skipped ثبت شدند؛ job بسته‌بندی broker موفق بود.
+- بررسی Codex برای PR #949 به‌دلیل اتمام سهمیهٔ بررسی‌ها اجرا نشد؛ این مورد شکست کد یا تست نبود و نباید به‌عنوان review موفق ثبت شود.
+- پس از ادغام، workflowهای تست Linux/Windows و CodeQL روی merge commit `5f4fa8c1aa81edd831c2ebd1a0de72f867f40eb1` در حال اجرا مشاهده شدند؛ dependency audit موفق بود. نتیجهٔ نهایی این اجراها باید پس از اتمام از GitHub Actions ثبت شود.
+- Autonomous Engineering workflow روی push به main دوباره با failure خاتمه یافت (Run `49549174729`). endpoint مربوط به Jobs همچنان فهرست خالی برگرداند؛ علت failure از شواهد قابل دسترس مشخص نیست و نباید حدس زده شود.
+- PRهای باز اکنون ۸ مورد هستند: #925، #923، #922، #921، #920، #919، #918، #914 و #911. هفت PR ماژولی/یکپارچه‌سازی همچنان بر پایهٔ شاخهٔ قدیمی `refactor/independent-module-layout` هستند و mergeable=false گزارش شده‌اند. PR #911 روی main پایه‌گذاری شده، اما به‌دلیل state حافظه‌ای و نبود durability/recovery همچنان نباید ادغام شود.
+- از زمان این بازبینی، هیچ کد runtime یا دیتابیس تغییر نکرده است. تغییر انجام‌شده صرفاً مستندات بوده است.
