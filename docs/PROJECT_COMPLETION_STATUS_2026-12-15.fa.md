@@ -10,9 +10,11 @@
 پروژه شامل ۱۷ ماژول دامنه‌ای است. ساختار package، تست‌های مستقل، قراردادهای HTTP نسخه‌دار، SQLite خصوصی برای برخی ماژول‌ها، migrationهای نسخه‌دار و pipelineهای Linux/Windows در مخزن وجود دارد.
 
 در این نوبت:
-- PR #942 (Task Runtime) پس از موفقیت Full test suite Linux/Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Windows storage regressions و clean-install اختصاصی Linux/Windows در `main` ادغام شد.\n- PR #941 (گزارش وضعیت) و PRهای #940 (Quality)، #939 (گزارش وضعیت) نیز در `main` ادغام شده‌اند.
+- PR #942 (Task Runtime) پس از موفقیت Full test suite Linux/Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Windows storage regressions و clean-install اختصاصی Linux/Windows در `main` ادغام شد.
+- PR #941 (گزارش وضعیت) و PRهای #940 (Quality)، #939 (گزارش وضعیت) نیز در `main` ادغام شده‌اند.
 - PR #939 (این مستندات) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و pip-audit در `main` ادغام شد.
-- SHA ادغام PR #942: `2205dc3831aec29765a610126894e5db6cf42c13`.\n- SHA ادغام PR #940: `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa`.
+- SHA ادغام PR #942: `2205dc3831aec29765a610126894e5db6cf42c13`.
+- SHA ادغام PR #940: `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa`.
 - SHA ادغام PR #939: `5ba5a5f99f20d5eefc71aca1fa8d014e76916744`.
 - همه ۱۷ ماژول در تست‌های مستقل موجود CI بررسی شده‌اند؛ با این حال مقدار `standalone=false` باید تا عبور هر ماژول از پذیرش integration/عملیاتی حفظ شود.
 - هیچ اتصال به دیتابیس نصب‌شده کاربر و هیچ migration واقعی در این نوبت اجرا نشده است؛ فقط تست‌های ایزوله CI از دیتابیس موقت استفاده کرده‌اند.
@@ -24,10 +26,27 @@
 
 | PR | تغییر | نتیجه |
 |---|---|---|
-| #942 | Task Runtime: CLI، وابستگی‌های اختیاری، clean-install، تست مرز معماری، CI مستقل Linux/Windows و اصلاح مسیر دیتابیس تست | ادغام شد؛ commit `2205dc3831aec29765a610126894e5db6cf42c13` |\n| #941 | به‌روزرسانی وضعیت پروژه و گزارش پیشرفت | ادغام شد |\n| #940 | Quality: CLI مستقل، HTTP/JSON adapterهای نسخه‌دار، کنترل redirect/URL/timeout/اندازه پاسخ، تست معماری و packaging | ادغام شد؛ commit `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa` |
+| #942 | Task Runtime: CLI، وابستگی‌های اختیاری، clean-install، تست مرز معماری، CI مستقل Linux/Windows و اصلاح مسیر دیتابیس تست | ادغام شد؛ commit `2205dc3831aec29765a610126894e5db6cf42c13` |
+| #941 | به‌روزرسانی وضعیت پروژه و گزارش پیشرفت | ادغام شد |
+| #940 | Quality: CLI مستقل، HTTP/JSON adapterهای نسخه‌دار، کنترل redirect/URL/timeout/اندازه پاسخ، تست معماری و packaging | ادغام شد؛ commit `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa` |
 | #939 | مستند وضعیت جامع ۱۷ ماژول، CI، DB، PRها و معیار پذیرش | ادغام شد؛ commit `5ba5a5f99f20d5eefc71aca1fa8d014e76916744` |
 
-### شواهد تست PR #942\n\nتمام gateهای فعال روی HEAD نهایی `611325d5d3294851469c2da55621a97e77365171` موفق شدند:\n- Full test suite Linux و Windows.\n- Windows storage regressions.\n- Independent Module Tests: تمام ۱۷ ماژول موفق.\n- Full Project Acceptance Suite.\n- Task Runtime clean-install و isolated tests روی Linux و Windows.\n- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E.\n- `runner-python-package` و `Managed Python bootstrap` به‌صورت skipped ثبت شدند و موفقیت اجرای آن‌ها محسوب نمی‌شوند.\n\nRunها: [Full/Windows/Storage](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400373)، [Independent modules/Full acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400304)، [Task Runtime Linux/Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400430).\n\nتغییرات Task Runtime مرز نصب مستقل و تست معماری را تقویت کردند؛ اما `standalone=false` باقی مانده و پذیرش عملیاتی/lifecycle هنوز انجام نشده است.\n\n### شواهد تست PR #940
+### شواهد تست PR #942
+
+تمام gateهای فعال روی HEAD نهایی `611325d5d3294851469c2da55621a97e77365171` موفق شدند:
+- Full test suite Linux و Windows.
+- Windows storage regressions.
+- Independent Module Tests: تمام ۱۷ ماژول موفق.
+- Full Project Acceptance Suite.
+- Task Runtime clean-install و isolated tests روی Linux و Windows.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E.
+- `runner-python-package` و `Managed Python bootstrap` به‌صورت skipped ثبت شدند و موفقیت اجرای آن‌ها محسوب نمی‌شوند.
+
+Runها: [Full/Windows/Storage](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400373)، [Independent modules/Full acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400304)، [Task Runtime Linux/Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400430).
+
+تغییرات Task Runtime مرز نصب مستقل و تست معماری را تقویت کردند؛ اما `standalone=false` باقی مانده و پذیرش عملیاتی/lifecycle هنوز انجام نشده است.
+
+### شواهد تست PR #940
 
 تمام موارد زیر روی HEAD نهایی PR #940 موفق بودند:
 - Full test suite Linux.
@@ -153,7 +172,9 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 
 ### P0 — موانع تکمیل معماری
 - [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49494586507) و اصلاح امکان مشاهده log/job.
-- [ ] تکمیل lifecycle و recovery در Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.\n- [ ] بررسی `_maintain_learning_runtime()` در `app/main.py` که تعریف و تست شده اما فراخوانی زمان‌بندی‌شده‌ای برای آن مشاهده نشد.\n- [ ] بازبینی import استفاده‌نشده `experience_tasks` در `app/main.py` و چرخه cleanup مربوط به Sandbox.
+- [ ] تکمیل lifecycle و recovery در Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
+- [ ] بررسی `_maintain_learning_runtime()` در `app/main.py` که تعریف و تست شده اما فراخوانی زمان‌بندی‌شده‌ای برای آن مشاهده نشد.
+- [ ] بازبینی import استفاده‌نشده `experience_tasks` در `app/main.py` و چرخه cleanup مربوط به Sandbox.
 - [ ] بازسازی PRهای قدیمی بر پایه main و انتقال انتخابی تغییرات، بدون merge مستقیم شاخه‌های diverged؛ PR #915 به‌عنوان superseded بسته شد.
 - [ ] ممیزی consumerهای Host و sibling imports پس از هر انتقال.
 - [ ] تکمیل integration مستقل برای ماژول‌هایی که هنوز فقط تست مستقل دارند.
