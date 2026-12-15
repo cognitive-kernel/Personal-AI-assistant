@@ -702,6 +702,7 @@
     "tests/test_ui_semantics.py": "host",
     "tests/test_usage_metrics.py": "host",
     "tests/test_web_sources.py": "host",
-    ".github/workflows/llm-runtime-standalone.yml": "host"
+    ".github/workflows/llm-runtime-standalone.yml": "host",
+    ".github/workflows/quality-standalone-windows.yml": "host"
   }
 }
