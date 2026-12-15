@@ -164,7 +164,7 @@ def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypa
     assert sleeps == [0.25, 0.25]
     assert calls == [True]
 
- 
+
 def test_host_runtime_maintenance_retries_sandbox_cleanup(monkeypatch, caplog):
     learning_calls = []
     sandbox_calls = []
