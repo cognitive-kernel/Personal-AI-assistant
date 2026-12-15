@@ -19,15 +19,18 @@ class _Response:
 class _Opener:
     def __init__(self, response):
         self.response = response
+        self.request = None
     def open(self, request, timeout):
+        self.request = request
         return self.response
 
 
 def test_answer_adapter_uses_versioned_contract_and_validates_response():
-    with patch("answer_quality.adapters.http_json.build_opener", return_value=_Opener(_Response({"answer": "ok"}))) as call:
+    opener = _Opener(_Response({"answer": "ok"}))
+    with patch("answer_quality.adapters.http_json.build_opener", return_value=opener) as call:
         assert HttpAnswerGenerator("http://127.0.0.1:1/answer")("prompt") == "ok"
-    request = call.call_args.args[0]
-    assert json.loads(request.data) == {"contract": "quality.answer.v1", "prompt": "prompt"}
+    assert isinstance(call.call_args.args[0], _RejectRedirects)
+    assert json.loads(opener.request.data) == {"contract": "quality.answer.v1", "prompt": "prompt"}
 
 
 def test_audit_adapter_accepts_null_and_object():
