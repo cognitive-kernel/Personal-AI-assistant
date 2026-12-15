@@ -31,6 +31,7 @@ def test_answer_adapter_uses_versioned_contract_and_validates_response():
         assert HttpAnswerGenerator("http://127.0.0.1:1/answer")("prompt") == "ok"
     assert isinstance(call.call_args.args[0], _RejectRedirects)
     assert json.loads(opener.request.data) == {"contract": "quality.answer.v1", "prompt": "prompt"}
+    assert opener.request.get_header("X-quality-contract") == "quality.answer.v1"
 
 
 def test_audit_adapter_accepts_null_and_object():
@@ -78,3 +79,13 @@ def test_invalid_contract_response_does_not_leak_body():
     with patch("answer_quality.adapters.http_json.build_opener", return_value=_Opener(_Response({"answer": ""}))):
         with pytest.raises(IntegrationError, match="non-empty string"):
             HttpAnswerGenerator("http://127.0.0.1:1/answer")("prompt")
+
+
+def test_response_body_limit_is_enforced():
+    class _OversizedResponse(_Response):
+        def read(self, _limit=-1):
+            return b" " * 2_000_001
+
+    with patch("answer_quality.adapters.http_json.build_opener", return_value=_Opener(_OversizedResponse(None))):
+        with pytest.raises(IntegrationError, match="exceeded 2 MB"):
+            JsonHttpClient("http://127.0.0.1:1/models").request(method="GET")
