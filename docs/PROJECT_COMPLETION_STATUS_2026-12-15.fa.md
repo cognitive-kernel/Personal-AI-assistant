@@ -307,3 +307,98 @@ Autonomous Engineering روی pushهای اخیر نیز تکراراً با fai
 - هیچ‌یک از gateهای هدف‌میزبان، live-model evaluation، داوری انسانی یا بررسی امنیتی مستقل صرفاً با CI مخزن قابل پاس‌شدن نیست.
 
 **نتیجه:** پروژه همچنان در وضعیت توسعه و پذیرش مهندسی است. موارد انجام‌شده در بالا دارای شواهد مخزن/CI هستند؛ موارد باقی‌مانده باید به تغییرات کد و تست‌های قابل تکرار تبدیل شوند. تا رفع blockerهای durability، CI، امنیت و عملیات، اعلام تکمیل ۱۰۰٪ یا ادغام PRهای مشروط مجاز نیست.
+
+
+---
+
+## بازبینی زنده مخزن — 2026-12-15، پس از ادغام PR #948
+
+این بخش وضعیت قبلی همین سند را با وضعیت واقعی مخزن در زمان بازبینی جایگزین می‌کند. مبنای این بازبینی، شاخه `main` با SHA زیر است:
+
+- **Main:** `16ba8f3ceca806ee3709ac45d77eedf93508b17d`
+- **PR #948:** ادغام‌شده؛ مستندات بازبینی قبلی را به main اضافه کرد.
+- **تغییرات اجرایی در این بازبینی:** هیچ کد runtime یا دیتابیس تغییر نکرده است. این بازبینی فقط با GitHub API انجام شده و به محیط محلی/میزبان ویندوز یا دیتابیس کاربر دسترسی نداشته است.
+
+### وضعیت CI روی SHA دقیق main
+
+| گردش‌کار / job | وضعیت مشاهده‌شده |
+|---|---|
+| CodeQL Security Analysis | موفق |
+| Dependency Audit / pip-audit | موفق |
+| Linux test suite | موفق |
+| Windows storage regressions | موفق |
+| Runner Python package | موفق |
+| Full test suite (Windows) | هنگام بازبینی در حال اجرا |
+| Autonomous Engineering workflow | شکست؛ Run شماره `49543784568`، بدون Job قابل مشاهده در API |
+
+Run مربوط به Autonomous Engineering با conclusion برابر `failure` ثبت شده، اما endpoint مربوط به Jobs آرایه خالی برگردانده است. بنابراین علت شکست از شواهد قابل دسترس قابل تعیین نیست؛ نسبت دادن آن به runner، YAML یا کد بدون log معتبر مجاز نیست. پس از دسترسی به گزارش تشخیصی GitHub Actions باید این مورد ریشه‌یابی و رفع شود.
+
+### وضعیت PRهای باز در زمان بازبینی
+
+| PR | موضوع | وضعیت / تصمیم |
+|---|---|---|
+| #925 | یکپارچه‌سازی مسیر API ماژول‌ها | base شاخه قدیمی `refactor/independent-module-layout`؛ نیازمند انتقال/بازپایه‌گذاری روی main و اجرای تست دقیق |
+| #923 | استقلال AI Learning | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #922 | استقلال Learning | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #921 | استقلال Knowledge | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #920 | استقلال Cloud Quota | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #919 | استقلال Cloud Resources | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #918 | استقلال Sandbox | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #914 | استقلال Storage | Draft؛ base قدیمی؛ نیازمند بازپایه‌گذاری و پذیرش مستقل |
+| #911 | حذف گروهی سوابق اجرای Autonomous Engineering | روی main پایه‌گذاری شده، اما state عملیات در حافظه process نگهداری می‌شود؛ در restart/crash یا چند worker قابل اتکا نیست. تا انتقال به Task Runtime پایدار، checkpoint، recovery و تست restart/crash ادغام نشود. |
+
+هیچ‌یک از PRهای بالا صرفاً بر اساس موفقیت CI قدیمی یا عنوان PR قابل ادغام نیستند. نتایج CI باید روی SHA دقیق head پس از بازپایه‌گذاری و با base فعلی معتبر باشند.
+
+### فهرست واقعی ماژول‌های موجود
+
+در `app/modules` تعداد ۱۷ ماژول و برای هرکدام `module.toml` وجود دارد:
+
+`ai_learning`, `autonomous_engineering`, `chat`, `cloud_quota`, `cloud_resources`, `experience`, `knowledge`, `learning`, `llm_runtime`, `platform_adapters`, `programming`, `quality`, `research`, `sandbox`, `self_improvement`, `storage`, `task_runtime`.
+
+**نتیجه بررسی manifestها: هر ۱۷ ماژول مقدار `standalone = false` دارند.** بنابراین تعداد ماژول‌های پذیرفته‌شده به‌عنوان مستقل و قابل نصب/اجرا به‌صورت مستقل در manifest فعلی صفر است. وجود package، CLI، API یا تست مجزا به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+
+نمونه محدودیت‌های مستندشده:
+- **Task Runtime:** صف SQLite خصوصی، lease/fencing، checkpoint، worker و API نسخه‌دار دارد؛ اما manifest صراحتاً پذیرش standalone را به تکمیل مالکیت lifecycle میزبان، بازیابی cross-process و پذیرش عملیاتی مشروط کرده است.
+- **Storage:** migration، backup/restore و API factory دارد؛ اما `standalone=false` است و پذیرش کامل استقلال انجام نشده است.
+- **AI Learning:** lifecycle آموزشی، API/UI و دیتابیس خصوصی دارد؛ اما `standalone=false` است و هنوز به‌عنوان ماژول مستقل پذیرفته نشده است.
+
+### قابلیت‌ها و وضعیت تکمیل
+
+| حوزه | وضعیت |
+|---|---|
+| هسته Python و ساختار packageهای ماژولی | پیاده‌سازی شده؛ مرزهای استقلال نهایی نشده |
+| Chat، Research، Learning، Knowledge، Experience | پیاده‌سازی پایه موجود؛ parity، ارزیابی و پذیرش end-to-end باز |
+| LLM Runtime و اتصال Ollama/Codex | adapterها و guardrailها موجود؛ ارزیابی مدل زنده و میزبان واقعی باز |
+| Programming، Quality، Sandbox | package/API/CLI و تست‌های بخشی موجود؛ پذیرش استقلال و عملیاتی باز |
+| Storage و backup/restore | primitives و تست‌های ایزوله موجود؛ staging restore/rollback روی میزبان واقعی باز |
+| Task Runtime | primitives پایدار و قراردادهای نسخه‌دار موجود؛ crash/restart و cross-process acceptance باز |
+| Autonomous Engineering | workflow و UI موجود؛ اجرای workflow فعلی روی main با failure بدون Job قابل مشاهده، و پذیرش runner میزبان باز |
+| UI داشبورد | shell، RTL و E2E موجود؛ بازبینی دستی accessibility، contrast، screen reader و parity کامل باز |
+| امنیت | CodeQL و dependency audit خودکار فعال؛ بررسی مستقل Issue #52 و triage کامل هشدارها باز |
+| ارزیابی پاسخ و یادگیری | guardrailها و ابزارهای ارزیابی موجود؛ benchmark زنده با مدل digest ثابت و adjudication انسانی باز |
+| ماژول اختصاصی ریاضیات | در فهرست ۱۷ ماژول موجود نیست |
+| ماژول اختصاصی زبان/NLP | در فهرست ۱۷ ماژول موجود نیست؛ قابلیت‌های زبانی پراکنده جایگزین ماژول مستقل نیست |
+| ماژول اختصاصی بینایی و صوت | در فهرست ۱۷ ماژول موجود نیست |
+| ماژول علوم تخصصی | در فهرست ۱۷ ماژول موجود نیست |
+
+### کارهای باقی‌مانده به ترتیب اولویت
+
+1. **رفع و تشخیص Autonomous Engineering CI:** دریافت گزارش واقعی failure، تعیین علت، اصلاح و اجرای مجدد روی SHA دقیق.
+2. **تکمیل Task Runtime durability:** انتقال کارهای پس‌زمینه مخرب و طولانی از حافظه process/FastAPI BackgroundTasks به صف durable؛ ذخیره snapshot ورودی‌ها، checkpoint بعد از هر عملیات، idempotency، lease/fencing و بازیابی پس از restart/crash؛ تست چند worker.
+3. **بازبینی PRهای ماژولی:** بازپایه‌گذاری یا انتقال تغییرات #914 و #918–#923 و #925 روی main، بررسی diff و dependencyها، سپس تست exact-head؛ ادغام فقط پس از سبزشدن همه gateهای لازم.
+4. **تکمیل پذیرش استقلال ۱۷ ماژول:** clean install در محیط جدا، تست API/CLI، مالکیت داده و migration، نبود import معکوس/وابستگی پنهان، lifecycle مستقل، قرارداد نسخه‌دار و تست integration. مقدار standalone فقط پس از اثبات همه موارد تغییر کند.
+5. **ممیزی قراردادهای API و مرزهای معماری:** inventory endpoint به endpoint، validation، authorization، redaction، timeout، retry، idempotency، error contract و data ownership.
+6. **تکمیل UI و دسترس‌پذیری:** browser E2E تمام جریان‌های اصلی و خطاها، RTL/LTR، responsive، keyboard، focus، contrast و screen reader.
+7. **ارزیابی مدل زنده:** اجرای benchmark نسخه‌دار فارسی/انگلیسی با model digest و تنظیمات ثابت، ثبت provenance/retrieval و داوری انسانی.
+8. **امنیت مستقل:** انجام بررسی مستقل Issue #52 و رفع/آزمون مجدد یافته‌ها؛ CodeQL به‌تنهایی جایگزین این بررسی نیست.
+9. **پذیرش عملیاتی Windows:** startup، runner، Ollama/Codex، pause/resume/cancel، soak/load، crash/restart، حفظ checkpoint، backup، staging restore و rollback.
+10. **توسعه حوزه‌های غایب در صورت باقی‌بودن در دامنه محصول:** طراحی ماژول‌های مستقل ریاضیات، زبان/NLP، بینایی/صوت و علوم تخصصی؛ هرکدام با قرارداد و وابستگی‌های مستقل، نه ادغام در ماژول‌های موجود.
+11. **حاکمیت انتشار:** فعال‌سازی branch protection و required checks از طریق دسترسی مدیریتی، post-merge CI روی main نهایی و تکمیل Issue #290 با شواهد.
+
+### دیتابیس و ایمنی تغییرات
+
+مالک پروژه اعلام کرده دیتابیس محیط توسعه خالی است؛ این موضوع برای طراحی migration و تست روی دیتابیس disposable مفید است، اما در این بازبینی هیچ اتصال یا مجوز اجرایی به دیتابیس دریافت نشده است. بنابراین هیچ schema، migration یا داده‌ای تغییر نکرده است. پیش از اجرای migration باید مسیر/نوع دیتابیس، تنظیمات اتصال محیط تست و روش rollback در همان محیط تأیید شود. دیتابیس production یا داده‌های خارج از محیط تست نباید هدف قرار گیرند.
+
+### تصمیم پذیرش کلی
+
+پروژه **در حال توسعه و تست** است و تکمیل نهایی اعلام نمی‌شود. دلیل‌های قطعی: صفر ماژول با `standalone=true`، PRهای ماژولی باز و مبتنی بر شاخه قدیمی، عملیات حذف گروهی غیر durable در PR #911، شکست Autonomous Engineering workflow، و بازبودن پذیرش‌های target-host، live-model، accessibility و independent security. Issue #290 همچنان مرجع معیار پذیرش نهایی است.
