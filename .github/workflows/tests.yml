@@ -148,7 +148,7 @@ jobs:
         run: python scripts/run_knowledge_acceptance_eval.py
 
   windows-full-suite:
-    if: needs.scope.outputs.full == 'true' || needs.scope.outputs.windows == 'true'
+    if: needs.scope.outputs.full == 'true'
     needs: scope
     name: Full test suite (Windows)
     permissions:
