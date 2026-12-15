@@ -414,7 +414,10 @@ def _maintain_learning_runtime() -> None:
 
 def _maintain_host_runtime() -> None:
     """Run independent Host maintenance adapters without coupling module internals."""
-    _maintain_learning_runtime()
+    try:
+        _maintain_learning_runtime()
+    except Exception:
+        logger.exception("Learning runtime maintenance failed; it will retry next interval.")
     try:
         sandbox_module.cleanup_terminal_containers()
     except Exception:
