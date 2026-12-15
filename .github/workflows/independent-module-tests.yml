@@ -440,7 +440,14 @@ jobs:
       - autonomous-engineering-host-adapter
       - schema-registry-host
       - module-tests
-    if: always() && needs.discover.outputs.modules != '[]'
+    if: >-
+      always() &&
+      needs.discover.outputs.modules != '[]' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'push' && github.ref_name == 'refactor/independent-module-layout') ||
+        (github.event_name == 'pull_request' && needs.discover.outputs.standalone_ready == 'true')
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
