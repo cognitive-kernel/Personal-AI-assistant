@@ -101,6 +101,7 @@ Commit مورد بررسی: `20fb041f46bc5437f827194d4bd9c67daf6db5d0`
 | #921 | Knowledge | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ diff چندماژولی و migration حساس |
 | #922 | Learning | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ legacy data/schema ownership حساس |
 | #923 | AI Learning | `refactor/independent-module-layout` | انتقال انتخابی لازم؛ browser/data lifecycle بازبینی شود |
+| #940 | Quality | `main` | PR جدید main-based؛ CLI و HTTP boundary در حال CI؛ `standalone=false` حفظ شده |
 | #925 | integration handler routing | `refactor/independent-module-layout` | diff مشترک ۳۷ فایلی؛ باید از main بازسازی و فقط اصلاح دقیق منتقل شود |
 | #911 | پاک‌سازی bulk workflow runs | شاخه قدیمی | تا بازبینی مجدد و CI روی main ادغام نشود |
 
@@ -191,3 +192,14 @@ PRهای #913 تا #923 هرکدام صدها commit و بیش از صد فای�
 ---
 
 **قاعده نگهداری سند:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این فایل با تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. وضعیت‌های «در حال اجرا»، «موفق»، «ناموفق» و «نیازمند پذیرش انسانی/میزبان» نباید با یکدیگر ادغام شوند.
+
+
+## 10. به‌روزرسانی پس از snapshot اولیه — 2026-12-15 08:08 UTC
+
+- اجرای کامل تست‌های main روی SHA `20fb041f46bc5437f827194d4bd9c67daf6db5d0` اکنون با نتیجه **success** پایان یافته است؛ هر دو job اصلی Linux و Windows موفق‌اند. [Full test run #49491186632](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49491186632)
+- بنابراین وضعیت Full test suite — Windows از «در حال اجرا» به **موفق** تغییر کرد. تمام Windows storage regressions نیز موفق بودند.
+- PR جدید [#940](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/940) برای انتقال محدود Quality از شاخه قدیمی به branch تازه مبتنی بر main ساخته شد. فقط ۱۲ فایل مرتبط با Quality/تست/Workflow در آن تغییر کرده‌اند؛ هیچ Host یا sibling module منتقل نشده است.
+- در PR #940، HTTP redirect مسدود شده، HTTP غیر TLS فقط برای loopback پذیرفته می‌شود، URL دارای credentials/query/fragment رد می‌شود، timeout و اندازه پاسخ محدود است. مقدار `standalone=false` تا پذیرش integration حفظ شده است.
+- Windows clean-install اختصاصی Quality در اجرای [run #49493868911](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493868911) هنگام این به‌روزرسانی در حال اجرا بود؛ نتیجه آن هنوز ثبت نشده است.
+- PR #939 همین سند همچنان در انتظار تکمیل exact-head CI است. هیچ‌یک از PRهای جدید #939 و #940 در این زمان merge نشده‌اند.
+- Autonomous Engineering همچنان failure است؛ اجرای بعدی [run #49493383009](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49493383009) نیز بدون Job قابل مشاهده ثبت شده است. علت دقیق همچنان نامشخص است.
