@@ -141,8 +141,8 @@ def test_learning_maintenance_continues_after_reconciliation_failure(monkeypatch
     assert dispatched == [True]
     assert "Queued learning-task reconciliation failed" in caplog.text
 
- 
-def test_learning_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
+
+def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
     calls = []
     sleeps = []
 
@@ -156,10 +156,28 @@ def test_learning_runtime_maintenance_loop_runs_and_propagates_cancellation(monk
 
     monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
     monkeypatch.setattr(main, "run_in_threadpool", fake_run_in_threadpool)
-    monkeypatch.setattr(main, "_maintain_learning_runtime", lambda: calls.append(True))
+    monkeypatch.setattr(main, "_maintain_host_runtime", lambda: calls.append(True))
 
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(main._learning_runtime_maintenance_loop(interval_seconds=0.25))
+        asyncio.run(main._host_runtime_maintenance_loop(interval_seconds=0.25))
 
     assert sleeps == [0.25, 0.25]
     assert calls == [True]
+
+ 
+def test_host_runtime_maintenance_retries_sandbox_cleanup(monkeypatch, caplog):
+    learning_calls = []
+    sandbox_calls = []
+
+    monkeypatch.setattr(main, "_maintain_learning_runtime", lambda: learning_calls.append(True))
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "cleanup_terminal_containers",
+        lambda: sandbox_calls.append(True) or (_ for _ in ()).throw(RuntimeError("cleanup failed")),
+    )
+
+    main._maintain_host_runtime()
+
+    assert learning_calls == [True]
+    assert sandbox_calls == [True]
+    assert "Sandbox terminal-container cleanup failed" in caplog.text
