@@ -2,7 +2,7 @@
 
 > گزارش وضعیت مخزن بر اساس شواهد GitHub و CI؛ این گزارش ادعای اجرای عملیاتی روی میزبان واقعی یا اتصال به دیتابیس محلی کاربر ندارد.
 >
-> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #940 و #939.  
+> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #942، #941، #940 و #939.  
 > **قاعده پذیرش:** تست مستقل موفق به‌تنهایی به معنی استقلال عملیاتی یا آمادگی بهره‌برداری نیست.
 
 ## 1. خلاصه اجرایی
@@ -10,12 +10,14 @@
 پروژه شامل ۱۷ ماژول دامنه‌ای است. ساختار package، تست‌های مستقل، قراردادهای HTTP نسخه‌دار، SQLite خصوصی برای برخی ماژول‌ها، migrationهای نسخه‌دار و pipelineهای Linux/Windows در مخزن وجود دارد.
 
 در این نوبت:
-- PR #940 (Quality) پس از موفقیت تست‌های Linux و Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، CodeQL، Dependency Audit، Browser E2E و تست اختصاصی Windows ماژول Quality در `main` ادغام شد.
+- PR #942 (Task Runtime) پس از موفقیت Full test suite Linux/Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Windows storage regressions و clean-install اختصاصی Linux/Windows در `main` ادغام شد.
+- PR #941 (گزارش وضعیت) و PRهای #940 (Quality)، #939 (گزارش وضعیت) نیز در `main` ادغام شده‌اند.
 - PR #939 (این مستندات) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و pip-audit در `main` ادغام شد.
+- SHA ادغام PR #942: `2205dc3831aec29765a610126894e5db6cf42c13`.
 - SHA ادغام PR #940: `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa`.
 - SHA ادغام PR #939: `5ba5a5f99f20d5eefc71aca1fa8d014e76916744`.
 - همه ۱۷ ماژول در تست‌های مستقل موجود CI بررسی شده‌اند؛ با این حال مقدار `standalone=false` باید تا عبور هر ماژول از پذیرش integration/عملیاتی حفظ شود.
-- هیچ اتصال به دیتابیس نصب‌شده کاربر و هیچ migration واقعی در این نوبت اجرا نشده است.
+- هیچ اتصال به دیتابیس نصب‌شده کاربر و هیچ migration واقعی در این نوبت اجرا نشده است؛ فقط تست‌های ایزوله CI از دیتابیس موقت استفاده کرده‌اند.
 - اجرای Workflow مربوط به Autonomous Engineering با failure ثبت شده و GitHub برای آن Run هیچ Job قابل مشاهده‌ای برنگردانده است؛ علت دقیق هنوز اثبات نشده است.
 
 **نتیجه:** پروژه در وضعیت توسعه و پذیرش مهندسی پیشرفته است، اما هنوز تکمیل نهایی/آماده بهره‌برداری اعلام نمی‌شود.
@@ -24,8 +26,25 @@
 
 | PR | تغییر | نتیجه |
 |---|---|---|
+| #942 | Task Runtime: CLI، وابستگی‌های اختیاری، clean-install، تست مرز معماری، CI مستقل Linux/Windows و اصلاح مسیر دیتابیس تست | ادغام شد؛ commit `2205dc3831aec29765a610126894e5db6cf42c13` |
+| #941 | به‌روزرسانی وضعیت پروژه و گزارش پیشرفت | ادغام شد |
 | #940 | Quality: CLI مستقل، HTTP/JSON adapterهای نسخه‌دار، کنترل redirect/URL/timeout/اندازه پاسخ، تست معماری و packaging | ادغام شد؛ commit `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa` |
 | #939 | مستند وضعیت جامع ۱۷ ماژول، CI، DB، PRها و معیار پذیرش | ادغام شد؛ commit `5ba5a5f99f20d5eefc71aca1fa8d014e76916744` |
+
+### شواهد تست PR #942
+
+تمام gateهای فعال روی HEAD نهایی `611325d5d3294851469c2da55621a97e77365171` موفق شدند:
+- Full test suite Linux و Windows.
+- Windows storage regressions.
+- Independent Module Tests: تمام ۱۷ ماژول موفق.
+- Full Project Acceptance Suite.
+- Task Runtime clean-install و isolated tests روی Linux و Windows.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E.
+- `runner-python-package` و `Managed Python bootstrap` به‌صورت skipped ثبت شدند و موفقیت اجرای آن‌ها محسوب نمی‌شوند.
+
+Runها: [Full/Windows/Storage](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400373)، [Independent modules/Full acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400304)، [Task Runtime Linux/Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49502400430).
+
+تغییرات Task Runtime مرز نصب مستقل و تست معماری را تقویت کردند؛ اما `standalone=false` باقی مانده و پذیرش عملیاتی/lifecycle هنوز انجام نشده است.
 
 ### شواهد تست PR #940
 
@@ -85,7 +104,7 @@ Runها:
 | `sandbox` | اجرای محدود، digest-pinned، consent، timeout و audit | تست مستقل موفق؛ port انتخابی PR #918 و پذیرش عملیاتی باقی است |
 | `self_improvement` | proposal ledger، lifecycle و کنترل تغییرات | تست مستقل موفق؛ بازبینی integration و اجرای کنترل‌شده باقی است |
 | `storage` | migration، backup/restore و integrity verification | تست مستقل و Windows storage regressions موفق؛ port انتخابی PR #914 و restore واقعی باقی است |
-| `task_runtime` | صف پایدار، worker، lease، checkpoint، fencing و API | تست مستقل موفق؛ انتقال handlerهای in-process باقی‌مانده از Host و port انتخابی PR #915 باقی است |
+| `task_runtime` | صف پایدار، worker، lease، checkpoint، fencing، API، CLI و clean-install مستقل بدون وابستگی‌های اختیاری | PR #942 ادغام شد؛ تست مستقل و clean-install Linux/Windows موفق؛ handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند؛ lifecycle، recovery، maintenance و پذیرش عملیاتی باقی است |
 
 ## 4. معماری و استقلال ماژول‌ها
 
@@ -105,7 +124,7 @@ Runها:
 - تکمیل recovery و lifecycle مربوط به workerها و سرویس‌ها.
 
 ### باقی‌مانده
-- همه ماژول‌ها باید clean-install، import و اجرای entrypoint مستقل خارج از checkout را اثبات کنند.
+- همه ماژول‌ها باید clean-install، import و اجرای entrypoint مستقل خارج از checkout را اثبات کنند؛ Task Runtime اکنون برای این مرز تست اختصاصی دارد.
 - تمام ارتباطات بین‌ماژولی باید قرارداد نسخه‌دار، timeout، retry، authentication و رفتار peer-unavailable مشخص داشته باشند.
 - وابستگی‌های متقاطع و دسترسی مستقیم به private internals باید با AST و تست runtime رد شوند.
 - `standalone=false` فقط پس از تکمیل پذیرش هر ماژول تغییر کند.
@@ -119,9 +138,7 @@ Runها:
 - #939 گزارش وضعیت و مستندات.
 
 ### باز و نیازمند انتقال انتخابی
-- #913 Quality قدیمی.
 - #914 Storage.
-- #915 Task Runtime.
 - #918 Sandbox.
 - #919 Cloud Resources.
 - #920 Cloud Quota.
@@ -129,6 +146,10 @@ Runها:
 - #922 Learning.
 - #923 AI Learning.
 - #925 اصلاح مشترک integration handler routing.
+
+### بسته‌شده / جایگزین‌شده
+- #915 Task Runtime — تغییرات بسته‌بندی، clean-install و مرز معماری به‌صورت انتخابی در PR #942 منتقل و ادغام شد؛ شاخه واگرا بدون merge بسته شد.
+- #913 Quality قدیمی — قابلیت‌های موردنیاز آن به‌صورت main-based در PR #940 پیاده‌سازی و ادغام شد؛ شاخه واگرا بدون merge بسته شد.
 - #911 پاک‌سازی bulk workflow runs.
 
 PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/independent-module-layout` هستند و با main فعلی اختلاف زیادی دارند. ادغام مستقیم آن‌ها مجاز نیست. تغییرات ارزشمند باید در branch جدید از main، ماژول‌به‌ماژول و با scope محدود منتقل و دوباره روی exact HEAD تست شوند. PR #925 نیز به علت تغییرات مشترک Host و تعداد زیاد فایل‌ها باید به اصلاح محدود و مستقل بازسازی شود.
@@ -152,9 +173,11 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 ## 7. کارهای باقی‌مانده با اولویت
 
 ### P0 — موانع تکمیل معماری
-- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده و اصلاح امکان مشاهده log/job.
-- [ ] انتقال handlerهای in-process باقی‌مانده از Host به API ماژول مالک؛ اولویت با Task Runtime.
-- [ ] بازسازی PRهای قدیمی بر پایه main و انتقال انتخابی تغییرات، بدون merge مستقیم شاخه‌های diverged.
+- [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49494586507) و اصلاح امکان مشاهده log/job.
+- [ ] تکمیل lifecycle و recovery در Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
+- [ ] بررسی `_maintain_learning_runtime()` در `app/main.py` که تعریف و تست شده اما فراخوانی زمان‌بندی‌شده‌ای برای آن مشاهده نشد.
+- [ ] بازبینی import استفاده‌نشده `experience_tasks` در `app/main.py` و چرخه cleanup مربوط به Sandbox.
+- [ ] بازسازی PRهای قدیمی بر پایه main و انتقال انتخابی تغییرات، بدون merge مستقیم شاخه‌های diverged؛ PR #915 به‌عنوان superseded بسته شد.
 - [ ] ممیزی consumerهای Host و sibling imports پس از هر انتقال.
 - [ ] تکمیل integration مستقل برای ماژول‌هایی که هنوز فقط تست مستقل دارند.
 
