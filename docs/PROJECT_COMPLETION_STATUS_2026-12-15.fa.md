@@ -172,7 +172,7 @@ Runها:
 - #921 Knowledge.
 - #922 Learning.
 - #923 AI Learning.
-- #911 پاک‌سازی گروهی تاریخچهٔ اجراهای Workflow؛ هنوز باز و بدون شواهد CI روی PR است. به‌دلیل حذف غیرقابل‌بازگشت، تا بازبینی مستقل scope، احراز هویت، pagination، re-verification، رفتار crash و تست‌های کامل نباید ادغام شود.
+- #911 پاک‌سازی گروهی تاریخچهٔ اجراهای Workflow؛ تمام checkهای فعال روی HEAD دقیق `8efd6a61f829b09311d7112d655994f430ee28cc` موفق‌اند، اما هنوز باز و **غیرقابل‌ادغام** است: وضعیت job در حافظهٔ process و FastAPI BackgroundTasks نگهداری می‌شود و با restart/چند worker قابل بازیابی نیست. بررسی فنی این مانع در [گفت‌وگوی PR](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/911#issuecomment-7733356295) ثبت شد. قبل از ادغام باید job پایدار، checkpoint/idempotency و تست crash/restart اضافه شود.
 - #925 اصلاح مشترک integration handler routing.
 
 ### بسته‌شده / جایگزین‌شده
@@ -241,8 +241,11 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 9. بازبینی امنیتی و پذیرش عملیاتی متناسب با قابلیت.
 10. مستندات نصب، تنظیم، اجرا، محدودیت‌ها و recovery به‌روز.
 
-## 9. منابع
+## 9. منابع و issueهای پذیرش
 
+- [Issue #290 — برنامهٔ اصلی بستن همهٔ دروازه‌های پذیرش و تکمیل UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)؛ مرجع سطح برنامه برای UI، API، کیفیت یادگیری، تاب‌آوری، امنیت و پذیرش نهایی.
+- [Issue #52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)؛ تا ثبت reviewer مستقل و نتایج بازبینی نباید بسته شود.
+- [Issue #769 — بازسازی انتخابی PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769)؛ فهرست تاریخی آن نیازمند تطبیق با وضعیت فعلی main و PRهای جدید است.
 - [مخزن اصلی](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - [گزارش مستقل Quality PR #940](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/940)
 - [گزارش مستندات PR #939](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/939)
