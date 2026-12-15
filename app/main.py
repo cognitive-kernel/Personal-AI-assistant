@@ -37,7 +37,6 @@ from .host.adapters.learning.review_api import router as learning_review_api_rou
 from .host.adapters.research.source_api import router as research_source_api_router
 from .sandbox_routes import router as sandbox_router
 from .experience_routes import router as experience_router, experience_v1_router
-from .modules.experience.api import task_handlers as experience_tasks
 from .modules.experience import service as experience_service
 from .research_routes import router as research_router
 from .programming_routes import router as programming_router
@@ -69,7 +68,7 @@ async def lifespan(_app: FastAPI):
         await run_in_threadpool(startup)
         if _startup_storage_error is None:
             maintenance_task = asyncio.create_task(
-                _learning_runtime_maintenance_loop(),
+                _host_runtime_maintenance_loop(),
                 name="learning-runtime-maintenance",
             )
         yield
@@ -413,12 +412,21 @@ def _maintain_learning_runtime() -> None:
             logger.exception("Orphaned AI-learning run recovery failed; it will retry next interval.")
 
 
-async def _learning_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
-    """Run recoverable learning maintenance periodically until lifespan shutdown."""
+def _maintain_host_runtime() -> None:
+    """Run independent Host maintenance adapters without coupling module internals."""
+    _maintain_learning_runtime()
+    try:
+        sandbox_module.cleanup_terminal_containers()
+    except Exception:
+        logger.exception("Sandbox terminal-container cleanup failed; it will retry next interval.")
+
+
+async def _host_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
+    """Run Host-owned periodic maintenance until lifespan shutdown."""
     while True:
         await asyncio.sleep(interval_seconds)
         try:
-            await run_in_threadpool(_maintain_learning_runtime)
+            await run_in_threadpool(_maintain_host_runtime)
         except asyncio.CancelledError:
             raise
         except Exception:
