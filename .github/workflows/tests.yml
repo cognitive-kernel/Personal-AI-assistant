@@ -94,9 +94,9 @@ jobs:
               reason = "shared, cross-module, database, security, workflow, or unmapped change; fail-safe full validation"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write(f"full={str(full).lower()}\\n")
-              output.write(f"windows={str(windows).lower()}\\n")
-              output.write(f"reason={reason}\\n")
+              output.write(f"full={str(full).lower()}\n")
+              output.write(f"windows={str(windows).lower()}\n")
+              output.write(f"reason={reason}\n")
           print(f"Changed paths: {changed}")
           print(f"CI selection: full={full}, windows={windows}; {reason}")
           PY
