@@ -1,31 +1,69 @@
-# Platform adapters module
+# Platform Adapters
 
-> **Release status:** `standalone = false`. The module owns its hardware and PowerShell adapters and has no Host or sibling-module imports. The manifest still lacks a standalone runtime command and an explicit database schema version; these contracts must be resolved before acceptance.
+> **Release status:** `standalone = false` until the clean-install Linux/Windows workflows, architecture boundary tests, consumer compatibility review, and full integration gates pass.
 
-Standalone Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. Runtime uses the Python standard library; optional `psutil` improves CPU and memory telemetry.
+Standalone Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. The core uses only the Python standard library. Optional `psutil` improves CPU and memory telemetry but is not required for package installation or core imports.
 
-## Install
+## Package and install
 
-Copy this directory into another project and run `python -m pip install .`. Import from `platform_module`. For enhanced metrics, install `python -m pip install '.[metrics]'`.
+- Distribution: `portable-platform-adapters`
+- Import package: `platform_module`
+- Python: `>=3.10`
+- Core runtime dependencies: none
+- Optional metrics extra: `python -m pip install '.[metrics]'`
+- Test extra: `python -m pip install '.[test]'`
 
-## Scope
+Install from this directory:
 
-This package's complete ownership scope is Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. Application-wide configuration remains owned by the Host composition layer; model usage telemetry belongs to LLM Runtime. Neither is a dependency of this package. The package does not import Host or another module and is independently installable. Other modules must not import it as a shared internal dependency; each consumer owns its own adapter implementation.
+```bash
+python -m pip install .
+```
+
+## Independent diagnostics
+
+The package provides two equivalent entry points:
+
+```bash
+platform-adapters
+python -m platform_module
+```
+
+Both print a JSON diagnostic document containing hardware/resource telemetry and the compatible PowerShell host when running on Windows. Unknown telemetry remains unknown; the command does not invent resource values and does not require PowerShell on non-Windows systems.
+
+## Scope and ownership
+
+This package owns:
+- Windows PowerShell executable discovery and capability probing.
+- Cross-platform CPU, RAM, GPU discovery and resource-budget calculations.
+- Its private SQLite connection lifecycle and migration-history validation.
+
+Application-wide configuration remains owned by the Host composition layer; model usage telemetry belongs to LLM Runtime. Neither is a dependency of this package. The package does not import Host or another module. Consumers may wrap the public functions in their own adapters but must not import this module's private implementation as a shared internal dependency.
+
+## Database ownership
+
+The module owns its SQLite path through `PLATFORM_ADAPTERS_DB_PATH` (default: `~/.platform-adapters/platform_adapters.sqlite3`). The current schema version is **0**: the database foundation intentionally has no domain tables. Initialization creates and validates the checksummed `module_schema_migrations` history table. Any future domain schema must add an ordered migration and increment the declared schema version. Untracked schemas and checksum mismatches fail closed.
+
+The database is currently a reserved module-owned persistence boundary; hardware and PowerShell discovery are stateless and do not persist telemetry.
+
+## Optional telemetry
+
+Install `.[metrics]` to enable `psutil`. Without it, CPU count and GPU device discovery continue where available; CPU/RAM telemetry required by `ensure_resource_headroom` is unavailable and the resource guard fails closed rather than treating missing measurements as safe.
+
+## Layout
+
+- `adapters/`: hardware discovery and Windows PowerShell capability adapters.
+- `infrastructure/`: module-owned SQLite database foundation.
+- Root-level Python modules: compatibility facades for older imports.
+- `tests/`: tests owned by this module.
 
 ## Tests
 
-Run `python -m pytest tests`.
+```bash
+python -m pytest -q tests
+```
 
+The dedicated CI copies only this module outside the repository checkout, installs it independently on Linux and Windows, runs its owned tests, and performs a core clean-install smoke test without optional dependencies or Host imports.
 
-## Private database foundation
+## Host compatibility
 
-This module owns its SQLite database path through `PLATFORM_ADAPTERS_DB_PATH` (default: `~/.platform-adapters/platform_adapters.sqlite3`). The local `database.py` adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It deliberately does not import the Storage module or any Host database code.
-
-The hardware and PowerShell capabilities are stateless and require no domain tables. The module-owned SQLite adapter is available for future module-owned diagnostics or settings, and can be initialized independently; it does not share Storage or Host state.
-
-
-## Internal layout
-
-- `adapters/`: hardware discovery and Windows PowerShell capability adapters.
-- `infrastructure/`: the module-owned SQLite database adapter.
-- Root-level Python modules remain compatibility facades for existing imports.
+The existing Host-facing compatibility modules may continue importing the public package functions. Host configuration and lifecycle decisions stay in the Host composition root; the module never imports Host configuration or state.
