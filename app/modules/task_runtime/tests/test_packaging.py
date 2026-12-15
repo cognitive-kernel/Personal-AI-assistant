@@ -20,7 +20,9 @@ def test_task_runtime_contracts_install_without_host_or_optional_dependencies(tm
     env["TASK_RUNTIME_DB_PATH"] = str(tmp_path / "standalone-task-runtime.sqlite3")
     script = """
 import importlib.util
+import os
 import sys
+os.environ["TASK_RUNTIME_DB_PATH"] = __DB_PATH__
 sys.path.insert(0, __TARGET__)
 from importlib.metadata import distribution
 dist = distribution("portable-task-runtime-contracts")
@@ -67,7 +69,7 @@ worker = TaskWorker(
 assert worker.run_once() is True
 assert get_task(job["id"])["result"] == {"value": 9, "owned": True}
 assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
-""".replace("__TARGET__", repr(str(target)))
+""".replace("__TARGET__", repr(str(target))).replace("__DB_PATH__", repr(str(tmp_path / "isolated-runtime.sqlite3")))
     subprocess.run(
         [sys.executable, "-I", "-S", "-c", script],
         check=True, capture_output=True, text=True, env=env,
