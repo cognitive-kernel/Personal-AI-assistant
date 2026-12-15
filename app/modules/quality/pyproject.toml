@@ -13,7 +13,7 @@ dependencies = []
 quality-evaluate = "answer_quality.cli:main"
 
 [tool.setuptools]
-packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure", "answer_quality.adapters"]
+packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure", "answer_quality.adapters", "answer_quality.benchmarks", "answer_quality.benchmarks.v1"]
 package-dir = { answer_quality = ".", "answer_quality.domain" = "domain", "answer_quality.application" = "application", "answer_quality.infrastructure" = "infrastructure", "answer_quality.adapters" = "adapters" }
 
 [tool.setuptools.package-data]
