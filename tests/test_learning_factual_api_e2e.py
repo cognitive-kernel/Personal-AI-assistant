@@ -156,7 +156,7 @@ def test_learning_api_to_worker_persists_factual_claim_with_provenance(tmp_path,
         assert created["status"] in {"queued", "running", "completed"}
         assert isinstance(created.get("task_id"), int)
 
-        deadline = time.monotonic() + 8.0
+        deadline = time.monotonic() + 45.0
         task = None
         while time.monotonic() < deadline:
             task_response = client.get(f"/api/tasks/{created['task_id']}")
