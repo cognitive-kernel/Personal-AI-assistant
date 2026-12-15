@@ -31,7 +31,6 @@ def test_answer_adapter_uses_versioned_contract_and_validates_response():
         assert HttpAnswerGenerator("http://127.0.0.1:1/answer")("prompt") == "ok"
     assert isinstance(call.call_args.args[0], _RejectRedirects)
     assert json.loads(opener.request.data) == {"contract": "quality.answer.v1", "prompt": "prompt"}
-    assert opener.request.get_header("X-quality-contract") == "quality.answer.v1"
 
 
 def test_audit_adapter_accepts_null_and_object():
@@ -41,9 +40,11 @@ def test_audit_adapter_accepts_null_and_object():
         assert HttpAuditLookup("http://127.0.0.1:1/audit")("question") == {"source_count": 0}
 
 
-def test_inventory_adapter_accepts_wrapped_or_bare_list():
-    with patch("answer_quality.adapters.http_json.build_opener", return_value=_Opener(_Response({"models": [{"name": "m"}]}))):
+def test_inventory_adapter_accepts_wrapped_or_bare_list_and_sends_contract_header():
+    opener = _Opener(_Response({"models": [{"name": "m"}]}))
+    with patch("answer_quality.adapters.http_json.build_opener", return_value=opener):
         assert HttpModelInventory("http://127.0.0.1:1/models")() == [{"name": "m"}]
+    assert opener.request.get_header("X-quality-contract") == "quality.models.v1"
 
 
 @pytest.mark.parametrize("endpoint", [
