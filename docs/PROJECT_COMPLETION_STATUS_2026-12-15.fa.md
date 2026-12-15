@@ -2,7 +2,7 @@
 
 > گزارش وضعیت مخزن بر اساس شواهد GitHub و CI؛ این گزارش ادعای اجرای عملیاتی روی میزبان واقعی یا اتصال به دیتابیس محلی کاربر ندارد.
 >
-> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #942، #941، #940 و #939.  
+> **مبنای به‌روزرسانی:** شاخه `main` پس از ادغام PRهای #944، #943، #942، #941، #940 و #939.  
 > **قاعده پذیرش:** تست مستقل موفق به‌تنهایی به معنی استقلال عملیاتی یا آمادگی بهره‌برداری نیست.
 
 ## 1. خلاصه اجرایی
@@ -10,9 +10,13 @@
 پروژه شامل ۱۷ ماژول دامنه‌ای است. ساختار package، تست‌های مستقل، قراردادهای HTTP نسخه‌دار، SQLite خصوصی برای برخی ماژول‌ها، migrationهای نسخه‌دار و pipelineهای Linux/Windows در مخزن وجود دارد.
 
 در این نوبت:
-- PR #942 (Task Runtime) پس از موفقیت Full test suite Linux/Windows، تست مستقل ۱۷ ماژول، Full Project Acceptance، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Windows storage regressions و clean-install اختصاصی Linux/Windows در `main` ادغام شد.
+- PR #942 (Task Runtime) پس از موفقیت gateهای ثبت‌شده در مستند قبلی در `main` ادغام شد.
+- PR #943 (به‌روزرسانی مستند وضعیت) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و Dependency Audit ادغام شد.
+- PR #944 (چرخه نگهداری Host) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E ادغام شد.
 - PR #941 (گزارش وضعیت) و PRهای #940 (Quality)، #939 (گزارش وضعیت) نیز در `main` ادغام شده‌اند.
 - PR #939 (این مستندات) پس از موفقیت Full test suite Linux/Windows، Windows storage regressions، CodeQL و pip-audit در `main` ادغام شد.
+- SHA ادغام PR #944: `64a1a273c820d784c5d7926a88e69abf6cbad7b2`.
+- SHA ادغام PR #943: `5bb35c6e136ad4fe79679eccd57b12968b51c47f`.
 - SHA ادغام PR #942: `2205dc3831aec29765a610126894e5db6cf42c13`.
 - SHA ادغام PR #940: `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa`.
 - SHA ادغام PR #939: `5ba5a5f99f20d5eefc71aca1fa8d014e76916744`.
@@ -26,10 +30,27 @@
 
 | PR | تغییر | نتیجه |
 |---|---|---|
+| #944 | Host maintenance: اجرای دوره‌ای Learning maintenance تحت FastAPI lifespan، اجرای کار blocking در thread pool، لغو/انتظار در shutdown، retry دوره‌ای Sandbox cleanup و جداسازی خطاهای Learning/Sandbox | ادغام شد؛ commit `64a1a273c820d784c5d7926a88e69abf6cbad7b2` |
+| #943 | به‌روزرسانی گزارش وضعیت پروژه پس از PR #942 | ادغام شد؛ commit `5bb35c6e136ad4fe79679eccd57b12968b51c47f` |
 | #942 | Task Runtime: CLI، وابستگی‌های اختیاری، clean-install، تست مرز معماری، CI مستقل Linux/Windows و اصلاح مسیر دیتابیس تست | ادغام شد؛ commit `2205dc3831aec29765a610126894e5db6cf42c13` |
 | #941 | به‌روزرسانی وضعیت پروژه و گزارش پیشرفت | ادغام شد |
 | #940 | Quality: CLI مستقل، HTTP/JSON adapterهای نسخه‌دار، کنترل redirect/URL/timeout/اندازه پاسخ، تست معماری و packaging | ادغام شد؛ commit `5d6fb80a34b8b6e8a73eff4c8dd82251e7fe89fa` |
 | #939 | مستند وضعیت جامع ۱۷ ماژول، CI، DB، PRها و معیار پذیرش | ادغام شد؛ commit `5ba5a5f99f20d5eefc71aca1fa8d014e76916744` |
+
+### شواهد تست PR #944
+
+روی commit بررسی‌شده PR #944، موارد زیر موفق بودند: Full test suite Linux و Windows، Windows storage regressions، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E. تست‌های مستقل شامل همه ۱۷ ماژول بودند. jobهای runner-python-package و Managed Python bootstrap به‌صورت skipped ثبت شدند و اجرای موفق آن‌ها محسوب نمی‌شوند. پس از ادغام، CI مربوط به push روی main در حال اجرا بود؛ نتیجه نهایی post-merge هنوز ثبت نشده است.
+
+تغییر مهم: Host اکنون Learning maintenance را در طول عمر FastAPI به‌صورت دوره‌ای اجرا می‌کند؛ عملیات blocking به thread pool سپرده می‌شود؛ task هنگام shutdown لغو و await می‌شود؛ Sandbox cleanup نیز در maintenance دوره‌ای تکرار می‌شود و خطای یک زیرسیستم مانع اجرای زیرسیستم دیگر نیست. این تغییر مشکل زمان‌بندی maintenance را رفع می‌کند، اما crash/restart recovery و پذیرش عملیاتی کامل را اثبات نمی‌کند.
+
+### شواهد تست PR #943
+
+- Full test suite Linux و Windows: موفق.
+- Windows storage regressions: موفق.
+- CodeQL و Dependency Audit: موفق.
+- `commit-broker-package`: موفق.
+- `runner-python-package` و `Managed Python bootstrap`: skipped.
+- CI مربوط به push پس از ادغام در main در زمان این ثبت هنوز در حال اجرا بود.
 
 ### شواهد تست PR #942
 
@@ -134,6 +155,8 @@ Runها:
 ### ادغام‌شده
 - #937 Platform Adapters.
 - #938 LLM Runtime.
+- #944 Host maintenance lifecycle.
+- #943 گزارش وضعیت پروژه.
 - #940 Quality main-based.
 - #939 گزارش وضعیت و مستندات.
 
@@ -150,7 +173,7 @@ Runها:
 ### بسته‌شده / جایگزین‌شده
 - #915 Task Runtime — تغییرات بسته‌بندی، clean-install و مرز معماری به‌صورت انتخابی در PR #942 منتقل و ادغام شد؛ شاخه واگرا بدون merge بسته شد.
 - #913 Quality قدیمی — قابلیت‌های موردنیاز آن به‌صورت main-based در PR #940 پیاده‌سازی و ادغام شد؛ شاخه واگرا بدون merge بسته شد.
-- #911 پاک‌سازی bulk workflow runs.
+
 
 PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/independent-module-layout` هستند و با main فعلی اختلاف زیادی دارند. ادغام مستقیم آن‌ها مجاز نیست. تغییرات ارزشمند باید در branch جدید از main، ماژول‌به‌ماژول و با scope محدود منتقل و دوباره روی exact HEAD تست شوند. PR #925 نیز به علت تغییرات مشترک Host و تعداد زیاد فایل‌ها باید به اصلاح محدود و مستقل بازسازی شود.
 
@@ -174,9 +197,11 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 
 ### P0 — موانع تکمیل معماری
 - [ ] تشخیص علت دقیق Autonomous Engineering run failure بدون Job قابل مشاهده (Run #49494586507) و اصلاح امکان مشاهده log/job.
-- [ ] تکمیل lifecycle و recovery در Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
-- [ ] بررسی `_maintain_learning_runtime()` در `app/main.py` که تعریف و تست شده اما فراخوانی زمان‌بندی‌شده‌ای برای آن مشاهده نشد.
-- [ ] بازبینی import استفاده‌نشده `experience_tasks` در `app/main.py` و چرخه cleanup مربوط به Sandbox.
+- [x] زمان‌بندی maintenance دوره‌ای Host و retry cleanup مربوط به Sandbox در PR #944 اضافه شد.
+- [ ] تکمیل crash/restart recovery، lease expiry، worker supervision و پذیرش عملیاتی Task Runtime؛ handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از HTTP endpointهای نسخه‌دار استفاده می‌کنند و انتقال handlerهای callable برای این خانواده‌ها دیگر کار باقیمانده نیست.
+- [x] زمان‌بندی `_maintain_learning_runtime()` در طول عمر FastAPI، اجرای blocking در thread pool و مدیریت shutdown در PR #944 انجام شد.
+- [x] import استفاده‌نشده `experience_tasks` حذف شد و Sandbox cleanup به maintenance دوره‌ای با جداسازی خطاها اضافه شد.
+- [ ] تست crash/restart و recovery کامل برای Host، Task Runtime و Sandbox همچنان باقی است.
 - [ ] بازسازی PRهای قدیمی بر پایه main و انتقال انتخابی تغییرات، بدون merge مستقیم شاخه‌های diverged؛ PR #915 به‌عنوان superseded بسته شد.
 - [ ] ممیزی consumerهای Host و sibling imports پس از هر انتقال.
 - [ ] تکمیل integration مستقل برای ماژول‌هایی که هنوز فقط تست مستقل دارند.
@@ -223,5 +248,7 @@ PRهای قدیمی #913 تا #923 بر پایه شاخه قدیمی `refactor/i
 - [معیار پذیرش](ACCEPTANCE_SCORECARD.md)
 
 ---
+
+**وضعیت پس از ادغام #943 و #944:** SHA فعلی main در زمان ثبت `64a1a273c820d784c5d7926a88e69abf6cbad7b2` است. اجرای push CI برای همین SHA شامل `tests`، `Independent Module Tests`، `browser-e2e`، `dependency-audit` و `CodeQL` آغاز شده؛ نتایج نهایی باید پس از اتمام به سند افزوده شوند. Workflow مستقل Autonomous Engineering نیز روی همین push با failure ثبت شده است و علت هنوز بررسی نشده است.
 
 **قاعده نگهداری:** با هر merge، شکست CI، تغییر وضعیت PR یا تکمیل gate، این سند همراه تاریخ، SHA، لینک اجرا و شواهد دقیق به‌روزرسانی شود. skipped، success، failure و پذیرش انسانی/میزبان نباید با یکدیگر یکی فرض شوند.
