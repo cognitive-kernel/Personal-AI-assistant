@@ -9,7 +9,7 @@ package = "portable-llm-runtime"
 
 [dependencies]
 external = []
-optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)", "psutil>=5.9,<8 (optional resource telemetry)"]
 services = ["Ollama HTTP API (module-owned bounded client)", "OpenAI-compatible HTTPS API (optional, module-owned client)", "Local resource telemetry (module-owned adapter; optional psutil)"]
 
 [capabilities]
@@ -54,7 +54,7 @@ contract_version = 1
 fallback = "fail_closed_without_valid_https_endpoint_or_credentials_and_keep_ollama_available"
 
 [optional_dependencies.psutil]
-enabled_by_default = true
+enabled_by_default = false
 transport = "python-package"
 package = "psutil>=5.9,<8.0"
 timeout_ms = 100
