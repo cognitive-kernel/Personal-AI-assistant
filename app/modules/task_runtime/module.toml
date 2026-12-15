@@ -65,6 +65,6 @@ fallback = "retry_when_module_endpoint_is_unavailable_and_fail_closed_on_invalid
 
 [host_integration]
 composition_root = "app.main"
-remaining_in_process_task_families = ["Learning job, curriculum and review handlers", "Knowledge validation and Learning knowledge-graph review handlers", "Factual claim verification handler"]
-remaining_host_maintenance_callbacks = ["Learning runtime maintenance", "Sandbox language-runner cleanup"]
-completion_requirement = "Move each task handler to its owning module's versioned HTTP/CLI endpoint and remove callable Host registrations before setting standalone=true."
+remaining_in_process_task_families = []
+remaining_host_maintenance_callbacks = ["Unscheduled Learning maintenance function remains in app/main.py", "Sandbox terminal-container cleanup is invoked by Host startup through the module public API"]
+completion_requirement = "Keep standalone=false until Host lifecycle ownership, cross-process recovery, operational acceptance, and all integration gates are verified."
