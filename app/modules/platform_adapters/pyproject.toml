@@ -9,8 +9,12 @@ description = "Standalone Windows PowerShell and hardware capability adapters"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.scripts]
+platform-adapters = "platform_module.cli:main"
+
 [project.optional-dependencies]
-metrics = ["psutil>=5.9"]
+metrics = ["psutil>=5.9,<8"]
+test = ["pytest>=8,<9"]
 
 [tool.setuptools]
 packages = ["platform_module", "platform_module.adapters", "platform_module.infrastructure"]
