@@ -57,6 +57,16 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     monkeypatch.setattr(main, "discover_task_handlers", discover)
 
 
+def test_startup_configures_default_loopback_knowledge_api_origin(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert __import__("os").environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8000"
+
+
 def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_path, monkeypatch):
     settings_path = tmp_path / "settings.db"
     monkeypatch.setattr(main.defaults, "settings_db_path", str(settings_path))
