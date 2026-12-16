@@ -221,6 +221,8 @@ jobs:
               "scripts/task": {"task_runtime"},
               "scripts/programming": {"programming"},
               "scripts/chat": {"chat"},
+              "scripts/create_human_adjudication.py": {"quality"},
+              "scripts/run_answer_quality_eval.py": {"quality"},
               "scripts/ai_learning": {"ai_learning"},
               "scripts/platform": {"platform_adapters"},
               "scripts/backup": {"storage"},
