@@ -247,3 +247,15 @@ def test_startup_rejects_unknown_sandbox_maintenance_mode_without_starting_sched
     main.startup()
 
     assert "SANDBOX_MAINTENANCE_MODE must be" in caplog.text
+
+def test_startup_starts_module_lifecycles_when_workers_are_already_running(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    started = []
+    monkeypatch.setattr(main, "workers_running", lambda: True)
+    monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: started.append("learning"))
+    monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: started.append("sandbox"))
+    monkeypatch.delenv("SANDBOX_MAINTENANCE_MODE", raising=False)
+
+    main.startup()
+
+    assert started == ["sandbox", "learning"]
