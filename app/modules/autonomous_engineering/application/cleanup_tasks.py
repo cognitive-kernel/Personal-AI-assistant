@@ -123,6 +123,8 @@ def handle_cleanup_task(
         return {
             "status": "completed",
             "total_count": state["total_count"],
+            "candidate_count": 0,
+            "preserved_count": state["total_count"] or 0,
             "first_child_task_id": None,
             "batch_count": 0,
         }
