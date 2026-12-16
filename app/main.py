@@ -485,20 +485,6 @@ def startup() -> None:
             ai_learning_browser_automation.recover_pending_runs()
         except Exception:
             logger.exception("AI-learning persisted queue recovery failed; the dashboard remains available.")
-    if workers_running():
-        backup_scheduler.start_backup_scheduler()
-        return
-
-    settings = db.get_settings()
-    chat_handlers = discover_task_handlers(module_names={"research"})
-    learning_handlers = discover_task_handlers(module_names={"learning"})
-    programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
-    system_handlers = discover_task_handlers(module_names={"cloud_resources"})
-    engineering_handlers = discover_task_handlers(module_names={"autonomous_engineering"})
-    programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
-    programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
-    programming_handlers.update(discover_task_handlers(module_names={"experience"}))
-
     # Sandbox owns its cleanup scheduler; Host only selects the embedded or external owner.
     try:
         maintenance_mode = os.environ.get("SANDBOX_MAINTENANCE_MODE", "embedded").strip().casefold()
@@ -516,6 +502,20 @@ def startup() -> None:
         learning_module.start_maintenance()
     except Exception:
         logger.exception("Learning module maintenance could not be started.")
+
+    if workers_running():
+        backup_scheduler.start_backup_scheduler()
+        return
+
+    settings = db.get_settings()
+    chat_handlers = discover_task_handlers(module_names={"research"})
+    learning_handlers = discover_task_handlers(module_names={"learning"})
+    programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
+    system_handlers = discover_task_handlers(module_names={"cloud_resources"})
+    engineering_handlers = discover_task_handlers(module_names={"autonomous_engineering"})
+    programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
+    programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
+    programming_handlers.update(discover_task_handlers(module_names={"experience"}))
 
     # External mode lets the dedicated Task Runtime process own all worker threads.
     # Embedded mode remains the backwards-compatible default until deployments opt in.
