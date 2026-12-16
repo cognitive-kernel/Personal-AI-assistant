@@ -276,11 +276,11 @@
       status.textContent = "عملیات پایدار در صف ثبت شد؛ شناسه Task: " + taskId;
       setMessage(status.textContent, "success");
       let currentTaskId = taskId;
-      let parentTask = true;
       let finished = false;
       let deletedTotal = 0;
       let preservedTotal = 0;
       let totalRuns = 0;
+      let candidateCount = 0;
       while (!finished) {
         await new Promise(resolve => window.setTimeout(resolve, 2000));
         const envelope = await request("runs/cleanup/" + currentTaskId);
@@ -289,43 +289,38 @@
         if (task.status === "failed" || task.status === "cancelled") {
           throw new Error(task.last_error || task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
         }
-        if (parentTask) {
+        if (task.status !== "succeeded") {
           const checkpoint = task.checkpoint && typeof task.checkpoint === "object" ? task.checkpoint : {};
-          totalRuns = Number(checkpoint.total_count || 0);
-          status.textContent = "Task #" + taskId + " · تهیه snapshot · صفحه " +
-            Number(checkpoint.page || 1) + " · وضعیت: " + String(task.status || "نامشخص");
-          if (task.status === "succeeded") {
-            const parentResult = task.result && typeof task.result === "object" ? task.result : {};
-            totalRuns = Number(parentResult.total_count || totalRuns || 0);
-            preservedTotal = Number(parentResult.preserved_count || 0);
-            const firstChild = Number(parentResult.first_child_task_id || 0);
-            if (!firstChild) {
-              finished = true;
-            } else {
-              currentTaskId = firstChild;
-              parentTask = false;
-              status.textContent = "فهرست کامل شد؛ حذف مرحله‌ای " +
-                Number(parentResult.candidate_count || 0) + " اجرای پایان‌یافته آغاز شد.";
-            }
-          }
+          const stage = task.task_type === "autonomous_engineering.cleanup_snapshot"
+            ? "تهیه snapshot · صفحه " + Number(checkpoint.page || 1)
+            : task.task_type === "autonomous_engineering.cleanup_batch"
+              ? "حذف دسته‌ای · " + Number(checkpoint.next_index || 0) + " از 5"
+              : "ثبت عملیات در صف";
+          status.textContent = "Task #" + currentTaskId + " · " + stage +
+            " · وضعیت: " + String(task.status || "نامشخص");
           continue;
         }
-        status.textContent = "Task #" + currentTaskId + " · حذف دسته‌ای · وضعیت: " +
-          String(task.status || "نامشخص");
-        if (task.status === "succeeded") {
-          const batchResult = task.result && typeof task.result === "object" ? task.result : {};
-          deletedTotal += Number(batchResult.deleted_count || 0);
-          preservedTotal += Number(batchResult.preserved_count || 0);
-          const nextTask = Number(batchResult.next_task_id || 0);
-          if (nextTask) {
-            currentTaskId = nextTask;
-          } else {
-            finished = true;
-          }
+        const resultData = task.result && typeof task.result === "object" ? task.result : {};
+        if (task.task_type === "autonomous_engineering.cleanup_snapshot") {
+          if (Number.isSafeInteger(Number(resultData.total_count))) totalRuns = Number(resultData.total_count);
+          if (Number.isSafeInteger(Number(resultData.candidate_count))) candidateCount = Number(resultData.candidate_count);
+          if (Number.isSafeInteger(Number(resultData.preserved_count))) preservedTotal = Number(resultData.preserved_count);
+        } else if (task.task_type === "autonomous_engineering.cleanup_batch") {
+          deletedTotal += Number(resultData.deleted_count || 0);
+          preservedTotal += Number(resultData.preserved_count || 0);
+          if (Number.isSafeInteger(Number(resultData.total_count))) totalRuns = Number(resultData.total_count);
+          if (Number.isSafeInteger(Number(resultData.candidate_count))) candidateCount = Number(resultData.candidate_count);
+        }
+        const nextTask = Number(resultData.next_task_id || 0);
+        if (nextTask) {
+          currentTaskId = nextTask;
+        } else {
+          finished = true;
         }
       }
       status.textContent = "پاک‌سازی تکمیل شد؛ " + deletedTotal +
-        " اجرا حذف شد و " + preservedTotal + " اجرا حفظ شد از مجموع " + totalRuns + " اجرا.";
+        " اجرا حذف شد و " + preservedTotal + " اجرا حفظ شد از مجموع " + totalRuns +
+        " اجرا (" + candidateCount + " نامزد حذف).";
       setMessage(status.textContent, "success");
       await refreshRuns();
     } catch (error) {
