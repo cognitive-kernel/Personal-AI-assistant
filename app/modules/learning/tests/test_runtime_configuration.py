@@ -122,7 +122,7 @@ def test_public_task_cancel_callback_validates_and_delegates(monkeypatch):
 
 
 def test_public_task_cancel_callback_uses_explicit_host_runtime(monkeypatch):
-    from app.modules.learning.api import handle_task_cancelled
+    from learning_module.api import handle_task_cancelled
     from learning_module.infrastructure import database
 
     runtime = object()
