@@ -152,11 +152,6 @@ def _workspace(path: str | Path) -> Path:
     return root
 
 
-def _bounded_output(value: bytes) -> tuple[str, bool]:
-    overflow = len(value) > _OUTPUT_LIMIT
-    return value[:_OUTPUT_LIMIT].decode("utf-8", errors="replace"), overflow
-
-
 def _run_workspace(
     workspace: str | Path,
     *,
