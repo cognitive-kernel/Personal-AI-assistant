@@ -40,30 +40,24 @@
 
 در commit `5a9cd68d`، workflow اصلاح شد تا تست کامل پروژه فقط زمانی اجرا شود که مقدار `standalone = true` در manifest تمام ماژول‌ها تأیید شود. اکنون هر ۱۷ ماژول `standalone = false` دارند؛ بنابراین تست کامل پروژه skip می‌شود. موفقیت تست مستقل هر ماژول به‌تنهایی تکمیل معیارهای استقلال نیست.
 
-### بررسی دستی runtime — blockerهای اصلی
+### بررسی دستی runtime — وضعیت فعلی پس از PR #973
 
-بررسی `app/main.py` و adapterهای آن نشان داد orchestration مربوط به Task Runtime هنوز کاملاً به مرز بیرونی منتقل نشده است. ممیزی دستی ۸ مسیر زیر را به‌عنوان blocker ثبت می‌کند:
+- `app/main.py` همچنان Host composition root است و از `discover_task_handlers` برای ساخت map تنظیمات endpointهای HTTP نسخه‌دار از manifest ماژول‌ها استفاده می‌کند؛ این map حاوی callableهای Python نیست.
+- حالت embedded همچنان default است و `start_worker_lanes()` worker threadها را در process میزبان اجرا می‌کند؛ این رفتار برای سازگاری حفظ شده است.
+- در حالت external، Host laneهای embedded را شروع نمی‌کند. process مستقل Task Runtime باید با `task-runtime-worker` اجرا شود و config صریح `TASK_RUNTIME_TASK_LANES_JSON` یا `TASK_RUNTIME_TASK_HANDLERS_JSON` را دریافت کند.
+- پس از PR #973، launcher repository-level فقط compatibility wrapper است؛ process خارجی دیگر `app.host.module_registry` یا `app.modules.*` را import/discover نمی‌کند.
+- هیچ callable handler از Host به Task Runtime داده نمی‌شود؛ dispatch به ماژول مالک از طریق HTTP endpoint نسخه‌دار انجام می‌شود.
+- FastAPI lifespan در Host، `_host_runtime_maintenance_loop` را راه‌اندازی می‌کند؛ loop هر ۶۰ ثانیه `_maintain_host_runtime` را اجرا می‌کند که maintenance مربوط به Learning و cleanup مربوط به Sandbox را فراخوانی می‌کند. این چرخه فعال است، اما ownership آن هنوز در Host قرار دارد و باید با lifecycle متعلق به ماژول‌های مالک جایگزین شود.
+- shutdown فعلی Host، worker laneهای embedded را با timeout متوقف می‌کند؛ supervisor مستقل، health-based restart و پذیرش crash/recovery چندپردازه هنوز وجود ندارد.
 
-- `app/main.py`: ساخت workerهای Task Runtime، ثبت callableهای دامنه و تزریق callbackهای maintenance.
-- `app/host/adapters/learning/learning_tasks.py`: تزریق Task Runtime و connection به handlerهای Learning.
-- `app/host/adapters/learning/review_tasks.py`: اجرای درون‌پردازه‌ای handlerهای review.
-- `app/host/adapters/learning/curriculum_tasks.py`: wrapper و monkey-patch اجرای curriculum.
-- `app/host/adapters/learning/knowledge_graph_tasks.py`: اجرای منطق graph در Host.
-- `app/host/adapters/knowledge/lifecycle_tasks.py`: اجرای task اعتبارسنجی Knowledge در Host.
-- `app/host/adapters/knowledge/verification_tasks.py`: ترکیب Knowledge با سرویس‌های Host.
-- `app/host/adapters/sandbox_tasks.py`: تزریق Task Manager متعلق به Host به Sandbox.
-- `sandbox_language_handler` و `factual_verification_handler` نیز به‌صورت callable محلی وارد registry می‌شوند.
-- Host هنوز `TaskRuntime` را مستقیماً می‌سازد و callbackهای maintenance/cleanup را به worker تزریق می‌کند.
-- fallback مربوط به dead-letter نیز با callable محلی ساخته می‌شود.
-- این موارد باید به endpointهای HTTP نسخه‌دار، CLI/subprocess یا فایل تبادلی نسخه‌دار منتقل شوند. Host فقط باید manifestها را کشف کند، endpoint config را بدهد و lifecycle را مدیریت کند.
+### وضعیت Task Runtime پس از PR #973
 
-### وضعیت Task Runtime
-
-- API مستقل `task_runtime.api.create_app()` و `create_router()` اضافه شده است.
-- اجرای مستقل از طریق `python -m task_runtime` با پیش‌فرض loopback و پورت 8081 فراهم شده است.
-- `task_runtime.api.start_workers()` و `stop_workers()` برای مالکیت lifecycle workerها اضافه شده‌اند؛ این API فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callableهای Host را رد می‌کند.
-- تست‌های مستقل این ماژول و تست Host composition موفق‌اند.
-- این قابلیت‌ها هنوز جایگزین worker orchestration درون‌پردازه‌ای `app/main.py` نشده‌اند؛ بنابراین `standalone = false` باقی می‌ماند.
+- API مستقل `task_runtime.api.create_app()` و `create_router()` حفظ شده است.
+- `task-runtime-worker` entrypoint متعلق به package است و فقط از endpoint configuration صریح JSON استفاده می‌کند.
+- `scripts/run_external_workers.py` compatibility wrapper است و import از Host یا sibling ندارد.
+- worker lifecycle، loopback validation و shutdown timeout در package قرار دارند.
+- Task Runtime همچنان مالک queue، event history، lease/fencing، checkpoint، task controls، worker transport، private SQLite schema و migration history است.
+- حالت embedded پیش‌فرض و Host maintenance loop هنوز مانع پذیرش استقلال عملیاتی کامل هستند؛ بنابراین `standalone = false` باقی می‌ماند.
 
 ### وضعیت داده و migration
 
