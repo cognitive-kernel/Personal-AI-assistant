@@ -215,6 +215,44 @@ def test_docker_adapter_kills_process_when_consent_is_revoked(tmp_path, monkeypa
     assert "consent" in result.reason.lower()
 
 
+def test_docker_adapter_kills_process_when_time_limit_expires(tmp_path, monkeypatch):
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+
+    class FakeProcess:
+        def __init__(self):
+            self.stdout = io.BytesIO()
+            self.stderr = io.BytesIO()
+            self.returncode = None
+            self.killed = False
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self):
+            return self.returncode
+
+        def kill(self):
+            self.killed = True
+            self.returncode = -9
+
+    process = FakeProcess()
+    monkeypatch.setattr(sandbox_client.subprocess, "Popen", lambda *_args, **_kwargs: process)
+    monkeypatch.setattr(sandbox_client, "is_enabled", lambda: True)
+    monkeypatch.setenv("SELF_IMPROVEMENT_DOCKER_EXECUTABLE", sys.executable)
+
+    result = sandbox_client._run_workspace(
+        workspace,
+        image="python:3.12-slim@sha256:" + "a" * 64,
+        command=["python", "-c", "pass"],
+        timeout_seconds=1,
+        max_output_bytes=4096,
+    )
+
+    assert result.status == "timed_out"
+    assert process.killed is True
+
+
 def test_docker_adapter_refuses_to_execute_when_consent_is_inactive(tmp_path, monkeypatch):
     monkeypatch.setenv("SELF_IMPROVEMENT_DOCKER_EXECUTABLE", sys.executable)
     monkeypatch.setenv("SELF_IMPROVEMENT_SANDBOX_ENABLED", "0")
