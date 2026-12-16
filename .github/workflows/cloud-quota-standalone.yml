@@ -7,8 +7,8 @@ on:
       - ".github/workflows/cloud-quota-standalone.yml"
   push:
     branches:
-      - fix/cloud-quota-standalone-core-on-main
-      - refactor/independent-module-layout
+      - main
+      - module/cloud-quota-ci-mainline
     paths:
       - "app/modules/cloud_quota/**"
       - ".github/workflows/cloud-quota-standalone.yml"
