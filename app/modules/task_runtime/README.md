@@ -17,7 +17,7 @@ The former root imports remain compatibility aliases. Implementations live in th
 
 ## Install
 
-Run `python -m pip install .` from this directory. Import the package as `task_runtime`. To install the optional HTTP server, run `python -m pip install '.[http]'`.
+Run `python -m pip install .` from this directory. Import the package as `task_runtime`. To install the optional HTTP server and worker service, run `python -m pip install '.[http]'`.
 
 ## Database ownership
 
@@ -27,46 +27,29 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 ## Integration boundary
 
-The worker-thread scheduler and allow-listed worker are included. `TaskWorker` accepts module-owned `HTTPTaskEndpoint` configuration and dispatches a versioned request containing task type, task ID, worker identity, lease epoch, payload, and checkpoint. It validates the response envelope and maps unavailable endpoints to retryable failures. `task_runtime.api.start_workers()` owns the worker lifecycle and rejects callable handlers; Host passes a JSON-compatible endpoint map discovered from module manifests. The active task families declared by the Learning, Knowledge, Sandbox, Experience, Cloud Resources, Programming, and Research manifests use versioned HTTP endpoints; no Python task-handler callable is passed to Task Runtime.
+The worker-thread scheduler and allow-listed worker are included. `TaskWorker` accepts module-owned `HTTPTaskEndpoint` configuration and dispatches a versioned request containing task type, task ID, worker identity, lease epoch, payload, and checkpoint. It validates the response envelope and maps unavailable endpoints to retryable failures. `task_runtime.api.start_workers()` owns the worker lifecycle and rejects callable handlers; Host composition may pass only a JSON-compatible endpoint map discovered from module manifests. Active task families use versioned HTTP endpoints; no Python task-handler callable is passed to Task Runtime.
 
 The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
 
-The module remains `standalone = false` until all module-independence acceptance gates pass. Queue storage, API, authentication, mutation guard, scripts, tests, and SQLite schema are module-owned. Current Host composition discovers task handlers from module manifests and passes external HTTP endpoint configuration to Task Runtime; the listed task families no longer require in-process callable handlers. Remaining Host composition debt is limited to startup/maintenance orchestration (including a Learning maintenance function that is currently not scheduled) and direct startup invocation of Sandbox's public terminal-container cleanup API. These are not Task Runtime task-handler registrations, but they still need an explicit lifecycle/ownership review. The optional legacy importer remains available for a pre-existing queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item.
+The module remains `standalone = false` until all module-independence acceptance gates pass. Queue storage, API, authentication, mutation guard, scripts, tests, and SQLite schema are module-owned. Host composition still owns embedded-mode startup and maintenance orchestration (including a Learning maintenance function that is currently not scheduled and Sandbox terminal-container cleanup invoked through its public API). Those lifecycle responsibilities require a separate ownership migration. The optional legacy importer remains available for a pre-existing queue store; it is not required for a fresh installation. Cross-platform crash/restart acceptance remains an operational verification item.
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. Run `python -m task_runtime` to start the standalone HTTP service; it listens on `127.0.0.1:8081` by default and accepts `TASK_RUNTIME_API_HOST` / `TASK_RUNTIME_API_PORT` overrides. `task_runtime.api.start_workers()` and `stop_workers()` own the worker lifecycle. Host may supply only a JSON-compatible mapping of task types to external HTTP endpoint configuration; callable handlers and Host maintenance callbacks are rejected. The configuration contract and environment variables are documented in the `[worker]` section of `module.toml`.
-
-## Tests
-
-Run `python -m pytest tests`.
-
-
-## Host compatibility
-
-The legacy `app.task_manager`, queue-store, lease-manager and control-manager imports now delegate to this module's application/domain/infrastructure APIs. They no longer use the Host-wide SQLite database; Task Runtime owns its queue, leases, checkpoints and events through `TASK_RUNTIME_DB_PATH`.
+Install `python -m pip install '.[http]'` to use `task_runtime.api.create_app()` or `task_runtime.api.create_router()`. Both use the Task Runtime module's own queue manager, task-type policy, and loopback/bearer authentication. Run `python -m task_runtime` to start the standalone HTTP API; it listens on `127.0.0.1:8081` by default and accepts `TASK_RUNTIME_API_HOST` / `TASK_RUNTIME_API_PORT` overrides.
 
 ## Dedicated worker process (opt-in)
 
-The Host can leave worker execution to a separate Task Runtime process. Set
-`TASK_RUNTIME_WORKER_MODE=external` in the Host environment; this suppresses
-only the embedded worker lanes and preserves the existing embedded default for
-backwards compatibility. Start the dedicated process from the repository root:
+The Host may leave worker execution to a separate Task Runtime process by setting `TASK_RUNTIME_WORKER_MODE=external`. This suppresses only embedded worker lanes; embedded mode remains the default for backwards compatibility.
 
-```bash
-python scripts/run_external_workers.py
-```
+Install the Task Runtime distribution with its HTTP extra in the worker environment, then configure the worker process with:
 
-The service binds to loopback only (default `127.0.0.1:8081`). Configure
-`TASK_RUNTIME_SERVICE_HOST` only with a loopback address and
-`TASK_RUNTIME_SERVICE_PORT` for the port. The Host and worker service MUST use
-the same absolute `TASK_RUNTIME_DB_PATH` and `TASK_RUNTIME_LOCK_PATH`; do not
-run them against different queue databases. Both processes must use the same
-module API origins and authentication environment variables. Module execution
-continues through manifest-declared versioned HTTP endpoints; no Python
-callables are transferred between processes.
+- `TASK_RUNTIME_TASK_LANES_JSON`: versioned lane configuration; or `TASK_RUNTIME_TASK_HANDLERS_JSON`: a task-type-to-HTTP-endpoint mapping.
+- `TASK_RUNTIME_DB_PATH` and `TASK_RUNTIME_LOCK_PATH`: the same absolute paths used by the Host.
+- Module API origins and the corresponding token environment variables.
+- Optional `TASK_RUNTIME_SERVICE_HOST` (loopback only, default `127.0.0.1`), `TASK_RUNTIME_SERVICE_PORT` (default `8081`), and worker count/poll/lease settings.
 
-This is an opt-in process boundary, not yet a complete production supervisor:
-deployment automation, health-based restart policy, Windows service registration,
-and end-to-end multi-process crash/recovery acceptance remain required before
-external mode can become the default.
+Start the worker service with the module-owned `task-runtime-worker` console entrypoint. It reads only the explicit JSON endpoint configuration and Task Runtime settings; it does not import the Host, inspect sibling module packages, or discover task handlers itself. The repository-level `python scripts/run_external_workers.py` command remains a compatibility wrapper and requires the Task Runtime distribution to be installed in the active environment.
+
+The Host and worker service MUST use the same absolute queue database and lock paths; do not run them against different queue databases. Module execution continues through manifest-declared versioned HTTP endpoints; no Python callables are transferred between processes.
+
+This is an opt-in process boundary, not yet a complete production supervisor: deployment automation, health-based restart policy, Windows service registration, and end-to-end multi-process crash/recovery acceptance remain required before external mode can become the default.
