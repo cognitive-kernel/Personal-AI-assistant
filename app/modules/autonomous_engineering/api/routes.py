@@ -284,6 +284,7 @@ def build_autonomous_engineering_router(
         required = {"contract_version", "task_type", "task_id", "worker_id", "lease_epoch", "payload", "checkpoint"}
         supported_types = {
             "autonomous_engineering.cleanup_runs",
+            "autonomous_engineering.cleanup_snapshot",
             "autonomous_engineering.cleanup_batch",
         }
         if not isinstance(request, dict) or set(request) != required:
