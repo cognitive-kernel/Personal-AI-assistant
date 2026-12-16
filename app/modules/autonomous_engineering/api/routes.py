@@ -239,22 +239,97 @@ def build_autonomous_engineering_router(
 
     exports["autonomous_engineering_runs"] = autonomous_engineering_runs
 
-    @router.delete("/runs")
+    @router.delete("/runs", status_code=202)
     def delete_all_autonomous_engineering_runs(confirm: bool = False) -> dict[str, Any]:
-        return resolve_dependency("_run_operations").delete_completed_runs(
-            confirm=confirm,
-            _authenticated_gh=resolve_dependency("_authenticated_gh"),
-            _github_api_json=resolve_dependency("_github_api_json"),
-            _verified_workflow_run=resolve_dependency("_verified_workflow_run"),
-            _run=resolve_dependency("_run"),
-            _repository=resolve_dependency("_repository"),
-            _workflow=resolve_dependency("_WORKFLOW"),
-            _require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
-                "_github_adapter"
-            ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
-        )
+        if confirm is not True:
+            raise HTTPException(status_code=422, detail="برای حذف گروهی سوابق، تأیید صریح لازم است.")
+        client = resolve_dependency("_task_runtime_client")
+        try:
+            task = client.create_managed_task(
+                "autonomous_engineering.cleanup_runs",
+                {"confirm": True},
+                dedupe_key=f"autonomous-engineering:cleanup-runs:{uuid.uuid4().hex}",
+            )
+        except client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Task Runtime برای پاک‌سازی پایدار در دسترس نیست.") from exc
+        return {
+            "contract_version": 1,
+            "task_id": task["id"],
+            "task_type": task["task_type"],
+            "status": task["status"],
+            "message": "پاک‌سازی پایدار در صف Task Runtime ثبت شد.",
+        }
 
     exports["delete_all_autonomous_engineering_runs"] = delete_all_autonomous_engineering_runs
+
+    @router.get("/runs/cleanup/{task_id}")
+    def get_autonomous_engineering_cleanup_status(task_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
+        client = resolve_dependency("_task_runtime_client")
+        try:
+            task = client.get_task(task_id)
+        except client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="وضعیت پاک‌سازی از Task Runtime دریافت نشد.") from exc
+        if task is None or task.get("task_type") != "autonomous_engineering.cleanup_runs":
+            raise HTTPException(status_code=404, detail="عملیات پاک‌سازی پیدا نشد.")
+        return {"contract_version": 1, "task": task}
+
+    exports["get_autonomous_engineering_cleanup_status"] = get_autonomous_engineering_cleanup_status
+
+    @router.post("/v1/tasks/execute")
+    def execute_autonomous_engineering_task(request: dict[str, Any]) -> dict[str, Any]:
+        required = {"contract_version", "task_type", "task_id", "worker_id", "lease_epoch", "payload", "checkpoint"}
+        if not isinstance(request, dict) or set(request) != required:
+            raise HTTPException(status_code=422, detail="ساختار درخواست اجرای Task معتبر نیست.")
+        if request.get("contract_version") != 1 or request.get("task_type") != "autonomous_engineering.cleanup_runs":
+            raise HTTPException(status_code=422, detail="نوع یا نسخه Task پشتیبانی نمی‌شود.")
+        if (
+            type(request.get("task_id")) is not int or request["task_id"] < 1
+            or not isinstance(request.get("worker_id"), str) or not request["worker_id"].strip()
+            or type(request.get("lease_epoch")) is not int or request["lease_epoch"] < 1
+            or not isinstance(request.get("payload"), dict)
+            or (request.get("checkpoint") is not None and not isinstance(request["checkpoint"], dict))
+        ):
+            raise HTTPException(status_code=422, detail="شناسه یا داده‌های اجرای Task معتبر نیستند.")
+
+        client = resolve_dependency("_task_runtime_client")
+
+        def save_checkpoint(value: dict[str, Any]) -> dict[str, Any]:
+            try:
+                saved = client.save_checkpoint(
+                    request["task_id"], request["worker_id"], request["lease_epoch"], value
+                )
+            except client.TaskRuntimeUnavailable as exc:
+                raise HTTPException(status_code=503, detail="ذخیره Checkpoint در Task Runtime ناموفق بود.") from exc
+            if saved.get("status") in {"paused", "cancelled"}:
+                raise HTTPException(
+                    status_code=409,
+                    detail={"error_code": "task_interrupted", "message": "Task متوقف یا لغو شد."},
+                )
+            return saved
+
+        from ..application.cleanup_tasks import handle_cleanup_task
+        try:
+            result = handle_cleanup_task(
+                request["payload"],
+                request["checkpoint"],
+                authenticated_gh=resolve_dependency("_authenticated_gh"),
+                github_api_json=resolve_dependency("_github_api_json"),
+                verified_workflow_run=resolve_dependency("_verified_workflow_run"),
+                run_command=resolve_dependency("_run"),
+                repository=resolve_dependency("_repository"),
+                workflow=resolve_dependency("_WORKFLOW"),
+                require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
+                    "_github_adapter"
+                ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
+                save_checkpoint=save_checkpoint,
+            )
+        except HTTPException as exc:
+            if exc.status_code in {404, 409, 413, 422}:
+                raise
+            raise HTTPException(status_code=503, detail="اجرای پاک‌سازی با خطای موقت متوقف شد؛ Task قابل بازیابی است.") from exc
+        return {"contract_version": 1, "result": result}
+
+    exports["execute_autonomous_engineering_task"] = execute_autonomous_engineering_task
 
     @router.get("/runs/{run_id}/logs")
     def autonomous_engineering_run_logs(run_id: Annotated[int, ApiPath(ge=1)]) -> dict[str, Any]:
