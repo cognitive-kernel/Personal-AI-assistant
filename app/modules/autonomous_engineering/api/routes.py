@@ -269,7 +269,10 @@ def build_autonomous_engineering_router(
             task = client.get_task(task_id)
         except client.TaskRuntimeUnavailable as exc:
             raise HTTPException(status_code=503, detail="وضعیت پاک‌سازی از Task Runtime دریافت نشد.") from exc
-        if task is None or task.get("task_type") != "autonomous_engineering.cleanup_runs":
+        if task is None or task.get("task_type") not in {
+            "autonomous_engineering.cleanup_runs",
+            "autonomous_engineering.cleanup_batch",
+        }:
             raise HTTPException(status_code=404, detail="عملیات پاک‌سازی پیدا نشد.")
         return {"contract_version": 1, "task": task}
 
@@ -278,9 +281,17 @@ def build_autonomous_engineering_router(
     @router.post("/v1/tasks/execute")
     def execute_autonomous_engineering_task(request: dict[str, Any]) -> dict[str, Any]:
         required = {"contract_version", "task_type", "task_id", "worker_id", "lease_epoch", "payload", "checkpoint"}
+        supported_types = {
+            "autonomous_engineering.cleanup_runs",
+            "autonomous_engineering.cleanup_batch",
+        }
         if not isinstance(request, dict) or set(request) != required:
             raise HTTPException(status_code=422, detail="ساختار درخواست اجرای Task معتبر نیست.")
-        if type(request.get("contract_version")) is not int or request["contract_version"] != 1 or request.get("task_type") != "autonomous_engineering.cleanup_runs":
+        if (
+            type(request.get("contract_version")) is not int
+            or request["contract_version"] != 1
+            or request.get("task_type") not in supported_types
+        ):
             raise HTTPException(status_code=422, detail="نوع یا نسخه Task پشتیبانی نمی‌شود.")
         if (
             type(request.get("task_id")) is not int or request["task_id"] < 1
@@ -307,22 +318,69 @@ def build_autonomous_engineering_router(
                 )
             return saved
 
-        from ..application.cleanup_tasks import handle_cleanup_task
+        def create_managed_task(
+            task_type: str,
+            payload: dict[str, Any],
+            *,
+            dedupe_key: str,
+            parent_context: dict[str, Any],
+            expected_task_type: str,
+            expected_payload: dict[str, Any],
+            max_attempts: int = 3,
+        ) -> dict[str, Any]:
+            try:
+                return client.create_managed_task(
+                    task_type,
+                    payload,
+                    dedupe_key=dedupe_key,
+                    parent_context=parent_context,
+                    expected_task_type=expected_task_type,
+                    expected_payload=expected_payload,
+                    max_attempts=max_attempts,
+                )
+            except client.TaskRuntimeUnavailable as exc:
+                raise HTTPException(status_code=503, detail="ثبت batch در Task Runtime ناموفق بود؛ عملیات قابل بازیابی است.") from exc
+
+        from ..application.cleanup_tasks import (
+            BATCH_TASK_TYPE,
+            TASK_TYPE,
+            handle_cleanup_batch,
+            handle_cleanup_task,
+        )
         try:
-            result = handle_cleanup_task(
-                request["payload"],
-                request["checkpoint"],
-                authenticated_gh=resolve_dependency("_authenticated_gh"),
-                github_api_json=resolve_dependency("_github_api_json"),
-                verified_workflow_run=resolve_dependency("_verified_workflow_run"),
-                run_command=resolve_dependency("_run"),
-                repository=resolve_dependency("_repository"),
-                workflow=resolve_dependency("_WORKFLOW"),
-                require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
-                    "_github_adapter"
-                ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
-                save_checkpoint=save_checkpoint,
-            )
+            if request["task_type"] == TASK_TYPE:
+                result = handle_cleanup_task(
+                    request["payload"],
+                    request["checkpoint"],
+                    task_id=request["task_id"],
+                    worker_id=request["worker_id"],
+                    lease_epoch=request["lease_epoch"],
+                    authenticated_gh=resolve_dependency("_authenticated_gh"),
+                    github_api_json=resolve_dependency("_github_api_json"),
+                    workflow=resolve_dependency("_WORKFLOW"),
+                    require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
+                        "_github_adapter"
+                    ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
+                    create_managed_task=create_managed_task,
+                    save_checkpoint=save_checkpoint,
+                )
+            elif request["task_type"] == BATCH_TASK_TYPE:
+                result = handle_cleanup_batch(
+                    request["payload"],
+                    request["checkpoint"],
+                    task_id=request["task_id"],
+                    worker_id=request["worker_id"],
+                    lease_epoch=request["lease_epoch"],
+                    get_task=client.get_task,
+                    authenticated_gh=resolve_dependency("_authenticated_gh"),
+                    verified_workflow_run=resolve_dependency("_verified_workflow_run"),
+                    run_command=resolve_dependency("_run"),
+                    repository=resolve_dependency("_repository"),
+                    create_managed_task=create_managed_task,
+                    save_checkpoint=save_checkpoint,
+                )
+            else:
+                raise HTTPException(status_code=422, detail="Task type is not handled by Autonomous Engineering.")
         except HTTPException as exc:
             if exc.status_code in {404, 409, 413, 422}:
                 raise
