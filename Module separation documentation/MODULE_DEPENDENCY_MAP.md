@@ -232,3 +232,19 @@
 **شواهد Learning:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **282 تست** و core smoke test موفق در [run #48128038723](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038723). Learning Host composition/review integration، Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
 **محدوده شواهد:** Host legacy schema registry هنوز 40 fingerprint یکتا در برابر انتظار 38 و جدول باقی‌مانده Self Improvement را گزارش می‌کند؛ migration ownership و integration graph کل مخزن هنوز تکمیل نشده است.
+
+
+## یال‌های وابستگی ممیزی‌شده — Self Improvement (PR #971)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `self_improvement` core | Python standard library | runtime | proposal lifecycle، Git orchestration، HTTP consent client و subprocess | بله | بدون Host یا Sandbox Python import |
+| `self_improvement.infrastructure.sandbox_client` | Sandbox consent HTTP contract v1 | optional service | دریافت وضعیت consent و runtime از `GET /api/sandbox/consent` | بله | HTTP client متعلق به Self Improvement؛ timeout محدود، عدم دنبال‌کردن redirect و اعتبارسنجی contract version |
+| `self_improvement.infrastructure.sandbox_client` | Docker executable و digest-pinned official Python image | optional external executable/runtime | اجرای syntax/behavior checks کاندیدا در container | بله، با consent صریح | `shell=False`، بدون network، workspace فقط‌خواندنی، محدودیت منابع و سقف ترکیبی stdout/stderr؛ overflow/timeout/revocation موجب توقف process می‌شود |
+| `self_improvement` | `SELF_IMPROVEMENT_DB_PATH` | persistence | proposal ledger و immutable event history | بله | SQLite خصوصی و migration متعلق به ماژول؛ PR #971 schema را تغییر نداد |
+| Host Self Improvement adapter | public Self Improvement service/API | composition boundary | mount و اتصال UI/HTTP به سرویس دامنه | بله | Host composition باقی است؛ package دامنه Host را import نمی‌کند |
+| Self Improvement | Sandbox private Python package/DB | direct import/database access | هیچ‌کدام | ممنوع | ارتباط فقط از Sandbox HTTP contract؛ بدون دسترسی مستقیم به DB همسایه |
+
+**شواهد PR #971:** check-runs روی head دقیق `f78825b2c8ae5539ec90e33662228c2d6b29614a` شامل ۳۳ موفق، ۴ skipped، صفر failure و صفر check ناتمام بود. تست مستقل هر ۱۷ ماژول، Self Improvement clean-install/test در Windows، Host composition مرتبط، CodeQL، audit و pip-audit موفق شدند. Full project acceptance و Full Windows suite طبق سیاست توسعه skipped ماندند.
+
+**محدوده شواهد:** این تغییر bounded-output و Windows package isolation را تثبیت می‌کند؛ پذیرش end-to-end Sandbox، lifecycle مستقل Host و عملیاتی‌بودن کل ماژول را اثبات نمی‌کند. `standalone=false` حفظ می‌شود.

@@ -2350,3 +2350,24 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 - بسته‌بندی و تست مستقل Quality در Linux و Windows هرکدام با ۶۷ تست موفق تأیید شده است؛ این گیت‌ها استقلال نهایی Host/process/lifecycle را اثبات نمی‌کنند. `standalone=false` حفظ می‌شود.
 
 - PR #969 در commit `bfc32cacadafb50cc3c2832bfc260b77864031ce` ادغام شد؛ builder و CLI داوری انسانی به distribution منتقل شدند و اسکریپت repository-level فقط wrapper است.
+
+
+## 2026-12-16 — Self Improvement: bounded execution output و Windows clean install (PR #971)
+
+- PR: [#971](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/971)
+- Merge commit در `main`: `636886b59f2578dbeb838b3ba8574616e0e7fea3`
+- Head بررسی‌شده پیش از merge: `f78825b2c8ae5539ec90e33662228c2d6b29614a`
+- دامنه تغییر: `app/modules/self_improvement/infrastructure/sandbox_client.py`، تست‌های Sandbox/packaging، workflow مستقل Windows و مالکیت workflow در migration inventory.
+- خروجی stdout و stderr با دو reader هم‌زمان drain می‌شود؛ سقف byte بین هر دو stream مشترک است و با عبور از سقف process متوقف می‌شود. timeout و revocation/unavailable شدن consent نیز process را خاتمه می‌دهند.
+- تست‌های هدفمند overflow، kill process، timeout، consent revocation و portability fixtureها اضافه/اصلاح شدند.
+- workflow ویندوز package را خارج از checkout نصب می‌کند و تست‌های کامل همان ماژول را اجرا می‌کند؛ job موفق بود.
+- نتیجه exact-head: ۳۳ check موفق، ۴ skipped، بدون failure و بدون check ناتمام. ۱۷/۱۷ job تست مستقل ماژول‌ها و Host compositionهای مرتبط موفق بودند.
+- Full project acceptance suite و Full Windows suite عمداً skipped ماندند؛ این PR Full Test Suite اجرا نکرد.
+- هیچ schema یا migration دیتابیسی در این PR تغییر نکرد.
+- وضعیت پذیرش: **بسته‌بندی و تست مستقل Windows انجام‌شده؛ استقلال عملیاتی کامل هنوز پذیرفته نشده است.** `standalone=false` باقی می‌ماند.
+
+### گیت‌های باز Self Improvement
+1. تست end-to-end Sandbox HTTP consent در حالت فعال، غیرفعال، timeout و unavailable روی سرویس واقعی/محیط integration.
+2. اثبات lifecycle و process isolation مستقل از Host؛ Host فقط composition root بماند.
+3. تست crash/restart، shutdown، recovery و اجرای عملیاتی Docker در سیستم‌عامل‌های پشتیبانی‌شده.
+4. پذیرش Host consumer و قراردادهای نسخه‌دار قبل از هر تغییر `standalone=true`.

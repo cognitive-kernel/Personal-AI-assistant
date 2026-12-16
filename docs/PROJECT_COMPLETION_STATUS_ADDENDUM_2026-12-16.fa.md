@@ -1,4 +1,4 @@
-# الحاقیه وضعیت پروژه Personal AI Assistant — پس از ادغام Experience
+# الحاقیه وضعیت پروژه Personal AI Assistant — به‌روزرسانی پس از PR #971
 
 تاریخ: 2026-12-16  
 شاخه مبنا: `main`  
@@ -75,7 +75,7 @@
 | quality | بسته مستقل، دو CLI، benchmark و DB خصوصی؛ Linux و Windows هرکدام ۶۷ تست موفق؛ worksheet داوری انسانی داخل package | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
 | research | HTTPS discovery، SSRF/DNS checks و task APIs | آزمون امنیت شبکه و پذیرش عملیاتی |
 | sandbox | runner محدود، consent و HTTP API اختیاری | clean-install و اجرای مستقل Linux/Windows و operational acceptance |
-| self_improvement | proposal ledger و lifecycle کنترل تغییرات | integration و اجرای کنترل‌شده |
+| self_improvement | proposal ledger و lifecycle کنترل تغییرات؛ اجرای Docker با سقف ترکیبی واقعی stdout/stderr، توقف process در overflow/timeout/revocation و clean-install مستقل Windows | پذیرش کامل قرارداد Sandbox فعال/غیرفعال، Host consumer، lifecycle/process isolation و اجرای عملیاتی |
 | storage | migration، backup/restore و integrity | restore واقعی و پوشش کامل مالکیت storeها |
 | task_runtime | queue پایدار، worker، lease، checkpoint و fencing | lifecycle چندفرایندی، restart و جداسازی کامل از Host |
 
@@ -132,3 +132,25 @@
 - مبنای این الحاقیه پس از ادغام PR #969 به commit `bfc32cacadafb50cc3c2832bfc260b77864031ce` به‌روزرسانی شد.
 - Quality از نظر بسته‌بندی و تست مستقل Linux/Windows تأیید شده است، اما هنوز standalone نیست.
 - در زمان این ثبت، هر ۱۷ ماژول همچنان باید از نظر process isolation، lifecycle، قراردادهای فعال/غیرفعال، مالکیت داده و recovery پذیرش شوند؛ Full Test Suite اجرا نشده است.
+
+
+## آخرین به‌روزرسانی پس از ادغام PR #971 — ۲۰۲۶-۱۲-۱۶
+
+- [PR #971](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/971) با روش squash در `main` ادغام شد.
+- commit ادغام: `636886b59f2578dbeb838b3ba8574616e0e7fea3`؛ head دقیق بررسی‌شده: `f78825b2c8ae5539ec90e33662228c2d6b29614a`.
+- در `self_improvement.infrastructure.sandbox_client` خروجی stdout و stderr هم‌زمان drain می‌شود و هر دو از یک سقف byte مشترک استفاده می‌کنند؛ overflow باعث kill شدن process می‌شود و خروجی نگهداری‌شده از سقف عبور نمی‌کند.
+- timeout و لغو/نامعتبرشدن consent حین اجرا نیز process را متوقف می‌کنند. در صورت خطای خواندن stream یا ناتمام‌ماندن reader، نتیجه به‌صورت fail-closed گزارش می‌شود.
+- fixtureهای بسته‌بندی برای newline واقعی و قابل‌حمل اصلاح شدند.
+- workflow ویندوز، فقط package مربوط به Self Improvement را خارج از checkout نصب می‌کند و تست‌های ماژول را اجرا می‌کند؛ job مربوطه موفق شد.
+- در check-runs مربوط به head دقیق PR، ۳۳ check موفق و ۴ check به‌صورت skipped ثبت شدند؛ هیچ failure یا check ناتمام وجود نداشت. تست مستقل هر ۱۷ ماژول و Host compositionهای مرتبط موفق بودند.
+- Full project acceptance suite و Full Windows test suite عمداً skipped ماندند؛ هیچ Full Test Suite اجرا نشد.
+- این PR schema یا migration دیتابیس را تغییر نداد؛ مالکیت دیتابیس خصوصی Self Improvement بدون تغییر باقی ماند.
+- `standalone=false` حفظ شد. نصب و تست package در Windows و موفقیت ماتریس CI به‌تنهایی پذیرش process/lifecycle، Host consumers و قرارداد عملیاتی فعال/غیرفعال را اثبات نمی‌کند.
+
+### وضعیت جاری Self Improvement
+
+**انجام‌شده:** بسته‌بندی مستقل، ledger و lifecycle proposal، client نسخه‌دار HTTP برای consent، اجرای Docker با محدودیت‌های امنیتی، سقف خروجی ترکیبی، توقف process در overflow/timeout/revocation، تست‌های هدفمند و clean-install/test در Windows.
+
+**در حال انجام:** اثبات end-to-end ارتباط با Sandbox واقعی در حالت فعال و غیرفعال، پذیرش Host adapter و جداسازی کامل lifecycle اجرایی از Host.
+
+**باقی‌مانده:** تست عملیاتی Docker و Sandbox در محیط پشتیبانی‌شده، سناریوهای crash/restart و shutdown، بررسی recovery و پذیرش نهایی تمام قراردادها. تا بسته‌شدن این موارد، `standalone=false` باقی می‌ماند.
