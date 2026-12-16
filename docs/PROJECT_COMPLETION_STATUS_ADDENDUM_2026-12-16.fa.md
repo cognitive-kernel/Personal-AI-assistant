@@ -2,7 +2,7 @@
 
 تاریخ: 2026-12-16  
 شاخه مبنا: `main`  
-آخرین commit مبنا: `e2961618d16ef9b680fa4dcd757755b3caf4c074`
+آخرین commit مبنا: `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d`
 
 این سند مکمل `PROJECT_COMPLETION_STATUS_2026-12-16.fa.md` است و وضعیت جدیدتر را ثبت می‌کند؛ اطلاعات قبلی حذف یا بازنویسی نشده‌اند.
 
@@ -37,6 +37,15 @@
 
 هیچ Full Test Suite پروژه اجرا نشده است.
 
+### PR #967 — پذیرش مستقل Windows برای Quality
+- [PR #967](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/967) با روش squash در `main` ادغام شد.
+- commit ادغام: `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d`.
+- workflow جدید فقط بسته Quality را خارج از checkout کپی و نصب می‌کند؛ Host و sibling modules وارد محیط تست نمی‌شوند.
+- تست‌های مستقل Quality در Windows: **۶۲ passed**؛ [run #49752596366](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366).
+- تناقض مستندات برطرف شد: شواهد قبلی Linux فقط ۵۲ تست را اثبات می‌کرد؛ Windows تا اجرای PR #967 تأییدشده نبود.
+- Full Test Suite پروژه و Full Windows test suite در این PR اجرا نشدند.
+- `standalone=false` حفظ شد؛ تست نصب مستقل به‌تنهایی پذیرش Host consumers و integration را ثابت نمی‌کند.
+
 ## وضعیت ۱۷ ماژول پس از ادغام
 
 | ماژول | تغییر/قابلیت تثبیت‌شده در main | وضعیت باقی‌مانده |
@@ -52,7 +61,7 @@
 | llm_runtime | provider adapters و resource/context guards | آزمون provider واقعی و قرارداد/Host acceptance |
 | platform_adapters | capability discovery و diagnostics | اعتبارسنجی روی میزبان‌های واقعی |
 | programming | task contract و اتصال‌های نسخه‌دار | پذیرش end-to-end با runtime واقعی |
-| quality | بسته مستقل، CLI، benchmark و DB خصوصی | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
+| quality | بسته مستقل، CLI، benchmark، DB خصوصی؛ Linux ۵۲ و Windows ۶۲ تست مستقل موفق | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
 | research | HTTPS discovery، SSRF/DNS checks و task APIs | آزمون امنیت شبکه و پذیرش عملیاتی |
 | sandbox | runner محدود، consent و HTTP API اختیاری | clean-install و اجرای مستقل Linux/Windows و operational acceptance |
 | self_improvement | proposal ledger و lifecycle کنترل تغییرات | integration و اجرای کنترل‌شده |
@@ -66,7 +75,7 @@
 ### انجام‌شده و ادغام‌شده
 - Change-Based Testing و اجرای موازی تست‌های مستقل.
 - جلوگیری از Full Suite در چرخه توسعه میانی و gate کردن پذیرش نهایی.
-- اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage و اکنون Experience.
+- اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage، Experience و گیت clean-install ویندوز Quality.
 - durable cleanup مبتنی بر Task Runtime در Autonomous Engineering.
 - تست‌های مستقل و کنترل‌های امنیتی/کیفی مرتبط با تغییرات فوق.
 
@@ -105,3 +114,10 @@
 - مستندات نصب، اجرا، ارتقا، backup و restore.
 - پذیرش Linux و Windows در دامنه پشتیبانی اعلام‌شده.
 
+
+
+## آخرین وضعیت main — ۲۰۲۶-۱۲-۱۶
+
+- مبنای این الحاقیه پس از ادغام PR #967 به commit `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d` به‌روزرسانی شد.
+- Quality از نظر بسته‌بندی و تست مستقل Linux/Windows تأیید شده است، اما هنوز standalone نیست.
+- در زمان این ثبت، هر ۱۷ ماژول همچنان باید از نظر process isolation، lifecycle، قراردادهای فعال/غیرفعال، مالکیت داده و recovery پذیرش شوند؛ Full Test Suite اجرا نشده است.
