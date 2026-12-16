@@ -100,6 +100,12 @@ jobs:
               and parts[0:2] == ["app", "modules"]
               and parts[2] in modules
           })
+          host_composition_path_owners = {
+              # app.main is the composition root. Ordinary lifecycle adapter
+              # changes select their owning module; import/router graph changes
+              # below still fan out to every module.
+              "app/main.py": {"sandbox"},
+          }
           host_prefix_owners = {
               "app/host/adapters/autonomous_engineering/": {"autonomous_engineering"},
               "app/host/adapters/learning/": {"learning"},
@@ -149,6 +155,7 @@ jobs:
               "app/cloud_quota": {"cloud_quota"},
           }
           test_prefix_owners = {
+              "tests/test_main_startup.py": {"sandbox"},
               "tests/test_cloud_quota": {"cloud_quota"},
               "tests/test_oci_quota": {"cloud_quota"},
               "tests/test_kaggle_quota": {"cloud_quota"},
@@ -231,6 +238,8 @@ jobs:
               for prefix, owners in host_prefix_owners.items():
                   if path.startswith(prefix):
                       selected = sorted(set(selected) | (owners & set(modules)))
+              if path in host_composition_path_owners:
+                  selected = sorted(set(selected) | (host_composition_path_owners[path] & set(modules)))
               for prefix, owners in legacy_prefix_owners.items():
                   if path.startswith(prefix):
                       selected = sorted(set(selected) | (owners & set(modules)))
@@ -244,7 +253,7 @@ jobs:
           global_paths = {
               ".github/workflows/tests.yml",
               ".github/workflows/independent-module-tests.yml",
-              "app/main.py", "app/db.py", "app/schema_registry.py", "app/host/schema_registry.py",
+              "app/db.py", "app/schema_registry.py", "app/host/schema_registry.py",
               "app/config.py", "app/host/adapters/README.md",
               "app/host/adapters/__init__.py", "pyproject.toml",
               "scripts/check_import_cycles.py", "scripts/check_markdown_links.py",
@@ -252,6 +261,23 @@ jobs:
           }
           if any(path in global_paths for path in changed):
               selected = modules
+
+          if "app/main.py" in changed and diff_args is not None:
+              main_diff = subprocess.check_output(
+                  ["git", "diff", "--unified=0", *diff_args, "--", "app/main.py"],
+                  text=True,
+              ).splitlines()
+              changed_main_lines = [
+                  line[1:] for line in main_diff
+                  if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
+              ]
+              if any(
+                  line.lstrip().startswith(("from .modules", "from .host.adapters"))
+                  or "app.include_router(" in line
+                  or "discover_task_handlers(" in line
+                  for line in changed_main_lines
+              ):
+                  selected = modules
 
           unmapped_root_tests = any(
               path.startswith("tests/") and path.endswith(".py")

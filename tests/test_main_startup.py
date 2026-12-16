@@ -24,7 +24,8 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     )
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: 0)
     monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
-    monkeypatch.setattr(main.sandbox_module, "cleanup_terminal_containers", lambda: None)
+    monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: None)
+    monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.backup_scheduler, "start_backup_scheduler", lambda: None)
     monkeypatch.setattr(main, "workers_running", lambda: False)
 
@@ -84,6 +85,9 @@ def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_pat
 def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     started = []
+    maintenance_started = []
+    monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: maintenance_started.append(True))
+    monkeypatch.delenv("SANDBOX_MAINTENANCE_MODE", raising=False)
     reconciliations = []
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: reconciliations.append(True) or 0)
     monkeypatch.setattr(main, "start_worker_lanes", lambda lanes: started.append(lanes))
@@ -91,6 +95,7 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     main.startup()
 
     assert reconciliations == [True]
+    assert maintenance_started == [True]
     assert len(started) == 1
     lanes = started[0]
     by_prefix = {lane["worker_prefix"]: lane for lane in lanes}
@@ -122,6 +127,7 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
     monkeypatch.setattr(
         main.ai_learning_browser_automation, "stop_browser_automation", lambda: None
     )
+    monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(
         main.backup_scheduler, "stop_backup_scheduler", lambda **_kwargs: None
     )
@@ -176,32 +182,11 @@ def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypa
     assert calls == [True]
 
 
-def test_host_runtime_maintenance_retries_sandbox_cleanup(monkeypatch, caplog):
+def test_host_runtime_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
     learning_calls = []
     sandbox_calls = []
 
     monkeypatch.setattr(main, "_maintain_learning_runtime", lambda: learning_calls.append(True))
-    monkeypatch.setattr(
-        main.sandbox_module,
-        "cleanup_terminal_containers",
-        lambda: sandbox_calls.append(True) or (_ for _ in ()).throw(RuntimeError("cleanup failed")),
-    )
-
-    main._maintain_host_runtime()
-
-    assert learning_calls == [True]
-    assert sandbox_calls == [True]
-    assert "Sandbox terminal-container cleanup failed" in caplog.text
-
- 
-def test_host_runtime_maintenance_runs_sandbox_cleanup_after_learning_failure(monkeypatch, caplog):
-    sandbox_calls = []
-
-    monkeypatch.setattr(
-        main,
-        "_maintain_learning_runtime",
-        lambda: (_ for _ in ()).throw(RuntimeError("learning maintenance failed")),
-    )
     monkeypatch.setattr(
         main.sandbox_module,
         "cleanup_terminal_containers",
@@ -210,5 +195,33 @@ def test_host_runtime_maintenance_runs_sandbox_cleanup_after_learning_failure(mo
 
     main._maintain_host_runtime()
 
-    assert sandbox_calls == [True]
-    assert "Learning runtime maintenance failed" in caplog.text
+    assert learning_calls == [True]
+    assert sandbox_calls == []
+
+def test_startup_leaves_sandbox_maintenance_to_external_service(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("SANDBOX_MAINTENANCE_MODE", "external")
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "start_maintenance",
+        lambda: pytest.fail("Host must not start a second Sandbox scheduler."),
+    )
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+    main.shutdown()
+
+
+def test_startup_rejects_unknown_sandbox_maintenance_mode_without_starting_scheduler(monkeypatch, caplog):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("SANDBOX_MAINTENANCE_MODE", "unexpected")
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "start_maintenance",
+        lambda: pytest.fail("Invalid maintenance mode must not start a scheduler."),
+    )
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert "SANDBOX_MAINTENANCE_MODE must be" in caplog.text

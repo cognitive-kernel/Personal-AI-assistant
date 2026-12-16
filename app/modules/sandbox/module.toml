@@ -13,7 +13,7 @@ optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "
 services = ["Docker Engine/CLI (optional; required only when executing container workloads)", "Task Runtime versioned HTTP API (optional; required only for managed task creation and lease/checkpoint operations)"]
 
 [capabilities]
-items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication", "Standalone loopback HTTP service with explicit server extra"]
+items = ["Digest-pinned no-network container execution", "Bounded stdin/output/timeouts", "Versioned HTTP task execution endpoint with module-owned Task Runtime lease and checkpoint client", "Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API", "Orphan cleanup retrieves terminal task IDs through the module-owned Task Runtime HTTP client", "Module-owned opt-in execution consent and audit history", "FastAPI route factory with module-owned Task Runtime HTTP client, consent, configuration and loopback authentication", "Standalone loopback HTTP service with explicit server extra", "Module-owned periodic terminal-container cleanup lifecycle"]
 
 [database]
 engine = "sqlite"
@@ -79,3 +79,14 @@ task_types = ["sandbox.run_python", "sandbox.run_language"]
 token_env = "SANDBOX_API_TOKEN"
 timeout_ms = 150000
 fallback = "retry_task_when_sandbox_endpoint_is_unavailable"
+
+[maintenance]
+entrypoint = "sandbox_runner.application.lifecycle.start_maintenance"
+stop_entrypoint = "sandbox_runner.application.lifecycle.stop_maintenance"
+interval_seconds_default = 60
+first_run = "immediate"
+failure_policy = "log_and_retry_on_next_interval"
+host_mode_env = "SANDBOX_MAINTENANCE_MODE"
+host_mode_default = "embedded"
+host_mode_values = ["embedded", "external"]
+standalone_app_lifecycle = true

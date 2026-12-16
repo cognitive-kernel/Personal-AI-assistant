@@ -3,14 +3,32 @@ from __future__ import annotations
 
 import ipaddress
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from ..application.lifecycle import start_maintenance, stop_maintenance
 from .routes import create_router
 
 
 def create_app() -> FastAPI:
-    application = FastAPI(title="Portable Sandbox Runner", version="1")
+    @asynccontextmanager
+    async def lifespan(_application: FastAPI):
+        start_maintenance()
+        try:
+            yield
+        finally:
+            if not stop_maintenance(timeout=5.0):
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Sandbox maintenance did not stop before the API shutdown deadline."
+                )
+
+    application = FastAPI(
+        title="Portable Sandbox Runner",
+        version="1",
+        lifespan=lifespan,
+    )
     application.include_router(create_router())
 
     @application.get("/healthz")

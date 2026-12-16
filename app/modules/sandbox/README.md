@@ -52,3 +52,20 @@ The core package has no mandatory Python dependencies. Install the HTTP API with
 Run `sandbox-server` or `python -m sandbox_runner`. The standalone service binds only to a loopback IP address (default `127.0.0.1:8015`); non-loopback binding is rejected. Configure an optional bearer token with `SANDBOX_API_TOKEN`.
 
 Run module tests with `python -m pip install '.[test]'` and `python -m pytest -q tests`.
+
+## Module-owned cleanup lifecycle
+
+The Sandbox module owns periodic terminal-container cleanup in
+`application/lifecycle.py`. The first cleanup pass runs immediately, then repeats
+at the configured interval (60 seconds by default). A cleanup failure is logged
+and retried on the next interval; it does not terminate the maintenance thread.
+The standalone FastAPI application's lifespan starts and stops this lifecycle.
+
+When composed inside the Host, `SANDBOX_MAINTENANCE_MODE=embedded` (the default)
+lets Host startup start the Sandbox-owned lifecycle and Host shutdown stop it.
+Set `SANDBOX_MAINTENANCE_MODE=external` when a separate Sandbox service process
+owns cleanup, so the Host does not start a second scheduler. Do not run both
+owners for the same Sandbox/Task Runtime stores.
+
+The lifecycle is module-owned, but deployment-level supervision and cross-process
+crash/restart acceptance remain separate release gates.
