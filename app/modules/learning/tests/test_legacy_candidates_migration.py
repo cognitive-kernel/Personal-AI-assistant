@@ -54,6 +54,6 @@ def test_legacy_chat_candidate_migration_is_idempotent_and_non_destructive(tmp_p
 
 
 def test_public_candidates_api_exports_module_owned_legacy_migration():
-    from app.modules.learning.api.candidates import migrate_legacy_candidates
+    from learning_module.api.candidates import migrate_legacy_candidates
 
     assert callable(migrate_legacy_candidates)
