@@ -190,4 +190,24 @@
 - Issue [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): برنامه پذیرش نهایی هنوز باز است؛ شامل dashboard فارسی/RTL و accessible، parity عملکردی و browser tests، API/architecture contracts، کیفیت و provenance یادگیری، اثبات persistent learning، crash/restart و backup/restore، review امنیتی #52، ارزیابی انسانی/مدلی و مستندات release.
 - Workflow مربوط به Autonomous Engineering در pushهای شاخه feature همچنان یک run با نتیجه failure و بدون job ثبت‌شده نشان داده است؛ نمونه ثبت‌شده [run #49766256712](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49766256712). این run جزو checkهای لازم PR #973 نبود و نیازمند بررسی مستقل trigger/job admission است.
 - چرخه عمر Task Runtime هنوز supervisor عملیاتی، health-based restart، Windows service registration، crash/restart چندپردازه، lease expiry، cancellation و shutdown acceptance کامل ندارد.
-- maintenance فعلی Learning و Sandbox در Host lifespan loop هر ۶۰ ثانیه اجرا می‌شود؛ باقی‌مانده، انتقال ownership و زمان‌بندی به ماژول‌های مالک است.
+- maintenance مربوط به Sandbox با PR #975 به lifecycle متعلق به خود Sandbox منتقل شد؛ maintenance مربوط به Learning هنوز در Host lifespan loop هر ۶۰ ثانیه اجرا می‌شود و انتقال ownership آن باقی است.
+
+
+## آخرین به‌روزرسانی پس از ادغام PR #975 — ۲۰۲۶-۱۲-۱۶
+
+- [PR #975](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/975) با روش squash در `main` ادغام شد.
+- commit ادغام: `6de3cbf0e9b0fe7742a333bd6351e66d6825aeb8`؛ head دقیق بررسی‌شده: `27dfafbd8f67f5628cfe413e576a2efdee173a30`.
+- زمان‌بندی cleanup کانتینرهای terminal از Host maintenance loop خارج و به `app/modules/sandbox/application/lifecycle.py` منتقل شد.
+- lifecycle متعلق به Sandbox اجرای فوری در شروع، تکرار پیش‌فرض هر ۶۰ ثانیه، retry پس از خطا، اعتبارسنجی interval و shutdown محدودشده دارد.
+- FastAPI standalone Sandbox lifecycle را در lifespan خود start/stop می‌کند. در Host، `SANDBOX_MAINTENANCE_MODE=embedded` (پیش‌فرض) lifecycle ماژول را start/stop می‌کند؛ مقدار `external` مالکیت را به process مستقل Sandbox می‌سپارد تا scheduler تکراری اجرا نشود.
+- Host periodic maintenance دیگر `cleanup_terminal_containers` را فراخوانی نمی‌کند؛ Host هنوز فقط composition و start/stop lifecycle را انجام می‌دهد.
+- CI مبتنی بر تغییرات، تست‌های Sandbox package و Host startup/lifecycle را اجرا کرد؛ ماتریس مستقل ۱۷ ماژول **۱۷/۱۷ موفق**، Sandbox real-Docker integration، Host startup tests، Windows regressions، Browser smoke، CodeQL، Module Isolation Audit و Dependency Audit موفق شدند.
+- Full Test Suite و Full Project Acceptance Suite عمداً skipped ماندند. هیچ تست کامل پروژه اجرا نشد.
+- هیچ دیتابیس، schema یا migration در PR #975 تغییر نکرد.
+- `standalone=false` برای Sandbox و تمام ۱۷ ماژول حفظ شد؛ این تغییر فقط مالکیت cleanup scheduling را منتقل می‌کند و supervisor عملیاتی، process crash/restart و پذیرش کامل Sandbox را اثبات نمی‌کند.
+
+### وضعیت جاری lifecycleها
+
+- **انجام‌شده:** Sandbox مالک scheduler cleanup است؛ Host در حالت embedded فقط lifecycle عمومی ماژول را مدیریت می‌کند.
+- **در حال انجام:** انتقال maintenance مربوط به Learning از Host؛ وظایف این چرخه باید بر اساس مالکیت واقعی بین Learning، Knowledge و AI Learning تفکیک شوند.
+- **باقی‌مانده:** supervisor و health-based restart برای Task Runtime، deployment مستقل Linux/Windows، crash/recovery چندپردازه، lease expiry، cancellation، backup/restore عملیاتی و پذیرش end-to-end تمام task familyها.
