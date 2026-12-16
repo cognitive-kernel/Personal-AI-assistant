@@ -251,6 +251,9 @@ def test_experience_docker_runner_uses_hardened_flags_and_current_consent(tmp_pa
         def communicate(self, timeout=None):
             return b"harness completed", b""
 
+        def poll(self):
+            return self.returncode
+
         def kill(self):
             self.returncode = -9
 
