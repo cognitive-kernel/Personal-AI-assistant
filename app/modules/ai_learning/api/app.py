@@ -15,8 +15,8 @@ from . import routes, ui
 async def _lifespan(_app: FastAPI):
     """Initialize only the module-owned store; no Host database is opened."""
     initialize_store()
-    start_maintenance()
     try:
+        start_maintenance()
         yield
     finally:
         stop_maintenance()
