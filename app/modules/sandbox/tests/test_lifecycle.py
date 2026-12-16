@@ -1,0 +1,82 @@
+import threading
+import time
+
+import pytest
+
+from app.modules.sandbox.application import lifecycle
+
+
+@pytest.fixture(autouse=True)
+def stop_existing_maintenance():
+    lifecycle.stop_maintenance(timeout=2.0)
+    yield
+    assert lifecycle.stop_maintenance(timeout=2.0)
+
+
+def test_maintenance_runs_immediately_and_repeats_until_stopped(monkeypatch):
+    calls = []
+    second_call = threading.Event()
+
+    def cleanup():
+        calls.append(True)
+        if len(calls) >= 2:
+            second_call.set()
+
+    monkeypatch.setattr(lifecycle, "cleanup_terminal_containers", cleanup)
+
+    lifecycle.start_maintenance(interval_seconds=0.05)
+
+    assert second_call.wait(timeout=2.0)
+    assert lifecycle.maintenance_running()
+    assert lifecycle.stop_maintenance(timeout=2.0)
+    count_after_stop = len(calls)
+    time.sleep(0.08)
+    assert len(calls) == count_after_stop
+
+
+def test_maintenance_continues_after_cleanup_failure(monkeypatch, caplog):
+    recovered = threading.Event()
+    calls = []
+
+    def cleanup():
+        calls.append(True)
+        if len(calls) == 1:
+            raise RuntimeError("injected cleanup failure")
+        recovered.set()
+
+    monkeypatch.setattr(lifecycle, "cleanup_terminal_containers", cleanup)
+
+    lifecycle.start_maintenance(interval_seconds=0.05)
+
+    assert recovered.wait(timeout=2.0)
+    assert "Sandbox terminal-container maintenance failed" in caplog.text
+
+
+def test_start_is_idempotent_for_same_configuration(monkeypatch):
+    called = threading.Event()
+    monkeypatch.setattr(
+        lifecycle,
+        "cleanup_terminal_containers",
+        lambda: called.set(),
+    )
+
+    lifecycle.start_maintenance(interval_seconds=10)
+    first_thread = lifecycle._thread
+    lifecycle.start_maintenance(interval_seconds=10)
+
+    assert called.wait(timeout=2.0)
+    assert lifecycle._thread is first_thread
+    with pytest.raises(RuntimeError, match="different interval"):
+        lifecycle.start_maintenance(interval_seconds=20)
+
+
+@pytest.mark.parametrize("interval", [0, -1, 86401, float("inf"), True, "1"])
+def test_start_rejects_invalid_interval(interval):
+    with pytest.raises(ValueError, match="interval_seconds"):
+        lifecycle.start_maintenance(interval_seconds=interval)
+
+
+@pytest.mark.parametrize("timeout", [-1, float("nan"), True, "1"])
+def test_stop_rejects_invalid_timeout(timeout):
+    with pytest.raises(ValueError, match="timeout"):
+        lifecycle.stop_maintenance(timeout=timeout)
