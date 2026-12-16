@@ -27,7 +27,6 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: None)
     monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: None)
-    monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.backup_scheduler, "start_backup_scheduler", lambda: None)
     monkeypatch.setattr(main, "workers_running", lambda: False)
@@ -126,6 +125,12 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
 def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     stopped = []
+    learning_stopped = []
+    monkeypatch.setattr(
+        main.learning_module,
+        "stop_maintenance",
+        lambda **_kwargs: learning_stopped.append(True) or True,
+    )
     monkeypatch.setattr(
         main, "start_worker_lanes",
         lambda _lanes: (_ for _ in ()).throw(RuntimeError("injected worker startup failure")),
@@ -143,6 +148,7 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
         main.startup()
 
     main.shutdown()
+    assert learning_stopped == [True]
     assert stopped == [True]
 
 
@@ -202,7 +208,7 @@ def test_host_runtime_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
     learning_calls = []
     sandbox_calls = []
 
-    monkeypatch.setattr(main, "_maintain_learning_runtime", lambda: learning_calls.append(True))
+    monkeypatch.setattr(main, "_maintain_remaining_host_maintenance", lambda: learning_calls.append(True))
     monkeypatch.setattr(
         main.sandbox_module,
         "cleanup_terminal_containers",
