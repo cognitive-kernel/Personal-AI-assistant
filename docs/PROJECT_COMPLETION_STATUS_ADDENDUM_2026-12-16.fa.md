@@ -186,8 +186,8 @@
 
 ## گیت‌های باز سراسری
 
-- Issue [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52): بازبینی امنیتی مستقل مرز شبکه Ollama هنوز لازم است؛ تست‌های موجود جایگزین review مستقل نیستند.
-- Issue [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): dashboard فارسی/RTL، دسترس‌پذیری، responsive، parity عملکردی و پذیرش انسانی هنوز کامل نشده است.
+- Issue [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52): review مستقل امنیتی هنوز لازم است؛ دامنه شامل loopback/DNS/redirect/proxy در Ollama، SSRF و DNS pinning در Research، Docker Sandbox و consent، bypassهای task registry، secret/diagnostic redaction و security headers است. پیاده‌سازی و تست‌های موجود جایگزین ارزیابی مستقل نیستند.
+- Issue [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): برنامه پذیرش نهایی هنوز باز است؛ شامل dashboard فارسی/RTL و accessible، parity عملکردی و browser tests، API/architecture contracts، کیفیت و provenance یادگیری، اثبات persistent learning، crash/restart و backup/restore، review امنیتی #52، ارزیابی انسانی/مدلی و مستندات release.
 - Workflow مربوط به Autonomous Engineering در pushهای شاخه feature همچنان یک run با نتیجه failure و بدون job ثبت‌شده نشان داده است؛ نمونه ثبت‌شده [run #49766256712](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49766256712). این run جزو checkهای لازم PR #973 نبود و نیازمند بررسی مستقل trigger/job admission است.
 - چرخه عمر Task Runtime هنوز supervisor عملیاتی، health-based restart، Windows service registration، crash/restart چندپردازه، lease expiry، cancellation و shutdown acceptance کامل ندارد.
 - maintenance فعلی Learning و Sandbox در Host lifespan loop هر ۶۰ ثانیه اجرا می‌شود؛ باقی‌مانده، انتقال ownership و زمان‌بندی به ماژول‌های مالک است.
