@@ -48,6 +48,7 @@ def _snapshot_dependencies(*, task_id=2, checkpoint=None, result=None, create=No
             {
                 "id": lookup_id,
                 "task_type": TASK_TYPE,
+                "status": "succeeded",
                 "payload": {"confirm": True},
                 "result": {"next_task_id": task_id},
             }
@@ -55,6 +56,7 @@ def _snapshot_dependencies(*, task_id=2, checkpoint=None, result=None, create=No
             else {
                 "id": lookup_id,
                 "task_type": SNAPSHOT_TASK_TYPE,
+                "status": "succeeded",
                 "payload": {
                     "root_task_id": 1,
                     "snapshot_index": 0,
@@ -231,6 +233,7 @@ def _batch_dependencies(snapshot_checkpoint, *, verify, create=None):
         "get_task": lambda snapshot_id: {
             "id": snapshot_id,
             "task_type": SNAPSHOT_TASK_TYPE,
+            "status": "succeeded",
             "payload": {
                 "root_task_id": 1,
                 "snapshot_index": 0,
