@@ -1,0 +1,107 @@
+# الحاقیه وضعیت پروژه Personal AI Assistant — پس از ادغام Experience
+
+تاریخ: 2026-12-16  
+شاخه مبنا: `main`  
+آخرین commit مبنا: `e2961618d16ef9b680fa4dcd757755b3caf4c074`
+
+این سند مکمل `PROJECT_COMPLETION_STATUS_2026-12-16.fa.md` است و وضعیت جدیدتر را ثبت می‌کند؛ اطلاعات قبلی حذف یا بازنویسی نشده‌اند.
+
+## تغییرات تکمیل‌شده در این نوبت
+
+### PR #964 — اصلاح gate نهایی CI
+- ادغام‌شده در `main` با commit `414d2463a58b13790ad0faee67cffd838d01a102`.
+- Full project acceptance فقط پس از آماده‌شدن استقلال تمام ماژول‌ها و روی `main` قابل اجراست.
+- تست‌های مستقل ماژول‌ها و کنترل‌های Host/schema اجرا می‌شوند؛ Full Suite در PRهای میانی اجرا نمی‌شود.
+- اجرای دستی workflow پذیرش نیز به شاخه `main` و شرط آمادگی استقلال محدود شد.
+
+### PR #965 — جداسازی وابستگی‌های اختیاری Experience
+- [PR #965](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/965) با روش squash در `main` ادغام شد.
+- commit ادغام: `e2961618d16ef9b680fa4dcd757755b3caf4c074`.
+- FastAPI، Pydantic، Uvicorn و httpx2 از وابستگی‌های اجباری هسته Experience خارج شدند.
+- قابلیت‌های HTTP/server/test به extras اختیاری منتقل شدند.
+- package mapping برای نصب namespaceهای Experience خارج از Host اصلاح شد.
+- تست بسته‌بندی core بدون وابستگی‌های HTTP و تست API با HTTP extra افزوده شد.
+- `standalone=false` عمداً حفظ شد؛ این تغییر فقط یک مانع بسته‌بندی را برطرف می‌کند و پذیرش کامل استقلال را اثبات نمی‌کند.
+
+### شواهد تست exact-head مربوط به PR #965
+تمام کنترل‌های لازم برای این تغییر موفق شدند:
+- Experience isolated: success
+- Legacy schema registry / Host orchestration: success
+- Tests workflow: success
+- Module Isolation Audit: success
+- CodeQL: success
+- Dependency Audit و pip-audit: success
+- Browser E2E dashboard smoke: success
+- Full project acceptance suite: skipped
+- Full Windows test suite: skipped
+
+هیچ Full Test Suite پروژه اجرا نشده است.
+
+## وضعیت ۱۷ ماژول پس از ادغام
+
+| ماژول | تغییر/قابلیت تثبیت‌شده در main | وضعیت باقی‌مانده |
+|---|---|---|
+| ai_learning | بسته و manifest و تست مستقل موجود | استقلال نصب/اجرا، داده، مرورگر و Host acceptance |
+| autonomous_engineering | durable cleanup و قرارداد Task Runtime | پذیرش crash/restart و چند worker؛ تشخیص workflow failure بدون jobs |
+| chat | API، تاریخچه، feedback و DB خصوصی | قرارداد مصرف‌کنندگان و پذیرش end-to-end |
+| cloud_quota | جداسازی dependencyهای runtime/test | provider failure modes، consent و پذیرش عملیاتی |
+| cloud_resources | اصلاح package mapping و clean-install | providerها، قراردادها و پذیرش عملیاتی |
+| experience | core بدون وابستگی اجباری HTTP و extras اختیاری | integration، consent، lifecycle و پذیرش عملیاتی |
+| knowledge | منابع، قطعات، FTS5 و ارزیابی شواهد | migration/ownership و انتقال گزینشی PR قدیمی |
+| learning | curriculum، lesson و ارزیابی | migration/ownership و انتقال گزینشی PR قدیمی |
+| llm_runtime | provider adapters و resource/context guards | آزمون provider واقعی و قرارداد/Host acceptance |
+| platform_adapters | capability discovery و diagnostics | اعتبارسنجی روی میزبان‌های واقعی |
+| programming | task contract و اتصال‌های نسخه‌دار | پذیرش end-to-end با runtime واقعی |
+| quality | بسته مستقل، CLI، benchmark و DB خصوصی | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
+| research | HTTPS discovery، SSRF/DNS checks و task APIs | آزمون امنیت شبکه و پذیرش عملیاتی |
+| sandbox | runner محدود، consent و HTTP API اختیاری | clean-install و اجرای مستقل Linux/Windows و operational acceptance |
+| self_improvement | proposal ledger و lifecycle کنترل تغییرات | integration و اجرای کنترل‌شده |
+| storage | migration، backup/restore و integrity | restore واقعی و پوشش کامل مالکیت storeها |
+| task_runtime | queue پایدار، worker، lease، checkpoint و fencing | lifecycle چندفرایندی، restart و جداسازی کامل از Host |
+
+**نتیجه معماری:** هیچ‌یک از ۱۷ ماژول صرفاً به‌دلیل وجود package یا تست مستقل، مستقلِ پذیرفته‌شده محسوب نمی‌شود. مقدار `standalone=false` باید تا عبور از تمام معیارهای پذیرش حفظ شود.
+
+## وضعیت کلان انجام‌شده / در حال انجام / باقی‌مانده
+
+### انجام‌شده و ادغام‌شده
+- Change-Based Testing و اجرای موازی تست‌های مستقل.
+- جلوگیری از Full Suite در چرخه توسعه میانی و gate کردن پذیرش نهایی.
+- اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage و اکنون Experience.
+- durable cleanup مبتنی بر Task Runtime در Autonomous Engineering.
+- تست‌های مستقل و کنترل‌های امنیتی/کیفی مرتبط با تغییرات فوق.
+
+### در حال انجام
+- تفکیک واقعی ۱۷ ماژول از Host و وابستگی مستقیم به siblingها.
+- انتقال گزینشی تغییرات مفید PRهای قدیمی #914، #918–#923 و #925؛ ادغام مستقیم شاخه‌های واگرا ممنوع است.
+- تکمیل مالکیت DB، migration، backup/restore و recovery هر ماژول.
+- تکمیل قراردادهای HTTP نسخه‌دار، authentication، timeout، retry و error mapping.
+- انتقال lifecycle و worker ownership به Task Runtime مستقل.
+- تکمیل تست‌های crash/restart، چند worker، lease expiry، cancellation و shutdown.
+- بررسی workflow Autonomous Engineering که در بعضی اجراها failure بدون job گزارش کرده است.
+
+### باقی‌مانده
+- پذیرش مستقل clean-install و اجرای هر ماژول خارج از checkout و بدون Host.
+- پذیرش عملیاتی Linux/Windows و بررسی providerهای واقعی.
+- بازبینی امنیتی issue #52 و رفع یافته‌ها.
+- تکمیل UI فارسی/RTL، accessibility، responsive و پذیرش انسانی issue #290.
+- طراحی و پیاده‌سازی ماژول‌های مستقل Math، Language/NLP، Vision و Audio؛ این دامنه‌ها در فهرست فعلی ۱۷ ماژول نیستند.
+- پذیرش نهایی و release readiness.
+
+## سیاست تست لازم‌الاجرا
+1. تغییر تک‌ماژولی: تست همان ماژول و وابستگی‌های مستقیم.
+2. تغییر مشترک: تست تمام مصرف‌کنندگان و قراردادهای متأثر.
+3. تغییر دیتابیس: migration، schema compatibility، integrity، upgrade و rollback روی دیتابیس موقت.
+4. تغییر امنیتی: تست امنیتی مرتبط، CodeQL و dependency audit.
+5. Full Test Suite فقط پس از تفکیک کامل و ادغام همه ماژول‌ها در `main` و در نقطه پذیرش نهایی اجرا شود.
+
+تا قبل از تحقق شرط بند ۵، اجرای Full Test Suite ممنوع است. تست‌های هدفمند، قراردادها، امنیت و تست‌های مستقل همچنان باید اجرا شوند و پوشش کیفیت کاهش پیدا نکند.
+
+## معیار پذیرش مستقل هر ماژول
+- نصب clean در محیط جداگانه خارج از checkout.
+- import و اجرای entrypoint بدون Host و sibling imports.
+- مالکیت مستقل تنظیمات، دیتابیس، migration و lifecycle.
+- ارتباط بین‌ماژولی فقط از قرارداد نسخه‌دار با timeout/auth/error semantics مشخص.
+- unit، integration، contract، packaging، failure/restart و recovery tests.
+- مستندات نصب، اجرا، ارتقا، backup و restore.
+- پذیرش Linux و Windows در دامنه پشتیبانی اعلام‌شده.
+
