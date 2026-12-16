@@ -27,6 +27,8 @@ The package exposes `import_legacy_learning_database(path)` for a one-time, idem
 
 ## Integration boundary
 
+The worker-thread scheduler includes a module-owned supervisor that detects unexpectedly exited worker threads and restarts them with bounded exponential backoff (up to 30 seconds). Its health state includes the supervisor and every configured worker. This supervises threads inside one Task Runtime process; it does not restart a terminated OS process.
+
 The worker-thread scheduler and allow-listed worker are included. `TaskWorker` accepts module-owned `HTTPTaskEndpoint` configuration and dispatches a versioned request containing task type, task ID, worker identity, lease epoch, payload, and checkpoint. It validates the response envelope and maps unavailable endpoints to retryable failures. `task_runtime.api.start_workers()` owns the worker lifecycle and rejects callable handlers; Host composition may pass only a JSON-compatible endpoint map discovered from module manifests. Active task families use versioned HTTP endpoints; no Python task-handler callable is passed to Task Runtime.
 
 The benchmark is owned by `scripts/benchmark.py` and creates only new disposable Task Runtime database/lock files. The repository-level `scripts/benchmark_task_queue.py` remains a compatibility entrypoint.
@@ -52,4 +54,4 @@ Start the worker service with the module-owned `task-runtime-worker` console ent
 
 The Host and worker service MUST use the same absolute queue database and lock paths; do not run them against different queue databases. Module execution continues through manifest-declared versioned HTTP endpoints; no Python callables are transferred between processes.
 
-This is an opt-in process boundary, not yet a complete production supervisor: deployment automation, health-based restart policy, Windows service registration, and end-to-end multi-process crash/recovery acceptance remain required before external mode can become the default.
+This is an opt-in process boundary, not yet a complete production process supervisor: OS-process restart orchestration, deployment automation, health probing from outside the process, Windows service registration, and end-to-end multi-process crash/recovery acceptance remain required before external mode can become the default.
