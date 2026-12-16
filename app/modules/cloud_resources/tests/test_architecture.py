@@ -4,7 +4,9 @@ from pathlib import Path
 
 MODULE_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_IMPORT_ROOTS = {
+    "ai_learning",
     "app",
+    "autonomous_engineering",
     "chat",
     "cloud_quota",
     "experience",
