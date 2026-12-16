@@ -259,8 +259,11 @@ class TaskRuntime:
             except Exception:
                 logger.exception("Task worker loop failed; it will retry after the poll interval.")
                 processed = False
-            except BaseException:
-                logger.exception("Task worker %s terminated unexpectedly; supervisor will restart it.", worker)
+            except (SystemExit, KeyboardInterrupt):
+                logger.exception(
+                    "Task worker thread %s terminated unexpectedly; supervisor will restart it.",
+                    threading.current_thread().name,
+                )
                 return
             self._maintenance_ready.set()
             if not processed:
