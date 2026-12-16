@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from app.modules.learning.application import candidate_lifecycle
-from app.modules.learning.domain.candidate_review_policy import registrable_source_domain
+from learning_module.application import candidate_lifecycle
+from learning_module.domain.candidate_review_policy import registrable_source_domain
 
 
 def test_candidate_lifecycle_module_imports_without_host_ports():
@@ -12,7 +12,7 @@ def test_candidate_lifecycle_module_imports_without_host_ports():
 def test_candidate_lifecycle_owns_optional_reviewer_client_and_degrades_without_endpoint(monkeypatch):
     monkeypatch.delenv("LEARNING_API_BASE_URL", raising=False)
     client = candidate_lifecycle.learning_review_client
-    assert client.__name__ == "app.modules.learning.infrastructure.review_client"
+    assert client.__name__ == "learning_module.infrastructure.review_client"
     assert client.list_reviewers() == []
     assert client._TIMEOUT_SECONDS == 15.0
 
