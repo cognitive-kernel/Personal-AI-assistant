@@ -16,7 +16,7 @@ BATCH_SIZE = 5
 
 
 def _validate_snapshot(value: Any) -> dict[str, Any]:
-    if value is None:
+    if value is None or value == {}:
         return {
             "version": 1,
             "phase": "snapshot",
@@ -110,7 +110,7 @@ def handle_cleanup_task(
     create_managed_task,
 ) -> dict[str, Any]:
     """Create the first snapshot task; a stable dedupe key closes the enqueue crash window."""
-    if payload != {"confirm": True} or checkpoint is not None:
+    if payload != {"confirm": True} or checkpoint not in (None, {}):
         raise ValueError("Cleanup parent task requires explicit confirmation and an empty checkpoint.")
     child_payload = {
         "root_task_id": task_id,
@@ -349,7 +349,7 @@ def _validate_batch_payload(payload: Any) -> tuple[int, int, int, int]:
 
 
 def _validate_batch_checkpoint(value: Any, batch_length: int) -> dict[str, int]:
-    if value is None:
+    if value is None or value == {}:
         return {"version": 1, "next_index": 0, "deleted_count": 0, "preserved_count": 0}
     if not isinstance(value, dict) or set(value) != {
         "version", "next_index", "deleted_count", "preserved_count"
