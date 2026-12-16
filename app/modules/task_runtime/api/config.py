@@ -26,6 +26,7 @@ DEFAULT_MANAGED_TASK_TYPES = frozenset({
     "experience.run_test",
     "factual.verify",
     "autonomous_engineering.cleanup_runs",
+    "autonomous_engineering.cleanup_batch",
 })
 
 
