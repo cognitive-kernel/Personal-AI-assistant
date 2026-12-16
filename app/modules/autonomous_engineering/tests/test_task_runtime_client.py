@@ -57,3 +57,24 @@ def test_create_managed_task_rejects_mismatched_response(monkeypatch):
             {"confirm": True},
             dedupe_key="autonomous-engineering:cleanup:request",
         )
+
+
+def test_save_checkpoint_uses_short_bounded_timeout(monkeypatch):
+    calls = []
+
+    def request(path, **kwargs):
+        calls.append((path, kwargs))
+        return {
+            "contract_version": 1,
+            "task": {"id": 21, "status": "running", "checkpoint": {"next_index": 1}},
+        }
+
+    monkeypatch.setattr(client, "_request", request)
+    result = client.save_checkpoint(
+        21, "worker-a", 2, {"next_index": 1, "deleted_count": 1, "preserved_count": 0}
+    )
+
+    assert result["id"] == 21
+    path, kwargs = calls[0]
+    assert path == "/api/tasks/v1/checkpoint"
+    assert kwargs["timeout"] == client._CHECKPOINT_TIMEOUT_SECONDS
