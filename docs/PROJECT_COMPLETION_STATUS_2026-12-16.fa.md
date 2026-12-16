@@ -113,7 +113,7 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 - ذخیره cursor و شمارنده‌ها پس از هر حذف.
 - بررسی مجدد مالکیت Workflow و وضعیت completed قبل از حذف.
 - رفتار idempotent در crash window: اگر DELETE انجام شده ولی checkpoint ذخیره نشده باشد، پاسخ 404 تأییدشده به‌عنوان حذف‌شده ثبت می‌شود.
-- سقف ۱۰٬۰۰۰ اجرا و ۳ MiB برای checkpoint؛ تاریخچه بزرگ‌تر پیش از شروع حذف رد می‌شود.
+- سقف ۱۰٬۰۰۰ اجرا و ۵۱۲ KiB برای checkpoint؛ تاریخچه بزرگ‌تر پیش از شروع حذف رد می‌شود.
 - ثبت handler در manifest و worker laneهای embedded/external.
 - نمایش وضعیت Task و polling پیشرفت در UI.
 - تست‌های واحد برای restart، idempotency، صفحه ناقص و confirmation.
