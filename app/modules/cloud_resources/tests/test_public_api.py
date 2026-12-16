@@ -1,4 +1,4 @@
-from app.modules.cloud_resources import MIGRATIONS
+from cloud_resources import MIGRATIONS
 
 
 def test_cloud_resources_schema_migrations_are_public_package_contract():
