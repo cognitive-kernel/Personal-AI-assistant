@@ -717,6 +717,7 @@
     "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR979.fa.md": "host",
     "scripts/module_migration/test_scope.py": "host",
     "scripts/module_migration/tests/test_dependency_scope.py": "host",
-    "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR981.fa.md": "host"
+    "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR981.fa.md": "host",
+    "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md": "host"
   }
 }
