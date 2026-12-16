@@ -48,7 +48,7 @@ def test_backup_scheduler_creates_complete_bundle_after_interval(monkeypatch, tm
 
     def fake_backup(destination):
         calls.append(destination)
-        return {"databases": {"settings": {}, "learning": {}, "cloud_resources": {}}}
+        return {"format_version": 3, "databases": {"settings": {}, "learning": {}, "cloud_resources": {}, "task_runtime": {}}}
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", fake_backup)
     scheduler._run()
@@ -118,7 +118,9 @@ def test_scheduler_shutdown_during_snapshot_reports_timeout_then_stops_cleanly(m
                 "settings": {},
                 "learning": {},
                 "cloud_resources": {},
-            }
+                "task_runtime": {},
+            },
+            "format_version": 3,
         }
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", blocked_backup)
