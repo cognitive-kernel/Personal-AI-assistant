@@ -45,16 +45,16 @@ PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. 
 در وضعیت فعلی main، task familyهای فعال در manifestهای Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research به endpointهای HTTP نسخه‌دار متصل‌اند. ممیزی app/main.py و app/host/module_registry.py نشان می‌دهد discover_task_handlers() فقط تنظیمات endpoint را از manifestها می‌خواند و start_worker_lanes() همان map را به Task Runtime می‌دهد؛ callable handlerها از Host به worker منتقل نمی‌شوند.
 
 موارد نیازمند بررسی چرخه عمر و مالکیت:
-- تابع _maintain_learning_runtime() در app/main.py تعریف شده و تست مستقیم دارد، اما در کد main هیچ فراخوانی زمان‌بندی‌شده‌ای برای آن پیدا نشد؛ باید درباره حذف یا انتقال آن به Learning تصمیم‌گیری شود.
-- پاک‌سازی containerهای Sandbox هنگام startup از طریق API عمومی ماژول فراخوانی می‌شود؛ این composition call است، نه task handler درون‌پردازه‌ای.
+- تابع `_maintain_learning_runtime()` از طریق `_maintain_host_runtime()` در loop متعلق به Host و با فاصله پیش‌فرض ۶۰ ثانیه اجرا می‌شود؛ ownership این maintenance باید به Learning منتقل یا به lifecycle عمومی ماژول تبدیل شود.
+- پاک‌سازی containerهای Sandbox هم هنگام startup و هم در loop نگهداری ۶۰ ثانیه‌ای Host از طریق API عمومی ماژول فراخوانی می‌شود؛ این composition call است، نه task handler درون‌پردازه‌ای، اما scheduling/ownership باید به Sandbox منتقل شود.
 - import قدیمی experience_tasks در app/main.py در همان فایل مصرف نمی‌شود و باید در cleanup بعدی بررسی شود.
 
 مسئولیت Task Runtime فراهم‌کردن صف، lease، checkpoint، worker transport و قرارداد اجرای نسخه‌دار است؛ منطق دامنه در ماژول مالک باقی می‌ماند.
 
 ## موارد باقی‌مانده
 
-- [ ] تعیین تکلیف تابع maintenance بلااستفاده/زمان‌بندی‌نشده Learning در Host و انتقال یا حذف آن با تست‌های مربوط
-- [ ] تعیین قرارداد lifecycle برای cleanup دوره‌ای Sandbox؛ در حال حاضر فقط cleanup زمان startup دیده شد
+- [ ] انتقال ownership تابع maintenance فعال Learning از Host loop به lifecycle متعلق به Learning، همراه با تست‌های schedule/shutdown/recovery
+- [ ] انتقال scheduling و ownership cleanup دوره‌ای Sandbox از Host loop به lifecycle متعلق به Sandbox؛ تست startup/periodic/shutdown لازم است
 - [ ] حذف importهای compatibility بلااستفاده از Host پس از بررسی همه consumerها
 - [ ] تست end-to-end تمام task types از طریق endpointهای نسخه‌دار
 - [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows
