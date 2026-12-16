@@ -91,7 +91,7 @@ def create_managed_task(
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object.")
     if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
-        raise ValueError("dedupe_key must contain 1–512 characters.")
+        raise ValueError("dedupe_key must contain 1–200 characters.")
     if (parent_context is None) != (expected_task_type is None) or (parent_context is None) != (expected_payload is None):
         raise ValueError("Parent context and expected task contract must be supplied together.")
     if parent_context is not None and (
@@ -142,7 +142,7 @@ def get_task(task_id: int) -> dict[str, Any] | None:
             return None
         raise TaskRuntimeUnavailable("Task Runtime task lookup failed.") from exc
     task = value.get("task")
-    if value.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
+    if type(value.get("contract_version")) is not int or value["contract_version"] != 1 or not isinstance(task, dict) or type(task.get("id")) is not int or task["id"] != task_id:
         raise TaskRuntimeUnavailable("Task Runtime returned an invalid task envelope.")
     return task
 
