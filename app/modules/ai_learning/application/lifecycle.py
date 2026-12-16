@@ -5,8 +5,14 @@ import logging
 import math
 import threading
 
-from .. import config
-from ..adapters import browser_automation
+from ..domain import config
+
+
+def _browser_automation():
+    """Import the browser adapter only when lifecycle work actually needs it."""
+    from ..adapters import browser_automation
+
+    return browser_automation
 
 logger = logging.getLogger(__name__)
 _lock = threading.RLock()
@@ -18,9 +24,9 @@ _interval_seconds: float | None = None
 def maintain_once() -> bool:
     """Recover durable AI Learning work only when the feature gate and watchdog allow it."""
     try:
-        if not config.is_enabled() or not browser_automation.watchdog_has_work():
+        if not config.is_enabled() or not _browser_automation().watchdog_has_work():
             return False
-        result = browser_automation.recover_orphaned_runs()
+        result = _browser_automation().recover_orphaned_runs()
         return result.get("status") not in {"idle", "disabled", "shutting_down"}
     except Exception:
         logger.exception("AI Learning orphan recovery failed; it will retry next interval.")
@@ -52,7 +58,7 @@ def start_maintenance(*, interval_seconds: float = 60.0) -> None:
             return
         if config.is_enabled():
             try:
-                browser_automation.recover_pending_runs()
+                _browser_automation().recover_pending_runs()
             except Exception:
                 logger.exception("AI Learning startup recovery failed; the watchdog will retry next interval.")
         stop_event = threading.Event()
@@ -90,7 +96,7 @@ def stop_maintenance(*, timeout: float = 5.0) -> bool:
         if stop_event is not None:
             stop_event.set()
     try:
-        browser_automation.stop_browser_automation()
+        _browser_automation().stop_browser_automation()
     except Exception:
         logger.exception("AI Learning browser worker did not stop cleanly.")
     if thread is None:
