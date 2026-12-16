@@ -595,7 +595,8 @@ def shutdown() -> None:
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
     try:
-        sandbox_module.stop_maintenance(timeout=5.0)
+        if not sandbox_module.stop_maintenance(timeout=5.0):
+            logger.warning("Sandbox module maintenance did not stop before the Host shutdown deadline.")
     except Exception:
         logger.exception("Sandbox module maintenance did not stop cleanly.")
     backup_scheduler.stop_backup_scheduler(timeout=5.0)
