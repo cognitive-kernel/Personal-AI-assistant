@@ -21,7 +21,7 @@
 - تست‌های مستقل ۱۷ ماژول: موفق.
 - CodeQL: موفق.
 - Dependency Audit: موفق.
-- Full Test Suite ویندوز در زمان ثبت این سند هنوز در حال اجرا بود.
+- Full Test Suite لینوکس و ویندوز و Windows Storage regressions پس از ادغام، همگی موفق شدند.
 - دو اجرای Workflow مربوط به Autonomous Engineering با conclusion برابر failure ثبت شدند، اما هر دو endpoint مربوط به jobs تعداد صفر Job برگرداندند؛ علت هنوز قابل اثبات نیست.
 
 ## 2. سیاست نهایی انتخاب تست
