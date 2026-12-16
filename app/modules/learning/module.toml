@@ -243,3 +243,12 @@ task_types = ["learning.practical", "learning.run_job", "learning.plan_curriculu
 token_env = "LEARNING_API_TOKEN"
 timeout_ms = 180000
 fallback = "retry_when_learning_task_endpoint_or_optional_sandbox_dependency_is_unavailable"
+
+[maintenance]
+entrypoint = "learning_module.start_maintenance"
+stop_entrypoint = "learning_module.stop_maintenance"
+interval_seconds_default = 60
+first_periodic_run = "after_interval"
+failure_policy = "isolate_each_owner_and_retry_next_interval"
+owned_tasks = ["queued_learning_task_reconciliation", "curriculum_release_watch", "browser_course_recovery", "browser_course_dispatch"]
+host_scheduled_tasks = ["factual_knowledge_maintenance", "ai_learning_orphan_recovery"]
