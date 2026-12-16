@@ -447,7 +447,8 @@ def startup() -> None:
             "TASK_RUNTIME_API_BASE_URL",
             os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", "http://127.0.0.1:8000"),
         )
-        os.environ.setdefault("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8000")
+        if not os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip():
+            os.environ["KNOWLEDGE_API_BASE_URL"] = "http://127.0.0.1:8000"
         os.environ.setdefault(
             "CLOUD_RESOURCES_RESEARCH_API_BASE_URL",
             os.environ.get("RESEARCH_API_BASE_URL", "http://127.0.0.1:8000"),
