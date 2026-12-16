@@ -403,7 +403,7 @@ def build_autonomous_engineering_router(
                     task_id=request["task_id"],
                     worker_id=request["worker_id"],
                     lease_epoch=request["lease_epoch"],
-                    get_task=client.get_task,
+                    get_task=get_managed_task,
                     authenticated_gh=resolve_dependency("_authenticated_gh"),
                     github_api_json=resolve_dependency("_github_api_json"),
                     workflow=resolve_dependency("_WORKFLOW"),
