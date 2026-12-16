@@ -655,3 +655,82 @@ PRهای زیر هنوز به شاخه قدیمی `refactor/independent-module-l
 - Full Test Suite عمداً در میانه ادغام اجرا نمی‌شود؛ این تعویق با اجرای ماتریس تست ماژول‌ها، تست قراردادها، کنترل‌های امنیتی و تست‌های Windows مرتبط جایگزین شده و پوشش هدفمند را حذف نمی‌کند.
 - workflow با نام `autonomous-codex-engineering.yml` در pushهای branchهای غیر-main چند بار با conclusion برابر failure و بدون job ثبت‌شده ظاهر شده است. این failure از تست‌های PRهای کد جداست و علت آن هنوز ریشه‌یابی نشده؛ نباید آن را موفق یا بی‌اهمیت فرض کرد.
 - پروژه هنوز آماده انتشار نهایی نیست.
+
+
+---
+
+## الحاقیه سوم: وضعیت پس از ادغام Storage — 2026-12-16
+
+**این الحاقیه جدیدترین snapshot قابل اتکا است و موارد متناقض در الحاقیه‌های قبلی را به‌روزرسانی می‌کند.**
+
+- HEAD مبنا: `5e9585fff0c799f53be9a6f1a2cf792efc34501b`.
+- PR [#961](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/961) مستندات وضعیت و سیاست تعویق Full Suite در main ادغام شده است.
+- PR [#962](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/962) با commit `5e9585fff0c799f53be9a6f1a2cf792efc34501b` ادغام شد. تست clean-install مربوط به Storage اکنون قرارداد backup چهار store شامل `settings`، `learning`، `cloud_resources` و `task_runtime` و manifest نسخه ۳ را بررسی می‌کند.
+
+### شواهد exact-head برای PR #962
+
+روی SHA دقیق `b5a8a67fb8d6c469041891a98295fbeaddef233e`:
+- Storage isolated Linux: موفق.
+- Storage isolated Windows: موفق.
+- Independent Module Tests: موفق.
+- Module Isolation Audit: موفق.
+- Tests workflow: موفق.
+- Browser E2E: موفق.
+- CodeQL: موفق.
+- Dependency Audit: موفق.
+- Autonomous Engineering workflow: failure با فهرست خالی jobs؛ این مورد از تست‌های Storage مستقل است و هنوز علت آن اثبات نشده است.
+
+هیچ Full Test Suite پروژه اجرا نشد.
+
+### وضعیت CI روی main پس از ادغام #962
+
+در لحظه ثبت این الحاقیه، workflowهای زیر روی SHA بالا در حال اجرا بودند و هنوز نتیجه نهایی نداشتند: Independent Module Tests، Dependency Audit، tests، CodeQL، Browser E2E و Storage Windows Isolated. بنابراین نتیجه exact-head مربوط به PR #962 موفق است، اما نتیجه اجرای مجدد روی main در این snapshot هنوز نهایی نیست. اجرای Autonomous Engineering روی main با failure و بدون job ثبت شده است.
+
+### وضعیت استقلال ماژول‌ها
+
+موجودی ۱۷ ماژول همچنان ثابت است:
+`ai_learning`, `autonomous_engineering`, `chat`, `cloud_quota`, `cloud_resources`, `experience`, `knowledge`, `learning`, `llm_runtime`, `platform_adapters`, `programming`, `quality`, `research`, `sandbox`, `self_improvement`, `storage`, `task_runtime`.
+
+مقدار `standalone=false` در هر ۱۷ فایل `module.toml` روی main مجدداً خوانده شد. بنابراین هیچ‌یک هنوز به‌عنوان ماژول مستقلِ پذیرفته‌شده اعلام نمی‌شود؛ موفقیت تست‌های ایزوله یا clean-install به‌تنهایی معیار پذیرش عملیاتی نیست.
+
+### بازبینی PRهای قدیمی
+
+PRهای #914، #918، #919، #920، #921، #922، #923 و #925 هنوز باز و مبتنی بر شاخه قدیمی/واگرا هستند. فهرست فایل‌های تغییرکرده نشان می‌دهد این PRها صرفاً تغییر یک ماژول نیستند: تقریباً همه به‌طور هم‌زمان `app/db.py`، Host adapters، module/schema registry، Task Runtime، Storage migrations، ownership audit و تست‌های سراسری را تغییر می‌دهند. PRهای #921 و #922 نیز مجموعه بزرگی از فایل‌های مشترک یکسان دارند؛ #923 هم بخش بزرگی از همان سطح مشترک را تغییر می‌دهد.
+
+**تصمیم مهندسی:** هیچ‌یک از این PRها نباید کامل merge یا cherry-pick شود. برای هرکدام باید تغییرات منحصربه‌فرد در فایل‌های مالک همان ماژول استخراج شود؛ تغییرات مشترک Host، DB، registry، migration و ownership باید در PRهای جداگانه با قرارداد روشن و تست همه مصرف‌کنندگان منتقل شوند. تا زمان این بررسی، وضعیت آن‌ها «در انتظار انتقال گزینشی»، نه «آماده ادغام» است. PR #918 بخشی از هدف بسته‌بندی Sandbox را با #953/#954 پوشش داده و PRهای #919/#920 بخشی از بسته‌بندی/وابستگی را با #959/#960 پوشش داده‌اند؛ این به معنی superseded کامل تمام diffهای آن‌ها نیست.
+
+### فهرست قطعی کارها
+
+**انجام‌شده و ادغام‌شده**
+1. سیاست Change-Based Testing و به‌تعویق‌انداختن Full Suite در میانه ادغام (#951 و #958 و مستندات #961).
+2. Sandbox: حذف وابستگی‌های اجباری نامرتبط، entrypoint و health API مستقل/اختیاری و اصلاح packaging (#953/#954).
+3. Cloud Resources: اصلاح package-dir و clean-install coverage (#959).
+4. Cloud Quota: تفکیک dependencyهای runtime و test، با حفظ وابستگی لازم TestClient (#960).
+5. Storage: قرارداد backup چهار store و تست clean-install مطابق manifest v3 (#962).
+6. اجرای موفق تست‌های هدفمند exact-head برای PRهای فوق طبق شواهد ثبت‌شده در این سند.
+
+**در حال انجام / نیازمند تعیین تکلیف**
+1. بررسی CI پس از merge روی main و پیگیری workflow Autonomous Engineering که failure بدون job ثبت می‌کند.
+2. انتقال گزینشی قابلیت‌های باقی‌مانده PRهای #914 و #918–#923 و بازسازی تغییرات #925 روی شاخه‌های جدید از main.
+3. تکمیل استقلال واقعی ماژول‌ها: بسته‌بندی، import boundary، مالکیت schema و داده، API قرارداددار، lifecycle، recovery، telemetry و پذیرش Linux/Windows.
+4. تکمیل Host/Task Runtime: lease expiry، retry، cancellation، fencing، crash recovery، چند worker و shutdown.
+5. تکمیل migration و schema contracts برای Knowledge/Learning/AI Learning؛ تست create-from-empty، upgrade، fingerprint/checksum، FK/integrity، backup/restore و rollback.
+6. تکمیل provider failure/consent و آزمون providerهای واقعی Cloud و LLM با مدل و dataset ثابت و معیارهای کیفیت/هزینه/latency.
+7. پذیرش عملیاتی Sandbox و Autonomous Engineering، از جمله مرز شبکه Ollama، runner، restart و rollback.
+
+**باقی‌مانده محصول و معماری**
+1. بازبینی امنیتی مستقل Ollama و رفع یافته‌ها — [Issue #52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52).
+2. تکمیل معیارهای پذیرش محصول/UI — [Issue #290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): RTL فارسی، accessibility، keyboard/screen reader، responsive، مرورگرها و ارزیابی انسانی.
+3. طراحی/پیاده‌سازی دامنه‌های مستقل Math، Language/NLP، Vision و Audio؛ این‌ها در موجودی فعلی ۱۷ ماژول نیستند.
+4. پذیرش واقعی روی میزبان هدف و بررسی تنظیمات، سرویس‌ها، runner، broker، backup/restore و اتصال providerها.
+5. فقط پس از تکمیل ادغام همه ماژول‌ها: Full project acceptance، Full Test Suite لینوکس/ویندوز و release readiness.
+
+### سیاست تست در ادامه
+
+- تغییر یک ماژول: تست همان ماژول و وابستگی مستقیم.
+- تغییر Host/قرارداد مشترک: تست تمام مصرف‌کنندگان و contract tests مربوط.
+- تغییر DB: migration، schema compatibility، integrity، upgrade و rollback روی DB موقت.
+- تغییر امنیتی: تست امنیتی مرتبط، CodeQL و Dependency Audit.
+- Full Test Suite در میانه ادغام اجرا نمی‌شود. این محدودیت به معنی حذف تست‌های هدفمند نیست.
+
+**نتیجه وضعیت:** پروژه فعالانه در حال توسعه و ادغام است؛ تعدادی اصلاحات زیرساختی با تست‌های هدفمند موفق وارد main شده‌اند، اما هنوز هیچ‌یک از ۱۷ ماژول معیار standalone را پاس نکرده و محصول آماده انتشار نهایی نیست.
