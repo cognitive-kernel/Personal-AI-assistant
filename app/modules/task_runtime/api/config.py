@@ -25,6 +25,7 @@ DEFAULT_MANAGED_TASK_TYPES = frozenset({
     "sandbox.run_language",
     "experience.run_test",
     "factual.verify",
+    "autonomous_engineering.cleanup_runs",
 })
 
 
