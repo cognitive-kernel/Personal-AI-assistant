@@ -65,3 +65,13 @@ PR #983 انتخاب‌گر را برای دنبال‌کردن وابستگی�
 - Full Test Suite لینوکس/ویندوز و Full Project Acceptance عمداً skipped ماندند.
 - به دلیل تغییر هم‌زمان workflow و مالکیت فایل‌ها، انتخاب CI محافظه‌کارانه بود و ماتریس همهٔ ماژول‌ها اجرا شد؛ این تست‌ها Full Test Suite محسوب نمی‌شوند.
 - نتیجهٔ clean-install برای Cloud Resources هنوز مجوز تغییر standalone = false نیست؛ Host consumer review و پذیرش عملیاتی باید جداگانه تکمیل شوند.
+
+
+
+## شواهد پس از PR #990 — 2026-12-16
+
+- تغییر در `tests/test_module_http_integration.py` اکنون باعث اجرای `tests/test_main_startup.py` و `tests/test_module_http_integration.py` در workflow تست‌های هدفمند می‌شود.
+- روی exact-head PR #990، تست‌های Host/HTTP integration، تست‌های common انتخاب‌شده، Dependency Audit، CodeQL، Module Isolation Audit و ماتریس Independent Module Tests موفق شدند.
+- ماتریس ۱۷ ماژول در این PR به‌دلیل فایل تست مشترکِ فاقد mapping اختصاصی، محافظه‌کارانه همه ماژول‌ها را اجرا کرد. این پوشش اضافی است، نه اجرای Full Test Suite.
+- Full Linux/Windows Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در main deferred می‌مانند.
+- بهینه‌سازی بعدی: ثبت mapping صریح فایل‌های integration مشترک به ماژول‌های مالک/مصرف‌کننده و حفظ fallback محافظه‌کارانه برای فایل‌های واقعاً unmapped.
