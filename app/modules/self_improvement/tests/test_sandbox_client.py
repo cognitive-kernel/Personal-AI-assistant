@@ -148,7 +148,8 @@ def test_docker_adapter_enforces_combined_stdout_stderr_limit(tmp_path, monkeypa
         def __init__(self):
             self.stdout = io.BytesIO(b"x" * 4097)
             self.stderr = io.BytesIO(b"y" * 2048)
-            self.returncode = 0
+            self.returncode = None
+            self.killed = False
 
         def poll(self):
             return self.returncode
@@ -157,9 +158,11 @@ def test_docker_adapter_enforces_combined_stdout_stderr_limit(tmp_path, monkeypa
             return self.returncode
 
         def kill(self):
+            self.killed = True
             self.returncode = -9
 
-    monkeypatch.setattr(sandbox_client.subprocess, "Popen", lambda *_args, **_kwargs: FakeProcess())
+    process = FakeProcess()
+    monkeypatch.setattr(sandbox_client.subprocess, "Popen", lambda *_args, **_kwargs: process)
     monkeypatch.setattr(sandbox_client, "is_enabled", lambda: True)
     monkeypatch.setenv("SELF_IMPROVEMENT_DOCKER_EXECUTABLE", sys.executable)
 
@@ -172,6 +175,7 @@ def test_docker_adapter_enforces_combined_stdout_stderr_limit(tmp_path, monkeypa
     )
 
     assert result.status == "output_limit_exceeded"
+    assert process.killed is True
     assert len(result.stdout.encode("utf-8")) + len(result.stderr.encode("utf-8")) <= 4096
 
 
