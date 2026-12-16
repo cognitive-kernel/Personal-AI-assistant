@@ -217,3 +217,74 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 - تست‌های مستقل می‌توانند موازی اجرا شوند؛ تغییرات مشترک باید قراردادها و تمام مصرف‌کنندگان مستقیم را پوشش دهند.
 - PRهای قدیمی #914 و #918–#923 و #925 هنوز روی شاخهٔ قدیمی هستند؛ ادغام کامل آن‌ها ممنوع است. فقط تغییرات منحصربه‌فرد و بازبینی‌شده باید روی شاخهٔ جدید از main منتقل شوند.
 - Full Test Suite فقط پس از تکمیل استقلال عملیاتی همهٔ ماژول‌ها و ادغام آن‌ها در main اجرا می‌شود.
+
+
+
+---
+
+## الحاقیه ۱۱ — وضعیت پس از PRهای #989 و #990، 2026-12-16
+
+### تغییرات ادغام‌شده
+
+- PR #989 با commit `2519b9b593be016c1e73af07d576201aa9fc8356` ادغام شد و وضعیت پس از PRهای #986 تا #988 را در مستندات ثبت کرد.
+- PR #990 با commit `5fce6c5464c771f23e0b8e45f56cda9c869689dc` ادغام شد.
+  - تست regression برای `discover_task_handlers` اضافه شد تا وقتی `base_url` صریح به تابع داده می‌شود، مقدار قدیمی `base_url_env` نتواند endpoint ماژول را به origin دیگری هدایت کند.
+  - workflow تست‌ها طوری تغییر کرد که تغییر در `tests/test_module_http_integration.py` تست‌های startup و versioned HTTP integration را اجرا کند.
+  - تست Host startup و HTTP integration، تست‌های هدفمند عمومی، Independent Module Tests، Module Isolation Audit، CodeQL و Dependency Audit روی exact-head موفق شدند.
+  - ماتریس Independent Module Tests در این PR تمام ۱۷ ماژول را به‌صورت موازی اجرا کرد؛ این انتخاب محافظه‌کارانه بود، چون فایل تست مشترک هنوز در mapping مالکیت تست‌ها دسته‌بندی نشده است. پوشش کاهش نیافت؛ بهینه‌سازی mapping باید در تغییر مستقل CI انجام شود.
+- PR #925 بسته شد، نه به‌عنوان merged؛ اصلاح اصلی آن از قبل در main وجود داشت و تست regression آن در PR #990 اضافه شد. شاخه منبع حفظ شده و تغییرات دیگر آن merged تلقی نمی‌شوند.
+
+### شواهد تست PR #990
+
+| کنترل | نتیجه |
+|---|---|
+| Tests (شامل Host startup و versioned module HTTP integration) | موفق |
+| Independent Module Tests — ماتریس ۱۷ ماژول | موفق |
+| Module Isolation Audit | موفق |
+| CodeQL Security Analysis | موفق |
+| Dependency Audit | موفق |
+| Full Test Suite لینوکس/ویندوز | اجرا نشد؛ طبق سیاست تعویق |
+
+هیچ Full Test Suite یا Full Project Acceptance در این مرحله اجرا نشد.
+
+### بررسی مجدد ۱۷ manifest
+
+در HEAD پس از PR #990، هر ۱۷ فایل `app/modules/*/module.toml` خوانده شد. مقدار `standalone = false` در همه آن‌ها باقی است. همچنین هر ۱۷ ماژول در manifest مالکیت دیتابیس دارند؛ schema versionهای اعلام‌شده در manifestها برای ماژول‌هایی که نسخه مشخص کرده‌اند عبارت‌اند از:
+
+| ماژول | Schema version |
+|---|---:|
+| ai_learning | 7 |
+| cloud_quota | 2 |
+| cloud_resources | 10 |
+| experience | 7 |
+| knowledge | 3 |
+| learning | 6 |
+| llm_runtime | 1 |
+| platform_adapters | 0 |
+| programming | 1 |
+| quality | 1 |
+| research | 1 |
+| sandbox | 1 |
+| self_improvement | 1 |
+
+برای autonomous_engineering، chat، storage و task_runtime در manifest مقدار schema_version صریح گزارش نشده است؛ این موضوع به‌تنهایی به معنی نبود دیتابیس یا نبود migration نیست و باید از کد migration و آزمون fresh/upgrade استخراج شود.
+
+**نتیجه:** موفقیت تست مستقل ۱۷ ماژول معیار کافی برای فعال‌کردن `standalone=true` نیست. هیچ ماژولی هنوز از دروازه پذیرش عملیاتی مستقل عبور نکرده است.
+
+### فهرست کارهای باز — snapshot فعلی
+
+1. **استقلال ماژول‌ها:** تکمیل clean-install خارج از checkout، نبود import از Host و siblingها، dependencyهای اختیاری، API مستقل، configuration، lifecycle، shutdown، telemetry، persistence و recovery برای تمام ۱۷ ماژول.
+2. **تست مرز معماری:** برای تمام ماژول‌ها تست AST و contract boundary هم‌سطح ایجاد شود؛ در HEAD فعلی بعضی ماژول‌ها تست architecture صریح دارند و برخی هنوز ندارند.
+3. **CI مبتنی بر دامنه تغییر:** نگاشت فایل‌های تست مشترک به مالک/مصرف‌کننده واقعی تکمیل شود تا یک تست محدودِ چندماژولی باعث اجرای غیرضروری ماتریس همه ۱۷ ماژول نشود؛ تغییرات workflow و مسیرهای واقعاً مشترک همچنان باید ماتریس کامل وابسته را اجرا کنند.
+4. **Database ownership:** برای هر دیتابیس، نسخه schema، ترتیب migration، fresh install، upgrade از نسخه قبل، FK/integrity، backup، rollback و حفظ داده در failure با دیتابیس موقت تست شود.
+5. **Task Runtime:** supervisor فعلی فقط threadهای همان process را مدیریت می‌کند؛ process restart، چندفرایندی، چند worker، lease expiry، retry، cancellation، fencing و shutdown کامل باقی است.
+6. **PRهای قدیمی:** #914، #918، #919، #920، #921، #922 و #923 همچنان بر پایه شاخه قدیمی هستند. برای هرکدام باید فایل‌به‌فایل مشخص شود چه قابلیت‌هایی قبلاً در main جایگزین شده و چه delta منحصربه‌فردی هنوز لازم است. ادغام مستقیم ممنوع است.
+7. **Issue #769:** بازسازی گزینشی کارهای باقی‌مانده از PRهای قدیمی بسته‌شده، شامل جلوگیری از حذف شواهد candidateهای Learning، سخت‌گیری URL/SSRF، validation شناسه API، ACL/Runner، lease fencing، Codex/Ollama context و API inventory.
+8. **امنیت:** تکمیل بررسی مستقل مرز شبکه Ollama در Issue #52 و تست امنیتی SSRF، authentication، secret handling، sandbox و process boundaries.
+9. **پذیرش UI:** تکمیل Issue #290 شامل فارسی/RTL، accessibility، responsive، keyboard/screen-reader و سناریوهای end-to-end.
+10. **دامنه‌های محصول غایب:** طراحی و پیاده‌سازی مستقل Math، Language/NLP، Vision و Audio؛ این دامنه‌ها در موجودی ۱۷ ماژول فعلی وجود ندارند.
+11. **پذیرش نهایی:** فقط پس از تکمیل استقلال، ادغام همه ماژول‌ها در main و موفقیت تست‌های قراردادی/امنیتی/دیتابیس، Full Test Suite و Full Project Acceptance اجرا شوند.
+
+### قاعده بدون تغییر
+
+تا زمانی که همه ۱۷ ماژول مستقل نشده و تغییراتشان در main ادغام نشده‌اند، Full Test Suite اجرا نمی‌شود. تست‌های هدفمند ماژول، وابستگی مستقیم، قرارداد مشترک، migration و امنیت همچنان باید در هر PR مرتبط اجرا شوند.
