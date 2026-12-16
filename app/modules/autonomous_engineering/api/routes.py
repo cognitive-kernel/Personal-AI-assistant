@@ -305,6 +305,17 @@ def build_autonomous_engineering_router(
             raise HTTPException(status_code=422, detail="شناسه یا داده‌های اجرای Task معتبر نیستند.")
 
         client = resolve_dependency("_task_runtime_client")
+        try:
+            current_task = client.get_task(request["task_id"])
+        except client.TaskRuntimeUnavailable as exc:
+            raise HTTPException(status_code=503, detail="مالکیت Task از Task Runtime تأیید نشد.") from exc
+        if (
+            current_task is None
+            or current_task.get("status") != "running"
+            or current_task.get("task_type") != request["task_type"]
+            or current_task.get("payload") != request["payload"]
+        ):
+            raise HTTPException(status_code=409, detail="Task جاری، payload یا وضعیت مالکیت آن معتبر نیست.")
 
         def save_checkpoint(value: dict[str, Any]) -> dict[str, Any]:
             try:
