@@ -33,8 +33,15 @@ def test_cloud_resources_has_no_host_or_sibling_imports():
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 names = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-                names = [node.module]
+            elif isinstance(node, ast.ImportFrom):
+                if node.level:
+                    if node.level > len(relative.parts):
+                        violations.append(f"{relative}: relative import escapes package")
+                    continue
+                if node.module:
+                    names = [node.module]
+                else:
+                    continue
             else:
                 continue
             for name in names:
