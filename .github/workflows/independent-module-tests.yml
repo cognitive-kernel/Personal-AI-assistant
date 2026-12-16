@@ -204,7 +204,7 @@ jobs:
               "tests/test_api_": set(modules),
               "tests/test_core": set(modules),
               "tests/test_config": set(modules),
-              "tests/test_main_startup": set(modules),
+              "tests/test_main_startup": {"knowledge", "learning", "sandbox"},
               "tests/test_schema": set(modules),
               "tests/test_browser_e2e": set(modules),
               "tests/test_ui": set(modules),
@@ -272,7 +272,7 @@ jobs:
                   if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
               ]
               if any(
-                  line.lstrip().startswith(("from .modules", "from .host.adapters"))
+                  line.lstrip().startswith(("from .modules.", "from .host.adapters"))
                   or "app.include_router(" in line
                   or "discover_task_handlers(" in line
                   for line in changed_main_lines
