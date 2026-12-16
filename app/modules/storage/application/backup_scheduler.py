@@ -13,6 +13,22 @@ from typing import Any, Callable
 
 logger = logging.getLogger("storage_module.backup_scheduler")
 BackupOperation = Callable[[Path], dict[str, Any]]
+_REQUIRED_DATABASE_ROLES = frozenset(
+    {"settings", "learning", "cloud_resources", "task_runtime"}
+)
+
+
+def validate_backup_manifest(manifest: dict[str, Any]) -> None:
+    """Reject incomplete or malformed snapshots before reporting success."""
+    if not isinstance(manifest, dict):
+        raise RuntimeError("Scheduled backup returned an invalid manifest.")
+    if manifest.get("format_version") != 3:
+        raise RuntimeError("Scheduled backup must use manifest format v3.")
+    databases = manifest.get("databases")
+    if not isinstance(databases, dict) or set(databases) != _REQUIRED_DATABASE_ROLES:
+        raise RuntimeError("Scheduled backup did not include all configured stores.")
+    if any(not isinstance(metadata, dict) for metadata in databases.values()):
+        raise RuntimeError("Scheduled backup returned invalid database metadata.")
 
 
 class BackupScheduler:
@@ -59,9 +75,7 @@ class BackupScheduler:
             destination = self._backup_root / backup_id
             try:
                 manifest = self._backup_databases(destination)
-                roles = sorted(manifest.get("databases", {}).keys())
-                if roles != ["cloud_resources", "learning", "settings"]:
-                    raise RuntimeError("Scheduled backup did not include all configured stores.")
+                validate_backup_manifest(manifest)
                 logger.info("Scheduled database backup completed: %s", backup_id)
             except Exception:
                 logger.exception("Scheduled database backup failed.")
