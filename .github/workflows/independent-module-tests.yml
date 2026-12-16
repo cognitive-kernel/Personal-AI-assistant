@@ -10,6 +10,7 @@ on:
       - "scripts/**"
       - "pyproject.toml"
       - ".github/workflows/independent-module-tests.yml"
+      - ".github/workflows/tests.yml"
   push:
     branches:
       - main
@@ -22,6 +23,7 @@ on:
       - "scripts/**"
       - "pyproject.toml"
       - ".github/workflows/independent-module-tests.yml"
+      - ".github/workflows/tests.yml"
   workflow_dispatch:
 
 permissions:
@@ -238,6 +240,8 @@ jobs:
                       selected = sorted(set(selected) | (owners & set(modules)))
 
           global_paths = {
+              ".github/workflows/tests.yml",
+              ".github/workflows/independent-module-tests.yml",
               "app/main.py", "app/db.py", "app/schema_registry.py", "app/host/schema_registry.py",
               "app/config.py", "app/host/adapters/README.md",
               "app/host/adapters/__init__.py", "pyproject.toml",
