@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, Confi
 from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience, learning, ollama, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
-from .modules import sandbox as sandbox_module
+from .modules import learning as learning_module, sandbox as sandbox_module
 from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
 from .learning_tasks import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
@@ -372,36 +372,12 @@ def favicon() -> FileResponse:
 _startup_storage_error: str | None = None
 
 
-def _maintain_learning_runtime() -> None:
-    """Reconcile durable learning tasks and run routine learning/browser maintenance."""
-    try:
-        # Job creation and queue insertion use separate SQLite transactions. Startup
-        # reconciliation covers process crashes; periodic reconciliation also repairs
-        # an enqueue failure while the application remains running.
-        reconcile_queued_learning_tasks()
-    except Exception:
-        logger.exception("Queued learning-task reconciliation failed; it will retry next interval.")
+def _maintain_remaining_host_maintenance() -> None:
+    """Run maintenance concerns that have not yet moved to their owning modules."""
     try:
         learning.maintain_factual_knowledge()
     except Exception:
         logger.exception("Factual-learning maintenance failed.")
-    try:
-        release_watch = learning_curriculum_tasks.maintain_release_watch(limit=3)
-        if release_watch["queued"]:
-            logger.info(
-                "Learning release monitor queued %s new curriculum version(s).",
-                release_watch["queued"],
-            )
-    except Exception:
-        logger.exception("Learning release monitoring failed; it will retry next interval.")
-    try:
-        browser_learning.recover_interrupted_courses()
-    except Exception:
-        logger.exception("Stale browser-learning recovery failed; it will retry next interval.")
-    try:
-        browser_learning.dispatch_next_course()
-    except Exception:
-        logger.exception("Browser-learning dispatch failed; it will retry next interval.")
     if ai_learning_config.is_enabled():
         try:
             # A read-only preflight avoids lease claims and queue dispatch while idle.
@@ -413,11 +389,11 @@ def _maintain_learning_runtime() -> None:
 
 
 def _maintain_host_runtime() -> None:
-    """Run the remaining Host-owned Learning maintenance adapter."""
+    """Run the remaining Host-owned factual-knowledge and AI Learning maintenance."""
     try:
-        _maintain_learning_runtime()
+        _maintain_remaining_host_maintenance()
     except Exception:
-        logger.exception("Learning runtime maintenance failed; it will retry next interval.")
+        logger.exception("Host-owned maintenance failed; it will retry next interval.")
 
 
 async def _host_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
@@ -533,6 +509,14 @@ def startup() -> None:
     except Exception:
         logger.exception("Sandbox module maintenance could not be started.")
 
+    # Learning owns periodic queue reconciliation, curriculum release watch,
+    # and browser-course recovery/dispatch. The first periodic pass waits one interval
+    # because startup already performs one-time recovery before the HTTP server is live.
+    try:
+        learning_module.start_maintenance()
+    except Exception:
+        logger.exception("Learning module maintenance could not be started.")
+
     # External mode lets the dedicated Task Runtime process own all worker threads.
     # Embedded mode remains the backwards-compatible default until deployments opt in.
     if os.environ.get("TASK_RUNTIME_WORKER_MODE", "embedded").strip().casefold() != "external":
@@ -594,6 +578,11 @@ def shutdown() -> None:
         ai_learning_browser_automation.stop_browser_automation()
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
+    try:
+        if not learning_module.stop_maintenance(timeout=5.0):
+            logger.warning("Learning module maintenance did not stop before the Host shutdown deadline.")
+    except Exception:
+        logger.exception("Learning module maintenance did not stop cleanly.")
     try:
         if not sandbox_module.stop_maintenance(timeout=5.0):
             logger.warning("Sandbox module maintenance did not stop before the Host shutdown deadline.")
