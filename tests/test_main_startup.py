@@ -179,7 +179,7 @@ def test_host_maintenance_only_handles_ai_learning_orphans(monkeypatch):
     assert recovered == [True]
 
 
-def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
+def test_ai_learning_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
     calls = []
     sleeps = []
 
@@ -193,16 +193,16 @@ def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypa
 
     monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
     monkeypatch.setattr(main, "run_in_threadpool", fake_run_in_threadpool)
-    monkeypatch.setattr(main, "_maintain_host_runtime", lambda: calls.append(True))
+    monkeypatch.setattr(main, "_maintain_ai_learning_runtime", lambda: calls.append(True))
 
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(main._host_runtime_maintenance_loop(interval_seconds=0.25))
+        asyncio.run(main._ai_learning_maintenance_loop(interval_seconds=0.25))
 
     assert sleeps == [0.25, 0.25]
     assert calls == [True]
 
 
-def test_host_runtime_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
+def test_ai_learning_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
     learning_calls = []
     sandbox_calls = []
 
