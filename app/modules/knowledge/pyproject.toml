@@ -19,7 +19,7 @@ http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
 test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
 
 [tool.setuptools]
-packages = ["knowledge", "knowledge.scripts", "knowledge.api", "knowledge.domain", "knowledge.application", "knowledge.adapters", "knowledge.infrastructure", "knowledge.services"]
+packages = ["knowledge", "knowledge.benchmarks", "knowledge.benchmarks.v1", "knowledge.scripts", "knowledge.api", "knowledge.domain", "knowledge.application", "knowledge.adapters", "knowledge.infrastructure", "knowledge.services"]
 package-dir = { knowledge = ".", "knowledge.scripts" = "scripts", "knowledge.api" = "api", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure", "knowledge.services" = "services" }
 
 [tool.setuptools.package-data]
