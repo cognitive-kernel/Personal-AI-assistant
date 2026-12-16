@@ -763,3 +763,20 @@ PRهای #914، #918، #919، #920، #921، #922، #923 و #925 هنوز باز 
 - هر ۱۷ ماژول هنوز standalone = false هستند. پذیرش مستقل همهٔ ماژول‌ها، مالکیت کامل schema/migration و lifecycle، تکمیل Host consumer contracts، امنیت و پذیرش UI همچنان باقی است.
 - PRهای قدیمی #914 و #918–#923 و #925 هنوز بر پایهٔ شاخهٔ واگرا هستند و فقط باید به‌صورت گزینشی روی main جدید بازسازی شوند.
 - Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال کامل همهٔ ماژول‌ها و ادغام آن‌ها در main اجرا نخواهند شد.
+
+
+
+---
+
+## آخرین وضعیت — پس از PRهای #989 و #990 (2026-12-16)
+
+- PR #989 مستندات وضعیت پس از #988 را در main به‌روز کرد.
+- PR #990 با commit `5fce6c5464c771f23e0b8e45f56cda9c869689dc` ادغام شد: تست regression برای اولویت origin صریح در `discover_task_handlers` و اجرای تست‌های Host startup و versioned HTTP integration در CI.
+- شواهد exact-head PR #990: Tests، ماتریس Independent Module Tests برای هر ۱۷ ماژول، Module Isolation Audit، CodeQL و Dependency Audit همگی موفق.
+- PR #925 به‌عنوان superseded بسته شد؛ اصلاح اصلی آن در main موجود بود و تست regression در #990 اضافه شد. این PR merged نیست و سایر تغییرات branch آن ادغام‌شده محسوب نمی‌شوند.
+- در بررسی مجدد تمام ۱۷ manifest، مقدار `standalone = false` باقی است؛ بنابراین استقلال عملیاتی هیچ ماژولی تأیید نهایی نشده است.
+- PRهای #914، #918، #919، #920، #921، #922 و #923 همچنان باز و مبتنی بر شاخه قدیمی هستند؛ فقط delta منحصربه‌فرد هر ماژول باید از main بازسازی شود.
+- Issue #769 نیز باز است و کارهای امنیت URL، حفظ شواهد Learning، lease fencing، ACL/Runner، context و API inventory را پیگیری می‌کند.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در main اجرا نخواهند شد.
+
+جزئیات کامل inventory، شواهد، و فهرست باقی‌مانده‌ها در [الحاقیه وضعیت پس از PR #990](PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md) ثبت شده است.
