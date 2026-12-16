@@ -413,15 +413,11 @@ def _maintain_learning_runtime() -> None:
 
 
 def _maintain_host_runtime() -> None:
-    """Run independent Host maintenance adapters without coupling module internals."""
+    """Run the remaining Host-owned Learning maintenance adapter."""
     try:
         _maintain_learning_runtime()
     except Exception:
         logger.exception("Learning runtime maintenance failed; it will retry next interval.")
-    try:
-        sandbox_module.cleanup_terminal_containers()
-    except Exception:
-        logger.exception("Sandbox terminal-container cleanup failed; it will retry next interval.")
 
 
 async def _host_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
@@ -527,10 +523,15 @@ def startup() -> None:
     programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
     programming_handlers.update(discover_task_handlers(module_names={"experience"}))
 
+    # Sandbox owns its cleanup scheduler; Host only selects the embedded or external owner.
     try:
-        sandbox_module.cleanup_terminal_containers()
+        maintenance_mode = os.environ.get("SANDBOX_MAINTENANCE_MODE", "embedded").strip().casefold()
+        if maintenance_mode not in {"embedded", "external"}:
+            raise ValueError("SANDBOX_MAINTENANCE_MODE must be 'embedded' or 'external'.")
+        if maintenance_mode == "embedded":
+            sandbox_module.start_maintenance()
     except Exception:
-        logger.exception("Sandbox startup cleanup failed; the module will retry on its next maintenance cycle.")
+        logger.exception("Sandbox module maintenance could not be started.")
 
     # External mode lets the dedicated Task Runtime process own all worker threads.
     # Embedded mode remains the backwards-compatible default until deployments opt in.
@@ -593,6 +594,10 @@ def shutdown() -> None:
         ai_learning_browser_automation.stop_browser_automation()
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
+    try:
+        sandbox_module.stop_maintenance(timeout=5.0)
+    except Exception:
+        logger.exception("Sandbox module maintenance did not stop cleanly.")
     backup_scheduler.stop_backup_scheduler(timeout=5.0)
     if not stop_workers(timeout=10.0):
         logger.warning("One or more module-owned Task Runtime worker lanes did not stop before the shutdown deadline.")
