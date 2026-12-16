@@ -1,5 +1,5 @@
-from app.modules.knowledge.api.claim_review import review_answer_claims
-from app.modules.knowledge.api.verification import (
+from knowledge.api.claim_review import review_answer_claims
+from knowledge.api.verification import (
     FACTUAL_VERIFY_TASK_TYPE,
     build_handler,
     get_verification_candidate,

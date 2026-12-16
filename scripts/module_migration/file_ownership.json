@@ -722,6 +722,7 @@
     "app/modules/cloud_resources/tests/test_architecture.py": "cloud_resources",
     ".github/workflows/cloud-resources-standalone.yml": "host",
     ".github/workflows/sandbox-standalone.yml": "host",
-    ".github/workflows/storage-standalone.yml": "host"
+    ".github/workflows/storage-standalone.yml": "host",
+    ".github/workflows/knowledge-standalone.yml": "host"
   }
 }
