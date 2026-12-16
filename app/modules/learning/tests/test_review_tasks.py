@@ -1,4 +1,4 @@
-from app.modules.learning.application import review_tasks
+from learning_module.application import review_tasks
 
 
 class _TaskRuntime:
