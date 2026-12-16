@@ -198,9 +198,18 @@ def handle_cleanup_snapshot_task(
             raise HTTPException(status_code=409, detail="Cursor snapshot قبلی با Task فعلی تطبیق ندارد.")
     else:
         state = _validate_snapshot(checkpoint)
-    if state["phase"] not in {"snapshot", "delete"}:
+    if state["phase"] not in {"snapshot", "delete", "complete"}:
         raise HTTPException(status_code=409, detail="مرحلهٔ snapshot با Task فعلی تطبیق ندارد.")
     _save(state, save_checkpoint)
+    if state["phase"] == "complete":
+        return {
+            "status": "completed",
+            "stage": "complete",
+            "next_task_id": None,
+            "total_count": state["total_count"],
+            "candidate_count": 0,
+            "preserved_count": state["total_count"] or 0,
+        }
     if state["phase"] == "snapshot" and not page_start <= state["page"] <= page_start + SNAPSHOT_PAGES_PER_TASK:
         raise HTTPException(status_code=409, detail="Cursor snapshot با محدودهٔ Task فعلی تطبیق ندارد.")
 
