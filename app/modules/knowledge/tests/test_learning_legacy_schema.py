@@ -1,4 +1,4 @@
-from app.modules.knowledge.api.learning_legacy_schema import LEGACY_MIGRATIONS
+from knowledge.api.learning_legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_knowledge_owns_only_its_reviewed_legacy_migration_versions():
