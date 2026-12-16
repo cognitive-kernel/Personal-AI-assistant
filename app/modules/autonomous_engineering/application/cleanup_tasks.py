@@ -196,6 +196,7 @@ def handle_cleanup_snapshot_task(
         state = _validate_snapshot(checkpoint)
     if state["phase"] not in {"snapshot", "delete"}:
         raise HTTPException(status_code=409, detail="مرحلهٔ snapshot با Task فعلی تطبیق ندارد.")
+    _save(state, save_checkpoint)
     if state["phase"] == "snapshot" and not page_start <= state["page"] <= page_start + SNAPSHOT_PAGES_PER_TASK:
         raise HTTPException(status_code=409, detail="Cursor snapshot با محدودهٔ Task فعلی تطبیق ندارد.")
 
@@ -408,6 +409,7 @@ def handle_cleanup_batch(
         raise HTTPException(status_code=422, detail="بازهٔ batch با snapshot والد تطبیق ندارد.")
 
     state = _validate_batch_checkpoint(checkpoint, end - start)
+    save_checkpoint(state)
     gh = authenticated_gh() if state["next_index"] < end - start else None
     if gh is not None:
         require_all_remote_runs_idle(gh, github_api_json=github_api_json)
