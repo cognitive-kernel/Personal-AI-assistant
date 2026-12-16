@@ -440,7 +440,18 @@ jobs:
       - autonomous-engineering-host-adapter
       - schema-registry-host
       - module-tests
-    if: always() && needs.discover.outputs.modules != '[]'
+    if: >-
+      always() &&
+      needs.discover.outputs.modules != '[]' &&
+      (
+        (github.event_name == 'push' && github.ref_name == 'refactor/independent-module-layout') ||
+        (github.event_name == 'pull_request' && needs.discover.outputs.standalone_ready == 'true')
+      ) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.module-tests.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.schema-registry-host.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.learning-host-adapter.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.research-host-adapter.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.autonomous-engineering-host-adapter.result)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
