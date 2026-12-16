@@ -26,6 +26,7 @@ def build_worker_lanes() -> list[dict]:
     research = discover_task_handlers(module_names={"research"})
     learning = discover_task_handlers(module_names={"learning"})
     system = discover_task_handlers(module_names={"cloud_resources"})
+    engineering = discover_task_handlers(module_names={"autonomous_engineering"})
     application = discover_task_handlers(
         module_names={"programming", "sandbox", "knowledge", "experience"}
     )
@@ -35,6 +36,7 @@ def build_worker_lanes() -> list[dict]:
         (research, "chat-worker", _worker_count("CHAT_MAX_CONCURRENT_JOBS")),
         (learning, "learning-worker", _worker_count("LEARNING_MAX_CONCURRENT_JOBS")),
         (system, "system-worker", 1),
+        (engineering, "autonomous-engineering-worker", 1),
         (application, "application-worker", _worker_count("PROGRAMMING_MAX_CONCURRENT_JOBS")),
     ):
         if handlers:
