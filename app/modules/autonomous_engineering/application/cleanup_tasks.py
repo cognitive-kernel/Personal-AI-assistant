@@ -20,6 +20,7 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
             "total_count": None,
             "run_ids": [],
             "seen_ids": [],
+            "seen_ids": [],
             "next_index": 0,
             "deleted_count": 0,
             "preserved_count": 0,
