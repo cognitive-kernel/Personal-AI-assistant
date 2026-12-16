@@ -1,3 +1,2 @@
-# Test-client dependency used by the shared isolated-module workflow.
-# Runtime HTTP API dependencies are declared in the optional [http] extra.
-httpx2>=2,<3
+# No extra requirements are needed for the Cloud Quota core package.
+# Optional HTTP/server dependencies are declared in pyproject.toml.
