@@ -97,7 +97,7 @@
 - تکمیل مالکیت DB، migration، backup/restore و recovery هر ماژول.
 - تکمیل قراردادهای HTTP نسخه‌دار، authentication، timeout، retry و error mapping.
 - تکمیل supervisor و deployment مستقل Task Runtime؛ حالت embedded فعلی عمداً حفظ شده و external worker هنوز به پیکربندی صریح endpointها نیاز دارد.
-- انتقال/زمان‌بندی maintenance مربوط به Learning و Sandbox و مالکیت کامل lifecycle از Host.
+- انتقال ownership مربوط به maintenance فعال Learning و Sandbox از Host lifespan loop (اجرای دوره‌ای هر ۶۰ ثانیه) به lifecycle متعلق به ماژول‌های مالک؛ Host فقط composition root باقی بماند.
 - تکمیل تست‌های crash/restart، چند worker، lease expiry، cancellation و shutdown.
 - بررسی workflow Autonomous Engineering که در بعضی اجراها failure بدون job گزارش کرده است.
 
@@ -190,4 +190,4 @@
 - Issue [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): dashboard فارسی/RTL، دسترس‌پذیری، responsive، parity عملکردی و پذیرش انسانی هنوز کامل نشده است.
 - Workflow مربوط به Autonomous Engineering در pushهای شاخه feature همچنان یک run با نتیجه failure و بدون job ثبت‌شده نشان داده است؛ نمونه ثبت‌شده [run #49766256712](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49766256712). این run جزو checkهای لازم PR #973 نبود و نیازمند بررسی مستقل trigger/job admission است.
 - چرخه عمر Task Runtime هنوز supervisor عملیاتی، health-based restart، Windows service registration، crash/restart چندپردازه، lease expiry، cancellation و shutdown acceptance کامل ندارد.
-- maintenance مربوط به Learning و Sandbox باید با مالکیت روشن به ماژول‌های مربوط منتقل یا زمان‌بندی شود؛ Host باید composition root باقی بماند.
+- maintenance فعلی Learning و Sandbox در Host lifespan loop هر ۶۰ ثانیه اجرا می‌شود؛ باقی‌مانده، انتقال ownership و زمان‌بندی به ماژول‌های مالک است.
