@@ -10,6 +10,7 @@ on:
       - "scripts/**"
       - "pyproject.toml"
       - ".github/workflows/independent-module-tests.yml"
+      - ".github/workflows/tests.yml"
   push:
     branches:
       - main
