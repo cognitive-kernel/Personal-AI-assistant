@@ -102,5 +102,6 @@ def test_cloud_quota_manifest_keeps_standalone_disabled_until_all_gates_pass():
     assert "[optional_dependencies.oci_cli]" in manifest
     assert 'authentication = "module_owned_loopback_peer_and_optional_bearer"' in manifest
     assert "dependencies = []" in pyproject
-    assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]' in pyproject
+    assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3"]' in pyproject
+    assert 'test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]' in pyproject
     assert 'portable-cloud-quota = "cloud_quota.api.app:main"' in pyproject

@@ -1,3 +1,2 @@
-# Test-client dependency used by the shared isolated-module workflow.
-# Runtime HTTP API dependencies are declared in the optional [http] extra.
+# Test-client dependency used by the Cloud Quota API contract tests.
 httpx2>=2,<3

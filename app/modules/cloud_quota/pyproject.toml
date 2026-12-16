@@ -13,8 +13,7 @@ dependencies = []
 portable-cloud-quota = "cloud_quota.api.app:main"
 
 [project.optional-dependencies]
-# httpx2 supplies the FastAPI TestClient dependency for isolated contract tests.
-http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3"]
 server = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1"]
 test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
 
