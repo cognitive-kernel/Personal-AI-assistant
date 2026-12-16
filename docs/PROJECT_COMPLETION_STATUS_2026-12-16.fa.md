@@ -454,3 +454,117 @@ Issueهای باز:
 6. اجرای همه موارد روی دیتابیس موقت؛ هیچ اتصال یا تغییری روی دیتابیس واقعی کاربر در این بازبینی انجام نشده است.
 
 **جمع‌بندی:** توسعه و تست پروژه ادامه دارد. بخش‌هایی از زیرساخت و CI پیاده‌سازی و ادغام شده‌اند، اما استقلال عملیاتی ماژول‌ها، پذیرش محصول و آمادگی انتشار هنوز اثبات نشده است. هیچ PR قدیمی چندماژولی نباید بدون بازسازی و تست دقیق وارد main شود.
+
+
+---
+
+## بازبینی نهایی پس از ادغام اصلاحات Storage — 2026-12-16
+
+**مبنای این بخش:** شاخه `main` پس از ادغام PR #956 با HEAD برابر `f5cf2a59d113117ddf67cba0636a7c0e19d50b30`.
+
+### تغییرات ادغام‌شده
+
+- [PR #955](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/955) — به‌روزرسانی مستندات زنده وضعیت پروژه؛ ادغام‌شده در commit `53cfd6a1f08923edca3033d275e24a3892d28a8a`.
+- [PR #956](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/956) — اصلاح مرز وابستگی و قرارداد Backup در Storage؛ ادغام‌شده در commit `f5cf2a59d113117ddf67cba0636a7c0e19d50b30`.
+
+PR #956 شامل این تغییرات بود:
+1. یکسان‌سازی نام توزیع Python با manifest ماژول: `portable-storage-primitives`.
+2. حذف وابستگی‌های اجباری و بلااستفاده از نصب هسته Storage؛ وابستگی‌های HTTP و تست فقط از extraهای اختیاری نصب می‌شوند.
+3. تست نصب هسته بدون FastAPI، Pydantic، Uvicorn و OpenTelemetry و بدون import شدن Host.
+4. اصلاح خطای واقعی Scheduler: پذیرش فقط manifest نسخه ۳ با چهار store دقیق `settings`، `learning`، `cloud_resources` و `task_runtime`. پیش از این Scheduler سه store می‌خواست، در حالی که Host چهار store تولید می‌کرد؛ بنابراین backup کامل ممکن بود اشتباهاً ناموفق گزارش شود.
+5. اضافه شدن تست‌های regression برای manifest ناقص، قدیمی و malformed.
+6. افزودن workflow مستقل Windows برای نصب تمیز، اجرای تست‌های Storage و بررسی import boundary.
+7. ثبت workflow جدید در `scripts/module_migration/file_ownership.json` تا Audit هیچ فایل tracked بدون مالک نداشته باشد.
+
+هیچ schema یا migration دیتابیسی در این PR تغییر نکرد؛ اصلاح مشکل به تغییر قرارداد manifest و تست‌های آن محدود بود.
+
+### شواهد تست PR #956
+
+| کنترل | Run | نتیجه |
+|---|---:|---|
+| Full Test Suite لینوکس | [49740289454](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289454) | ۲۵۶۶ موفق، ۱۷ skipped، ۸۳ deselected |
+| Full Test Suite ویندوز | [49740289454](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289454) | ۲۵۷۶ موفق، ۷ skipped، ۸۳ deselected |
+| Windows Storage regressions | [49740289454](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289454) | موفق |
+| Storage clean-install و تست‌های مستقل Windows | [49740289166](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289166) | ۲۸ تست موفق؛ core clean-install smoke موفق |
+| تست‌های مستقل ۱۷ ماژول و Host composition | [49740289162](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289162) | همه jobهای ماژول و Host موفق |
+| Module Isolation Audit | [49740289181](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289181) | موفق |
+| CodeQL | [49740289515](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289515) | موفق |
+| Dependency Audit | [49740289157](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289157) | موفق |
+| Browser dashboard smoke/E2E | [49740289153](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49740289153) | موفق |
+
+خروجی Audit:
+- `tracked_unassigned_count = 0`
+- `module_boundary_violations = 0`
+- `legacy_module_to_host_edges = 0`
+- `database_contracts = 17`
+- `database_contract_failures = 0`
+- `audit_gate_passed = true`
+
+در تست Linux، ۸۳ مورد به‌دلیل markerهای سراسری `browser_e2e` و `sandbox_integration` از اجرای pytest اصلی خارج شدند؛ Browser E2E جداگانه اجرا و موفق شد. تست‌های sandbox integration در این PR اجرا نشدند، چون تغییر Sandbox در دامنه PR نبود. تعداد skippedها نیز عمدتاً شامل تست‌های وابسته به Windows/PowerShell در اجرای Linux و برعکس است؛ skipped را موفقیت تست اجرانشده محسوب نمی‌کنیم.
+
+**Full project acceptance suite همچنان skipped است**؛ چون شرط آن پذیرش استقلال عملیاتی همه ماژول‌هاست و هیچ‌یک از ۱۷ manifest هنوز `standalone = true` ندارد. موفقیت تست مستقل هر ماژول، به‌تنهایی اثبات استقلال عملیاتی کامل نیست.
+
+### وضعیت CI و سیاست Change-Based Testing
+
+منطق CI فعلی با سیاست درخواستی هم‌راستاست:
+- تغییر محدود به یک ماژول: تست‌های همان ماژول و Host/قراردادهای مستقیم آن اجرا می‌شوند.
+- تغییرات مشترک، Host، workflow، مالکیت فایل یا دامنه نامشخص: انتخاب محافظه‌کارانه دامنه گسترده‌تر و Full Suite لینوکس/ویندوز.
+- تغییرات حساس به Windows: تست‌های Windows مربوط اجرا می‌شوند.
+- push به main: Full Test Suite اجرا می‌شود.
+- Full project acceptance پس از تکمیل شرط استقلال ماژول‌ها فعال خواهد شد.
+
+در PR #956، تغییر workflow و inventory مالکیت فایل باعث شد CI تمام ۱۷ ماژول را انتخاب کند؛ تست‌های مستقل آن‌ها به‌صورت موازی اجرا شدند و همگی موفق شدند. این انتخاب محافظه‌کارانه بود و پوشش تست را کاهش نداد.
+
+پس از ادغام PR #956، اجرای مجدد CI روی main آغاز شده است. وضعیت اولیه runها در زمان ثبت این الحاقیه:
+- Tests: [49742619814](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619814) — queued
+- Independent Module Tests: [49742619735](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619735) — queued
+- CodeQL: [49742619745](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619745) — در حال اجرا
+- Dependency Audit: [49742619771](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619771) — در حال اجرا
+- Storage Windows Isolated: [49742619781](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619781) — در حال اجرا
+- Browser E2E: [49742619777](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49742619777) — در حال اجرا
+
+این وضعیت اولیه است و باید پس از پایان runها به‌روزرسانی شود.
+
+### موجودی قطعی ماژول‌ها
+
+۱۷ ماژول موجود در مخزن:
+`ai_learning`, `autonomous_engineering`, `chat`, `cloud_quota`, `cloud_resources`, `experience`, `knowledge`, `learning`, `llm_runtime`, `platform_adapters`, `programming`, `quality`, `research`, `sandbox`, `self_improvement`, `storage`, `task_runtime`.
+
+مقدار `standalone` در هر ۱۷ فایل `module.toml` در HEAD بررسی‌شده `false` است. این ماژول‌ها تست مستقل دارند و در PR #956 همگی تست‌های انتخاب‌شده را گذراندند؛ اما استقلال عملیاتی، نصب/اجرا/recovery مستقل و پذیرش نهایی آن‌ها هنوز اثبات نشده است.
+
+### فهرست به‌روزشده انجام‌شده، درحال انجام و باقی‌مانده
+
+**انجام‌شده و ادغام‌شده در main**
+- Sandbox packaging و سرویس loopback و health endpoint در #953.
+- اصلاح وابستگی‌ها و import boundary مربوط به Sandbox در #954.
+- مستندات زنده و موجودی کارها/PRها/Issueها در #955.
+- حذف وابستگی اجباری بلااستفاده از Storage core.
+- اصلاح قرارداد Backup Scheduler برای manifest نسخه ۳ و چهار store.
+- تست‌های regression برای manifest ناقص و تست clean-install مستقل Storage روی Windows.
+- تست‌های مستقل ۱۷ ماژول، Full Suite لینوکس و ویندوز، CodeQL، Dependency Audit، Browser E2E و Module Isolation Audit در PR #956.
+
+**درحال انجام**
+- اجرای مجدد CI روی main پس از ادغام #956.
+- انتقال گزینشی قابلیت‌های PRهای قدیمی به branchهای تازه مبتنی بر main؛ هیچ‌یک از PRهای چندماژولی قدیمی نباید یکجا merge/cherry-pick شوند.
+- تکمیل استقلال عملیاتی ۱۷ ماژول و اثبات نصب، اجرا، lifecycle، recovery و قراردادهای نسخه‌دار.
+- تکمیل lifecycle و deployment مستقل Task Runtime و آزمون چند worker/recovery.
+- پذیرش عملیاتی Storage و تمرین واقعی backup/restore/rollback روی محیط آزمایشی.
+- پذیرش providerهای LLM/Cloud و سنجش کیفیت با مدل و dataset ثابت.
+
+**باقی‌مانده**
+1. بازبینی امنیتی مستقل مرز شبکه Ollama در [Issue #52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و رفع یافته‌های قابل بازتولید.
+2. تکمیل gateهای محصول و UI در [Issue #290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): RTL، keyboard، screen reader، contrast، responsive، browser E2E و ارزیابی انسانی.
+3. تعیین تکلیف PRهای قدیمی [#914](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/914)، [#918](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/918)، [#919](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/919)، [#920](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/920)، [#921](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/921)، [#922](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/922)، [#923](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/923) و [#925](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/925) با انتقال موردی و تست‌شده.
+4. تکمیل migration ownership برای Knowledge/Learning/AI Learning و هر store که مالکیتش جابه‌جا می‌شود؛ تست create-from-zero، upgrade، fingerprint، FK/integrity، backup/restore و rollback.
+5. تست چندپردازه‌ای و crash recovery در Task Runtime و Host adapters.
+6. پذیرش واقعی Cloud Resources و Cloud Quota در برابر providerهای واقعی، credential failure، quota exhaustion و consent.
+7. تکمیل lifecycle داده و browser/data recovery در AI Learning و Knowledge.
+8. ارزیابی واقعی LLM با providerهای فعال، مدل‌های pin‌شده، dataset ثابت و معیارهای کیفیت/هزینه/latency.
+9. پذیرش عملیاتی Sandbox و Autonomous Engineering روی محیط هدف، شامل crash/restart و rollback.
+10. طراحی و پیاده‌سازی ماژول‌های مستقل Math، Language/NLP، Vision و Audio؛ این دامنه‌ها در موجودی فعلی ۱۷ ماژول وجود ندارند.
+11. اجرای Full project acceptance suite پس از اثبات استقلال ماژول‌ها و سپس release readiness.
+12. بررسی workflow مستقل Autonomous Engineering که روی push به main با نتیجه failure و بدون job ثبت‌شده ظاهر شده است؛ این runها جزو checkهای موفق PR #956 نبودند و علت workflow-level آن هنوز تعیین نشده است.
+
+**محدودیت‌های بازبینی:** هیچ دیتابیس واقعی کاربر در این تغییرات دستکاری نشده است. در PR #956 تغییر schema لازم نبود. وضعیت branch protection از طریق دسترسی فعلی GitHub integration قابل خواندن نبود؛ فعال‌بودن required checks و protection باید توسط مالک مخزن از تنظیمات GitHub تأیید شود.
+
+**نتیجه:** دو PR مستندات و اصلاح Storage در main ادغام شده‌اند و تست‌های PR #956 موفق‌اند. پروژه همچنان در مرحله توسعه/تست است و آماده انتشار نهایی اعلام نمی‌شود.
