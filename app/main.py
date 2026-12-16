@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, Confi
 from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience, learning, ollama, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
-from .modules import knowledge as knowledge_module, learning as learning_module, sandbox as sandbox_module
+from .modules import ai_learning as ai_learning_module, knowledge as knowledge_module, learning as learning_module, sandbox as sandbox_module
 from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
 from .learning_tasks import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
@@ -55,32 +55,18 @@ from .learning_knowledge_graph_routes import router as learning_knowledge_graph_
 from .knowledge_lifecycle_routes import router as knowledge_lifecycle_router
 from .ai_learning.routes import router as ai_learning_router
 from .ai_learning import config as ai_learning_config, integration as ai_learning_integration, service as ai_learning_service
-from .ai_learning import browser_automation as ai_learning_browser_automation
 from .ai_learning.ui import router as ai_learning_ui_router
 from .autonomous_engineering import router as autonomous_engineering_router
 from .schema_migrations import UntrackedSchemaError
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Run Host lifecycle work and supervised periodic maintenance."""
-    maintenance_task: asyncio.Task[None] | None = None
+    """Run module-owned lifecycles through the Host composition root."""
     try:
         await run_in_threadpool(startup)
-        if _startup_storage_error is None:
-            maintenance_task = asyncio.create_task(
-                _ai_learning_maintenance_loop(),
-                name="host-runtime-maintenance",
-            )
         yield
     finally:
-        if maintenance_task is not None:
-            maintenance_task.cancel()
-            try:
-                await maintenance_task
-            except asyncio.CancelledError:
-                pass
         await run_in_threadpool(shutdown)
-
 
 app = FastAPI(
     title="Personal AI Assistant",
@@ -372,37 +358,6 @@ def favicon() -> FileResponse:
 _startup_storage_error: str | None = None
 
 
-def _maintain_ai_learning_maintenance() -> None:
-    """Run the remaining AI Learning orphan-recovery maintenance."""
-    if ai_learning_config.is_enabled():
-        try:
-            # A read-only preflight avoids lease claims and queue dispatch while idle.
-            # The full recovery path runs only for due queued work or an orphaned run.
-            if ai_learning_browser_automation.watchdog_has_work():
-                ai_learning_browser_automation.recover_orphaned_runs()
-        except Exception:
-            logger.exception("Orphaned AI-learning run recovery failed; it will retry next interval.")
-
-
-def _maintain_ai_learning_runtime() -> None:
-    try:
-        _maintain_ai_learning_maintenance()
-    except Exception:
-        logger.exception("AI Learning maintenance failed; it will retry next interval.")
-
-
-async def _ai_learning_maintenance_loop(interval_seconds: float = 60.0) -> None:
-    """Run remaining AI Learning orphan recovery until lifespan shutdown."""
-    while True:
-        await asyncio.sleep(interval_seconds)
-        try:
-            await run_in_threadpool(_maintain_ai_learning_runtime)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.exception("AI Learning maintenance cycle failed unexpectedly.")
-
-
 def startup() -> None:
     global _startup_storage_error
     _startup_storage_error = None
@@ -474,14 +429,11 @@ def startup() -> None:
         )
     # Recover only explicit, persisted AI-learning runs. This never auto-generates
     # new topics/lessons and respects the durable global pause flag.
-    if ai_learning_config.is_enabled():
-        # Recover only explicit persisted work at startup. Playwright/Chrome are
-        # initialized lazily by the first real capture, not just because the
-        # optional AI-learning feature is enabled.
-        try:
-            ai_learning_browser_automation.recover_pending_runs()
-        except Exception:
-            logger.exception("AI-learning persisted queue recovery failed; the dashboard remains available.")
+    # AI Learning owns startup recovery, periodic orphan recovery, and browser-worker shutdown.
+    try:
+        ai_learning_module.start_maintenance()
+    except Exception:
+        logger.exception("AI Learning module maintenance could not be started.")
     # Sandbox owns its cleanup scheduler; Host only selects the embedded or external owner.
     try:
         maintenance_mode = os.environ.get("SANDBOX_MAINTENANCE_MODE", "embedded").strip().casefold()
@@ -575,12 +527,11 @@ def startup() -> None:
     backup_scheduler.start_backup_scheduler()
 
 def shutdown() -> None:
-    # Signal the AI-learning browser worker before stopping other runtimes so
-    # a graceful server shutdown cannot keep reopening Chrome in the background.
     try:
-        ai_learning_browser_automation.stop_browser_automation()
+        if not ai_learning_module.stop_maintenance(timeout=5.0):
+            logger.warning("AI Learning module maintenance did not stop before the Host shutdown deadline.")
     except Exception:
-        logger.exception("AI-learning browser automation did not stop cleanly.")
+        logger.exception("AI Learning module maintenance did not stop cleanly.")
     try:
         if not knowledge_module.stop_maintenance(timeout=5.0):
             logger.warning("Knowledge module maintenance did not stop before the Host shutdown deadline.")
