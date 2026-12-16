@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sqlite3
 
 import pytest
@@ -64,7 +65,17 @@ def test_startup_configures_default_loopback_knowledge_api_origin(monkeypatch):
 
     main.startup()
 
-    assert __import__("os").environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8000"
+    assert os.environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8000"
+
+
+def test_startup_preserves_explicit_knowledge_api_origin(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert os.environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8123"
 
 
 def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_path, monkeypatch):
