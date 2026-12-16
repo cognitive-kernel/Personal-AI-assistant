@@ -2371,3 +2371,29 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 2. اثبات lifecycle و process isolation مستقل از Host؛ Host فقط composition root بماند.
 3. تست crash/restart، shutdown، recovery و اجرای عملیاتی Docker در سیستم‌عامل‌های پشتیبانی‌شده.
 4. پذیرش Host consumer و قراردادهای نسخه‌دار قبل از هر تغییر `standalone=true`.
+
+
+## 2026-12-16 — Task Runtime external worker launcher isolation (PR #973)
+
+- PR: [#973](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/973)
+- Merge commit: `6e1baebab5d02bd41334df894da5a13377d8454b`
+- Exact tested head: `91fee47639e8cb2a4a31b034fad96f487c9b5803`
+- `app/modules/task_runtime/scripts/external_worker.py` مالک entrypoint `task-runtime-worker` است؛ پیکربندی worker فقط از `TASK_RUNTIME_TASK_LANES_JSON` یا `TASK_RUNTIME_TASK_HANDLERS_JSON` دریافت می‌شود.
+- `scripts/run_external_workers.py` به compatibility wrapper تبدیل شد و دیگر `app.host.module_registry` یا `app.modules.*` را import نمی‌کند.
+- validation میزبان فقط loopback را مجاز می‌داند؛ port محدود و shutdown workerها دارای timeout است. در خطای server نیز stop اجرا می‌شود.
+- تست‌های lifecycle، failure shutdown، AST import boundary، loopback و port اضافه شدند.
+- workflow موجود `task-runtime-standalone.yml` اکنون نصب و وجود console entrypoint را در Linux و Windows بررسی می‌کند؛ workflow تکراری جدید ایجاد نشد.
+- exact-head CI: تست مستقل هر ۱۷ ماژول و Host compositionهای مرتبط موفق؛ Task Runtime clean-install/test در Linux و Windows موفق؛ Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق.
+- Full Test Suite و Full Project Acceptance Suite skipped ماندند؛ هیچ تست کامل پروژه اجرا نشد.
+- هیچ schema یا migration دیتابیسی تغییر نکرد.
+- وضعیت پذیرش: **external launcher boundary انجام‌شده؛ operational supervisor و lifecycle acceptance باقی‌مانده؛ `standalone=false`.**
+
+### گیت‌های باقی‌مانده Task Runtime پس از PR #973
+
+1. supervisor و deployment قابل اتکا برای Linux و Windows، health check و restart policy.
+2. تست چندپردازه، crash/restart، lease expiry، cancellation، fencing و shutdown در محیط واقعی.
+3. انتقال ownership مربوط به maintenance Learning و Sandbox و تعیین تکلیف maintenance function زمان‌بندی‌نشده در Host.
+4. حذف compatibility imports بلااستفاده پس از جست‌وجوی تمام consumerها.
+5. تست end-to-end تمام task familyها با endpointهای نسخه‌دار، auth، timeout، retry و error mapping.
+6. backup/restore و recovery عملیاتی queue store در سناریوهای قطع برق/فرایند و چند worker.
+7. حفظ `standalone=false` تا عبور از تمام گیت‌ها.
