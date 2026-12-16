@@ -7,18 +7,20 @@ name = "portable-knowledge-primitives"
 version = "0.1.0"
 description = "Portable Knowledge domain, source index, evaluation primitives and injected API routes"
 requires-python = ">=3.10"
-dependencies = ["fastapi>=0.110,<1", "opentelemetry-api>=1.44,<1.46", "pydantic>=2,<3"]
+dependencies = []
 
 [project.scripts]
 knowledge-acceptance-eval = "knowledge.scripts.run_acceptance_eval:main"
 factual-review-golden-eval = "knowledge.scripts.evaluate_factual_review_golden:main"
 
 [project.optional-dependencies]
-http = ["fastapi>=0.110,<1"]
+# httpx2 supplies the FastAPI TestClient dependency for isolated contract tests.
+http = ["fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "httpx2>=2,<3"]
 
 [tool.setuptools]
 packages = ["knowledge", "knowledge.scripts", "knowledge.api", "knowledge.domain", "knowledge.application", "knowledge.adapters", "knowledge.infrastructure", "knowledge.services"]
-package-dir = { knowledge = ".", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure", "knowledge.services" = "services" }
+package-dir = { knowledge = ".", "knowledge.scripts" = "scripts", "knowledge.api" = "api", "knowledge.domain" = "domain", "knowledge.application" = "application", "knowledge.adapters" = "adapters", "knowledge.infrastructure" = "infrastructure", "knowledge.services" = "services" }
 
 [tool.setuptools.package-data]
 knowledge = ["benchmarks/v1/cases.jsonl", "benchmarks/v1/factual_review_model_golden.json", "benchmarks/v1/factual_semantic_review_golden.json"]
