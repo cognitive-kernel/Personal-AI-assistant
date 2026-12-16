@@ -747,3 +747,19 @@ PRهای #914، #918، #919، #920، #921، #922، #923 و #925 هنوز باز 
 - هر ۱۷ manifest همچنان `standalone = false` است؛ استقلال عملیاتی هیچ ماژولی هنوز تأیید نهایی نشده است.
 - PRهای #914 و #918–#923 و #925 هنوز به شاخه قدیمی `refactor/independent-module-layout` متصل‌اند و باید گزینشی و بر پایه main جدید بازسازی شوند.
 - Full Test Suite و Full Project Acceptance در میانه تفکیک اجرا نشده‌اند و تا ادغام همه ماژول‌ها در main به تعویق می‌مانند.
+
+
+---
+
+## آخرین وضعیت — پس از PR #988 (2026-12-16)
+
+الحاقیهٔ اجرایی به‌روز در [گزارش تکمیلی پس از PRهای #986 تا #988](PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md)، بخش ۱۰ ثبت شده است.
+
+- PR #986: مستندسازی وضعیت پروژه در main.
+- PR #987: تست AST مرز Import برای Storage؛ ادغام‌شده.
+- PR #988: clean-install مستقل Cloud Resources در Linux و Windows، تست‌های ماژول و core بدون optional dependencies؛ ادغام‌شده.
+- تست‌های هدفمند، ماتریس مستقل ۱۷ ماژول، Host composition، Windows regressions، CodeQL، Dependency Audit، Module Isolation Audit و Dashboard Smoke برای PR #988 موفق شدند.
+- Cloud Resources و Storage هنوز standalone = false هستند؛ سبز بودن تست‌های مستقل به‌تنهایی به معنی پذیرش عملیاتی نیست.
+- هر ۱۷ ماژول هنوز standalone = false هستند. پذیرش مستقل همهٔ ماژول‌ها، مالکیت کامل schema/migration و lifecycle، تکمیل Host consumer contracts، امنیت و پذیرش UI همچنان باقی است.
+- PRهای قدیمی #914 و #918–#923 و #925 هنوز بر پایهٔ شاخهٔ واگرا هستند و فقط باید به‌صورت گزینشی روی main جدید بازسازی شوند.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال کامل همهٔ ماژول‌ها و ادغام آن‌ها در main اجرا نخواهند شد.
