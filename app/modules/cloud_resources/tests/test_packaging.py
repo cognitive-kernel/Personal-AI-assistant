@@ -24,6 +24,11 @@ import sys
 from pathlib import Path
 sys.path.insert(0, {str(target)!r})
 import cloud_resources
+import cloud_resources.api
+import cloud_resources.domain
+import cloud_resources.application
+import cloud_resources.infrastructure
+import cloud_resources.adapters
 assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
 assert callable(cloud_resources.extract_resource_claims)
 assert callable(cloud_resources.assess_candidate)
