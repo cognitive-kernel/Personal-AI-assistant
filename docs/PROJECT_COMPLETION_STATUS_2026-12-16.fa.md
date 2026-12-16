@@ -5,7 +5,7 @@
 ## 1. مبنای گزارش و خلاصه
 
 - شاخه مرجع: `main`
-- SHA مبنای آخرین بازبینی این سند: `5f5dbdb2e357e2b0ddb33ee6495ec63b39f91c42`.
+- SHA مبنای آخرین بازبینی این سند: `a7fde525913ff3cb8c7662774ecc59ee19763b35`.
 - PR #951 اصلاح Change-Based Testing را با موفقیت ادغام کرد.
 - PR #950 که گزارش قدیمی‌تر داشت، پس از جایگزینی با این وضعیت‌نامه بسته شد.
 - PR #952 با موفقیت در `main` ادغام شد؛ SHA ادغام: `d0e6c263489434dd17bffa09152e705e7223e562`.
@@ -59,7 +59,7 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 | `programming` | قرارداد وظایف برنامه‌نویسی و اتصال runtime | تست مستقل موجود؛ پذیرش end-to-end ابزارها و runtime واقعی باقی است |
 | `quality` | dataset validation، diagnostics، benchmark، CLI و HTTP/JSON API | کد و تست CI موجود؛ پذیرش مستقل/Host و تغییر manifest به standalone پس از شواهد باقی است |
 | `research` | کشف منبع HTTPS، کنترل SSRF/DNS، برنامه‌ریزی و task | تست مستقل و Host composition موجود؛ آزمون امنیت شبکه و پذیرش عملیاتی باقی است |
-| `sandbox` | اجرای محدود، consent، timeout و audit | تست مستقل موجود؛ انتقال انتخابی PR #918 و پذیرش عملیاتی باقی است |
+| `sandbox` | اجرای محدود، consent، timeout و audit؛ سرویس مستقل loopback و entrypoint اختیاری | PR #953 در main ادغام شده؛ clean-install، اجرای مستقل Linux/Windows و پذیرش عملیاتی کامل باقی است |
 | `self_improvement` | proposal ledger و lifecycle کنترل تغییرات | تست مستقل موجود؛ پذیرش integration و اجرای کنترل‌شده باقی است |
 | `storage` | migration، backup/restore و integrity verification | تست مستقل و Windows regressions موجود؛ انتقال انتخابی PR #914 و restore واقعی باقی است |
 | `task_runtime` | صف SQLite پایدار، worker، lease، checkpoint، fencing، API و CLI | تست مستقل/clean-install موجود؛ lifecycle بیرونی، بازیابی چندفرایندی و پذیرش عملیاتی باقی است |
@@ -195,3 +195,37 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 5. تکمیل پذیرش UI و دسترس‌پذیری، ارزیابی زنده مدل با digest ثابت و adjudication انسانی، تست بازیابی crash/restart و چندفرایندی، و تمرین واقعی backup/restore/rollback روی میزبان هدف.
 6. بازبینی امنیتی مستقل و ثبت reviewer/findings/retest در Issue #52.
 7. بستن تمام معیارهای پذیرش Issue #290 با شواهد قابل بازتولید؛ تا آن زمان پروژه کامل یا آماده انتشار اعلام نمی‌شود.
+
+
+## بازبینی تکمیلی — پس از ادغام PR #953
+
+- SHA مبنای این بازبینی: `a7fde525913ff3cb8c7662774ecc59ee19763b35`.
+- PR #953 با عنوان «feat(sandbox): add optional standalone loopback service» با روش squash در `main` ادغام شد. Commit ادغام: `a7fde525913ff3cb8c7662774ecc59ee19763b35`.
+- تمام ۷ workflow ثبت‌شده برای head PR #953 موفق بودند: Sandbox integration CI، Independent Module Tests، Module Isolation Audit، CodeQL، Dependency Audit، tests و browser-e2e.
+- تغییرات PR #953: FastAPI/Pydantic از وابستگی‌های اجباری بسته Sandbox خارج شدند؛ extraهای `http`، `server` و `test` اضافه شدند؛ سرویس مستقل FastAPI، health endpoint، دستور `sandbox-server` و اجرای `python -m sandbox_runner` اضافه شدند؛ bind غیر-loopback و پورت نامعتبر رد می‌شود.
+- مقدار `standalone=false` عمداً حفظ شده است؛ موفقیت CI PR، جایگزین clean-install خارج از checkout و پذیرش عملیاتی مستقل نیست.
+- بازبینی پس از ادغام یک ناسازگاری باقی‌مانده را مشخص کرد: `app/modules/sandbox/requirements.txt` هنوز به FastAPI، OpenTelemetry و `httpx2` اشاره می‌کند، درحالی‌که `pyproject.toml` اکنون وابستگی‌های HTTP و تست را در extraهای اختیاری تعریف کرده و از `httpx` استاندارد استفاده می‌کند. این فایل باید با قرارداد جدید همسان شود؛ تا انجام آن، ادعای پاک‌سازی کامل نصب وابستگی‌ها برای Sandbox زودهنگام است.
+- اجرای push workflowها روی SHA ادغام هنوز در این بازبینی نتیجه‌ای برنگرداند؛ نتیجه PR checks برای head قبلی موفق است و باید CI پس از merge نیز جداگانه بررسی شود.
+- PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 همچنان بر اساس شاخه قدیمی هستند و نباید مستقیم merge شوند. #953 این فهرست را به‌عنوان PR مستقل و مبتنی بر main تکمیل کرده و جایگزین merge مستقیم #918 نشده است؛ #918 همچنان باز و نیازمند انتقال انتخابی است.
+
+### وضعیت دقیق Sandbox پس از PR #953
+
+**انجام‌شده**
+- بسته‌بندی core بدون وابستگی اجباری Python.
+- extraهای HTTP، Server و Test در `pyproject.toml`.
+- سرویس FastAPI مستقل و health endpoint.
+- اجرای سرویس فقط روی loopback و اعتبارسنجی پورت.
+- entrypoint ماژول و console script.
+- تست‌های واحد برای host، port و route registration.
+- CI هدفمند PR #953 با همه ۷ workflow موفق.
+
+**باقی‌مانده**
+1. همسان‌سازی `requirements.txt` با extraهای `pyproject.toml` و حذف وابستگی‌های منسوخ/ناسازگار.
+2. تست نصب تمیز core بدون extra و تست نصب `[server]` و `[test]` در محیط جداگانه.
+3. اجرای مستقل سرویس و تست health/route روی Linux و Windows.
+4. بررسی عملکرد و امنیت API در اجرای واقعی، token configuration و عدم امکان bind عمومی.
+5. تکمیل پذیرش Host consumer و Task Runtime contract.
+6. فقط پس از تکمیل موارد بالا، ارزیابی مجدد `standalone=true`.
+
+### وضعیت کلی باقی‌مانده
+ادغام PR #953 فقط بخشی از مسیر استقلال Sandbox است و به معنی تکمیل پروژه نیست. اولویت‌های سایر ماژول‌ها، امنیت مستقل (#52)، پذیرش جامع محصول (#290)، UI/RTL، ارزیابی کیفیت یادگیری، recovery و backup/restore/rollback مطابق بخش‌های قبلی این سند همچنان باز هستند.
