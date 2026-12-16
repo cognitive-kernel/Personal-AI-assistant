@@ -140,7 +140,8 @@ def _validate_snapshot_payload(payload: Any) -> tuple[int, int, int | None, int]
         type(root_id) is not int or root_id < 1
         or type(index) is not int or index < 0
         or (previous_id is not None and (type(previous_id) is not int or previous_id < 1))
-        or type(page_start) is not int or not 1 <= page_start <= 101
+        or type(page_start) is not int or page_start != index * SNAPSHOT_PAGES_PER_TASK + 1
+        or page_start > 101
         or (index == 0) != (previous_id is None)
     ):
         raise ValueError("Cleanup snapshot task indices are invalid.")
@@ -178,15 +179,19 @@ def handle_cleanup_snapshot_task(
         ):
             raise HTTPException(status_code=409, detail="Snapshot قبلی معتبر یا کامل نیست.")
         state = _validate_snapshot(previous["checkpoint"])
+        if state["page"] != page_start:
+            raise HTTPException(status_code=409, detail="Cursor snapshot قبلی با Task فعلی تطبیق ندارد.")
     else:
         state = _validate_snapshot(checkpoint)
-    if state["phase"] not in {"snapshot", "delete"} or state["page"] != page_start:
-        raise HTTPException(status_code=409, detail="Cursor snapshot با Task فعلی تطبیق ندارد.")
+    if state["phase"] not in {"snapshot", "delete"}:
+        raise HTTPException(status_code=409, detail="مرحلهٔ snapshot با Task فعلی تطبیق ندارد.")
+    if state["phase"] == "snapshot" and not page_start <= state["page"] <= page_start + SNAPSHOT_PAGES_PER_TASK:
+        raise HTTPException(status_code=409, detail="Cursor snapshot با محدودهٔ Task فعلی تطبیق ندارد.")
 
     if state["phase"] == "snapshot":
         gh = authenticated_gh()
         require_all_remote_runs_idle(gh, github_api_json=github_api_json)
-        pages_processed = 0
+        pages_processed = state["page"] - page_start
         while pages_processed < SNAPSHOT_PAGES_PER_TASK:
             page = state["page"]
             data = github_api_json(
@@ -223,7 +228,8 @@ def handle_cleanup_snapshot_task(
             if page >= expected_pages:
                 break
 
-    if state["phase"] == "snapshot":
+    expected_pages = max(1, ((state["total_count"] or 0) + 99) // 100)
+    if state["phase"] == "snapshot" and state["page"] <= expected_pages:
         next_payload = {
             "root_task_id": root_id,
             "snapshot_index": snapshot_index + 1,
