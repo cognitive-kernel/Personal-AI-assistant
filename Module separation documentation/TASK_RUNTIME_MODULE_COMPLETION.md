@@ -5,7 +5,7 @@
 - Module: `app/modules/task_runtime`
 - Distribution: `portable-task-runtime-contracts`
 - Python import: `task_runtime`
-- CLI: `task-runtime` و `python -m task_runtime`
+- CLI: `task-runtime`، `task-runtime-worker` و `python -m task_runtime`
 - وضعیت پذیرش: `PACKAGE_BOUNDARY_PASS / OPERATIONAL_ACCEPTANCE_PENDING`
 - `standalone = false` تا تکمیل پذیرش عملیاتی و بررسی نهایی چرخه عمر Host
 
@@ -16,12 +16,18 @@
 - Task Runtime هیچ import مستقیمی از Host یا ماژول‌های sibling ندارد؛ AST boundary test این مرز را کنترل می‌کند.
 - پایگاه داده صف، رویدادها، leaseها، checkpointها و migration history متعلق به خود ماژول است و از `TASK_RUNTIME_DB_PATH` تنظیم می‌شود.
 - Worker و scheduler مستقل هستند و worker factory/queue API را از طریق dependency injection دریافت می‌کنند.
-- Worker service مستقل فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callable handlers را رد می‌کند.
+- Worker service مستقل فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callable handlers را رد می‌کند. Entry point مستقل `task-runtime-worker` از config صریح JSON استفاده می‌کند و Host/module registry را import یا جست‌وجو نمی‌کند.
 - بررسی manifestهای main نشان می‌دهد task familyهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research از endpointهای HTTP نسخه‌دار استفاده می‌کنند؛ Host برای این task typeها callable handler به Task Runtime نمی‌دهد.
 - API مستقل، queue manager، task policy، authentication و worker lifecycle خود ماژول را به کار می‌گیرد.
 - Legacy importer فقط برای انتقال غیرمخرب داده‌های صف قدیمی از Learning است؛ در نصب تازه لازم نیست.
 
 ## تغییرات این PR
+
+- PR #973: launcher خارجی از Host جدا شد؛ `task_runtime.scripts.external_worker:main` و console script `task-runtime-worker` اضافه شدند.
+- `scripts/run_external_workers.py` فقط compatibility wrapper است و هیچ import از Host یا sibling ندارد.
+- worker lanes از `TASK_RUNTIME_TASK_LANES_JSON` و `TASK_RUNTIME_TASK_HANDLERS_JSON` خوانده می‌شوند؛ loopback، port و shutdown timeout اعتبارسنجی می‌شوند.
+- تست‌های AST boundary، loopback/port و start/serve/stop و shutdown هنگام خطای server اضافه شدند.
+- حالت embedded پیش‌فرض در Host تغییر نکرد؛ external mode نیازمند endpoint config صریح است.
 
 - افزودن console script `task-runtime` و همسان‌سازی metadata بسته.
 - نگه‌داشتن FastAPI/Uvicorn در extras اختیاری و فقط test-client در `requirements.txt`.
@@ -32,7 +38,7 @@
 
 ## شواهد تست
 
-تست‌های اختصاصی Linux و Windows در همین PR اجرا می‌شوند. تا دریافت نتیجه CI این تغییرات پذیرفته‌شده یا آماده ادغام محسوب نمی‌شوند.
+PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. روی head دقیق `91fee47639e8cb2a4a31b034fad96f487c9b5803` تست clean-install/test Task Runtime در Linux و Windows موفق شد؛ تست مستقل ۱۷ ماژول و Host compositionهای مرتبط نیز موفق بودند. Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق شدند. Full Test Suite و Full Project Acceptance Suite طبق سیاست پروژه skipped ماندند.
 
 ## موانع پذیرش کامل
 
@@ -54,9 +60,20 @@
 - [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows
 - [ ] بازبینی dependency/contract graph و consumerهای Host
 - [ ] اجرای integration gateهای کل پروژه
-- [ ] اعتبارسنجی محلی Windows
+- [x] clean-install و تست مستقل Task Runtime در CI روی Windows خارج از checkout
+- [ ] پذیرش عملیاتی Windows service، restart policy و crash/recovery واقعی
 - [ ] فقط پس از تکمیل موارد بالا، تصمیم درباره تغییر `standalone` به `true`
 
 ## محدودیت ادعا
 
 تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. بررسی manifestها و Host composition روی main نیز نشان می‌دهد task handlerهای فعال از endpointهای HTTP نسخه‌دار استفاده می‌کنند. با این حال، این موارد به‌تنهایی پذیرش عملیاتی، recovery چندپردازه، Windows service lifecycle یا تکمیل چرخه عمر maintenance را ثابت نمی‌کنند؛ بنابراین standalone=false باقی می‌ماند.
+
+
+## شواهد ادغام PR #973 — ۲۰۲۶-۱۲-۱۶
+
+- PR #973 با squash merge شد؛ commit: `6e1baebab5d02bd41334df894da5a13377d8454b`.
+- تست‌های Task Runtime مستقل در Linux و Windows خارج از checkout موفق شدند؛ تست console entrypoint در هر دو سیستم‌عامل موفق شد.
+- ماتریس تست مستقل ۱۷ ماژول: ۱۷/۱۷ موفق؛ Host compositionهای مرتبط، Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق.
+- Full Test Suite و Full Project Acceptance Suite اجرا نشدند و skipped ماندند.
+- هیچ دیتابیس، schema یا migration در این PR تغییر نکرد.
+- `standalone=false` باقی است؛ جداسازی launcher خارجی به معنی پذیرش supervisor یا default external mode نیست.
