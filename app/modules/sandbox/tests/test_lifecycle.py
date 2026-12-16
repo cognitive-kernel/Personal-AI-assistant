@@ -99,3 +99,23 @@ def test_standalone_app_owns_maintenance_lifespan(monkeypatch):
         }
 
     assert calls == ["start", "stop"]
+
+def test_start_refuses_to_overlap_a_worker_that_is_still_stopping(monkeypatch):
+    entered = threading.Event()
+    release = threading.Event()
+
+    def blocked_cleanup():
+        entered.set()
+        release.wait(timeout=2.0)
+
+    monkeypatch.setattr(lifecycle, "cleanup_terminal_containers", blocked_cleanup)
+    lifecycle.start_maintenance(interval_seconds=10)
+
+    assert entered.wait(timeout=2.0)
+    assert lifecycle.stop_maintenance(timeout=0.0) is False
+    assert lifecycle.maintenance_running() is False
+    with pytest.raises(RuntimeError, match="still stopping"):
+        lifecycle.start_maintenance(interval_seconds=10)
+
+    release.set()
+    assert lifecycle.stop_maintenance(timeout=2.0) is True
