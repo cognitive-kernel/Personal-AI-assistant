@@ -23,6 +23,8 @@ def test_package_installs_runs_and_persists_without_host(tmp_path):
         "assert callable(answer_quality.run_evaluation); "
         "assert callable(answer_quality.evaluate_learning_value); "
         "from answer_quality.cli import main; "
+        "from answer_quality.adjudication_cli import main as adjudication_main; "
+        "assert callable(adjudication_main); "
         "from answer_quality.adapters.http_json import HttpAnswerGenerator; "
         "assert callable(main) and callable(HttpAnswerGenerator); "
         "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
