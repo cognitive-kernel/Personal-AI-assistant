@@ -29,6 +29,20 @@ def test_scope_includes_direct_dependencies_and_direct_consumers_only(tmp_path: 
     ) == ["alpha", "storage"]
 
 
+def test_scope_includes_direct_consumer_when_changed_module_is_its_dependency(tmp_path: Path):
+    _write_manifest(
+        tmp_path,
+        "consumer",
+        "[module]\nname='consumer'\n[optional_dependencies.storage]\ntarget_module='storage'\n",
+    )
+    _write_manifest(tmp_path, "storage")
+    _write_manifest(tmp_path, "unrelated")
+
+    assert expand_module_test_scope(
+        tmp_path, ["consumer", "storage", "unrelated"], ["storage"]
+    ) == ["consumer", "storage"]
+
+
 def test_scope_is_one_hop_when_selected_module_has_multiple_neighbors(tmp_path: Path):
     _write_manifest(
         tmp_path,
