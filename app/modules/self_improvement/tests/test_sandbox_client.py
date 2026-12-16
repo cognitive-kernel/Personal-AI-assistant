@@ -92,7 +92,7 @@ def test_docker_adapter_uses_hardened_arguments_and_versioned_active_consent(tmp
 
     class FakeProcess:
         def __init__(self):
-            self.stdout = io.BytesIO(b'{"status":"passed","files_checked":2}\\n')
+            self.stdout = io.BytesIO(b'{"status":"passed","files_checked":2}\n')
             self.stderr = io.BytesIO()
             self.returncode = 0
 
