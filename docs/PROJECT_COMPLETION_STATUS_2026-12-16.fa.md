@@ -355,3 +355,102 @@ Issueهای باز و مهم:
 12. اجرای Full Test Suite نهایی Linux/Windows، CodeQL، Dependency Audit، Browser E2E و Full project acceptance؛ سپس ثبت نسخه و release readiness.
 
 **تصمیم فعلی:** پروژه در وضعیت توسعه و پذیرش میانی است، نه تکمیل‌شده و نه آماده انتشار. موارد mergeشده در main، قابلیت‌های موجود در کد، تست‌های CI، و پذیرش عملیاتی/محصولی در این سند جدا نگه داشته شده‌اند.
+
+
+---
+
+## بازبینی زنده تکمیلی — 2026-12-16
+
+**مبنای این الحاقیه:** شاخه `main` با HEAD برابر `4f5f01c768c0568581ac7f249fe330161c1053d2`. این بخش، وضعیت PRها و CI را پس از ادغام #954 به‌روزرسانی می‌کند.
+
+### وضعیت CI روی HEAD فعلی main
+
+| بررسی | Run | نتیجه مشاهده‌شده |
+|---|---:|---|
+| انتخاب دامنه تست | [49735323518](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323518) | موفق |
+| تست بسته Python | [49735323518](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323518) | موفق |
+| Full Test Suite لینوکس | [49735323518](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323518) | موفق |
+| Windows Storage regressions | [49735323518](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323518) | موفق |
+| Full Test Suite ویندوز | [49735323518](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323518) | در آخرین بررسی هنوز در حال اجرا؛ نتیجه نهایی ثبت نشده |
+| CodeQL | [49735323467](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323467) | موفق |
+| Dependency Audit | [49735323672](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735323672) | موفق |
+| Browser dashboard smoke | [49735117341](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117341) | موفق |
+
+بنابراین کنترل‌های مشاهده‌شده به‌جز Full Test Suite ویندوز موفق‌اند؛ وضعیت Windows تا تکمیل همان run باز می‌ماند. Full project acceptance suite در اجرای جاری فعال نشده/شرط پذیرش آن برقرار نیست؛ موفقیت CI جاری به معنی پذیرش نهایی کل محصول نیست.
+
+### بررسی جزئی PR #914 — Storage
+
+- PR: [#914](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/914)
+- عنوان: `feat(storage): isolate portable storage primitives and standalone API`
+- وضعیت: باز؛ base آن `refactor/independent-module-layout` است، نه `main`.
+- Head: `9d8d813263cd8bf1a6709cb050e0cfe4e7bfad54`.
+- دامنه: ۱۲۱ فایل، ۲۷۸۶ خط افزوده و ۱۳۵۸ خط حذف.
+- فایل‌های تغییرکرده فقط به Storage محدود نیستند؛ تغییراتی در Host، دیتابیس، Learning، Knowledge، Task Runtime، Sandbox، Research، Self Improvement، تست‌های مشترک و migration ownership نیز وجود دارد.
+
+در بازبینی patchهای کلیدی، این موارد مشاهده شد:
+1. تغییر `app/db.py` مسیر اتصال Learning و ترتیب/مالکیت initialization دیتابیس‌ها را تغییر می‌دهد؛ این تغییر نیازمند بررسی سازگاری migration و تست composition است.
+2. در `scripts/module_migration/audit.py` فهرست couplingهای Host به‌صورت یک‌جا خالی شده است. حذف فهرست دستی بدون اثبات مستقل تمام مسیرهای runtime، شاهد کافی برای رفع coupling نیست.
+3. تغییر `file_ownership.json` و تعداد زیادی adapter و task در PR، نشان می‌دهد این PR عملاً یک تغییر چندماژولی است.
+4. Storage تغییرات مفیدی مانند تست clean-install در Linux/Windows، بررسی import boundary، الزام manifest کامل چهار دیتابیس برای backup زمان‌بندی‌شده و پشتیبانی از schema fingerprintهای پذیرفته‌شده دارد؛ اما این patchها هنوز روی HEAD فعلی main تست نشده‌اند.
+
+**تصمیم:** PR #914 نباید مستقیم merge یا به‌صورت کامل cherry-pick شود. قابلیت‌های مفید باید پس از بازبینی کامل هر فایل، به PRهای کوچک مبتنی بر main منتقل شوند. تغییرات دیتابیس و Learning باید از تغییرات بسته‌بندی Storage جدا باشند و migration/schema/backup/restore و قراردادهای متأثر را با Change-Based Testing پوشش دهند. تا انجام این کار، استقلال Storage پذیرفته‌شده نیست و `standalone=false` باقی می‌ماند.
+
+### وضعیت زنده Pull Requestها و Issueها
+
+در snapshot زنده GitHub، هشت PR بازند و همه به شاخه قدیمی `refactor/independent-module-layout` متصل‌اند:
+
+| PR | دامنه | وضعیت فعلی |
+|---|---|---|
+| [#914](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/914) | Storage | بررسی شد؛ انتقال گزینشی لازم |
+| [#918](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/918) | Sandbox | انتقال فقط موارد پوشش‌داده‌نشده در #953/#954 |
+| [#919](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/919) | Cloud Resources | انتقال گزینشی و تست provider/contract |
+| [#920](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/920) | Cloud Quota | انتقال گزینشی و تست consent/failure |
+| [#921](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/921) | Knowledge | انتقال پس از بررسی مالکیت داده و migration |
+| [#922](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/922) | Learning | انتقال با تست lifecycle، migration و fencing |
+| [#923](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/923) | AI Learning | انتقال با تست مستقل و browser/data lifecycle |
+| [#925](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/925) | Host integration | تقسیم به تغییرات کوچک؛ انتقال کامل ممنوع |
+
+Issueهای باز:
+- [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52): بازبینی امنیتی مستقل مرز شبکه Ollama.
+- [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): gateهای پذیرش محصول، UI و دسترس‌پذیری.
+- [#769](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769): بازپایه‌گذاری و اعتبارسنجی کارهای PR قدیمی.
+
+### فهرست وضعیت کارها
+
+**انجام‌شده و ادغام‌شده در main**
+- پیاده‌سازی انتخاب دامنه تست Change-Based در CI و نگاشت تغییرات به تست‌های مرتبط.
+- Task Runtime پایه با queue پایدار، worker، lease/fencing، checkpoint و API/CLI.
+- عملیات durable cleanup در Autonomous Engineering و تست‌های واحد/قراردادی آن.
+- بسته‌بندی مستقل اولیه Sandbox، سرویس loopback و health endpoint در #953.
+- اصلاح وابستگی‌ها و تست import/package Sandbox در #954.
+- مستند وضعیت جامع ماژول‌ها، معماری، PRها، issueها و ترتیب کار.
+
+**در حال انجام یا در انتظار پذیرش**
+- Full Test Suite ویندوز روی HEAD فعلی main؛ نتیجه آن در آخرین poll هنوز نهایی نشده است.
+- استقلال واقعی ۱۷ ماژول؛ تست‌های مستقل موجودند، اما تمام manifestها `standalone=false` هستند.
+- انتقال گزینشی PRهای قدیمی به branchهای تازه مبتنی بر main.
+- تکمیل مالکیت داده و انتقال مسیرهای legacy به ماژول‌های مالک.
+- lifecycle و deployment مستقل Task Runtime و اثبات recovery در شرایط چند worker.
+- پذیرش عملیاتی Sandbox و Autonomous Engineering روی محیط واقعی.
+- پذیرش زنده providerهای LLM و ارزیابی کیفیت با مدل/dataset ثابت.
+
+**باقی‌مانده**
+- بازبینی امنیتی مستقل #52 و رفع یافته‌های قابل بازتولید.
+- تکمیل gateهای UI در #290: RTL، keyboard، screen reader، contrast، responsive و E2E انسانی.
+- migration/backup/restore و rollback عملی برای همه دیتابیس‌های ماژولی که مالکیتشان تغییر می‌کند.
+- انتقال و پذیرش Storage، Cloud Resources، Cloud Quota، Knowledge، Learning و AI Learning.
+- بازسازی Host integration به تغییرات کوچک با قراردادهای نسخه‌دار و حذف coupling واقعی.
+- طراحی و پیاده‌سازی ماژول‌های مستقل Math، Language/NLP، Vision و Audio؛ این دامنه‌ها در موجودی فعلی ۱۷ ماژول وجود ندارند.
+- پذیرش نهایی Full Suite روی Linux و Windows، امنیت، browser E2E، full project acceptance و release readiness.
+
+### قواعد اجرایی دیتابیس
+
+خالی بودن دیتابیس محیط توسعه، تغییر schema را مجاز می‌کند؛ با این حال هر تغییر باید migration نسخه‌دار و قابل تکرار داشته باشد. حداقل تست هر تغییر دیتابیس:
+1. ساخت دیتابیس از صفر و اجرای تمام migrationها.
+2. اجرای migration از آخرین schema شناخته‌شده.
+3. بررسی schema fingerprint، integrity و foreign keys.
+4. تست قرارداد و یکپارچگی ماژول‌های مصرف‌کننده.
+5. تست backup/restore و rollback یا recovery در صورت شکست.
+6. اجرای همه موارد روی دیتابیس موقت؛ هیچ اتصال یا تغییری روی دیتابیس واقعی کاربر در این بازبینی انجام نشده است.
+
+**جمع‌بندی:** توسعه و تست پروژه ادامه دارد. بخش‌هایی از زیرساخت و CI پیاده‌سازی و ادغام شده‌اند، اما استقلال عملیاتی ماژول‌ها، پذیرش محصول و آمادگی انتشار هنوز اثبات نشده است. هیچ PR قدیمی چندماژولی نباید بدون بازسازی و تست دقیق وارد main شود.
