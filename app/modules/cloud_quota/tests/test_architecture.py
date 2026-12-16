@@ -48,6 +48,7 @@ def test_cloud_quota_core_has_no_mandatory_third_party_dependencies():
     assert "dependencies = []" in pyproject
     assert "external = []" in manifest
     assert 'http = ["fastapi>=0.110,<1", "pydantic>=2,<3"]' in pyproject
+    assert 'test = ["pytest>=8,<10", "fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]' in pyproject
     assert '"cloud_quota.api" = "api"' in pyproject
     assert '"cloud_quota.domain" = "domain"' in pyproject
     assert '"cloud_quota.adapters" = "adapters"' in pyproject
