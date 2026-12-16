@@ -12,7 +12,13 @@ def _install(module_root: Path, target: Path, extra: str | None = None) -> None:
     command = [sys.executable, "-m", "pip", "install", "--target", str(target), requirement]
     if extra is None:
         command.insert(4, "--no-deps")
-    subprocess.run(command, cwd=module_root if extra else None, check=True, capture_output=True, text=True)
+    subprocess.run(
+        command,
+        cwd=module_root if extra else None,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
 
 
 def test_core_package_installs_without_host_or_optional_dependencies(tmp_path):
@@ -39,8 +45,18 @@ def test_core_package_installs_without_host_or_optional_dependencies(tmp_path):
         "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
         "assert not any(name.startswith('ai_learning.api') for name in sys.modules)"
     )
-    result = subprocess.run([sys.executable, "-I", "-S", "-c", probe], check=False, capture_output=True, text=True, env=env)
-    assert result.returncode == 0, f"AI Learning core clean-install probe failed.\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}"
+    result = subprocess.run(
+        [sys.executable, "-I", "-S", "-c", probe],
+        check=False,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0, (
+        "AI Learning core clean-install probe failed.\n"
+        f"stdout:\n{result.stdout}\n"
+        f"stderr:\n{result.stderr}"
+    )
     installed_package = target / "ai_learning"
     assert (installed_package / "assets" / "dashboard" / "index.html").is_file()
     assert (installed_package / "assets" / "dashboard" / "app.js").is_file()
@@ -62,7 +78,12 @@ def test_http_extra_exposes_host_free_api_and_ui(tmp_path):
         "assert '/api/ai-learning/status' in paths; "
         "assert routes.router is not None and ui.router is not None"
     )
-    completed = subprocess.run([sys.executable, "-I", "-c", probe], check=False, capture_output=True, text=True)
+    completed = subprocess.run(
+        [sys.executable, "-I", "-c", probe],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
     assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
@@ -79,7 +100,12 @@ def test_server_extra_exposes_standalone_console_entrypoint(tmp_path):
         "from ai_learning.api.app import create_app; "
         "assert '/healthz' in create_app().openapi()['paths']"
     )
-    completed = subprocess.run([sys.executable, "-I", "-c", probe], check=False, capture_output=True, text=True)
+    completed = subprocess.run(
+        [sys.executable, "-I", "-c", probe],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
     assert completed.returncode == 0, completed.stdout + completed.stderr
 
 
