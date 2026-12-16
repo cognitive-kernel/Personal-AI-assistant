@@ -11,6 +11,7 @@ dependencies = []
 
 [project.scripts]
 quality-evaluate = "answer_quality.cli:main"
+quality-adjudicate = "answer_quality.adjudication_cli:main"
 
 [tool.setuptools]
 packages = ["answer_quality", "answer_quality.domain", "answer_quality.application", "answer_quality.infrastructure", "answer_quality.adapters", "answer_quality.benchmarks", "answer_quality.benchmarks.v1"]
