@@ -32,6 +32,7 @@ def test_quality_manifest_and_distribution_metadata_agree():
     assert "standalone = false" in manifest
     assert 'name = "portable-answer-quality-primitives"' in project
     assert 'quality-evaluate = "answer_quality.cli:main"' in project
+    assert 'quality-adjudicate = "answer_quality.adjudication_cli:main"' in project
     assert 'transport = "http"' in manifest
 
 

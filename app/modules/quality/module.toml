@@ -11,7 +11,7 @@ package = "portable-answer-quality-primitives"
 external = []
 
 [capabilities]
-items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with module-owned HTTP/JSON adapters", "Private checksummed SQLite run history with redacted reports", "Deterministic bilingual lesson-structure diagnostics; not factual verification or a retention gate"]
+items = ["Strict versioned bilingual JSONL dataset validation", "Auditable lexical answer-surface diagnostics", "Per-language diagnostic summaries", "Portable benchmark runner with module-owned HTTP/JSON adapters", "Private checksummed SQLite run history with redacted reports", "Deterministic bilingual lesson-structure diagnostics; not factual verification or a retention gate", "Unscored human-adjudication worksheet bound to the exact dataset digest"]
 
 [integrations.answer_generation]
 enabled_by_default = true

@@ -14,12 +14,22 @@ The command calls the live research pipeline and can access external sources. It
 
 ## Create the review worksheet
 
+Install the portable Quality package once:
+
 ```bash
-python scripts/create_human_adjudication.py \
+python -m pip install ./app/modules/quality
+```
+
+Then run the module-owned CLI:
+
+```bash
+quality-adjudicate \
   --report reports/answer-quality-report.json \
   --dataset app/modules/quality/benchmarks/v1/cases.jsonl \
   --output reports/human-adjudication.json
 ```
+
+The previous `python scripts/create_human_adjudication.py` command remains as a compatibility wrapper for existing repository workflows; the implementation is now owned by the Quality package.
 
 The generator verifies the report schema and exact SHA-256 of the selected dataset, checks that all case IDs and languages match, and creates blank per-case ratings. It does not call a model, infer reviewer decisions, or calculate an aggregate score.
 

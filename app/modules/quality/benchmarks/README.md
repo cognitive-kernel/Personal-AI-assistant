@@ -26,3 +26,8 @@ quality-evaluate --answer-endpoint http://127.0.0.1:8082/v1/quality/answer --mod
 Raw answers may appear in the report unless `--redact-answers` is used. History storage is redacted and can be disabled with `--no-persist`. Automatic checks are lexical diagnostics only; they do not prove semantic correctness. Human review is required.
 
 The repository-level `scripts/run_answer_quality_eval.py` remains a Host adapter and is not included in the distributable package. The module manifest remains `standalone=false` until integration acceptance is complete.
+
+
+## Human adjudication worksheet
+
+After a report is generated, run `quality-adjudicate --report reports/answer-quality-v1.json --output reports/human-review.json`. The command verifies the exact dataset SHA-256, creates an unscored worksheet, and prints only counts and the output filename. The worksheet itself contains prompts, available answers, and source URLs; keep it local and never commit or log its contents. No model is called and no aggregate score is calculated.

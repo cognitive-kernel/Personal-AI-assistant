@@ -2339,3 +2339,12 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 4. اجرای fresh install، sequential upgrade، rollback در شکست میانی، backup/restore و schema drift برای هر ماژول دارای DB.
 5. تغییر `standalone = true` فقط برای هر ماژول پس از عبور تمام گیت‌های خودش.
 
+
+
+## به‌روزرسانی مالکیت Quality — ۲۰۲۶-۱۲-۱۶
+
+- بستهٔ Quality اکنون مالک ساخت worksheet داوری انسانی نیز هست: `application/human_adjudication.py` و CLI قابل‌نصب `quality-adjudicate`.
+- `scripts/create_human_adjudication.py` فقط compatibility wrapper باقی مانده و منطق دامنه/اعتبارسنجی را اجرا نمی‌کند؛ هیچ import از `app.answer_quality_dataset` ندارد.
+- worksheet به hash دقیق dataset متصل است، نمرهٔ تجمیعی تولید نمی‌کند و خروجی CLI فقط شمارنده‌ها و نام فایل را چاپ می‌کند. promptها، پاسخ‌ها و URLها در خود worksheet باقی می‌مانند؛ بنابراین فایل خروجی باید محلی و خارج از commit نگهداری شود.
+- `scripts/run_answer_quality_eval.py` همچنان Host composition adapter است، چون اجرای زنده به Research/Chat audit و Ollama متصل می‌شود. این adapter در distribution قرار نمی‌گیرد و Quality به آن import ندارد.
+- بسته‌بندی و تست مستقل Quality در Linux (۵۲ تست) و Windows (۶۲ تست) تأیید شده است؛ این گیت‌ها استقلال نهایی Host/process/lifecycle را اثبات نمی‌کنند. `standalone=false` حفظ می‌شود.
