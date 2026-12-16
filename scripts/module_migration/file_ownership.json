@@ -708,6 +708,7 @@
     "Module separation documentation/TASK_RUNTIME_MODULE_COMPLETION.md": "host",
     "docs/PROJECT_COMPLETION_STATUS_2026-12-15.fa.md": "host",
     "docs/CI_TEST_SELECTION.fa.md": "host",
-    "docs/PROJECT_COMPLETION_STATUS_2026-12-16.fa.md": "host"
+    "docs/PROJECT_COMPLETION_STATUS_2026-12-16.fa.md": "host",
+    ".github/workflows/storage-windows-isolated.yml": "host"
   }
 }
