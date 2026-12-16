@@ -36,6 +36,8 @@ def _validate_snapshot(value: Any) -> dict[str, Any]:
         raise ValueError("Cleanup seen-ID inventory is invalid.")
     if any(type(run_id) is not int or run_id < 1 for run_id in run_ids + seen_ids):
         raise ValueError("Cleanup checkpoint contains an invalid run ID.")
+    if phase == "complete" and run_ids:
+        raise ValueError("Completed empty-snapshot checkpoint cannot contain deletion candidates.")
     if (
         len(set(seen_ids)) != len(seen_ids)
         or len(set(run_ids)) != len(run_ids)
@@ -182,7 +184,6 @@ def handle_cleanup_task(
             "batch_count": 0,
         }
 
-    require_all_remote_runs_idle(gh, github_api_json=github_api_json)
     first_child = _create_child(
         parent_task_id=task_id,
         parent_worker_id=worker_id,
@@ -248,6 +249,9 @@ def handle_cleanup_batch(
     lease_epoch: int,
     get_task,
     authenticated_gh,
+    github_api_json,
+    workflow: str,
+    require_all_remote_runs_idle,
     verified_workflow_run,
     run_command,
     repository,
@@ -275,6 +279,8 @@ def handle_cleanup_batch(
 
     state = _validate_batch_checkpoint(checkpoint, end - start)
     gh = authenticated_gh() if state["next_index"] < end - start else None
+    if gh is not None:
+        require_all_remote_runs_idle(gh, github_api_json=github_api_json)
     while state["next_index"] < end - start:
         run_id = run_ids[start + state["next_index"]]
         try:
