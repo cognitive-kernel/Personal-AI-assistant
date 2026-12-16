@@ -229,3 +229,129 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 
 ### وضعیت کلی باقی‌مانده
 ادغام PR #953 فقط بخشی از مسیر استقلال Sandbox است و به معنی تکمیل پروژه نیست. اولویت‌های سایر ماژول‌ها، امنیت مستقل (#52)، پذیرش جامع محصول (#290)، UI/RTL، ارزیابی کیفیت یادگیری، recovery و backup/restore/rollback مطابق بخش‌های قبلی این سند همچنان باز هستند.
+
+
+---
+
+## بازبینی نهایی وضعیت مخزن — پس از ادغام PR #954
+
+**مبنای این الحاقیه:** شاخه `main`، commit دقیق `1ffd2effc8b456ea0c94392f0ad00c34bbbaa573`، تاریخ 2026-12-16. این بخش بر وضعیت زنده GitHub پس از ادغام PR #954 اولویت دارد و snapshotهای قدیمی‌تر همین سند را برای وضعیت فعلی اصلاح می‌کند.
+
+### 1. تغییرات تازه و شواهد CI
+
+- PR #954 با عنوان `fix(sandbox): align requirements and refresh completion audit` با روش squash در `main` ادغام شد: [PR #954](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/954)، commit `1ffd2effc8b456ea0c94392f0ad00c34bbbaa573`.
+- تغییرات: همسان‌سازی `app/modules/sandbox/requirements.txt` با optional extras بسته، جایگزینی `httpx2` با `httpx` و حذف وابستگی‌های نامرتبط، و تستی که تضمین می‌کند import هسته Sandbox به‌طور ناخواسته FastAPI را بارگذاری نمی‌کند.
+- روی head دقیق PR یعنی `4b687936769d94ebb02d4d102caec86fe8d0cbdb`، تست Linux، تست کامل Windows، Windows storage regressions، CodeQL، Dependency Audit، Sandbox isolated، Legacy schema registry، Browser dashboard smoke، Module Isolation Audit، Sandbox integration و Independent Module Tests موفق شدند. jobهای Host composition که با دامنه این تغییر مستنداتی/بسته‌بندی مرتبط نبودند skipped شدند.
+- Full project acceptance suite در PR skipped بود؛ این job شرطی است و تا زمانی که همه manifestها استقلال را اعلام و اثبات نکرده‌اند فعال نمی‌شود. skipped را نباید success پذیرش نهایی تعبیر کرد.
+- پس از ادغام، CI روی commit دقیق `1ffd2effc8b456ea0c94392f0ad00c34bbbaa573` شروع شد. در زمان این ثبت، Full Linux، Full Windows، Windows storage regressions، Sandbox isolated، Legacy schema registry، CodeQL و Browser dashboard smoke هنوز در حال اجرا بودند؛ real-Docker Sandbox و Dependency Audit موفق شده بودند. نتیجه نهایی post-merge هنوز قابل اعلام نیست و باید با runهای زیر دوباره بررسی شود:
+  - tests: [49735117304](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117304)
+  - Independent Module Tests: [49735117432](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117432)
+  - CodeQL: [49735117398](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117398)
+  - Browser E2E/dashboard smoke: [49735117341](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117341)
+  - Dependency Audit: [49735117376](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117376)
+  - real-Docker Sandbox: [49735117422](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735117422)
+  - pip graph update: [49735124257](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49735124257)
+
+### 2. موجودی قطعی ماژول‌ها
+
+بازخوانی هر ۱۷ فایل `app/modules/*/module.toml` روی همین `main` نشان داد **هر ۱۷ ماژول هنوز `standalone = false` دارند**. بنابراین هیچ‌کدام را نمی‌توان بر اساس manifest، ماژول مستقلِ پذیرفته‌شده اعلام کرد؛ تست isolated موجود فقط یک لایه از شواهد است.
+
+| ماژول | قابلیت‌های اصلی موجود در مخزن | وضعیت و کار باقی‌مانده |
+|---|---|---|
+| `ai_learning` | مدیریت course/topic/lesson/run، مرورگر، ارزیابی و SQLite خصوصی | تست مستقل موجود؛ نصب/اجرای مستقل، چرخه داده و پذیرش مرورگر/Provider واقعی باز |
+| `autonomous_engineering` | عامل مهندسی، Git/Codex، صف و checkpoint، کنترل و داشبورد، broker | تست مستقل و Host composition موجود؛ پذیرش واقعی Windows service/Runner، crash recovery و چند worker باز |
+| `chat` | API گفتگو، تاریخچه، feedback و اتصال اختیاری به Learning/Research | پیاده‌سازی و تست موجود؛ E2E واقعی و پذیرش قرارداد مصرف‌کننده‌ها باز |
+| `cloud_quota` | گردآوری read-only سهمیه OCI/Kaggle با consent و snapshot | parser/API و تست موجود؛ انتقال انتخابی PR #920 و آزمون provider failure/credential باز |
+| `cloud_resources` | کشف و ارزیابی منابع، شواهد و برنامه انتخاب | کد، دیتابیس خصوصی و قراردادها موجود؛ انتقال انتخابی PR #919 و پذیرش providerها باز |
+| `experience` | حافظه تجربه، retrieval، feedback، embedding و source revalidation | کد و تست موجود؛ پذیرش مستقل، consent، retention و integration واقعی باز |
+| `knowledge` | منابع و قطعات دانش، FTS5، claim/evidence و factual review | کد و تست موجود؛ cutover کامل مالکیت داده، migration/restore و انتقال انتخابی PR #921 باز |
+| `learning` | curriculum، lesson، ارزیابی، مرور و نگهداری دانش | کد و تست موجود؛ انتقال داده/مالکیت نهایی، worker lifecycle و PR #922 باز |
+| `llm_runtime` | Ollama/OpenAI-compatible، chat/embedding، context/resource guard و telemetry | کد و تست موجود؛ آزمون provider واقعی، benchmark پایدار و پذیرش Host/امنیت باز |
+| `platform_adapters` | کشف سیستم‌عامل، CPU/RAM/GPU، resource budget و CLI | کد و تست موجود؛ پذیرش روی میزبان‌های واقعی و تنوع سخت‌افزار باز |
+| `programming` | قرارداد وظیفه برنامه‌نویسی، تاریخچه اجرا و اتصال LLM/Learning/Task Runtime | کد و تست موجود؛ پذیرش end-to-end با runtime و ابزار واقعی باز |
+| `quality` | اعتبارسنجی dataset، diagnostics، benchmark، CLI و HTTP/JSON | کد و تست موجود؛ پذیرش مستقل/Host و اتصال به ارزیابی انسانی باز |
+| `research` | کشف منبع HTTPS، DNS/IP pinning، کنترل SSRF و task/plan | تست مستقل و Host composition موجود؛ آزمون امنیت شبکه و پذیرش provider/میزبان واقعی باز |
+| `sandbox` | اجرای محدود Docker، consent/audit، timeout و API loopback اختیاری | PR #953 و #954 در main؛ clean-install واقعی core/server، اجرای مستقل Linux/Windows و پذیرش امنیتی/runtime باز |
+| `self_improvement` | proposal ledger، lifecycle کنترل تغییر، Git/Docker و audit | کد و تست موجود؛ اجرای کنترل‌شده، rollback واقعی و پذیرش end-to-end باز |
+| `storage` | migration، fingerprint، backup/restore و integrity verification | کد و Windows regressions موجود؛ انتقال انتخابی PR #914 و تمرین restore واقعی باز |
+| `task_runtime` | صف SQLite، worker، lease/fencing، checkpoint، API و CLI | تست و API موجود؛ deployment/lifecycle مستقل، recovery چندفرایندی و پذیرش عملیاتی باز |
+
+### 3. وضعیت معماری کلان
+
+**پیاده‌سازی‌شده در مخزن**
+- Host مرکزی و ۱۷ بسته دامنه‌ای با manifest و تست‌های مستقل.
+- Task Runtime با queue پایدار SQLite، worker، lease، checkpoint و fencing.
+- چند قرارداد ارتباطی نسخه‌دار HTTP بین ماژول‌ها و APIهای loopback.
+- LLM Runtime، Platform Adapters، Quality، Research، Storage و Sandbox.
+- CI هدفمند Change-Based، تست‌های Linux/Windows، CodeQL، Dependency Audit و Browser E2E.
+- UIهای موجود برای Chat، AI Learning و Autonomous Engineering.
+
+**در حال تکمیل**
+- تبدیل بسته‌های قابل نصب به سرویس‌های واقعاً مستقل، بدون وابستگی import-time به Host یا sibling module.
+- تکمیل مالکیت داده و انتقال مرحله‌ای مسیرهای legacy به دیتابیس خصوصی هر ماژول.
+- جداسازی کامل lifecycle و worker ownership از Host و پذیرش deployment مستقل Task Runtime.
+- انتقال گزینشی کد مفید PRهای قدیمی به شاخه‌های تازه مبتنی بر main.
+- تکمیل پذیرش عملیاتی Sandbox و Autonomous Engineering.
+
+**قابلیت‌های محصولی که هنوز به‌صورت ماژول مستقل در این موجودی وجود ندارند**
+- Math مستقل (جبر، هندسه، آمار، اثبات و محاسبات نمادین).
+- Language/NLP مستقل (مدیریت چندزبان، ترجمه، تحلیل و تولید زبان به‌عنوان دامنه مستقل).
+- Vision و Audio مستقل (ورودی/خروجی تصویر، گفتار و پردازش چندوجهی).
+- لایه یکپارچه ارزیابی چندوجهی و human-in-the-loop با معیارهای قابل تکرار.
+وجود قابلیت‌های پراکنده یا استفاده از Provider خارجی به معنی وجود این ماژول‌های مستقل نیست.
+
+### 4. Pull Requestها و Issueهای باز
+
+در snapshot فعلی GitHub، هشت PR باز وجود دارند و همگی به‌جای `main` به شاخه قدیمی `refactor/independent-module-layout` متصل‌اند؛ هیچ‌کدام را نباید مستقیم ادغام کرد:
+
+| PR | دامنه | اقدام |
+|---|---|---|
+| [#914](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/914) | Storage | بررسی diff و انتقال گزینشی به PR جدید مبتنی بر main |
+| [#918](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/918) | Sandbox | فقط مواردی که در #953/#954 پوشش داده نشده‌اند منتقل شوند |
+| [#919](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/919) | Cloud Resources | انتقال ماژول‌محور، تست contract و migration |
+| [#920](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/920) | Cloud Quota | انتقال read-only providerها و consent/failure tests |
+| [#921](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/921) | Knowledge | بررسی مالکیت داده و legacy cutover پیش از انتقال |
+| [#922](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/922) | Learning | انتقال service/worker با حفظ قرارداد و fencing |
+| [#923](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/923) | AI Learning | انتقال با تست مرورگر و دیتابیس مستقل |
+| [#925](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/925) | Host/module integration | تجزیه به تغییرهای کوچک؛ merge/cherry-pick کامل ممنوع |
+
+Issueهای باز و مهم:
+- [#52 — بازبینی امنیتی مرز شبکه Ollama](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52): نیازمند reviewer مستقل، ثبت یافته‌ها و retest؛ CodeQL به‌تنهایی جایگزین آن نیست.
+- [#290 — تکمیل gateهای پذیرش محصول و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): برنامه پذیرش محصول، UI دسترس‌پذیر و عملیات واقعی هنوز باز است.
+- [#769 — بازپایه‌گذاری و اعتبارسنجی PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769): پیگیری کارهای قدیمی؛ باید با وضعیت انتقال انتخابی PRها هماهنگ شود.
+
+### 5. سیاست Change-Based Testing و وضعیت پذیرش
+
+سیاست مستند در `docs/CI_TEST_SELECTION.fa.md` مسیرهای تغییر را به تست‌های مرتبط نگاشت می‌کند:
+- یک ماژول: تست ایزوله همان ماژول و تست سریع مشترک؛ برای ماژول‌های Windows-sensitive، regressionهای Windows نیز اجرا می‌شوند.
+- چند ماژول یا تغییر Host/API/bootstrap/root config: تست ماژول‌های متأثر، Host composition و Full Suite محافظه‌کارانه.
+- schema/migration: تست migration، schema، restore/rollback و یکپارچگی مرتبط.
+- امنیت/شبکه: CodeQL، Dependency Audit و تست‌های امنیتی/شبکه‌ای.
+- فقط Markdown: تست‌های سنگین اجرا نمی‌شوند، اما اعتبارسنجی مستندات و کنترل‌های سریع باقی می‌مانند.
+- push به main و نقاط پذیرش نهایی: Full Suite لینوکس و ویندوز.
+
+**نکته پذیرش:** سند سیاست موجود است و انتخاب scope در CI اجرا شده؛ اما Full project acceptance در اجرای جاری به دلیل شرط manifestهای `standalone=true` skipped می‌شود. از آنجا که در main هر ۱۷ manifest هنوز false هستند، پذیرش مستقل تمام ماژول‌ها هنوز gate باز است. همچنین باید بعد از هر تغییر workflow، سناریوهای انتخاب scope (تک‌ماژول، چندماژول، Host، migration، security، docs و push به main) با تست workflow تأیید شوند.
+
+### 6. دیتابیس و Migration
+
+- ۱۷ ماژول دارای manifestهای SQLite/مالکیت داده یا قراردادهای دیتابیس هستند؛ برخی schema_version و migration table اختصاصی دارند.
+- دیتابیس خالی اعلام‌شده توسط مالک، امکان طراحی migrationهای تازه را فراهم می‌کند، اما دسترسی عملیاتی به دیتابیس از GitHub ایجاد نمی‌شود.
+- تغییرات Schema باید migration نسخه‌دار، تست از دیتابیس خالی، تست upgrade از آخرین schema، integrity/foreign-key check و آزمون backup/restore/rollback داشته باشند.
+- تست‌ها باید روی دیتابیس موقت و مستقل اجرا شوند. هیچ دیتابیس خارجی/محلی کاربر در این بازبینی تغییر داده نشده است.
+
+### 7. ترتیب اجرایی پیشنهادی برای تکمیل واقعی
+
+1. تکمیل و بررسی نتایج post-merge CI روی SHA `1ffd2effc8b456ea0c94392f0ad00c34bbbaa573`؛ رفع هر failure و ثبت نتیجه دقیق.
+2. بازبینی امنیتی #52 و اصلاح موارد قابل بازتولید با تست‌های امنیتی مرتبط.
+3. بازسازی PR #914 (Storage) روی branch جدید از main؛ تست migration/backup/restore، Windows regressions و contractها؛ سپس ادغام در صورت سبز بودن.
+4. انتقال موارد باقیمانده Sandbox از #918 فقط در صورت نبود همپوشانی با #953/#954.
+5. انتقال Cloud Resources (#919) و Cloud Quota (#920) با تست مستقل و contract مشترک.
+6. انتقال Knowledge (#921)، سپس Learning (#922) و AI Learning (#923) با بررسی مالکیت داده، migration و fencing.
+7. شکستن #925 به PRهای کوچک Host/contract؛ هر PR فقط یک concern و تست وابستگی‌های مستقیم.
+8. تکمیل lifecycle و deployment مستقل Task Runtime و آزمون crash/restart، چند worker، lease expiry و recovery.
+9. بستن gateهای UI (#290): RTL، keyboard، screen reader، contrast، responsive، E2E و پذیرش انسانی روی میزبان هدف.
+10. ارزیابی زنده LLM با مدل و digest ثابت، dataset نسخه‌دار، معیارهای فارسی/انگلیسی و adjudication انسانی.
+11. طراحی و پیاده‌سازی ماژول‌های Math، Language/NLP، Vision و Audio فقط پس از تعریف قرارداد، مالکیت و معیار پذیرش مستقل.
+12. اجرای Full Test Suite نهایی Linux/Windows، CodeQL، Dependency Audit، Browser E2E و Full project acceptance؛ سپس ثبت نسخه و release readiness.
+
+**تصمیم فعلی:** پروژه در وضعیت توسعه و پذیرش میانی است، نه تکمیل‌شده و نه آماده انتشار. موارد mergeشده در main، قابلیت‌های موجود در کد، تست‌های CI، و پذیرش عملیاتی/محصولی در این سند جدا نگه داشته شده‌اند.
