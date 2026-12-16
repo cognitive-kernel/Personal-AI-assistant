@@ -33,7 +33,7 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
     env["STORAGE_DB_PATH"] = str(database)
     probe = (
         "import sys; sys.path.insert(0, r'%s'); "
-        "import importlib.util; assert importlib.util.find_spec('fastapi') is None; assert importlib.util.find_spec('pydantic') is None; "
+        "import importlib.util; assert importlib.util.find_spec('fastapi') is None; assert importlib.util.find_spec('pydantic') is None; assert importlib.util.find_spec('opentelemetry') is None; "
         "from storage import Migration, MigrationRunner; "
         "from storage.database import Migration as DbMigration, initialize_store, connection; "
         "from storage.backup import backup_databases, restore_databases; "
