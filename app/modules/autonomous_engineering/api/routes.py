@@ -373,6 +373,11 @@ def build_autonomous_engineering_router(
                     lease_epoch=request["lease_epoch"],
                     get_task=client.get_task,
                     authenticated_gh=resolve_dependency("_authenticated_gh"),
+                    github_api_json=resolve_dependency("_github_api_json"),
+                    workflow=resolve_dependency("_WORKFLOW"),
+                    require_all_remote_runs_idle=lambda gh, *, github_api_json: resolve_dependency(
+                        "_github_adapter"
+                    ).require_all_remote_runs_idle(gh, github_api_json=github_api_json),
                     verified_workflow_run=resolve_dependency("_verified_workflow_run"),
                     run_command=resolve_dependency("_run"),
                     repository=resolve_dependency("_repository"),
