@@ -80,3 +80,21 @@ def test_start_rejects_invalid_interval(interval):
 def test_stop_rejects_invalid_timeout(timeout):
     with pytest.raises(ValueError, match="timeout"):
         lifecycle.stop_maintenance(timeout=timeout)
+
+def test_standalone_app_owns_maintenance_lifespan(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.modules.sandbox.api.app import create_app
+
+    calls = []
+    monkeypatch.setattr(lifecycle, "start_maintenance", lambda: calls.append("start"))
+    monkeypatch.setattr(lifecycle, "stop_maintenance", lambda **_kwargs: calls.append("stop") or True)
+
+    with TestClient(create_app()) as client:
+        assert client.get("/healthz").json() == {
+            "module": "sandbox",
+            "status": "ok",
+            "contract_version": 1,
+        }
+
+    assert calls == ["start", "stop"]
