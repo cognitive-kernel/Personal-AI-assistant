@@ -3,13 +3,13 @@ name = "experience"
 version = "0.2.0"
 api_version = 1
 python = ">=3.10"
-entrypoint = "experience.api.create_app"
+entrypoint = "experience.api:create_app"
 standalone = false
 package = "portable-experience"
 
 [dependencies]
-external = ["fastapi>=0.110,<1", "pydantic>=2,<3", "uvicorn[standard]>=0.27,<1", "httpx2>=2,<3"]
-optional = []
+external = []
+optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)", "httpx2>=2,<3 (HTTP tests)"]
 
 [capabilities]
 items = [
