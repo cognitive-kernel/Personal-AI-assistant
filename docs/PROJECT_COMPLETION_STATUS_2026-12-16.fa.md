@@ -109,11 +109,11 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 ### تغییرات در PR #952
 - حذف مسیر synchronous قدیمی از service.
 - ثبت عملیات به‌عنوان managed task در Task Runtime.
-- snapshot صفحه‌ای تاریخچه و ذخیره فهرست شناسه‌ها در checkpoint پایدار.
-- ذخیره cursor و شمارنده‌ها پس از هر حذف.
+- snapshot صفحه‌ای تاریخچه در زنجیره Taskهای پایدار؛ هر Task حداکثر ۵ صفحه را می‌خواند و cursor و فهرست شناسه‌ها را checkpoint می‌کند.
+- ایجاد زنجیره child taskهای fenced و idempotent؛ هر Task حذف حداکثر ۵ شناسه را پردازش می‌کند و cursor و شمارنده‌ها را بعد از هر حذف ذخیره می‌کند.
 - بررسی مجدد مالکیت Workflow و وضعیت completed قبل از حذف.
 - رفتار idempotent در crash window: اگر DELETE انجام شده ولی checkpoint ذخیره نشده باشد، پاسخ 404 تأییدشده به‌عنوان حذف‌شده ثبت می‌شود.
-- سقف ۱۰٬۰۰۰ اجرا و ۵۱۲ KiB برای checkpoint؛ تاریخچه بزرگ‌تر پیش از شروع حذف رد می‌شود.
+- سقف ۱۰٬۰۰۰ اجرا و ۵۱۲ KiB برای checkpoint؛ تاریخچه بزرگ‌تر پیش از شروع حذف رد می‌شود. اندازهٔ هر واحد کار طوری محدود شده که timeout حداکثر ۳۰۰ ثانیهٔ endpoint رعایت شود.
 - ثبت handler در manifest و worker laneهای embedded/external.
 - نمایش وضعیت Task و polling پیشرفت در UI.
 - تست‌های واحد برای restart، idempotency، صفحه ناقص و confirmation.
