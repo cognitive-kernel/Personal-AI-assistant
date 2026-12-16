@@ -452,8 +452,10 @@ jobs:
     if: >-
       always() &&
       needs.discover.outputs.modules != '[]' &&
-      github.event_name == 'push' &&
-      github.ref_name == 'main' &&
+      (
+        (github.event_name == 'push' && github.ref_name == 'main') ||
+        (github.event_name == 'workflow_dispatch' && github.ref_name == 'main')
+      ) &&
       needs.discover.outputs.standalone_ready == 'true' &&
       !contains(fromJSON('["failure","cancelled"]'), needs.module-tests.result) &&
       !contains(fromJSON('["failure","cancelled"]'), needs.schema-registry-host.result) &&
