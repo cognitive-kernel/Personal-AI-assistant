@@ -1,4 +1,3 @@
-import asyncio
 import os
 import sqlite3
 
@@ -25,6 +24,8 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     )
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: 0)
     monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
+    monkeypatch.setattr(main.ai_learning_module, "start_maintenance", lambda: None)
+    monkeypatch.setattr(main.ai_learning_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: None)
     monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: None)
     monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
@@ -110,9 +111,11 @@ def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_pat
 def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     started = []
+    ai_learning_maintenance_started = []
     learning_maintenance_started = []
     knowledge_maintenance_started = []
     sandbox_maintenance_started = []
+    monkeypatch.setattr(main.ai_learning_module, "start_maintenance", lambda: ai_learning_maintenance_started.append(True))
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: learning_maintenance_started.append(True))
     monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: knowledge_maintenance_started.append(True))
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: sandbox_maintenance_started.append(True))
@@ -124,6 +127,7 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     main.startup()
 
     assert reconciliations == [True]
+    assert ai_learning_maintenance_started == [True]
     assert learning_maintenance_started == [True]
     assert knowledge_maintenance_started == [True]
     assert sandbox_maintenance_started == [True]
@@ -151,8 +155,14 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
 def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     stopped = []
+    ai_learning_stopped = []
     learning_stopped = []
     knowledge_stopped = []
+    monkeypatch.setattr(
+        main.ai_learning_module,
+        "stop_maintenance",
+        lambda **_kwargs: ai_learning_stopped.append(True) or True,
+    )
     monkeypatch.setattr(
         main.knowledge_module,
         "stop_maintenance",
@@ -167,9 +177,6 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
         main, "start_worker_lanes",
         lambda _lanes: (_ for _ in ()).throw(RuntimeError("injected worker startup failure")),
     )
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation, "stop_browser_automation", lambda: None
-    )
     monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(
         main.backup_scheduler, "stop_backup_scheduler", lambda **_kwargs: None
@@ -180,64 +187,11 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
         main.startup()
 
     main.shutdown()
+    assert ai_learning_stopped == [True]
     assert knowledge_stopped == [True]
     assert learning_stopped == [True]
     assert stopped == [True]
 
-
-def test_host_maintenance_only_handles_ai_learning_orphans(monkeypatch):
-    recovered = []
-    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: True)
-    monkeypatch.setattr(main.ai_learning_browser_automation, "watchdog_has_work", lambda: True)
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "recover_orphaned_runs",
-        lambda: recovered.append(True),
-    )
-
-    main._maintain_ai_learning_maintenance()
-
-    assert recovered == [True]
-
-
-def test_ai_learning_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
-    calls = []
-    sleeps = []
-
-    async def fake_sleep(interval):
-        sleeps.append(interval)
-        if len(sleeps) > 1:
-            raise asyncio.CancelledError
-
-    async def fake_run_in_threadpool(function):
-        function()
-
-    monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
-    monkeypatch.setattr(main, "run_in_threadpool", fake_run_in_threadpool)
-    monkeypatch.setattr(main, "_maintain_ai_learning_runtime", lambda: calls.append(True))
-
-    with pytest.raises(asyncio.CancelledError):
-        asyncio.run(main._ai_learning_maintenance_loop(interval_seconds=0.25))
-
-    assert sleeps == [0.25, 0.25]
-    assert calls == [True]
-
-
-def test_ai_learning_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
-    learning_calls = []
-    sandbox_calls = []
-
-    monkeypatch.setattr(main, "_maintain_ai_learning_maintenance", lambda: learning_calls.append(True))
-    monkeypatch.setattr(
-        main.sandbox_module,
-        "cleanup_terminal_containers",
-        lambda: sandbox_calls.append(True),
-    )
-
-    main._maintain_ai_learning_runtime()
-
-    assert learning_calls == [True]
-    assert sandbox_calls == []
 
 def test_startup_leaves_sandbox_maintenance_to_external_service(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
@@ -271,6 +225,7 @@ def test_startup_starts_module_lifecycles_when_workers_are_already_running(monke
     _stub_startup_dependencies(monkeypatch)
     started = []
     monkeypatch.setattr(main, "workers_running", lambda: True)
+    monkeypatch.setattr(main.ai_learning_module, "start_maintenance", lambda: started.append("ai_learning"))
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: started.append("learning"))
     monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: started.append("knowledge"))
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: started.append("sandbox"))
@@ -278,4 +233,4 @@ def test_startup_starts_module_lifecycles_when_workers_are_already_running(monke
 
     main.startup()
 
-    assert started == ["sandbox", "learning", "knowledge"]
+    assert started == ["ai_learning", "sandbox", "learning", "knowledge"]

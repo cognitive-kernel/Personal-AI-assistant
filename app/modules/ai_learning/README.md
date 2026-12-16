@@ -19,6 +19,7 @@ FastAPI, Pydantic, Uvicorn, HTTP test clients and Playwright are not required fo
 
 - Course, topic, lesson, run, content-version, and source-validation use cases in service.py.
 - Visible browser worker and managed Chromium provisioning in browser_automation.py and browser_runtime.py.
+- Module-owned startup recovery and periodic orphan-recovery lifecycle in application/lifecycle.py; Host and standalone ASGI startup use the same public start/stop API.
 - Optional FastAPI routes and dashboard UI in routes.py and ui.py, protected by the module-owned loopback security boundary.
 - Bounded chat-context retrieval and query tracing in integration.py.
 - Pinned HTTP/HTTPS transport that preserves hostname verification while connecting to validated IPs.
@@ -28,7 +29,7 @@ FastAPI, Pydantic, Uvicorn, HTTP test clients and Playwright are not required fo
 - Browser-extension assets under `assets/browser_extension/`.
 - Dashboard assets under `assets/dashboard/`.
 
-The package owns its FastAPI routes, dashboard UI, and loopback security; the Host only mounts the routers and may configure optional runtime providers. `ai_learning.api.app:create_app` also exposes a Host-free ASGI application, and the optional `server` extra provides the `portable-ai-learning` command bound to loopback. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Host Ollama, or Host network code.
+The package owns its FastAPI routes, dashboard UI, loopback security, startup recovery, and periodic orphan-recovery scheduler; the Host only mounts the routers and starts/stops the public lifecycle API. `ai_learning.api.app:create_app` also exposes a Host-free ASGI application, and the optional `server` extra provides the `portable-ai-learning` command bound to loopback. The visible-browser worker and managed Chromium provisioning are included in this package. Host settings and embedding providers may be injected through service.configure_runtime, but neither is required: standalone mode reads its own environment settings and uses the module-owned Ollama HTTP embedding adapter. The module does not import Host database, Host Ollama, or Host network code.
 
 ## Database
 

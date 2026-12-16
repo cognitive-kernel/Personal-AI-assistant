@@ -65,3 +65,13 @@ timeout_seconds = 1800
 contract = "ai-learning-visible-browser-automation"
 contract_version = 1
 fallback = "return_structured_browser_unavailable_error_and_keep_run_recoverable"
+
+[maintenance]
+entrypoint = "ai_learning.start_maintenance"
+stop_entrypoint = "ai_learning.stop_maintenance"
+interval_seconds_default = 60
+startup_recovery = "recover_persisted_runs_when_enabled"
+periodic_preflight = "read_only_watchdog_has_work"
+periodic_action = "recover_orphaned_runs"
+failure_policy = "log_and_retry_next_interval"
+owned_tasks = ["startup_queue_recovery", "orphaned_run_recovery"]
