@@ -2347,4 +2347,6 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 - `scripts/create_human_adjudication.py` فقط compatibility wrapper باقی مانده و منطق دامنه/اعتبارسنجی را اجرا نمی‌کند؛ هیچ import از `app.answer_quality_dataset` ندارد.
 - worksheet به hash دقیق dataset متصل است، نمرهٔ تجمیعی تولید نمی‌کند و خروجی CLI فقط شمارنده‌ها و نام فایل را چاپ می‌کند. promptها، پاسخ‌ها و URLها در خود worksheet باقی می‌مانند؛ بنابراین فایل خروجی باید محلی و خارج از commit نگهداری شود.
 - `scripts/run_answer_quality_eval.py` همچنان Host composition adapter است، چون اجرای زنده به Research/Chat audit و Ollama متصل می‌شود. این adapter در distribution قرار نمی‌گیرد و Quality به آن import ندارد.
-- بسته‌بندی و تست مستقل Quality در Linux (۵۲ تست) و Windows (۶۲ تست) تأیید شده است؛ این گیت‌ها استقلال نهایی Host/process/lifecycle را اثبات نمی‌کنند. `standalone=false` حفظ می‌شود.
+- بسته‌بندی و تست مستقل Quality در Linux و Windows هرکدام با ۶۷ تست موفق تأیید شده است؛ این گیت‌ها استقلال نهایی Host/process/lifecycle را اثبات نمی‌کنند. `standalone=false` حفظ می‌شود.
+
+- PR #969 در commit `bfc32cacadafb50cc3c2832bfc260b77864031ce` ادغام شد؛ builder و CLI داوری انسانی به distribution منتقل شدند و اسکریپت repository-level فقط wrapper است.

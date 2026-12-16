@@ -2,7 +2,7 @@
 
 تاریخ: 2026-12-16  
 شاخه مبنا: `main`  
-آخرین commit مبنا: `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d`
+آخرین commit مبنا: `bfc32cacadafb50cc3c2832bfc260b77864031ce`
 
 این سند مکمل `PROJECT_COMPLETION_STATUS_2026-12-16.fa.md` است و وضعیت جدیدتر را ثبت می‌کند؛ اطلاعات قبلی حذف یا بازنویسی نشده‌اند.
 
@@ -46,6 +46,17 @@
 - Full Test Suite پروژه و Full Windows test suite در این PR اجرا نشدند.
 - `standalone=false` حفظ شد؛ تست نصب مستقل به‌تنهایی پذیرش Host consumers و integration را ثابت نمی‌کند.
 
+### PR #969 — انتقال Human Adjudication به بسته مستقل Quality
+- [PR #969](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/969) با squash در main ادغام شد.
+- commit ادغام: bfc32cacadafb50cc3c2832bfc260b77864031ce.
+- ساخت worksheet و اعتبارسنجی report/dataset از اسکریپت Host به app/modules/quality/application/human_adjudication.py منتقل شد.
+- CLI قابل‌نصب quality-adjudicate اضافه شد؛ scripts/create_human_adjudication.py فقط compatibility wrapper باقی ماند.
+- کنترل‌های ورودی malformed، hash منبع و generation status تقویت شدند. CLI فقط summary چاپ می‌کند و prompt/answer یا متن exception را log نمی‌کند.
+- Quality isolated: Linux **۶۷ passed**؛ Windows clean-install خارج از checkout **۶۷ passed**.
+- ماتریس تست مستقل ۱۷ ماژول **۱۷/۱۷ موفق**؛ Host/schema checks، Module Isolation Audit، CodeQL، Dependency Audit و Browser smoke نیز موفق.
+- Full project acceptance suite و Full Windows test suite هر دو skipped ماندند.
+- standalone=false حفظ شد؛ استقلال عملیاتی و Host consumer acceptance هنوز تمام نشده است.
+
 ## وضعیت ۱۷ ماژول پس از ادغام
 
 | ماژول | تغییر/قابلیت تثبیت‌شده در main | وضعیت باقی‌مانده |
@@ -61,7 +72,7 @@
 | llm_runtime | provider adapters و resource/context guards | آزمون provider واقعی و قرارداد/Host acceptance |
 | platform_adapters | capability discovery و diagnostics | اعتبارسنجی روی میزبان‌های واقعی |
 | programming | task contract و اتصال‌های نسخه‌دار | پذیرش end-to-end با runtime واقعی |
-| quality | بسته مستقل، CLI، benchmark، DB خصوصی؛ Linux ۵۲ و Windows ۶۲ تست مستقل موفق | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
+| quality | بسته مستقل، دو CLI، benchmark و DB خصوصی؛ Linux و Windows هرکدام ۶۷ تست موفق؛ worksheet داوری انسانی داخل package | Host consumer contract و پذیرش عملیاتی؛ manifest هنوز standalone=false |
 | research | HTTPS discovery، SSRF/DNS checks و task APIs | آزمون امنیت شبکه و پذیرش عملیاتی |
 | sandbox | runner محدود، consent و HTTP API اختیاری | clean-install و اجرای مستقل Linux/Windows و operational acceptance |
 | self_improvement | proposal ledger و lifecycle کنترل تغییرات | integration و اجرای کنترل‌شده |
@@ -75,7 +86,7 @@
 ### انجام‌شده و ادغام‌شده
 - Change-Based Testing و اجرای موازی تست‌های مستقل.
 - جلوگیری از Full Suite در چرخه توسعه میانی و gate کردن پذیرش نهایی.
-- اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage، Experience و گیت clean-install ویندوز Quality.
+- اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage، Experience؛ گیت clean-install ویندوز و انتقال human-adjudication به Quality.
 - durable cleanup مبتنی بر Task Runtime در Autonomous Engineering.
 - تست‌های مستقل و کنترل‌های امنیتی/کیفی مرتبط با تغییرات فوق.
 
@@ -118,6 +129,6 @@
 
 ## آخرین وضعیت main — ۲۰۲۶-۱۲-۱۶
 
-- مبنای این الحاقیه پس از ادغام PR #967 به commit `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d` به‌روزرسانی شد.
+- مبنای این الحاقیه پس از ادغام PR #969 به commit `bfc32cacadafb50cc3c2832bfc260b77864031ce` به‌روزرسانی شد.
 - Quality از نظر بسته‌بندی و تست مستقل Linux/Windows تأیید شده است، اما هنوز standalone نیست.
 - در زمان این ثبت، هر ۱۷ ماژول همچنان باید از نظر process isolation، lifecycle، قراردادهای فعال/غیرفعال، مالکیت داده و recovery پذیرش شوند؛ Full Test Suite اجرا نشده است.

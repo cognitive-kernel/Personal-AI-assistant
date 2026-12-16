@@ -42,7 +42,7 @@ Quality دارای دامنه محدودتر، دیتاست نسخه‌دار ف
 | تست boundary و HTTP contract | اضافه شد؛ نتیجه CI در انتظار |
 | تست نصب ایزوله بدون Host | تقویت شد؛ نتیجه CI در انتظار |
 | دیتابیس و migration اختصاصی | در شاخه مبنا موجود؛ تست‌های قبلی نیازمند اجرای مجدد روی HEAD |
-| Windows clean install/package data | موفق؛ workflow مستقل Windows روی PR #967، نصب خارج از checkout و **۶۲ تست موفق** روی SHA `13f85bbe8f3633f28feca567fe5be41552dd24ff`؛ [run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366) |
+| Windows clean install/package data | موفق؛ PR #967: ۶۲ تست و PR #969: **۶۷ تست موفق** در نصب خارج از checkout؛ [PR #969 Windows run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49754172246) |
 | مسیر legacy runner | باز؛ `scripts/run_answer_quality_eval.py` هنوز Host/Chat/Ollama را import می‌کند |
 | `standalone=true` | انجام نشد؛ `false` حفظ شد تا گیت‌ها پاس شوند |
 
@@ -90,3 +90,14 @@ PR #913 به‌صورت draft ساخته شد و سپس برای اجرای CI �
 - نتیجه Windows: **۶۲ passed**؛ [GitHub Actions run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366).
 - Full Test Suite پروژه و Full Windows test suite هر دو `skipped` ماندند.
 - این نتیجه فقط گیت Windows package/install/test را می‌بندد؛ `standalone=false` به‌دلیل گیت‌های Host consumer و operational integration حفظ می‌شود.
+
+
+## به‌روزرسانی exact-head — PR #969، ۲۰۲۶-۱۲-۱۶
+
+- PR [#969](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/969) با squash در `main` ادغام شد؛ merge commit: `bfc32cacadafb50cc3c2832bfc260b77864031ce`.
+- منطق ساخت worksheet داوری انسانی به `application/human_adjudication.py` منتقل شد و CLI قابل‌نصب `quality-adjudicate` به distribution اضافه شد.
+- `scripts/create_human_adjudication.py` فقط compatibility wrapper است؛ import مستقیم از `app.answer_quality_dataset` حذف شد.
+- تست‌های Quality در Linux: **۶۷ passed**؛ Windows clean-install خارج از checkout: **۶۷ passed**.
+- ماتریس تست مستقل ۱۷ ماژول: **۱۷ از ۱۷ موفق**؛ Host composition و schema checks نیز موفق شدند. Module Isolation Audit، CodeQL، Dependency Audit و Browser smoke موفق بودند.
+- Full project acceptance suite و Full Windows test suite هر دو `skipped` ماندند.
+- `standalone=false` حفظ شد؛ پذیرش Host consumers، process/lifecycle و integration عملیاتی هنوز باقی است.
