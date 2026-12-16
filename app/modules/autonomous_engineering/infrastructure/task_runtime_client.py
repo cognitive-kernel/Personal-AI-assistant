@@ -11,6 +11,7 @@ from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_ope
 from typing import Any
 
 _TIMEOUT_SECONDS = 10.0
+_CHECKPOINT_TIMEOUT_SECONDS = 5.0
 _MAX_RESPONSE_BYTES = 1024 * 1024
 
 
@@ -169,6 +170,7 @@ def save_checkpoint(
                 "lease_epoch": lease_epoch,
                 "checkpoint": checkpoint,
             },
+            timeout=_CHECKPOINT_TIMEOUT_SECONDS,
         )
     except HTTPError as exc:
         raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup checkpoint (HTTP {exc.code}).") from exc
