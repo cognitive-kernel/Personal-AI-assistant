@@ -8,7 +8,8 @@ on:
       - ".github/workflows/task-runtime-standalone.yml"
   push:
     branches:
-      - module/task-runtime-packaging-main-2026-12-15
+      - main
+      - module/task-runtime-ci-mainline
   workflow_dispatch:
 
 permissions:
