@@ -37,7 +37,11 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
             "sandbox": {"sandbox.run": {"url": "http://127.0.0.1:8005"}},
             "knowledge": {"knowledge.verify": {"url": "http://127.0.0.1:8006"}},
             "experience": {"experience.run": {"url": "http://127.0.0.1:8007"}},
-            "autonomous_engineering": {"autonomous_engineering.cleanup_runs": {"url": "http://127.0.0.1:8008"}},
+            "autonomous_engineering": {
+                "autonomous_engineering.cleanup_runs": {"url": "http://127.0.0.1:8008"},
+                "autonomous_engineering.cleanup_snapshot": {"url": "http://127.0.0.1:8008"},
+                "autonomous_engineering.cleanup_batch": {"url": "http://127.0.0.1:8008"},
+            },
         }
 
     def discover(*, module_names=None, **_kwargs):
@@ -98,7 +102,9 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     assert set(by_prefix["learning-worker"]["handlers"]) == {"learning.run_job"}
     assert set(by_prefix["system-worker"]["handlers"]) == {"cloud.discover_resources"}
     assert set(by_prefix["autonomous-engineering-worker"]["handlers"]) == {
-        "autonomous_engineering.cleanup_runs"
+        "autonomous_engineering.cleanup_runs",
+        "autonomous_engineering.cleanup_snapshot",
+        "autonomous_engineering.cleanup_batch",
     }
     assert set(by_prefix["programming-worker"]["handlers"]) == {
         "programming.assist", "sandbox.run", "knowledge.verify", "experience.run"
