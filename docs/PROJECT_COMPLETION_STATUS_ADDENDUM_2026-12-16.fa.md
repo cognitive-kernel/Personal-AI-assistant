@@ -77,7 +77,7 @@
 | sandbox | runner محدود، consent و HTTP API اختیاری | clean-install و اجرای مستقل Linux/Windows و operational acceptance |
 | self_improvement | proposal ledger و lifecycle کنترل تغییرات؛ اجرای Docker با سقف ترکیبی واقعی stdout/stderr، توقف process در overflow/timeout/revocation و clean-install مستقل Windows | پذیرش کامل قرارداد Sandbox فعال/غیرفعال، Host consumer، lifecycle/process isolation و اجرای عملیاتی |
 | storage | migration، backup/restore و integrity | restore واقعی و پوشش کامل مالکیت storeها |
-| task_runtime | queue پایدار، worker، lease، checkpoint و fencing | lifecycle چندفرایندی، restart و جداسازی کامل از Host |
+| task_runtime | queue پایدار، worker، lease، checkpoint و fencing؛ entrypoint مستقل worker با پیکربندی JSON و تست clean-install Linux/Windows | supervisor و restart policy، lifecycle نگهداری، crash/recovery چندپردازه و پذیرش عملیاتی |
 
 **نتیجه معماری:** هیچ‌یک از ۱۷ ماژول صرفاً به‌دلیل وجود package یا تست مستقل، مستقلِ پذیرفته‌شده محسوب نمی‌شود. مقدار `standalone=false` باید تا عبور از تمام معیارهای پذیرش حفظ شود.
 
@@ -88,6 +88,7 @@
 - جلوگیری از Full Suite در چرخه توسعه میانی و gate کردن پذیرش نهایی.
 - اصلاحات بسته‌بندی Sandbox، Cloud Resources، Cloud Quota، Storage، Experience؛ گیت clean-install ویندوز و انتقال human-adjudication به Quality.
 - durable cleanup مبتنی بر Task Runtime در Autonomous Engineering.
+- PR #973: launcher اجرای worker خارجی Task Runtime از Host جدا شد؛ entrypoint `task-runtime-worker`، پیکربندی صریح JSON، کنترل loopback و shutdown امن اضافه شد؛ clean-install/test در Linux و Windows موفق.
 - تست‌های مستقل و کنترل‌های امنیتی/کیفی مرتبط با تغییرات فوق.
 
 ### در حال انجام
@@ -95,7 +96,8 @@
 - انتقال گزینشی تغییرات مفید PRهای قدیمی #914، #918–#923 و #925؛ ادغام مستقیم شاخه‌های واگرا ممنوع است.
 - تکمیل مالکیت DB، migration، backup/restore و recovery هر ماژول.
 - تکمیل قراردادهای HTTP نسخه‌دار، authentication، timeout، retry و error mapping.
-- انتقال lifecycle و worker ownership به Task Runtime مستقل.
+- تکمیل supervisor و deployment مستقل Task Runtime؛ حالت embedded فعلی عمداً حفظ شده و external worker هنوز به پیکربندی صریح endpointها نیاز دارد.
+- انتقال ownership مربوط به maintenance فعال Learning و Sandbox از Host lifespan loop (اجرای دوره‌ای هر ۶۰ ثانیه) به lifecycle متعلق به ماژول‌های مالک؛ Host فقط composition root باقی بماند.
 - تکمیل تست‌های crash/restart، چند worker، lease expiry، cancellation و shutdown.
 - بررسی workflow Autonomous Engineering که در بعضی اجراها failure بدون job گزارش کرده است.
 
@@ -154,3 +156,38 @@
 **در حال انجام:** اثبات end-to-end ارتباط با Sandbox واقعی در حالت فعال و غیرفعال، پذیرش Host adapter و جداسازی کامل lifecycle اجرایی از Host.
 
 **باقی‌مانده:** تست عملیاتی Docker و Sandbox در محیط پشتیبانی‌شده، سناریوهای crash/restart و shutdown، بررسی recovery و پذیرش نهایی تمام قراردادها. تا بسته‌شدن این موارد، `standalone=false` باقی می‌ماند.
+
+
+## آخرین به‌روزرسانی پس از ادغام PR #973 — ۲۰۲۶-۱۲-۱۶
+
+- [PR #973](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/973) با روش squash در `main` ادغام شد.
+- commit ادغام: `6e1baebab5d02bd41334df894da5a13377d8454b`؛ head دقیق بررسی‌شده: `91fee47639e8cb2a4a31b034fad96f487c9b5803`.
+- launcher قدیمی `scripts/run_external_workers.py` اکنون فقط compatibility wrapper است و هیچ import از `app.host` یا `app.modules.*` ندارد.
+- entrypoint مستقل `task-runtime-worker` داخل package Task Runtime اضافه شد. پیکربندی worker فقط از `TASK_RUNTIME_TASK_LANES_JSON` یا `TASK_RUNTIME_TASK_HANDLERS_JSON` دریافت می‌شود؛ process خارجی دیگر registry ماژول‌های Host را import یا جست‌وجو نمی‌کند.
+- bind فقط روی loopback مجاز است؛ port اعتبارسنجی می‌شود؛ workerها در پایان یا شکست server با timeout مشخص متوقف می‌شوند. حالت embedded و default فعلی Host تغییر نکرد.
+- تست‌های AST boundary، loopback، port و چرخه start/serve/stop و توقف worker هنگام خطای server اضافه شدند.
+- CI روی head دقیق: تست مستقل ۱۷ ماژول **۱۷/۱۷ موفق**؛ Host compositionهای مرتبط موفق؛ Task Runtime clean-install/test در Linux و Windows موفق؛ Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق.
+- Full Test Suite ویندوز و Full Project Acceptance Suite عمداً skipped ماندند. هیچ Full Test Suite اجرا نشد.
+- هیچ schema یا migration دیتابیسی در PR #973 تغییر نکرد.
+- `standalone=false` برای Task Runtime و همه ۱۷ ماژول حفظ شد؛ این PR فقط مرز process خارجی را بهبود می‌دهد و supervisor/deployment/restart acceptance را کامل نمی‌کند.
+
+## وضعیت PRهای باز و انتقال گزینشی
+
+| PR | وضعیت در زمان بازبینی | اقدام لازم |
+|---|---|---|
+| #914 Storage | draft؛ شاخه بر مبنای `refactor/independent-module-layout` | فقط تغییرات مفید پس از مقایسه با main به PR تازه منتقل شود |
+| #918 Sandbox | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #919 Cloud Resources | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #920 Cloud Quota | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #921 Knowledge | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #922 Learning | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #923 AI Learning | draft؛ شاخه واگرا | انتقال گزینشی؛ ادغام مستقیم ممنوع |
+| #925 Integration routing | باز و غیر draft؛ base آن `refactor/independent-module-layout` است و mergeable نبود | بازبینی diff و انتقال تغییرات مفید به PR تازه روی main |
+
+## گیت‌های باز سراسری
+
+- Issue [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52): review مستقل امنیتی هنوز لازم است؛ دامنه شامل loopback/DNS/redirect/proxy در Ollama، SSRF و DNS pinning در Research، Docker Sandbox و consent، bypassهای task registry، secret/diagnostic redaction و security headers است. پیاده‌سازی و تست‌های موجود جایگزین ارزیابی مستقل نیستند.
+- Issue [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290): برنامه پذیرش نهایی هنوز باز است؛ شامل dashboard فارسی/RTL و accessible، parity عملکردی و browser tests، API/architecture contracts، کیفیت و provenance یادگیری، اثبات persistent learning، crash/restart و backup/restore، review امنیتی #52، ارزیابی انسانی/مدلی و مستندات release.
+- Workflow مربوط به Autonomous Engineering در pushهای شاخه feature همچنان یک run با نتیجه failure و بدون job ثبت‌شده نشان داده است؛ نمونه ثبت‌شده [run #49766256712](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49766256712). این run جزو checkهای لازم PR #973 نبود و نیازمند بررسی مستقل trigger/job admission است.
+- چرخه عمر Task Runtime هنوز supervisor عملیاتی، health-based restart، Windows service registration، crash/restart چندپردازه، lease expiry، cancellation و shutdown acceptance کامل ندارد.
+- maintenance فعلی Learning و Sandbox در Host lifespan loop هر ۶۰ ثانیه اجرا می‌شود؛ باقی‌مانده، انتقال ownership و زمان‌بندی به ماژول‌های مالک است.
