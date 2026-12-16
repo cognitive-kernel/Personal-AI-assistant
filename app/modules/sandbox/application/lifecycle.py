@@ -37,6 +37,8 @@ def start_maintenance(*, interval_seconds: float = 60.0) -> None:
     interval = float(interval_seconds)
     with _lock:
         if _thread is not None and _thread.is_alive():
+            if _stop_event is not None and _stop_event.is_set():
+                raise RuntimeError("Sandbox maintenance is still stopping; refusing to overlap schedulers.")
             if _interval_seconds != interval:
                 raise RuntimeError("Sandbox maintenance is already running with a different interval.")
             return
@@ -92,4 +94,9 @@ def stop_maintenance(*, timeout: float = 5.0) -> bool:
 def maintenance_running() -> bool:
     """Return whether the Sandbox maintenance thread is alive."""
     with _lock:
-        return _thread is not None and _thread.is_alive()
+        return (
+            _thread is not None
+            and _thread.is_alive()
+            and _stop_event is not None
+            and not _stop_event.is_set()
+        )
