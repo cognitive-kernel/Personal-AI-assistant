@@ -4,10 +4,17 @@ import sqlite3
 import tomllib
 from pathlib import Path
 
-from learning_module.infrastructure.migrations import (
-    LEARNING_MIGRATIONS,
-    initialize_learning_store,
-)
+try:
+    from learning_module.infrastructure.migrations import (
+        LEARNING_MIGRATIONS,
+        initialize_learning_store,
+    )
+except ModuleNotFoundError:
+    # The repository-level schema audit imports this test before the module is installed.
+    from app.modules.learning.infrastructure.migrations import (
+        LEARNING_MIGRATIONS,
+        initialize_learning_store,
+    )
 
 LEARNING_TABLES = {
     "assessment_attempts",
