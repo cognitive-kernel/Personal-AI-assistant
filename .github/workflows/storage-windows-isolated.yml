@@ -34,29 +34,29 @@ jobs:
         shell: pwsh
         run: |
           $destination = Join-Path $env:RUNNER_TEMP "storage-standalone"
-          $modules = Join-Path $destination "app\\modules"
+          $modules = Join-Path $destination "app\modules"
           New-Item -ItemType Directory -Path $modules -Force | Out-Null
-          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\\modules\\storage") -Destination (Join-Path $modules "storage") -Recurse
-          New-Item -ItemType File -Path (Join-Path $destination "app\\__init__.py") -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\storage") -Destination (Join-Path $modules "storage") -Recurse
+          New-Item -ItemType File -Path (Join-Path $destination "app\__init__.py") -Force | Out-Null
           New-Item -ItemType File -Path (Join-Path $modules "__init__.py") -Force | Out-Null
-          if (Test-Path (Join-Path $destination "app\\host")) { throw "Host code must not be present." }
+          if (Test-Path (Join-Path $destination "app\host")) { throw "Host code must not be present." }
           if (@(Get-ChildItem -LiteralPath $modules -Directory).Count -ne 1) { throw "Expected only Storage." }
       - name: Install Storage test dependencies
         shell: pwsh
-        working-directory: ${{ runner.temp }}\\storage-standalone\\app\\modules\\storage
+        working-directory: ${{ runner.temp }}\storage-standalone\app\modules\storage
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[test]"
       - name: Run Storage-owned tests
         shell: pwsh
-        working-directory: ${{ runner.temp }}\\storage-standalone\\app\\modules\\storage
+        working-directory: ${{ runner.temp }}\storage-standalone\app\modules\storage
         run: python -m pytest -q tests
       - name: Verify core package without optional dependencies or repository imports
         shell: pwsh
         working-directory: ${{ runner.temp }}
         run: |
           $target = Join-Path $env:RUNNER_TEMP "storage-core-target"
-          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\\storage-standalone\\app\\modules\\storage"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\storage-standalone\app\modules\storage"
           $env:STORAGE_CORE_TARGET = $target
           @'
           import importlib.util
