@@ -29,6 +29,7 @@ class TaskRuntime:
         lease_seconds: int = 300,
         maintenance_callback: Callable[[], None] | None = None,
         maintenance_interval: float = 30.0,
+        supervisor_interval: float = 1.0,
         restrict_task_types: bool = False,
         exclude_task_types: tuple[str, ...] | None = None,
     ) -> None:
@@ -42,6 +43,8 @@ class TaskRuntime:
             raise ValueError("maintenance_callback must be callable when provided.")
         if isinstance(maintenance_interval, bool) or not isinstance(maintenance_interval, (int, float)) or not 1 <= maintenance_interval <= 3600:
             raise ValueError("maintenance_interval must be between 1 and 3600 seconds.")
+        if isinstance(supervisor_interval, bool) or not isinstance(supervisor_interval, (int, float)) or not 0.05 <= supervisor_interval <= 60:
+            raise ValueError("supervisor_interval must be between 0.05 and 60 seconds.")
         if not callable(worker_factory):
             raise ValueError("worker_factory must be callable.")
         self.worker_factory = worker_factory
@@ -57,16 +60,22 @@ class TaskRuntime:
         self.lease_seconds = lease_seconds
         self.maintenance_callback = maintenance_callback
         self.maintenance_interval = float(maintenance_interval)
+        self.supervisor_interval = float(supervisor_interval)
         self.restrict_task_types = bool(restrict_task_types)
         self.exclude_task_types = exclude_task_types
         self._maintenance_ready = threading.Event()
         self._maintenance_thread: threading.Thread | None = None
+        self._supervisor_thread: threading.Thread | None = None
+        self._worker_started_at: list[float] = []
         self._stop_event = threading.Event()
         self._threads: list[threading.Thread] = []
         self._lock = threading.Lock()
 
     def _managed_threads(self) -> list[threading.Thread]:
-        threads = list(self._threads)
+        threads: list[threading.Thread] = []
+        if self._supervisor_thread is not None:
+            threads.append(self._supervisor_thread)
+        threads.extend(self._threads)
         if self._maintenance_thread is not None:
             threads.append(self._maintenance_thread)
         return threads
@@ -84,6 +93,8 @@ class TaskRuntime:
         if len(self._threads) != self.worker_count or not all(
             thread.is_alive() for thread in self._threads
         ):
+            return False
+        if self._supervisor_thread is None or not self._supervisor_thread.is_alive():
             return False
         if self.maintenance_callback is None:
             return self._maintenance_thread is None
@@ -115,6 +126,8 @@ class TaskRuntime:
                     )
             self._threads = []
             self._maintenance_thread = None
+            self._supervisor_thread = None
+            self._worker_started_at = []
             self._stop_event.clear()
             self._maintenance_ready.clear()
             try:
@@ -133,7 +146,14 @@ class TaskRuntime:
                         daemon=True,
                     )
                     self._threads.append(thread)
+                    self._worker_started_at.append(time.monotonic())
                     thread.start()
+                self._supervisor_thread = threading.Thread(
+                    target=self._run_supervisor,
+                    name=f"{self.worker_prefix}-supervisor",
+                    daemon=True,
+                )
+                self._supervisor_thread.start()
                 if self.maintenance_callback is not None:
                     self._maintenance_thread = threading.Thread(
                         target=self._run_maintenance,
@@ -148,12 +168,16 @@ class TaskRuntime:
                 # later startup retry cannot silently leave duplicate workers.
                 self._stop_event.set()
                 started = [thread for thread in self._threads if thread.is_alive()]
+                if self._supervisor_thread is not None and self._supervisor_thread.is_alive():
+                    started.append(self._supervisor_thread)
                 if self._maintenance_thread is not None and self._maintenance_thread.is_alive():
                     started.append(self._maintenance_thread)
                 deadline = time.monotonic() + 5.0
                 for thread in started:
                     thread.join(max(0.0, deadline - time.monotonic()))
                 self._threads = [thread for thread in self._threads if thread.is_alive()]
+                if self._supervisor_thread is not None and not self._supervisor_thread.is_alive():
+                    self._supervisor_thread = None
                 if self._maintenance_thread is not None and not self._maintenance_thread.is_alive():
                     self._maintenance_thread = None
                 logger.exception(
@@ -161,6 +185,54 @@ class TaskRuntime:
                     self.worker_prefix,
                 )
                 raise
+
+    def _run_supervisor(self) -> None:
+        """Restart unexpectedly exited workers with bounded exponential backoff."""
+        attempts = [0 for _ in range(self.worker_count)]
+        retry_at = [0.0 for _ in range(self.worker_count)]
+        while not self._stop_event.wait(self.supervisor_interval):
+            with self._lock:
+                if self._stop_event.is_set():
+                    return
+                now = time.monotonic()
+                for index, previous in enumerate(self._threads):
+                    if previous.is_alive():
+                        if now - self._worker_started_at[index] >= 60.0:
+                            attempts[index] = 0
+                        continue
+                    if now < retry_at[index]:
+                        continue
+                    attempts[index] += 1
+                    delay = min(self.poll_interval * (2 ** min(attempts[index] - 1, 10)), 30.0)
+                    worker_id = f"{self.worker_prefix}-{index + 1}"
+                    try:
+                        worker = self.worker_factory(
+                            worker_id,
+                            self.handlers,
+                            lease_seconds=self.lease_seconds,
+                            restrict_task_types=self.restrict_task_types,
+                            exclude_task_types=self.exclude_task_types,
+                        )
+                        replacement = threading.Thread(
+                            target=self._run_worker,
+                            args=(worker,),
+                            name=worker_id,
+                            daemon=True,
+                        )
+                        self._threads[index] = replacement
+                        self._worker_started_at[index] = now
+                        retry_at[index] = now + delay
+                        replacement.start()
+                        logger.warning(
+                            "Task worker %s exited; restarted with backoff %.2fs (attempt %s).",
+                            worker_id, delay, attempts[index],
+                        )
+                    except Exception:
+                        retry_at[index] = now + delay
+                        logger.exception(
+                            "Task worker %s could not be restarted; retrying after %.2fs.",
+                            worker_id, delay,
+                        )
 
     def _run_maintenance(self) -> None:
         callback = self.maintenance_callback
@@ -187,6 +259,12 @@ class TaskRuntime:
             except Exception:
                 logger.exception("Task worker loop failed; it will retry after the poll interval.")
                 processed = False
+            except (SystemExit, KeyboardInterrupt):
+                logger.exception(
+                    "Task worker thread %s terminated unexpectedly; supervisor will restart it.",
+                    threading.current_thread().name,
+                )
+                return
             self._maintenance_ready.set()
             if not processed:
                 self._stop_event.wait(self.poll_interval)
@@ -197,9 +275,7 @@ class TaskRuntime:
             raise ValueError("timeout must be a non-negative number.")
         with self._lock:
             self._stop_event.set()
-            threads = list(self._threads)
-            if self._maintenance_thread is not None:
-                threads.append(self._maintenance_thread)
+            threads = self._managed_threads()
         # Join against a shared monotonic deadline so total shutdown time is bounded.
         end = time.monotonic() + timeout
         for thread in threads:
