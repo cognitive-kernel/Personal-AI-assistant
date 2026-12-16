@@ -2386,7 +2386,7 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 
 1. supervisor و deployment قابل اتکا برای Linux و Windows، health check و restart policy.
 2. تست چندپردازه، crash/restart، lease expiry، cancellation، fencing و shutdown در محیط واقعی.
-3. انتقال ownership مربوط به maintenance فعال Learning و Sandbox از Host lifespan loop (هر ۶۰ ثانیه) به lifecycle متعلق به ماژول‌های مالک.
+3. انتقال lifecycle اجرایی Task Runtime از embedded Host mode به فرایند مستقل تحت supervisor؛ lifecycle نگهداری Learning، Knowledge، AI Learning و Sandbox اکنون متعلق به خود ماژول‌هاست.
 4. حذف compatibility imports بلااستفاده پس از جست‌وجوی تمام consumerها.
 5. تست end-to-end تمام task familyها با endpointهای نسخه‌دار، auth، timeout، retry و error mapping.
 6. backup/restore و recovery عملیاتی queue store در سناریوهای قطع برق/فرایند و چند worker.
@@ -2402,5 +2402,6 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 - [x] تست‌های lifecycle، failure/retry، idempotency، shutdown race، standalone lifespan و Host startup اضافه شدند.
 - [x] ماتریس مستقل ۱۷ ماژول، Sandbox real-Docker integration، Host startup/lifecycle، Windows regressions، CodeQL، Dependency Audit، Module Isolation Audit و Browser smoke در head دقیق PR موفق شدند.
 - [ ] supervisor عملیاتی، health-based restart، deployment مستقل Linux/Windows و crash/recovery چندپردازه هنوز باقی است.
-- [ ] Learning maintenance هنوز هر ۶۰ ثانیه در Host اجرا می‌شود؛ انتقال ownership آن به lifecycle ماژول‌های مالک باقی است.
+- [x] مالکیت maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle عمومی ماژول‌های مربوط منتقل شده و Host فقط start/stop آن‌ها را compose می‌کند.
+- [ ] Task Runtime هنوز در حالت پیش‌فرض workerهای embedded را از Host composition دریافت می‌کند؛ انتقال به فرایند مستقل تحت supervisor، health/restart policy و پذیرش چندپردازه باقی است.
 - `standalone=false` حفظ شد؛ این تغییر فقط مالکیت cleanup scheduling را تکمیل می‌کند و پذیرش مستقل کامل Sandbox را اثبات نمی‌کند.
