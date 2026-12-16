@@ -447,3 +447,48 @@ def test_active_workflow_blocks_batch_before_any_delete():
     else:
         raise AssertionError("An active workflow must stop deletion.")
     assert deleted == []
+
+
+def test_second_delete_batch_requires_completed_predecessor_checkpoint():
+    run_ids = list(range(1, BATCH_SIZE + 2))
+    snapshot = _snapshot(run_ids, total=len(run_ids))
+    deps, _saved, _created, deleted = _batch_dependencies(
+        snapshot,
+        verify=lambda _gh, run_id: {"id": run_id, "status": "completed"},
+    )
+    snapshot_lookup = deps["get_task"]
+
+    def get_task(task_id):
+        if task_id == 3:
+            return snapshot_lookup(task_id)
+        return {
+            "id": task_id,
+            "task_type": BATCH_TASK_TYPE,
+            "status": "succeeded",
+            "payload": {
+                "snapshot_task_id": 3,
+                "previous_task_id": 3,
+                "batch_index": 0,
+                "start_index": 0,
+                "end_index": BATCH_SIZE,
+            },
+            "checkpoint": {
+                "version": 1,
+                "next_index": BATCH_SIZE,
+                "deleted_count": BATCH_SIZE,
+                "preserved_count": 0,
+            },
+        }
+
+    deps["get_task"] = get_task
+    result = handle_cleanup_batch(
+        {
+            "snapshot_task_id": 3, "previous_task_id": 2,
+            "batch_index": 1, "start_index": BATCH_SIZE, "end_index": BATCH_SIZE + 1,
+        },
+        None,
+        **deps,
+    )
+
+    assert result["deleted_count"] == 1
+    assert deleted == ["repos/owner/repo/actions/runs/6"]
