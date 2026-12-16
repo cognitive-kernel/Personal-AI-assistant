@@ -269,8 +269,39 @@
     status.textContent = "در حال بررسی وضعیت اجراها و تهیهٔ فهرست کامل سوابق پایان‌یافته…";
     try {
       const result = await request("runs?confirm=true", {method: "DELETE"});
-      status.textContent = result.message || (String(result.deleted_count || 0) + " اجرای پایان‌یافته حذف شد.");
+      if (!Number.isSafeInteger(Number(result.task_id)) || Number(result.task_id) < 1) {
+        throw new Error("Task Runtime شناسهٔ معتبر برای عملیات پاک‌سازی برنگرداند.");
+      }
+      const taskId = Number(result.task_id);
+      status.textContent = "عملیات پایدار در صف ثبت شد؛ شناسه Task: " + taskId;
       setMessage(status.textContent, "success");
+      let terminal = false;
+      while (!terminal) {
+        await new Promise(resolve => window.setTimeout(resolve, 2000));
+        const envelope = await request("runs/cleanup/" + taskId);
+        const task = envelope && envelope.task;
+        if (!task || task.id !== taskId) throw new Error("وضعیت Task پاک‌سازی معتبر نیست.");
+        const checkpoint = task.checkpoint && typeof task.checkpoint === "object" ? task.checkpoint : {};
+        const phase = checkpoint.phase === "snapshot" ? "تهیه فهرست" :
+          checkpoint.phase === "delete" ? "حذف سوابق" :
+          checkpoint.phase === "complete" ? "تکمیل" : "در حال اجرا";
+        const completed = Number(checkpoint.next_index || 0);
+        const total = Array.isArray(checkpoint.run_ids) ? checkpoint.run_ids.length : 0;
+        status.textContent = "Task #" + taskId + " · " + phase +
+          (total ? " · " + completed + " از " + total : "") +
+          " · وضعیت: " + String(task.status || "نامشخص");
+        if (["succeeded", "failed", "cancelled"].includes(task.status)) {
+          terminal = true;
+          if (task.status === "succeeded") {
+            const resultData = task.result && typeof task.result === "object" ? task.result : {};
+            status.textContent = "پاک‌سازی تکمیل شد؛ " + Number(resultData.deleted_count || 0) +
+              " اجرا حذف شد و " + Number(resultData.preserved_count || 0) + " اجرا حفظ شد.";
+            setMessage(status.textContent, "success");
+          } else {
+            throw new Error(task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
+          }
+        }
+      }
       await refreshRuns();
     } catch (error) {
       status.textContent = error.message || "حذف گروهی سوابق ناموفق بود.";
