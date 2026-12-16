@@ -197,3 +197,31 @@ def test_host_runtime_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
 
     assert learning_calls == [True]
     assert sandbox_calls == []
+
+def test_startup_leaves_sandbox_maintenance_to_external_service(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("SANDBOX_MAINTENANCE_MODE", "external")
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "start_maintenance",
+        lambda: pytest.fail("Host must not start a second Sandbox scheduler."),
+    )
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+    main.shutdown()
+
+
+def test_startup_rejects_unknown_sandbox_maintenance_mode_without_starting_scheduler(monkeypatch, caplog):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("SANDBOX_MAINTENANCE_MODE", "unexpected")
+    monkeypatch.setattr(
+        main.sandbox_module,
+        "start_maintenance",
+        lambda: pytest.fail("Invalid maintenance mode must not start a scheduler."),
+    )
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert "SANDBOX_MAINTENANCE_MODE must be" in caplog.text
