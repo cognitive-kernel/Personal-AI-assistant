@@ -12,11 +12,13 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
     settings = tmp_path / "settings.sqlite3"
     learning = tmp_path / "learning.sqlite3"
     cloud = tmp_path / "cloud.sqlite3"
+    task_runtime = tmp_path / "task_runtime.sqlite3"
     backup = tmp_path / "backup"
     for path, table in (
         (settings, "settings"),
         (learning, "learning"),
         (cloud, "cloud"),
+        (task_runtime, "task_runtime"),
     ):
         import sqlite3
         with sqlite3.connect(path) as connection:
@@ -47,11 +49,12 @@ def test_storage_package_installs_and_owns_private_database_and_backup_engine(tm
         "row=with_db.__enter__(); "
         "assert row.execute('SELECT version FROM storage_module_migrations').fetchone()[0]==1; "
         "with_db.__exit__(None,None,None); "
-        "manifest=backup_databases(r'%s',r'%s',r'%s',cloud_resources_path=r'%s'); "
-        "assert manifest['format_version']==2; "
+        "manifest=backup_databases(r'%s',r'%s',r'%s',cloud_resources_path=r'%s',task_runtime_path=r'%s'); "
+        "assert manifest['format_version']==3; "
+        "assert set(manifest['databases'])=={'settings','learning','cloud_resources','task_runtime'}; "
         "restored=restore_databases(r'%s',r'%s'); "
-        "assert set(restored)=={'settings','learning','cloud_resources'}"
-    ) % (target, settings, learning, backup, cloud, backup, tmp_path / "restored")
+        "assert set(restored)=={'settings','learning','cloud_resources','task_runtime'}"
+    ) % (target, settings, learning, backup, cloud, task_runtime, backup, tmp_path / "restored")
     subprocess.run(
         [sys.executable, "-I", "-S", "-c", probe],
         check=True, capture_output=True, text=True, env=env,
