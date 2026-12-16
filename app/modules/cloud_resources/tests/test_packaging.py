@@ -20,10 +20,16 @@ def test_cloud_resources_clean_copy_installs_and_runs_without_host_or_peer_modul
     env["CLOUD_RESOURCES_RESEARCH_ENABLED"] = "0"
     env["CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED"] = "0"
     probe = f"""
+import importlib.util
 import sys
 from pathlib import Path
 sys.path.insert(0, {str(target)!r})
 import cloud_resources
+assert importlib.util.find_spec("cloud_resources.api") is not None
+import cloud_resources.domain
+import cloud_resources.application
+import cloud_resources.infrastructure
+import cloud_resources.adapters
 assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
 assert callable(cloud_resources.extract_resource_claims)
 assert callable(cloud_resources.assess_candidate)
