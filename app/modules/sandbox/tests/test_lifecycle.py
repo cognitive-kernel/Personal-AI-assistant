@@ -87,8 +87,9 @@ def test_standalone_app_owns_maintenance_lifespan(monkeypatch):
     from app.modules.sandbox.api.app import create_app
 
     calls = []
-    monkeypatch.setattr(lifecycle, "start_maintenance", lambda: calls.append("start"))
-    monkeypatch.setattr(lifecycle, "stop_maintenance", lambda **_kwargs: calls.append("stop") or True)
+    from app.modules.sandbox.api import app as sandbox_api_app
+    monkeypatch.setattr(sandbox_api_app, "start_maintenance", lambda: calls.append("start"))
+    monkeypatch.setattr(sandbox_api_app, "stop_maintenance", lambda **_kwargs: calls.append("stop") or True)
 
     with TestClient(create_app()) as client:
         assert client.get("/healthz").json() == {
