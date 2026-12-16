@@ -55,3 +55,13 @@ Full Suite روی PR یا شاخهٔ integration اجرا نمی‌شود. workf
 PR #983 انتخاب‌گر را برای دنبال‌کردن وابستگی‌های مستقیم ماژول تغییرکرده تکمیل کرد و تست‌های مالکیت فایل‌های انتخاب‌گر را افزود. این اصلاح با موفقیت در main ادغام شد. تغییرات Task Runtime در PR #985 نیز با همین سیاست بررسی شدند: تست‌های مستقل ماژول، Task Runtime standalone، Module Isolation Audit، CodeQL، Dependency Audit، Browser E2E و تست‌های انتخاب‌شده موفق شدند؛ Full Suite عمداً اجرا نشد.
 
 این سیاست نباید به skip کردن تست‌های قرارداد یا مصرف‌کنندگان مستقیم منجر شود. در تغییرات Host، registry، DB، schema، امنیت یا مسیر ناشناخته باید تمام دامنه‌های متأثر انتخاب شوند. Full Suite فقط پس از تکمیل استقلال همه ماژول‌ها و ادغام آن‌ها در main اجرا می‌شود.
+
+
+## شواهد به‌روزرسانی‌شده — PRهای #987 و #988 (2026-12-16)
+
+- PR #987: تست AST مرز Import برای Storage اضافه شد؛ تست‌های Storage و کنترل‌های هدفمند مرتبط موفق شدند.
+- PR #988: Cloud Resources خارج از checkout و فقط از پوشهٔ خودش در Linux و Windows نصب و تست شد؛ core package بدون optional dependencies نیز import و دیتابیس موقت آن initialize شد.
+- در PR #988، ماتریس تست مستقل ۱۷ ماژول و Host compositionهای تعریف‌شده، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و Windows regressions موفق شدند.
+- Full Test Suite لینوکس/ویندوز و Full Project Acceptance عمداً skipped ماندند.
+- به دلیل تغییر هم‌زمان workflow و مالکیت فایل‌ها، انتخاب CI محافظه‌کارانه بود و ماتریس همهٔ ماژول‌ها اجرا شد؛ این تست‌ها Full Test Suite محسوب نمی‌شوند.
+- نتیجهٔ clean-install برای Cloud Resources هنوز مجوز تغییر standalone = false نیست؛ Host consumer review و پذیرش عملیاتی باید جداگانه تکمیل شوند.

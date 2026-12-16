@@ -165,3 +165,55 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 - ۸ PR قدیمی باز مانده‌اند و هیچ‌کدام برای ادغام مستقیم آماده نیستند.
 - Full Test Suite کامل اجرا نشده و تا دروازه نهایی اجرا نخواهد شد.
 - پروژه هنوز برای انتشار نهایی یا بهره‌برداری حساس پذیرفته نشده است.
+
+
+---
+
+## 10. الحاقیهٔ اجرایی پس از PRهای #986 تا #988 — 2026-12-16
+
+### تغییرات ادغام‌شده در main
+
+| PR | نتیجه | دامنه و شواهد |
+|---|---|---|
+| [#986](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/986) | ادغام‌شده | به‌روزرسانی مستندات وضعیت پروژه، فهرست انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing پس از #985. |
+| [#987](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/987) | ادغام‌شده | تست AST مرز Import برای Storage و ثبت مالکیت فایل تست در audit. تست‌های Storage مستقل، تست‌های Windows، CodeQL، Dashboard Smoke، Module Isolation Audit و آزمون‌های انتخاب‌شده موفق شدند. |
+| [#988](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/988) | ادغام‌شده | دروازهٔ clean-install مستقل Cloud Resources روی Linux و Windows، تست import boundary، اصلاح تست public API برای استفاده از import عمومی، و تکمیل metadata وابستگی اختیاری Uvicorn. |
+
+### وضعیت Cloud Resources پس از #988
+
+- پوشهٔ ماژول به‌تنهایی خارج از checkout کپی، نصب و تست شد؛ تست‌های ماژول در Linux و Windows موفق شدند.
+- core package بدون نصب FastAPI/Pydantic/Uvicorn/HTTPX نصب و import شد؛ API اختیاری در extra جداگانه قرار دارد.
+- دیتابیس موقت و خالی در آزمون ساخته شد و schema version 10 با موفقیت initialize شد؛ هیچ دیتابیس عملیاتی یا دادهٔ کاربر تغییر نکرد.
+- تست AST، import مستقیم Host و siblingها و relative import خارج‌شونده از ریشهٔ package را کنترل می‌کند.
+- تست‌های مستقل همهٔ ۱۷ ماژول و Host compositionهای موجود در workflow مربوط به #988 موفق شدند؛ Full Test Suite و Full Project Acceptance اجرا نشدند.
+
+**محدودیت پذیرش:** فایل app/modules/cloud_resources/module.toml همچنان standalone = false است. دروازه‌های بسته‌بندی و اجرای core سبز شده‌اند، اما پذیرش نهایی به بازبینی کامل مصرف‌کنندگان Host/API، رفتار اختیاری peerها در محیط عملیاتی و تأیید قراردادهای داده و lifecycle وابسته است. سبز بودن clean-install به‌تنهایی مجوز تغییر پرچم نیست.
+
+### وضعیت Storage پس از #987
+
+تست مرز Import به Storage افزوده شده است؛ این تغییر اثبات می‌کند کد اجرایی Storage در سطح importهای ایستا از Host و siblingها عبور نمی‌کند. این تست به‌تنهایی استقلال عملیاتی، process lifecycle، migration compatibility یا پذیرش محصول را ثابت نمی‌کند. standalone در Manifest مربوط به Storage نیز false باقی می‌ماند.
+
+### موجودی و وضعیت فعلی ماژول‌ها
+
+هر ۱۷ ماژول موجود در فهرست بخش ۲ همچنان standalone = false دارند. بنابراین وضعیت پروژه «۱۷ ماژول با تست‌های مستقل در CI، اما بدون پذیرش نهایی استقلال عملیاتی» است؛ نباید تست موفق ماتریسی با استقلال کامل package/runtime اشتباه گرفته شود.
+
+### کارهای باقی‌مانده با اولویت
+
+1. **Cloud Resources:** تکمیل بازبینی Host consumers و قراردادهای Task Runtime/Research/Cloud Quota؛ سپس تصمیم مستند دربارهٔ standalone.
+2. **Storage و Sandbox:** انتقال گزینشی تغییرات مفید PRهای #914 و #918 به PRهای تازه بر پایه main؛ حذف تغییرات مشترک قدیمی و جلوگیری از merge کامل PRهای واگرا.
+3. **Cloud Quota:** بررسی package مستقل و clean-install Linux/Windows؛ بازسازی گزینشی PR #920.
+4. **Knowledge و Learning:** تکمیل مرزهای package، ownership schema، migrationهای مستقل و قراردادهای مصرف‌کنندگان؛ بازسازی گزینشی PRهای #921 و #922.
+5. **AI Learning:** تکمیل clean-install، database/lifecycle ownership و پذیرش مستقل؛ بازسازی گزینشی PR #923.
+6. **Host integration:** بازبینی و انتقال فقط تغییرات ضروری PR #925؛ حذف importهای مستقیم بین siblingها و نگه‌داشتن Host به‌عنوان composition root.
+7. **تمام ماژول‌ها:** آزمون runtime خارج از checkout، dependency isolation، migration/upgrade/rollback، failure/restart، API contract، telemetry و Linux/Windows.
+8. **Task Runtime:** تکمیل process-level supervision، چند worker، crash recovery، cancellation، lease expiry و shutdown؛ قابلیت PR #985 فقط threadهای داخل همان process را نظارت می‌کند.
+9. **محصول و امنیت:** بستن موارد باز Issue #52 و #290، آزمون انسانی UI فارسی/RTL و accessibility، benchmark ثابت کیفیت پاسخ و پذیرش میزبان هدف.
+10. **دامنه‌های غایب:** طراحی/پیاده‌سازی مستقل Math، Language/NLP، Vision و Audio؛ این‌ها جزو ۱۷ ماژول فعلی نیستند.
+
+### تصمیم قطعی تست و ادغام
+
+- PR #988 تمام تست‌های هدفمند، ماتریس مستقل ماژول‌ها، Host composition، clean-install Linux/Windows، Module Isolation Audit، Dependency Audit، CodeQL و Dashboard Smoke را با موفقیت گذراند.
+- Full Test Suite لینوکس/ویندوز و Full Project Acceptance در این مرحله اجرا نشدند.
+- تست‌های مستقل می‌توانند موازی اجرا شوند؛ تغییرات مشترک باید قراردادها و تمام مصرف‌کنندگان مستقیم را پوشش دهند.
+- PRهای قدیمی #914 و #918–#923 و #925 هنوز روی شاخهٔ قدیمی هستند؛ ادغام کامل آن‌ها ممنوع است. فقط تغییرات منحصربه‌فرد و بازبینی‌شده باید روی شاخهٔ جدید از main منتقل شوند.
+- Full Test Suite فقط پس از تکمیل استقلال عملیاتی همهٔ ماژول‌ها و ادغام آن‌ها در main اجرا می‌شود.
