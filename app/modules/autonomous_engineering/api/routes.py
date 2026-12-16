@@ -292,7 +292,8 @@ def build_autonomous_engineering_router(
         if (
             type(request.get("contract_version")) is not int
             or request["contract_version"] != 1
-            or request.get("task_type") not in supported_types
+            or not isinstance(request.get("task_type"), str)
+            or request["task_type"] not in supported_types
         ):
             raise HTTPException(status_code=422, detail="نوع یا نسخه Task پشتیبانی نمی‌شود.")
         if (
