@@ -825,3 +825,14 @@ The subsequent documentation-only evidence update does not change runtime code a
 - Extracted shared repository/process/host helpers and GitHub CLI authentication into `app/autonomous_engineering_runtime.py`; the facade retains compatibility wrappers only. Broker cleanup-owner selection now belongs to the cleanup service.
 
 - Extracted HTTP endpoint definitions into `app/autonomous_engineering_routes.py`. The Facade now composes the router and re-exports historical route-handler names through compatibility aliases; feature routes resolve injected dependencies at request time so existing monkeypatch seams remain active.
+
+
+## 2026-12-16 — ممیزی تفکیک ۱۷ ماژول
+
+- گزارش snapshot جدید در [ممیزی استقلال ماژول‌ها](MODULE_INDEPENDENCE_AUDIT_2026-12-16.fa.md) ثبت شد.
+- مبنای main: `d9be0955c5c85b0a45ccbb394c8749e8cac93147`؛ مبنای شاخه تفکیک: `bc325006ee92fb2d6689fb8dd328ba917bc7387c`.
+- هر ۱۷ پوشه ماژول در `app/modules/` موجود است و job مستقل هر ۱۷ ماژول در checkهای شاخه تفکیک success گزارش شده است؛ این شواهد به‌تنهایی استقلال نهایی را ثابت نمی‌کنند.
+- PRهای باز #914، #918–#923 و #925 هنوز نیازمند همگام‌سازی/بررسی و پذیرش هستند. PR #925 هنوز check روی HEAD خودش ندارد.
+- موانع جاری: اختلاف Learning schema fingerprints و مالکیت جدول `self_improvement_proposals`، انتقال فایل‌های بیرون از پوشه مالک، قراردادهای Host، CodeQL failure روی شاخه تفکیک، پذیرش Windows/Runner و review امنیتی مستقل.
+- Full Test Suite در این نوبت اجرا نشد؛ در آخرین SHA بررسی‌شده main، jobهای Full Suite عمداً skipped بودند. تست‌های مستقل و هدفمند باید ادامه یابند.
+- تا تکمیل معیارهای استقلال، مقدار `standalone=false` حفظ شود و هیچ ادعای تکمیل نهایی ثبت نشود.
