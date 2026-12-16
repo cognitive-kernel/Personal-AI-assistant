@@ -364,3 +364,86 @@ def test_parent_task_requires_explicit_confirmation_before_enqueue():
         assert "confirmation" in str(exc)
     else:
         raise AssertionError("Missing confirmation must be rejected.")
+
+
+def test_snapshot_retries_after_final_page_checkpoint_without_fetching_extra_page():
+    checkpoint = _snapshot(
+        [77],
+        total=1,
+        phase="snapshot",
+        page=2,
+        seen_ids=[77],
+    )
+    deps, saved, created, _idle = _snapshot_dependencies(checkpoint=checkpoint)
+    deps["github_api_json"] = lambda *_args, **_kwargs: (_ for _ in ()).throw(
+        AssertionError("The final page was already checkpointed.")
+    )
+
+    result = handle_cleanup_snapshot_task(
+        {
+            "root_task_id": 1, "snapshot_index": 0,
+            "previous_snapshot_task_id": None, "page_start": 1,
+        },
+        checkpoint,
+        **deps,
+    )
+
+    assert result["stage"] == "delete"
+    assert result["next_task_id"] == 101
+    assert created[0][0] == BATCH_TASK_TYPE
+    assert saved[-1]["phase"] == "delete"
+
+
+def test_batch_retry_after_checkpoint_reuses_stable_next_task_key():
+    run_ids = list(range(1, BATCH_SIZE + 2))
+    snapshot = _snapshot(run_ids, total=len(run_ids))
+    complete_checkpoint = {
+        "version": 1,
+        "next_index": BATCH_SIZE,
+        "deleted_count": BATCH_SIZE,
+        "preserved_count": 0,
+    }
+    deps, saved, created, deleted = _batch_dependencies(
+        snapshot,
+        verify=lambda *_args: (_ for _ in ()).throw(AssertionError("Batch already checkpointed.")),
+    )
+
+    result = handle_cleanup_batch(
+        {
+            "snapshot_task_id": 3, "previous_task_id": 3,
+            "batch_index": 0, "start_index": 0, "end_index": BATCH_SIZE,
+        },
+        complete_checkpoint,
+        **deps,
+    )
+
+    assert result["next_task_id"] == 303
+    assert deleted == []
+    assert created[0][2]["dedupe_key"] == "autonomous-engineering:cleanup:1:delete:1"
+    assert saved[-1] == complete_checkpoint
+
+
+def test_active_workflow_blocks_batch_before_any_delete():
+    snapshot = _snapshot([77], total=1)
+    deps, _saved, _created, deleted = _batch_dependencies(
+        snapshot,
+        verify=lambda _gh, run_id: {"id": run_id, "status": "completed"},
+    )
+    deps["require_all_remote_runs_idle"] = lambda *_args, **_kwargs: (
+        (_ for _ in ()).throw(HTTPException(status_code=409, detail="active workflow"))
+    )
+
+    try:
+        handle_cleanup_batch(
+            {
+                "snapshot_task_id": 3, "previous_task_id": 3,
+                "batch_index": 0, "start_index": 0, "end_index": 1,
+            },
+            None,
+            **deps,
+        )
+    except HTTPException as exc:
+        assert exc.status_code == 409
+    else:
+        raise AssertionError("An active workflow must stop deletion.")
+    assert deleted == []
