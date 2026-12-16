@@ -76,25 +76,54 @@ def _request(path: str, *, method: str, body: dict[str, Any] | None = None) -> d
         raise TaskRuntimeUnavailable("Task Runtime request failed.") from exc
 
 
-def create_managed_task(task_type: str, payload: dict[str, Any], *, dedupe_key: str) -> dict[str, Any]:
+def create_managed_task(
+    task_type: str,
+    payload: dict[str, Any],
+    *,
+    dedupe_key: str,
+    parent_context: dict[str, Any] | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
+    max_attempts: int = 3,
+) -> dict[str, Any]:
     if not isinstance(task_type, str) or not 1 <= len(task_type.strip()) <= 100:
         raise ValueError("task_type must contain 1–100 characters.")
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object.")
-    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
-        raise ValueError("dedupe_key must contain 1–200 characters.")
+    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 512:
+        raise ValueError("dedupe_key must contain 1–512 characters.")
+    if (parent_context is None) != (expected_task_type is None) or (parent_context is None) != (expected_payload is None):
+        raise ValueError("Parent context and expected task contract must be supplied together.")
+    if parent_context is not None and (
+        set(parent_context) != {"task_id", "worker_id", "lease_epoch"}
+        or type(parent_context.get("task_id")) is not int or parent_context["task_id"] < 1
+        or not isinstance(parent_context.get("worker_id"), str) or not parent_context["worker_id"].strip()
+        or type(parent_context.get("lease_epoch")) is not int or parent_context["lease_epoch"] < 1
+        or not isinstance(expected_task_type, str) or not expected_task_type.strip()
+        or not isinstance(expected_payload, dict)
+    ):
+        raise ValueError("Parent task context is invalid.")
+    if type(max_attempts) is not int or not 1 <= max_attempts <= 20:
+        raise ValueError("max_attempts must be between 1 and 20.")
+    body = {
+        "contract_version": 1,
+        "task_type": task_type.strip(),
+        "payload": payload,
+        "dedupe_key": dedupe_key.strip(),
+        "priority": 0,
+        "max_attempts": max_attempts,
+    }
+    if parent_context is not None:
+        body.update({
+            "parent_context": parent_context,
+            "expected_task_type": expected_task_type,
+            "expected_payload": expected_payload,
+        })
     try:
         value = _request(
             "/api/tasks/v1/managed",
             method="POST",
-            body={
-                "contract_version": 1,
-                "task_type": task_type.strip(),
-                "payload": payload,
-                "dedupe_key": dedupe_key.strip(),
-                "priority": 0,
-                "max_attempts": 3,
-            },
+            body=body,
         )
     except HTTPError as exc:
         raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup task creation (HTTP {exc.code}).") from exc
