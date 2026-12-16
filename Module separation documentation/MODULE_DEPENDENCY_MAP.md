@@ -67,6 +67,7 @@
 | `quality` | `quality.models.v1` endpoint | HTTP contract | inventory مدل | بله | adapter متعلق به خود Quality |
 | `quality` | SQLite اختصاصی | persistence | تاریخچه اجرای redacted | بله | `QUALITY_DB_PATH` و migration مستقل |
 | legacy runner | Host / Chat / Ollama | in-process imports | مسیر اجرای قدیمی در `scripts/run_answer_quality_eval.py` | خارج از distribution | Host compatibility adapter؛ بسته Quality به آن وابسته نیست |
+| `quality` | هیچ وابستگی بیرونی | package-local application service و CLI | ساخت worksheet داوری انسانی، اعتبارسنجی hash دیتاست و rubric خالی | بله | `quality-adjudicate`؛ بدون model call و بدون امتیاز تجمیعی؛ خروجی حاوی داده حساس باید محلی بماند |
 
 ## یال‌های وابستگی ممیزی‌شده — Storage (PR #914)
 
