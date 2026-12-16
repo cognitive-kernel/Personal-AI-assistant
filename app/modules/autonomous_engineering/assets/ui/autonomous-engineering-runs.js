@@ -275,33 +275,58 @@
       const taskId = Number(result.task_id);
       status.textContent = "عملیات پایدار در صف ثبت شد؛ شناسه Task: " + taskId;
       setMessage(status.textContent, "success");
-      let terminal = false;
-      while (!terminal) {
+      let currentTaskId = taskId;
+      let parentTask = true;
+      let finished = false;
+      let deletedTotal = 0;
+      let preservedTotal = 0;
+      let totalRuns = 0;
+      while (!finished) {
         await new Promise(resolve => window.setTimeout(resolve, 2000));
-        const envelope = await request("runs/cleanup/" + taskId);
+        const envelope = await request("runs/cleanup/" + currentTaskId);
         const task = envelope && envelope.task;
-        if (!task || task.id !== taskId) throw new Error("وضعیت Task پاک‌سازی معتبر نیست.");
-        const checkpoint = task.checkpoint && typeof task.checkpoint === "object" ? task.checkpoint : {};
-        const phase = checkpoint.phase === "snapshot" ? "تهیه فهرست" :
-          checkpoint.phase === "delete" ? "حذف سوابق" :
-          checkpoint.phase === "complete" ? "تکمیل" : "در حال اجرا";
-        const completed = Number(checkpoint.next_index || 0);
-        const total = Array.isArray(checkpoint.run_ids) ? checkpoint.run_ids.length : 0;
-        status.textContent = "Task #" + taskId + " · " + phase +
-          (total ? " · " + completed + " از " + total : "") +
-          " · وضعیت: " + String(task.status || "نامشخص");
-        if (["succeeded", "failed", "cancelled"].includes(task.status)) {
-          terminal = true;
+        if (!task || task.id !== currentTaskId) throw new Error("وضعیت Task پاک‌سازی معتبر نیست.");
+        if (task.status === "failed" || task.status === "cancelled") {
+          throw new Error(task.last_error || task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
+        }
+        if (parentTask) {
+          const checkpoint = task.checkpoint && typeof task.checkpoint === "object" ? task.checkpoint : {};
+          totalRuns = Number(checkpoint.total_count || 0);
+          status.textContent = "Task #" + taskId + " · تهیه snapshot · صفحه " +
+            Number(checkpoint.page || 1) + " · وضعیت: " + String(task.status || "نامشخص");
           if (task.status === "succeeded") {
-            const resultData = task.result && typeof task.result === "object" ? task.result : {};
-            status.textContent = "پاک‌سازی تکمیل شد؛ " + Number(resultData.deleted_count || 0) +
-              " اجرا حذف شد و " + Number(resultData.preserved_count || 0) + " اجرا حفظ شد.";
-            setMessage(status.textContent, "success");
+            const parentResult = task.result && typeof task.result === "object" ? task.result : {};
+            totalRuns = Number(parentResult.total_count || totalRuns || 0);
+            preservedTotal = Number(parentResult.preserved_count || 0);
+            const firstChild = Number(parentResult.first_child_task_id || 0);
+            if (!firstChild) {
+              finished = true;
+            } else {
+              currentTaskId = firstChild;
+              parentTask = false;
+              status.textContent = "فهرست کامل شد؛ حذف مرحله‌ای " +
+                Number(parentResult.candidate_count || 0) + " اجرای پایان‌یافته آغاز شد.";
+            }
+          }
+          continue;
+        }
+        status.textContent = "Task #" + currentTaskId + " · حذف دسته‌ای · وضعیت: " +
+          String(task.status || "نامشخص");
+        if (task.status === "succeeded") {
+          const batchResult = task.result && typeof task.result === "object" ? task.result : {};
+          deletedTotal += Number(batchResult.deleted_count || 0);
+          preservedTotal += Number(batchResult.preserved_count || 0);
+          const nextTask = Number(batchResult.next_task_id || 0);
+          if (nextTask) {
+            currentTaskId = nextTask;
           } else {
-            throw new Error(task.last_error || task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
+            finished = true;
           }
         }
       }
+      status.textContent = "پاک‌سازی تکمیل شد؛ " + deletedTotal +
+        " اجرا حذف شد و " + preservedTotal + " اجرا حفظ شد از مجموع " + totalRuns + " اجرا.";
+      setMessage(status.textContent, "success");
       await refreshRuns();
     } catch (error) {
       status.textContent = error.message || "حذف گروهی سوابق ناموفق بود.";
