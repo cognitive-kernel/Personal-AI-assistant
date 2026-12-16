@@ -226,7 +226,7 @@ def handle_cleanup_snapshot_task(
             data = github_api_json(
                 gh,
                 f"actions/workflows/{workflow}/runs?per_page=100&page={page}",
-                timeout=20,
+                timeout=15,
             )
             total = data.get("total_count")
             runs = data.get("workflow_runs")
@@ -446,7 +446,7 @@ def handle_cleanup_batch(
         elif latest.get("status") == "completed":
             result = run_command(
                 [gh, "api", "--method", "DELETE", f"repos/{repository()}/actions/runs/{run_id}"],
-                timeout=20,
+                timeout=15,
             )
             if not result or result.returncode != 0:
                 try:
