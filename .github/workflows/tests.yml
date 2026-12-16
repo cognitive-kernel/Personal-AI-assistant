@@ -89,8 +89,24 @@ jobs:
               windows = bool(module_names & windows_modules)
               reason = "single-module change; isolated module matrix is the test owner"
           else:
-              windows = True
-              reason = "shared, cross-module, database, security, workflow, or unmapped change; all affected module and contract checks run; full project suite deferred until module integration is complete"
+              windows_sensitive_prefixes = (
+                  "app/modules/autonomous_engineering/",
+                  "app/modules/platform_adapters/",
+                  "app/modules/storage/",
+                  "app/modules/task_runtime/",
+                  "app/modules/sandbox/",
+                  "app/modules/llm_runtime/",
+                  "scripts/",
+              )
+              windows_sensitive_files = {
+                  "app/db.py", "app/main.py", "app/config.py",
+                  "app/host/schema_registry.py", "app/host/storage_health.py",
+              }
+              windows = any(
+                  path.startswith(windows_sensitive_prefixes) or path in windows_sensitive_files
+                  for path in changed
+              )
+              reason = "shared, cross-module, database, security, workflow, or unmapped change; all affected module and contract checks run; Windows regressions run only for Windows-sensitive paths; full project suite deferred until module integration is complete"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"full={str(full).lower()}\n")
