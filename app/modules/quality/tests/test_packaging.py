@@ -25,6 +25,8 @@ def test_package_installs_runs_and_persists_without_host(tmp_path):
         "from answer_quality.cli import main; "
         "from answer_quality.adjudication_cli import main as adjudication_main; "
         "assert callable(adjudication_main); "
+        "from importlib.metadata import distribution; "
+        "assert any(ep.name == 'quality-adjudicate' for ep in distribution('portable-answer-quality-primitives').entry_points); "
         "from answer_quality.adapters.http_json import HttpAnswerGenerator; "
         "assert callable(main) and callable(HttpAnswerGenerator); "
         "assert not any(name == 'app' or name.startswith('app.') for name in sys.modules); "
