@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from typing import Any
 
-_TIMEOUT_SECONDS = 4.0
+_TIMEOUT_SECONDS = 10.0
 _MAX_RESPONSE_BYTES = 1024 * 1024
 
 
