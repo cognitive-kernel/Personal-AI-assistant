@@ -589,3 +589,6 @@ def test_host_schema_registry_only_composes_module_owned_legacy_migrations():
 
 def test_change_based_test_scope_helper_is_host_owned():
     assert owner_for_path(Path("scripts/module_migration/test_scope.py")) == "host"
+
+def test_change_based_test_scope_tests_are_host_owned():
+    assert owner_for_path(Path("scripts/module_migration/tests/test_dependency_scope.py")) == "host"
