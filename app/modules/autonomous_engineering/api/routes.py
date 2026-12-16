@@ -280,11 +280,11 @@ def build_autonomous_engineering_router(
         required = {"contract_version", "task_type", "task_id", "worker_id", "lease_epoch", "payload", "checkpoint"}
         if not isinstance(request, dict) or set(request) != required:
             raise HTTPException(status_code=422, detail="ساختار درخواست اجرای Task معتبر نیست.")
-        if request.get("contract_version") != 1 or request.get("task_type") != "autonomous_engineering.cleanup_runs":
+        if type(request.get("contract_version")) is not int or request["contract_version"] != 1 or request.get("task_type") != "autonomous_engineering.cleanup_runs":
             raise HTTPException(status_code=422, detail="نوع یا نسخه Task پشتیبانی نمی‌شود.")
         if (
             type(request.get("task_id")) is not int or request["task_id"] < 1
-            or not isinstance(request.get("worker_id"), str) or not request["worker_id"].strip()
+            or not isinstance(request.get("worker_id"), str) or not 1 <= len(request["worker_id"].strip()) <= 200
             or type(request.get("lease_epoch")) is not int or request["lease_epoch"] < 1
             or not isinstance(request.get("payload"), dict)
             or (request.get("checkpoint") is not None and not isinstance(request["checkpoint"], dict))
@@ -327,6 +327,8 @@ def build_autonomous_engineering_router(
             if exc.status_code in {404, 409, 413, 422}:
                 raise
             raise HTTPException(status_code=503, detail="اجرای پاک‌سازی با خطای موقت متوقف شد؛ Task قابل بازیابی است.") from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=422, detail="Checkpoint یا payload پاک‌سازی معتبر نیست.") from exc
         return {"contract_version": 1, "result": result}
 
     exports["execute_autonomous_engineering_task"] = execute_autonomous_engineering_task
