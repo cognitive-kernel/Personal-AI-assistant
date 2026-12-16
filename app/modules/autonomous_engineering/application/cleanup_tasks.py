@@ -20,12 +20,11 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
             "total_count": None,
             "run_ids": [],
             "seen_ids": [],
-            "seen_ids": [],
             "next_index": 0,
             "deleted_count": 0,
             "preserved_count": 0,
         }
-    if not isinstance(value, dict) or value.get("version") != 1:
+    if not isinstance(value, dict) or type(value.get("version")) is not int or value["version"] != 1:
         raise ValueError("Cleanup checkpoint has an unsupported shape.")
     phase = value.get("phase")
     if phase not in {"snapshot", "delete", "complete"}:
@@ -38,7 +37,11 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
         raise ValueError("Cleanup checkpoint seen-ID inventory is invalid.")
     if any(type(run_id) is not int or run_id < 1 for run_id in run_ids + seen_ids):
         raise ValueError("Cleanup checkpoint contains an invalid run ID.")
-    if len(set(seen_ids)) != len(seen_ids) or not set(run_ids).issubset(seen_ids):
+    if (
+        len(set(seen_ids)) != len(seen_ids)
+        or len(set(run_ids)) != len(run_ids)
+        or not set(run_ids).issubset(seen_ids)
+    ):
         raise ValueError("Cleanup checkpoint contains duplicate or inconsistent run IDs.")
     for key, minimum in (("page", 1), ("next_index", 0), ("deleted_count", 0), ("preserved_count", 0)):
         if type(value.get(key)) is not int or value[key] < minimum:
@@ -46,6 +49,14 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
     total = value.get("total_count")
     if total is not None and (type(total) is not int or not 0 <= total <= MAX_HISTORY_RUNS):
         raise ValueError("Cleanup checkpoint total_count is invalid.")
+    if total is None:
+        if phase != "snapshot" or value["page"] != 1 or seen_ids or run_ids:
+            raise ValueError("Cleanup checkpoint is missing its initial snapshot metadata.")
+    elif phase == "snapshot":
+        if len(seen_ids) != min(total, (value["page"] - 1) * 100):
+            raise ValueError("Cleanup snapshot cursor does not match its saved inventory.")
+    elif len(seen_ids) != total:
+        raise ValueError("Cleanup deletion checkpoint does not contain the complete snapshot.")
     if value["next_index"] > len(run_ids):
         raise ValueError("Cleanup checkpoint cursor exceeds its inventory.")
     if len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode("utf-8")) > MAX_CHECKPOINT_BYTES:
