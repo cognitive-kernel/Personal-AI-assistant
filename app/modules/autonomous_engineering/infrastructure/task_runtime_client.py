@@ -90,7 +90,7 @@ def create_managed_task(
         raise ValueError("task_type must contain 1–100 characters.")
     if not isinstance(payload, dict):
         raise ValueError("payload must be an object.")
-    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 512:
+    if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
         raise ValueError("dedupe_key must contain 1–512 characters.")
     if (parent_context is None) != (expected_task_type is None) or (parent_context is None) != (expected_payload is None):
         raise ValueError("Parent context and expected task contract must be supplied together.")
@@ -127,7 +127,7 @@ def create_managed_task(
         )
     except HTTPError as exc:
         raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup task creation (HTTP {exc.code}).") from exc
-    if value.get("task_type") != task_type.strip() or not isinstance(value.get("id"), int):
+    if value.get("task_type") != task_type.strip() or type(value.get("id")) is not int:
         raise TaskRuntimeUnavailable("Task Runtime returned an invalid managed task.")
     return value
 
