@@ -119,13 +119,13 @@ def handle_cleanup_task(
                 if item.get("status") == "completed":
                     state["run_ids"].append(run_id)
             state["page"] = page + 1
-            _save(state, save_checkpoint)
             if page >= expected_pages:
-                if sum(1 for _ in state["run_ids"]) > MAX_HISTORY_RUNS:
+                if len(state["run_ids"]) > MAX_HISTORY_RUNS:
                     raise HTTPException(status_code=413, detail="تعداد اجراها از سقف امن پاک‌سازی بیشتر است.")
                 state["phase"] = "delete"
                 _save(state, save_checkpoint)
                 break
+            _save(state, save_checkpoint)
 
     if state["phase"] == "delete":
         require_all_remote_runs_idle(gh, github_api_json=github_api_json)
