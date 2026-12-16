@@ -309,7 +309,7 @@ def test_batch_retry_after_delete_before_checkpoint_is_idempotent():
 
     deps, _saved, _created, deleted = _batch_dependencies(snapshot, verify=verify)
     result = handle_cleanup_batch(
-        {"snapshot_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": 1},
+        {"snapshot_task_id": 3, "previous_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": 1},
         None,
         **deps,
     )
