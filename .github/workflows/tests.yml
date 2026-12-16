@@ -85,7 +85,11 @@ jobs:
               for path in changed
           )
           host_lifecycle = any(
-              path in {"app/main.py", "tests/test_main_startup.py"}
+              path in {
+                  "app/main.py",
+                  "tests/test_main_startup.py",
+                  "tests/test_module_http_integration.py",
+              }
               for path in changed
           )
           windows_modules = {
@@ -151,9 +155,9 @@ jobs:
         run: python -m pytest -q tests/test_ollama_context.py tests/test_ollama_model_metadata.py tests/test_codex_smoke_diagnostics.py
       - name: Run focused checkpoint ownership and concurrency regressions
         run: python -m pytest -vv tests/test_autonomous_engineering_cycle.py -k "checkpoint or repository_execution_lock"
-      - name: Run Host startup and module-lifecycle boundary tests
+      - name: Run Host startup and versioned module HTTP integration tests
         if: needs.scope.outputs.host_lifecycle == 'true'
-        run: python -m pytest -q tests/test_main_startup.py
+        run: python -m pytest -q tests/test_main_startup.py tests/test_module_http_integration.py
       - name: Defer full Linux suite until all modules pass integration acceptance
         if: needs.scope.outputs.full != 'true'
         run: echo "${{ needs.scope.outputs.reason }}"

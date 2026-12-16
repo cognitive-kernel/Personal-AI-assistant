@@ -196,3 +196,38 @@ def test_task_runtime_and_programming_execute_over_real_versioned_http(monkeypat
         thread.join(timeout=8)
         sock.close()
         assert not thread.is_alive()
+
+
+
+def test_explicit_module_api_origin_overrides_stale_module_environment(monkeypatch, tmp_path):
+    from app.host.module_registry import discover_task_handlers
+
+    module_dir = tmp_path / "research"
+    module_dir.mkdir()
+    (module_dir / "module.toml").write_text(
+        """
+[task_handlers]
+enabled_by_default = true
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/research/v1/tasks/execute"
+base_url_env = "RESEARCH_API_BASE_URL"
+task_types = ["research.answer"]
+token_env = "RESEARCH_API_TOKEN"
+timeout_ms = 4000
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("RESEARCH_API_BASE_URL", "https://stale-module.example")
+    explicit_origin = "http://127.0.0.1:8123"
+
+    endpoints = discover_task_handlers(
+        module_names={"research"},
+        modules_root=tmp_path,
+        base_url=explicit_origin,
+    )
+
+    assert endpoints["research.answer"]["url"] == (
+        "http://127.0.0.1:8123/api/research/v1/tasks/execute"
+    )
+    assert __import__("os").environ["RESEARCH_API_BASE_URL"] == explicit_origin
