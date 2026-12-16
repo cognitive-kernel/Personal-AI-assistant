@@ -25,7 +25,9 @@ def _validate_snapshot(value: Any) -> dict[str, Any]:
             "run_ids": [],
             "seen_ids": [],
         }
-    if not isinstance(value, dict) or type(value.get("version")) is not int or value["version"] != 1:
+    if not isinstance(value, dict) or set(value) != {
+        "version", "phase", "page", "total_count", "run_ids", "seen_ids"
+    } or type(value.get("version")) is not int or value["version"] != 1:
         raise ValueError("Cleanup snapshot checkpoint has an unsupported shape.")
     phase = value.get("phase")
     if phase not in {"snapshot", "delete", "complete"}:
@@ -58,7 +60,10 @@ def _validate_snapshot(value: Any) -> dict[str, Any]:
     elif phase == "snapshot":
         if len(seen_ids) != min(total, (page - 1) * 100):
             raise ValueError("Cleanup snapshot cursor does not match its saved inventory.")
-    elif len(seen_ids) != total:
+    elif (
+        len(seen_ids) != total
+        or page != max(1, (total + 99) // 100) + 1
+    ):
         raise ValueError("Cleanup checkpoint does not contain the complete snapshot.")
     if len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode("utf-8")) > MAX_CHECKPOINT_BYTES:
         raise ValueError("Cleanup snapshot checkpoint exceeds its safe size limit.")
@@ -384,6 +389,7 @@ def handle_cleanup_batch(
         raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا آمادهٔ حذف نیست.")
     _validate_snapshot_payload(snapshot_task["payload"])
     snapshot = _validate_snapshot(snapshot_task["checkpoint"])
+    run_ids = snapshot["run_ids"]
     if batch_index == 0:
         predecessor_valid = previous_id == snapshot_id
     else:
@@ -407,7 +413,6 @@ def handle_cleanup_batch(
         )
     if not predecessor_valid:
         raise HTTPException(status_code=409, detail="پیوند Task قبلی با زنجیرهٔ snapshot تطبیق ندارد.")
-    run_ids = snapshot["run_ids"]
     expected_start = batch_index * BATCH_SIZE
     expected_end = min(expected_start + BATCH_SIZE, len(run_ids))
     if start != expected_start or end != expected_end or start >= len(run_ids):
