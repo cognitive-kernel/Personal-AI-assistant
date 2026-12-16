@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from app.modules.sandbox.application import lifecycle
+from sandbox_runner.application import lifecycle
 
 
 @pytest.fixture(autouse=True)
@@ -84,10 +84,10 @@ def test_stop_rejects_invalid_timeout(timeout):
 def test_standalone_app_owns_maintenance_lifespan(monkeypatch):
     from fastapi.testclient import TestClient
 
-    from app.modules.sandbox.api.app import create_app
+    from sandbox_runner.api.app import create_app
 
     calls = []
-    from app.modules.sandbox.api import app as sandbox_api_app
+    from sandbox_runner.api import app as sandbox_api_app
     monkeypatch.setattr(sandbox_api_app, "start_maintenance", lambda: calls.append("start"))
     monkeypatch.setattr(sandbox_api_app, "stop_maintenance", lambda **_kwargs: calls.append("stop") or True)
 
