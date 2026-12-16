@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)", "pydantic>=2,<3 (HTTP contracts)", "uvicorn[standard]>=0.27,<1 (standalone server)"]
 
 [capabilities]
-items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Verified atomic SQLite backup and restore engine with injected database paths", "Local backup/restore API factory with injected filesystem, database and authentication ports"]
+items = ["Transactional SQLite schema migrations", "Reviewed schema fingerprints", "Explicit baseline adoption for legacy schemas", "Verified atomic SQLite backup and restore engine with injected database paths", "Standalone loopback backup/restore API with module-owned filesystem, database-path and authentication adapters"]
 
 [database]
 engine = "sqlite"
