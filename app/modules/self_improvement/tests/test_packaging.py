@@ -19,9 +19,10 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
     repository = tmp_path / "candidate-repository"
     (repository / "app").mkdir(parents=True)
     (repository / "tests").mkdir()
-    (repository / "app" / "a.py").write_text("value = 1\n", encoding="utf-8")
-    (repository / "tests" / "test_a.py").write_text("def test_value():\n    assert True\n", encoding="utf-8")
+    (repository / "app" / "a.py").write_bytes(b"value = 1\n")
+    (repository / "tests" / "test_a.py").write_bytes(b"def test_value():\n    assert True\n")
     _git(repository, "init", "-q")
+    _git(repository, "config", "core.autocrlf", "false")
     _git(repository, "config", "user.name", "Portable Self Improvement Test")
     _git(repository, "config", "user.email", "portable-test@example.invalid")
     _git(repository, "add", ".")
@@ -54,14 +55,20 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
         "else:\n    raise AssertionError('Sandbox execution must fail closed without explicit Sandbox consent')\n"
         "print('ok')"
     ) % (str(target), patch)
-    subprocess.run(
-        [sys.executable, "-I", "-c", probe],
-        check=True, capture_output=True, text=True,
-        env={
-            **env,
-            "SELF_IMPROVEMENT_DB_PATH": str(database),
-            "SELF_IMPROVEMENT_REPO_ROOT": str(repository),
-            "SELF_IMPROVEMENT_SANDBOX_ENABLED": "0",
-        },
-    )
+    try:
+        subprocess.run(
+            [sys.executable, "-I", "-c", probe],
+            check=True, capture_output=True, text=True,
+            env={
+                **env,
+                "SELF_IMPROVEMENT_DB_PATH": str(database),
+                "SELF_IMPROVEMENT_REPO_ROOT": str(repository),
+                "SELF_IMPROVEMENT_SANDBOX_ENABLED": "0",
+            },
+        )
+    except subprocess.CalledProcessError as exc:
+        diagnostic = (exc.stderr or exc.stdout or "")[-4000:]
+        raise AssertionError(
+            f"Portable package probe failed with exit code {exc.returncode}: {diagnostic}"
+        ) from exc
     assert database.is_file()

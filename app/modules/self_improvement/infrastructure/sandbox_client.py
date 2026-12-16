@@ -11,6 +11,7 @@ import json
 import os
 import re
 import subprocess
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -151,11 +152,6 @@ def _workspace(path: str | Path) -> Path:
     return root
 
 
-def _bounded_output(value: bytes) -> tuple[str, bool]:
-    overflow = len(value) > _OUTPUT_LIMIT
-    return value[:_OUTPUT_LIMIT].decode("utf-8", errors="replace"), overflow
-
-
 def _run_workspace(
     workspace: str | Path,
     *,
@@ -201,50 +197,107 @@ def _run_workspace(
         )
     except OSError:
         return ExecutionResult("unavailable", None, 0, reason="Docker could not be started.")
+
+    stdout_buffer = bytearray()
+    stderr_buffer = bytearray()
+    output_lock = threading.Lock()
+    output_exceeded = threading.Event()
+    output_read_failed = threading.Event()
+
+    def _drain(stream, buffer: bytearray) -> None:
+        try:
+            while True:
+                chunk = stream.read(8192)
+                if not chunk:
+                    return
+                with output_lock:
+                    remaining = max_output_bytes - len(stdout_buffer) - len(stderr_buffer)
+                    if remaining > 0:
+                        buffer.extend(chunk[:remaining])
+                    if len(chunk) > remaining:
+                        output_exceeded.set()
+        except (OSError, ValueError):
+            output_read_failed.set()
+
+    readers = (
+        threading.Thread(target=_drain, args=(process.stdout, stdout_buffer), daemon=True),
+        threading.Thread(target=_drain, args=(process.stderr, stderr_buffer), daemon=True),
+    )
+    for reader in readers:
+        reader.start()
+
+    termination_reason = None
     try:
-        while True:
-            try:
-                stdout, stderr = process.communicate(timeout=0.25)
-                break
-            except subprocess.TimeoutExpired:
-                elapsed = time.monotonic() - started
-                if elapsed >= timeout_seconds:
+        while process.poll() is None:
+            elapsed = time.monotonic() - started
+            if output_exceeded.is_set():
+                termination_reason = "output"
+            elif elapsed >= timeout_seconds:
+                termination_reason = "timeout"
+            elif time.monotonic() - last_consent_check >= 0.5:
+                last_consent_check = time.monotonic()
+                if not is_enabled():
+                    termination_reason = "consent"
+            if termination_reason is not None:
+                try:
                     process.kill()
-                    stdout, stderr = process.communicate()
-                    out, _ = _bounded_output(stdout)
-                    err, _ = _bounded_output(stderr)
-                    return ExecutionResult(
-                        "timed_out", process.returncode,
-                        int((time.monotonic() - started) * 1000), out, err,
-                        "Container execution exceeded its time limit.",
-                    )
-                # Re-check revocable user consent while untrusted candidate code is running.
-                if time.monotonic() - last_consent_check >= 0.5:
-                    last_consent_check = time.monotonic()
-                    if not is_enabled():
-                        process.kill()
-                        stdout, stderr = process.communicate()
-                        out, _ = _bounded_output(stdout)
-                        err, _ = _bounded_output(stderr)
-                        return ExecutionResult(
-                            "unavailable", process.returncode,
-                            int((time.monotonic() - started) * 1000), out, err,
-                            "Sandbox consent was revoked or became unavailable.",
-                        )
-        out, out_overflow = _bounded_output(stdout)
-        err, err_overflow = _bounded_output(stderr)
+                except OSError:
+                    pass
+                break
+            time.sleep(0.05)
+
+        return_code = process.wait()
+        for reader in readers:
+            reader.join(timeout=2)
+        for stream in (process.stdout, process.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+
+        out = bytes(stdout_buffer).decode("utf-8", errors="replace")
+        err = bytes(stderr_buffer).decode("utf-8", errors="replace")
         duration = int((time.monotonic() - started) * 1000)
-        if len(stdout) + len(stderr) > max_output_bytes or out_overflow or err_overflow:
-            return ExecutionResult("output_limit_exceeded", process.returncode, duration, out, err, "Container output exceeded the configured limit.")
+        if output_exceeded.is_set() or termination_reason == "output":
+            return ExecutionResult(
+                "output_limit_exceeded", return_code, duration, out, err,
+                "Container output exceeded the configured limit.",
+            )
+        if termination_reason == "timeout":
+            return ExecutionResult(
+                "timed_out", return_code, duration, out, err,
+                "Container execution exceeded its time limit.",
+            )
+        if termination_reason == "consent":
+            return ExecutionResult(
+                "unavailable", return_code, duration, out, err,
+                "Sandbox consent was revoked or became unavailable.",
+            )
+        if output_read_failed.is_set() or any(reader.is_alive() for reader in readers):
+            return ExecutionResult(
+                "failed", return_code, duration, out, err,
+                "Container output could not be captured safely.",
+            )
         return ExecutionResult(
-            "succeeded" if process.returncode == 0 else "failed",
-            process.returncode, duration, out, err,
-            None if process.returncode == 0 else "Container command returned a non-zero exit code.",
+            "succeeded" if return_code == 0 else "failed",
+            return_code, duration, out, err,
+            None if return_code == 0 else "Container command returned a non-zero exit code.",
         )
     finally:
         if process.poll() is None:
-            process.kill()
+            try:
+                process.kill()
+            except OSError:
+                pass
             process.wait()
+        for stream in (process.stdout, process.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+
 
 
 def run_workspace_syntax_check(
