@@ -15,13 +15,15 @@ from engineering_module.application.cleanup_tasks import (
 
 def _snapshot(run_ids, *, total=None, phase="delete"):
     total = len(run_ids) if total is None else total
+    seen_ids = list(run_ids)
+    seen_ids.extend(1_000_000 + index for index in range(total - len(seen_ids)))
     return {
         "version": 1,
         "phase": phase,
         "page": (total + 99) // 100 + 1,
         "total_count": total,
         "run_ids": list(run_ids),
-        "seen_ids": list(range(1000, 1000 + total)),
+        "seen_ids": seen_ids,
     }
 
 
