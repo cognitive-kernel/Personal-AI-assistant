@@ -42,7 +42,7 @@ Quality دارای دامنه محدودتر، دیتاست نسخه‌دار ف
 | تست boundary و HTTP contract | اضافه شد؛ نتیجه CI در انتظار |
 | تست نصب ایزوله بدون Host | تقویت شد؛ نتیجه CI در انتظار |
 | دیتابیس و migration اختصاصی | در شاخه مبنا موجود؛ تست‌های قبلی نیازمند اجرای مجدد روی HEAD |
-| Windows clean install/package data | در انتظار اجرای workflow مستقل `Quality Windows Clean Install` روی PR شاخه `quality/windows-clean-install-gate`؛ تا دریافت نتیجه سبز تأییدشده نیست |
+| Windows clean install/package data | موفق؛ workflow مستقل Windows روی PR #967، نصب خارج از checkout و **۶۲ تست موفق** روی SHA `13f85bbe8f3633f28feca567fe5be41552dd24ff`؛ [run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366) |
 | مسیر legacy runner | باز؛ `scripts/run_answer_quality_eval.py` هنوز Host/Chat/Ollama را import می‌کند |
 | `standalone=true` | انجام نشد؛ `false` حفظ شد تا گیت‌ها پاس شوند |
 
@@ -75,8 +75,18 @@ PR #913 به‌صورت draft ساخته شد و سپس برای اجرای CI �
 - Dependency Audit: موفق.
 - Workflow کلی Independent Module Tests: ناموفق، اما job خود Quality موفق بود؛ job جداگانه `Legacy schema registry Host orchestration` به‌علت دو خطای خارج از محدوده Quality در `tests/test_schema_registry.py` (fingerprintهای Learning و مالکیت جدول Self Improvement) شکست خورد.
 - Full-project acceptance به‌دلیل بسته‌نشدن گیت standalone اجرا نشد.
-- Windows clean install هنوز تأیید نشده است.
+- Windows clean install و اجرای کامل تست‌های مالکیتی Quality: **۶۲ passed** روی PR #967؛ بسته فقط در workspace کپی‌شده خارج از checkout نصب شد و Host/siblingها نصب نشدند.
 
 ## تصمیم نهایی فعلی
 
-بسته‌بندی، CLI مستقل و قراردادهای بیرونی Quality پیاده‌سازی شده و تست‌های مستقل آن سبز است؛ اما استقلال نهایی هنوز تأیید نمی‌شود. اسکریپت legacy `scripts/run_answer_quality_eval.py` همچنان Host/Chat/Ollama را import می‌کند و Windows packaging باید تأیید شود. بنابراین `standalone=false` حفظ شده و ماژول بعدی شروع نمی‌شود.
+بسته‌بندی، CLI مستقل، قراردادهای بیرونی و clean-install/test روی Linux و Windows تأیید شده‌اند. استقلال نهایی هنوز تأیید نمی‌شود: اسکریپت orchestration زنده `scripts/run_answer_quality_eval.py` یک Host adapter است و مصرف‌کنندگان Host، قراردادهای عملیاتی و integration باید جداگانه پذیرفته شوند. بنابراین `standalone=false` حفظ می‌شود.
+
+
+## به‌روزرسانی exact-head — ۲۰۲۶-۱۲-۱۶ پس از PR #967
+
+- PR #967 در `main` ادغام شد: [ci(quality): verify isolated clean install on Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/967).
+- Merge commit: `2af6c9ad44449ba700dd4fc0ce76cc1d5f2fbf9d`.
+- Workflow جدید فقط پوشه `app/modules/quality` را به workspace موقت خارج از checkout کپی می‌کند، فقط distribution Quality و pytest را نصب می‌کند و تست‌های خود ماژول را اجرا می‌کند.
+- نتیجه Windows: **۶۲ passed**؛ [GitHub Actions run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366).
+- Full Test Suite پروژه و Full Windows test suite هر دو `skipped` ماندند.
+- این نتیجه فقط گیت Windows package/install/test را می‌بندد؛ `standalone=false` به‌دلیل گیت‌های Host consumer و operational integration حفظ می‌شود.
