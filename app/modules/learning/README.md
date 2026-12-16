@@ -68,3 +68,21 @@ The idempotent channel reservation, attempt-generation fencing, immutable comple
 
 
 Temporary candidate review evidence, readiness checks, model/source validation and promotion policy live in `application/candidate_lifecycle.py`. Persistence is Learning-owned; optional reviewer, model, source, sandbox and task services are accessed through module-owned external clients. `standalone=false` remains until every optional dependency's enabled/disabled behavior and clean-copy execution are verified.
+
+
+## Module-owned maintenance lifecycle
+
+Periodic reconciliation of durable Learning tasks, curriculum release monitoring,
+and browser-course recovery/dispatch are owned by
+`application/lifecycle.py`. The public package API exposes
+`start_maintenance()`, `stop_maintenance()`, and `maintenance_running()`.
+The default interval is 60 seconds; the first periodic pass runs after one
+interval because Host startup already performs one-time recovery before the
+HTTP server accepts requests. Each maintenance concern is isolated so one
+failure does not prevent the others from running on the next cycle.
+
+Host composition starts and stops this lifecycle through the Learning public
+API. Factual-knowledge maintenance and AI Learning orphan recovery are still
+Host-scheduled and are tracked as separate ownership work. The module remains
+`standalone = false` until the remaining Host callbacks and all independent
+acceptance gates are completed.
