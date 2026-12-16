@@ -171,8 +171,7 @@ def handle_cleanup_snapshot_task(
             not isinstance(root_task, dict)
             or root_task.get("task_type") != TASK_TYPE
             or root_task.get("payload") != {"confirm": True}
-            or not isinstance(root_task.get("result"), dict)
-            or root_task["result"].get("next_task_id") != task_id
+            or root_task.get("status") not in {"running", "succeeded"}
         ):
             raise HTTPException(status_code=409, detail="Task والد پاک‌سازی معتبر نیست.")
         state = _validate_snapshot(None)
@@ -185,8 +184,7 @@ def handle_cleanup_snapshot_task(
             or previous["payload"].get("root_task_id") != root_id
             or previous["payload"].get("snapshot_index") != snapshot_index - 1
             or not isinstance(previous.get("checkpoint"), dict)
-            or not isinstance(previous.get("result"), dict)
-            or previous["result"].get("next_task_id") != task_id
+            or previous.get("status") not in {"running", "succeeded"}
         ):
             raise HTTPException(status_code=409, detail="Snapshot قبلی معتبر یا کامل نیست.")
         state = _validate_snapshot(previous["checkpoint"])
@@ -383,22 +381,26 @@ def handle_cleanup_batch(
     ):
         raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا آمادهٔ حذف نیست.")
     snapshot = _validate_snapshot(snapshot_task["checkpoint"])
-    predecessor = get_task(previous_id)
-    if not isinstance(predecessor, dict) or not isinstance(predecessor.get("result"), dict):
-        raise HTTPException(status_code=409, detail="Task قبلی زنجیرهٔ پاک‌سازی معتبر نیست.")
     if batch_index == 0:
-        predecessor_valid = (
-            previous_id == snapshot_id
-            and predecessor.get("task_type") == SNAPSHOT_TASK_TYPE
-            and predecessor["result"].get("next_task_id") == task_id
-        )
+        predecessor_valid = previous_id == snapshot_id
     else:
+        predecessor = get_task(previous_id)
+        previous_payload = predecessor.get("payload") if isinstance(predecessor, dict) else None
+        previous_checkpoint = predecessor.get("checkpoint") if isinstance(predecessor, dict) else None
+        previous_length = min(BATCH_SIZE, len(run_ids) - ((batch_index - 1) * BATCH_SIZE))
+        try:
+            previous_state = _validate_batch_checkpoint(previous_checkpoint, previous_length)
+        except ValueError:
+            previous_state = None
         predecessor_valid = (
-            predecessor.get("task_type") == BATCH_TASK_TYPE
-            and isinstance(predecessor.get("payload"), dict)
-            and predecessor["payload"].get("snapshot_task_id") == snapshot_id
-            and predecessor["payload"].get("batch_index") == batch_index - 1
-            and predecessor["result"].get("next_task_id") == task_id
+            isinstance(predecessor, dict)
+            and predecessor.get("task_type") == BATCH_TASK_TYPE
+            and predecessor.get("status") in {"running", "succeeded"}
+            and isinstance(previous_payload, dict)
+            and previous_payload.get("snapshot_task_id") == snapshot_id
+            and previous_payload.get("batch_index") == batch_index - 1
+            and previous_state is not None
+            and previous_state["next_index"] == previous_length
         )
     if not predecessor_valid:
         raise HTTPException(status_code=409, detail="پیوند Task قبلی با زنجیرهٔ snapshot تطبیق ندارد.")
