@@ -104,7 +104,7 @@ jobs:
               # app.main is the composition root. Ordinary lifecycle adapter
               # changes select their owning module; import/router graph changes
               # below still fan out to every module.
-              "app/main.py": {"sandbox"},
+              "app/main.py": {"knowledge", "learning", "sandbox"},
           }
           host_prefix_owners = {
               "app/host/adapters/autonomous_engineering/": {"autonomous_engineering"},
@@ -155,7 +155,7 @@ jobs:
               "app/cloud_quota": {"cloud_quota"},
           }
           test_prefix_owners = {
-              "tests/test_main_startup.py": {"sandbox"},
+              "tests/test_main_startup.py": {"knowledge", "learning", "sandbox"},
               "tests/test_cloud_quota": {"cloud_quota"},
               "tests/test_oci_quota": {"cloud_quota"},
               "tests/test_kaggle_quota": {"cloud_quota"},
