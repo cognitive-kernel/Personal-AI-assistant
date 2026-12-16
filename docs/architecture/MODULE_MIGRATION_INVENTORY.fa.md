@@ -47,7 +47,7 @@
 - در حالت external، Host laneهای embedded را شروع نمی‌کند. process مستقل Task Runtime باید با `task-runtime-worker` اجرا شود و config صریح `TASK_RUNTIME_TASK_LANES_JSON` یا `TASK_RUNTIME_TASK_HANDLERS_JSON` را دریافت کند.
 - پس از PR #973، launcher repository-level فقط compatibility wrapper است؛ process خارجی دیگر `app.host.module_registry` یا `app.modules.*` را import/discover نمی‌کند.
 - هیچ callable handler از Host به Task Runtime داده نمی‌شود؛ dispatch به ماژول مالک از طریق HTTP endpoint نسخه‌دار انجام می‌شود.
-- FastAPI lifespan در Host، `_host_runtime_maintenance_loop` را راه‌اندازی می‌کند؛ loop هر ۶۰ ثانیه `_maintain_host_runtime` را اجرا می‌کند که maintenance مربوط به Learning و cleanup مربوط به Sandbox را فراخوانی می‌کند. این چرخه فعال است، اما ownership آن هنوز در Host قرار دارد و باید با lifecycle متعلق به ماژول‌های مالک جایگزین شود.
+- FastAPI lifespan در Host، `_host_runtime_maintenance_loop` را راه‌اندازی می‌کند؛ loop هر ۶۰ ثانیه فقط maintenance مربوط به Learning را اجرا می‌کند. cleanup مربوط به Sandbox با PR #975 از این loop حذف و به `sandbox_runner.application.lifecycle` منتقل شده است؛ Host در حالت embedded فقط start/stop lifecycle عمومی Sandbox را انجام می‌دهد و در حالت external scheduler دوم ایجاد نمی‌کند.
 - shutdown فعلی Host، worker laneهای embedded را با timeout متوقف می‌کند؛ supervisor مستقل، health-based restart و پذیرش crash/recovery چندپردازه هنوز وجود ندارد.
 
 ### وضعیت Task Runtime پس از PR #973
@@ -564,7 +564,7 @@ app/
 | Knowledge | `knowledge.sqlite3` | `KNOWLEDGE_DB_PATH` | [x] source index/FTS5، freshness، factual claims/evidence/tests/revisions/reviews در ۳ migration و ۱۴ object دامنه‌ای؛ تمام انتقال‌های legacy از Learning به versioned JSON exports منتقل شدند؛ Knowledge هیچ Learning DB را باز/attach نمی‌کند؛ package و route tests از import مستقل استفاده می‌کنند؛ `standalone = true`. |
 | Experience | `experience.sqlite3` | `EXPERIENCE_DB_PATH` | [x] records/version history، consent/audit، feedback، source checks، embedding cache، task handlers، API routes و UI assets در بسته با ۷ migration؛ تمام انتقال‌های legacy به JSON export نسخه‌دار مستقل تبدیل شدند و هیچ DB متعلق به Settings/Learning باز نمی‌شود؛ package tests از import مستقل استفاده می‌کنند؛ `standalone = true`. |
 | Task Runtime | `task_runtime.sqlite3` | `TASK_RUNTIME_DB_PATH` | [x] schema queue/events، repository، lease/fencing، worker، legacy importer، generic task API و `TaskContext.mutation_guard` با ports تزریقی در بسته‌اند؛ [ ] Host worker و writer/readerهای Python/PowerShell/C#/POSIX هنوز کامل cutover نشده‌اند؛ Host compatibility worker فعلاً guard را روی Learning DB legacy نگه می‌دارد. |
-| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] runner، consent/audit persistence، task handler و HTTP route factory در بسته هستند؛ TaskContext، terminal-task IDs، queue و optional Learning practical adapter فقط از Host تزریق می‌شوند؛ UI اختصاصی وجود ندارد. |
+| Sandbox | `sandbox.sqlite3` | `SANDBOX_DB_PATH` | [x] runner، consent/audit persistence، task handler، HTTP route factory و scheduler cleanup دوره‌ای در بسته هستند؛ TaskContext، terminal-task IDs، queue و optional Learning practical adapter از قراردادهای تزریقی/HTTP استفاده می‌کنند؛ Host فقط lifecycle را در embedded mode start/stop می‌کند؛ UI اختصاصی وجود ندارد. |
 | Research | `research.sqlite3` | `RESEARCH_DB_PATH` | [x] source acquisition ایمن، planner، task contract، resumable plan runner، تاریخچهٔ خصوصی plan-run و HTTP route factory با conversation/task/auth ports تزریقی در بسته هستند؛ Host فقط model/answer/checkpoint/task composition را انجام می‌دهد. |
 | Autonomous Engineering | `autonomous_engineering.sqlite3` | `AUTONOMOUS_ENGINEERING_DB_PATH` | [x] adapter اختصاصی و تست migration اضافه شد؛ [ ] state/checkpoint/ownership هنوز در Host و فایل‌های runtime پراکنده‌اند. |
 | Programming | `programming.sqlite3` | `PROGRAMMING_DB_PATH` | [x] API route factory با queue/validation/auth ports تزریقی، orchestration، schema checksummed و repository تاریخچهٔ redacted منتقل شده؛ تست نصب مستقل، API و DB اضافه شده است؛ Host فقط composition و model/task adapter را نگه می‌دارد. |
@@ -2391,3 +2391,16 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 5. تست end-to-end تمام task familyها با endpointهای نسخه‌دار، auth، timeout، retry و error mapping.
 6. backup/restore و recovery عملیاتی queue store در سناریوهای قطع برق/فرایند و چند worker.
 7. حفظ `standalone=false` تا عبور از تمام گیت‌ها.
+
+
+## انتقال ownership مربوط به Sandbox maintenance — PR #975
+
+- [x] تابع زمان‌بندی cleanup کانتینرهای terminal از Host periodic maintenance loop حذف شد.
+- [x] `app/modules/sandbox/application/lifecycle.py` scheduler متعلق به Sandbox را با اجرای فوری، interval پیش‌فرض ۶۰ ثانیه، retry پس از خطا، idempotent start و shutdown محدودشده پیاده‌سازی می‌کند.
+- [x] FastAPI standalone Sandbox lifecycle را در lifespan خود start/stop می‌کند.
+- [x] Host در حالت `SANDBOX_MAINTENANCE_MODE=embedded` فقط lifecycle ماژول را مدیریت می‌کند؛ مقدار `external` مالکیت را به process مستقل Sandbox می‌سپارد.
+- [x] تست‌های lifecycle، failure/retry، idempotency، shutdown race، standalone lifespan و Host startup اضافه شدند.
+- [x] ماتریس مستقل ۱۷ ماژول، Sandbox real-Docker integration، Host startup/lifecycle، Windows regressions، CodeQL، Dependency Audit، Module Isolation Audit و Browser smoke در head دقیق PR موفق شدند.
+- [ ] supervisor عملیاتی، health-based restart، deployment مستقل Linux/Windows و crash/recovery چندپردازه هنوز باقی است.
+- [ ] Learning maintenance هنوز هر ۶۰ ثانیه در Host اجرا می‌شود؛ انتقال ownership آن به lifecycle ماژول‌های مالک باقی است.
+- `standalone=false` حفظ شد؛ این تغییر فقط مالکیت cleanup scheduling را تکمیل می‌کند و پذیرش مستقل کامل Sandbox را اثبات نمی‌کند.

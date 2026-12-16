@@ -259,8 +259,24 @@
 | `scripts/run_external_workers.py` | `task_runtime.scripts.external_worker:main` | compatibility entrypoint | حفظ فرمان repository-level قدیمی | بله | wrapper فقط به distribution نصب‌شده وابسته است؛ هیچ import از Host یا sibling ندارد |
 | external worker process | module-owned HTTP endpoints | versioned HTTP contract | اجرای taskهای دامنه در processهای مالک | بله | endpoint map از env؛ timeout/auth/error mapping در Task Runtime |
 | Host embedded startup | Task Runtime worker API | in-process composition | حفظ رفتار پیش‌فرض سازگار با نسخه‌های فعلی | موقتاً | embedded mode تغییر نکرده؛ جداسازی عملیاتی کامل نیست |
-| Host runtime | Learning/Sandbox maintenance | lifecycle ownership | cleanup و maintenance دوره‌ای | هنوز debt | supervisor و maintenance ownership باید تکمیل شود |
+| Host runtime | Learning maintenance | lifecycle ownership | reconciliation و maintenance دوره‌ای Learning | هنوز debt | زمان‌بندی هر ۶۰ ثانیه فعال است؛ ownership باید به lifecycle ماژول‌های مالک منتقل شود |
+| Sandbox module lifecycle | Docker cleanup + Task Runtime HTTP client | module-owned maintenance | cleanup دوره‌ای containerهای terminal | بله | PR #975؛ اجرای فوری، retry دوره‌ای و stop محدودشده؛ Host فقط lifecycle را در embedded mode مدیریت می‌کند |
 
 **شواهد PR #973:** head دقیق `91fee47639e8cb2a4a31b034fad96f487c9b5803` با ۱۷/۱۷ تست مستقل ماژول، Host compositionهای مرتبط، Task Runtime clean-install Linux/Windows، Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق شد. Full Test Suite و Full Project Acceptance Suite طبق سیاست توسعه skipped ماندند.
 
 **محدوده شواهد:** external worker launcher دیگر Host را import نمی‌کند؛ این به معنی انتقال default embedded mode، ایجاد supervisor، یا پذیرش crash/restart و deployment عملیاتی نیست. `standalone=false` حفظ می‌شود.
+
+
+## Sandbox maintenance lifecycle ownership (PR #975)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `sandbox_runner.application.lifecycle` | `sandbox_runner.application.tasks.cleanup_terminal_containers` | module-internal API | اجرای فوری و دوره‌ای cleanup کانتینرهای terminal | بله | thread متعلق به Sandbox؛ interval پیش‌فرض ۶۰ ثانیه، retry پس از خطا و shutdown محدودشده |
+| Sandbox standalone FastAPI lifespan | Sandbox lifecycle start/stop | module lifecycle | مدیریت زمان‌بندی در اجرای مستقل سرویس | بله | `create_app()` در lifespan ماژول start/stop می‌کند |
+| Host embedded startup/shutdown | Sandbox lifecycle public API | composition adapter | حفظ حالت embedded بدون مالکیت scheduler در Host | بله | `SANDBOX_MAINTENANCE_MODE=embedded` پیش‌فرض؛ Host فقط start/stop می‌کند |
+| Host external mode | Sandbox service process | deployment configuration | جلوگیری از scheduler تکراری در اجرای جداگانه | بله | `SANDBOX_MAINTENANCE_MODE=external`؛ سرویس مستقل Sandbox مالک lifecycle است |
+| Host periodic maintenance loop | Sandbox cleanup callback | direct scheduling | زمان‌بندی cleanup توسط Host | خیر | از Host loop حذف شد؛ Host دیگر `cleanup_terminal_containers` را فراخوانی نمی‌کند |
+
+**شواهد PR #975:** head دقیق `27dfafbd8f67f5628cfe413e576a2efdee173a30`؛ تست Host startup/lifecycle، Sandbox clean-install/module tests، ماتریس مستقل ۱۷ ماژول، Sandbox real-Docker integration، Windows regressions، Browser smoke، CodeQL، Module Isolation Audit و Dependency Audit موفق شدند. Full Test Suite و Full Project Acceptance Suite عمداً skipped ماندند.
+
+**محدوده شواهد:** انتقال زمان‌بندی cleanup به Sandbox انجام شده است؛ این تغییر supervisor عملیاتی، health-based restart، process crash/recovery یا پذیرش کامل Sandbox را اثبات نمی‌کند. Learning maintenance همچنان در Host هر ۶۰ ثانیه اجرا می‌شود و انتقال مالکیت آن باقی است.
