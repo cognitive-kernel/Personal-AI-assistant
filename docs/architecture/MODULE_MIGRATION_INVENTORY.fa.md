@@ -2386,7 +2386,7 @@ README و manifest خود Task Runtime نیز می‌گویند handlerهای Le
 
 1. supervisor و deployment قابل اتکا برای Linux و Windows، health check و restart policy.
 2. تست چندپردازه، crash/restart، lease expiry، cancellation، fencing و shutdown در محیط واقعی.
-3. انتقال ownership مربوط به maintenance Learning و Sandbox و تعیین تکلیف maintenance function زمان‌بندی‌نشده در Host.
+3. انتقال ownership مربوط به maintenance فعال Learning و Sandbox از Host lifespan loop (هر ۶۰ ثانیه) به lifecycle متعلق به ماژول‌های مالک.
 4. حذف compatibility imports بلااستفاده پس از جست‌وجوی تمام consumerها.
 5. تست end-to-end تمام task familyها با endpointهای نسخه‌دار، auth، timeout، retry و error mapping.
 6. backup/restore و recovery عملیاتی queue store در سناریوهای قطع برق/فرایند و چند worker.
