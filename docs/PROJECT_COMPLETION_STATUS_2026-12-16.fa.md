@@ -568,3 +568,90 @@ PR #956 شامل این تغییرات بود:
 **محدودیت‌های بازبینی:** هیچ دیتابیس واقعی کاربر در این تغییرات دستکاری نشده است. در PR #956 تغییر schema لازم نبود. وضعیت branch protection از طریق دسترسی فعلی GitHub integration قابل خواندن نبود؛ فعال‌بودن required checks و protection باید توسط مالک مخزن از تنظیمات GitHub تأیید شود.
 
 **نتیجه:** دو PR مستندات و اصلاح Storage در main ادغام شده‌اند و تست‌های PR #956 موفق‌اند. پروژه همچنان در مرحله توسعه/تست است و آماده انتشار نهایی اعلام نمی‌شود.
+
+
+---
+
+## الحاقیه دوم: پیشرفت ادغام ماژول‌ها و سیاست عدم اجرای Full Suite در میانه کار — 2026-12-16
+
+**مبنای این الحاقیه:** `main` در commit `5c7995651c0f0598602cf693921134fd7e971382`.
+
+### تغییرات جدید ادغام‌شده
+
+| PR | تغییر | نتیجه |
+|---|---|---|
+| [#958](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/958) | اصلاح CI برای به تعویق انداختن Full Test Suite تا تکمیل ادغام ماژول‌ها | ادغام‌شده؛ commit `27175ba77e628959ab78cf207800ea9bf251413d` |
+| [#959](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/959) | اصلاح بسته‌بندی Cloud Resources و mapping همه زیرپکیج‌ها؛ بررسی وجود API بدون بارگذاری FastAPI در نصب هسته | ادغام‌شده؛ commit `00a37523d001e01d587715b34a339a0b771686cb` |
+| [#960](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/960) | انتقال وابستگی `httpx2` از extra اجرایی HTTP به extra تست Cloud Quota؛ حفظ وابستگی لازم TestClient | ادغام‌شده؛ commit `5c7995651c0f0598602cf693921134fd7e971382` |
+
+در PR #960 اجرای اولیه تست‌ها شکست خورد، چون Starlette در نسخه فعلی پروژه صریحاً وجود بسته `httpx2` را برای TestClient لازم می‌داند. بر اساس همان خطای واقعی، وابستگی در extra تست و فایل requirements حفظ شد و فقط از extra اجرایی HTTP حذف شد. اجرای مجدد تست‌های Cloud Quota در Linux و Windows موفق شد. این تجربه نشان می‌دهد وابستگی‌ها باید بر اساس import و خروجی واقعی تست تعیین شوند، نه بر اساس نام بسته یا حدس.
+
+### سیاست CI پس از PR #958
+
+- در pushهای میانی و PRهای توسعه، Full Test Suite لینوکس و ویندوز اجرا نمی‌شود.
+- تغییر تک‌ماژولی: تست‌های همان ماژول و Host/قراردادهای مستقیم آن اجرا می‌شوند.
+- تغییرات مشترک، workflow، دیتابیس یا مسیرهای نامشخص: انتخاب محافظه‌کارانه همه ماژول‌های متأثر؛ برای تغییر workflowهای تست، ماتریس همه ۱۷ ماژول اجرا می‌شود.
+- تست‌های Windows فقط برای مسیرهای حساس به Windows و تغییرات مرتبط اجرا می‌شوند.
+- CodeQL، Dependency Audit، Module Isolation Audit و Browser E2E طبق triggerهای تعریف‌شده همچنان اجرا می‌شوند.
+- Full project acceptance در workflow مستقل فقط وقتی اجرا می‌شود که شرط آمادگی استقلال تمام ماژول‌ها برقرار شده باشد. این شرط در وضعیت فعلی برقرار نیست.
+
+**شاهد مستقیم:** در PR #958، تست‌های مستقل هر ۱۷ ماژول و Host compositionهای انتخاب‌شده موفق شدند؛ Full project acceptance به‌درستی skipped شد. در PRهای #959 و #960 نیز تست‌های کامل پروژه اجرا نشدند و تست‌های هدفمند ماژول‌های Cloud Resources و Cloud Quota موفق شدند.
+
+### شواهد PRهای اخیر
+
+- PR #958:
+  - Tests و CodeQL و Dependency Audit موفق.
+  - تست‌های مستقل ۱۷ ماژول موفق.
+  - Full Test Suite ویندوز skipped؛ Full project acceptance skipped.
+  - انتخاب CI برای تغییرات workflow با `full=false` و اجرای ماتریس ماژول‌ها تأیید شد.
+- PR #959:
+  - Cloud Resources isolated tests، Host schema registry tests، Module Isolation Audit، Browser E2E، CodeQL، Dependency Audit و تست‌های common موفق.
+  - Full Linux/Windows suite اجرا نشد.
+- PR #960:
+  - Cloud Quota clean-install و تست‌های مستقل در Linux و Windows موفق.
+  - Cloud Quota module matrix، Host schema registry، Module Isolation Audit، Browser E2E، CodeQL، Dependency Audit و تست‌های common موفق.
+  - Full Linux/Windows suite اجرا نشد.
+
+### وضعیت اجرای CI روی main جدید
+
+پس از ادغام #960، runهای زیر در زمان ثبت این الحاقیه در حال اجرا بودند:
+- Tests: [49745535653](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49745535653) — تست‌های common؛ Full Test Suite ویندوز skipped و Windows Storage regressions نیز skipped.
+- Independent Module Tests: [49745535445](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49745535445).
+- CodeQL: [49745535534](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49745535534).
+- Dependency Audit: [49745535572](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49745535572).
+- Browser E2E: [49745535471](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49745535471).
+
+این runها باید پس از پایان بررسی شوند؛ وضعیت درحال اجرا، موفقیت تلقی نمی‌شود.
+
+### وضعیت PRهای قدیمی و ادغام‌نشده
+
+PRهای زیر هنوز به شاخه قدیمی `refactor/independent-module-layout` یا شاخه‌های وابسته متصل‌اند و به‌علت دامنه چندماژولی/تعارض با main نباید یکجا ادغام یا cherry-pick شوند:
+- [#914 Storage](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/914)
+- [#918 Sandbox](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/918)
+- [#919 Cloud Resources](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/919)
+- [#920 Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/920)
+- [#921 Knowledge](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/921)
+- [#922 Learning](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/922)
+- [#923 AI Learning](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/923)
+- [#925 Host Integration](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/925)
+
+تغییرات مفید باید به PRهای کوچک و مبتنی بر main منتقل شوند. بخشی از قابلیت‌های Sandbox قبلاً با #953/#954 و اصلاحات جدید Cloud Resources/Cloud Quota با #959/#960 پوشش داده شده‌اند؛ باقی‌مانده هر PR قدیمی باید با مقایسه فایل‌به‌فایل تعیین تکلیف شود.
+
+### فهرست باقی‌مانده‌ها با اولویت اجرایی
+
+1. **Cloud Resources و Cloud Quota:** بازبینی consumerها و قراردادهای HTTP، خطاهای provider، consent و تست‌های مستقل باقی‌مانده؛ اصلاحات بسته‌بندی اخیر ادغام شده‌اند، اما این به معنی پذیرش عملیاتی کامل نیست.
+2. **Storage:** بازبینی موردی PR #914؛ تکمیل تست backup/restore واقعی، migration ownership و recovery؛ بررسی همه storeهای تحت پوشش manifest.
+3. **Knowledge، Learning و AI Learning:** انتقال تدریجی تغییرات PRهای #921 تا #923؛ تست migration از دیتابیس خالی، upgrade از schema قبلی، FK/integrity، checksum/fingerprint، rollback و حفظ داده.
+4. **Task Runtime و Host:** تست lifecycle چند worker، lease expiry، retry، cancellation، crash recovery و مرزهای ارتباطی.
+5. **LLM Runtime و providerها:** ارزیابی با providerهای واقعی، مدل‌های pin‌شده، dataset ثابت، معیارهای کیفیت/هزینه/latency و خطاهای قطع سرویس.
+6. **Sandbox و Autonomous Engineering:** بررسی امنیت sandbox و مرز شبکه Ollama در [Issue #52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)، تست restart و rollback و runner واقعی.
+7. **محصول و UI:** تکمیل gateهای [Issue #290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)، شامل RTL، دسترس‌پذیری، responsive و پذیرش انسانی.
+8. **ماژول‌های غایب از inventory فعلی:** طراحی و پیاده‌سازی مستقل Math، Language/NLP، Vision و Audio؛ این‌ها در ۱۷ ماژول فعلی وجود ندارند.
+9. **پذیرش نهایی:** فقط پس از ادغام و تثبیت همه ماژول‌ها، فعال‌کردن Full project acceptance، اجرای Full Test Suite کامل و ارزیابی release readiness.
+
+### محدودیت و وضعیت نهایی
+
+- هر ۱۷ ماژول تست‌های مستقل دارند، اما مقدار `standalone` همچنان `false` است؛ استقلال عملیاتی کامل تأیید نشده است.
+- Full Test Suite عمداً در میانه ادغام اجرا نمی‌شود؛ این تعویق با اجرای ماتریس تست ماژول‌ها، تست قراردادها، کنترل‌های امنیتی و تست‌های Windows مرتبط جایگزین شده و پوشش هدفمند را حذف نمی‌کند.
+- workflow با نام `autonomous-codex-engineering.yml` در pushهای branchهای غیر-main چند بار با conclusion برابر failure و بدون job ثبت‌شده ظاهر شده است. این failure از تست‌های PRهای کد جداست و علت آن هنوز ریشه‌یابی نشده؛ نباید آن را موفق یا بی‌اهمیت فرض کرد.
+- پروژه هنوز آماده انتشار نهایی نیست.
