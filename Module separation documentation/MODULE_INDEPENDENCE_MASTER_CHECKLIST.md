@@ -44,7 +44,7 @@
 | `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
 | `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
 | `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
-| `quality` | `portable-answer-quality-primitives` | PR #913: تست مستقل Linux/Windows و Dependency Audit موفق؛ runner قدیمی به‌عنوان Host compatibility adapter خارج از بسته نگه داشته شده؛ `standalone=false` تا بازبینی و دروازه‌های نهایی |
+| `quality` | `portable-answer-quality-primitives` | PR #913: Linux **۵۲ passed**؛ PR #967: Windows clean-install خارج از checkout و **۶۲ passed**؛ Dependency Audit موفق؛ runner زنده Host adapter خارج از distribution است؛ `standalone=false` تا پذیرش مصرف‌کنندگان و integration |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
@@ -114,10 +114,11 @@
 - [x] افزودن تست مرز import و تست قراردادهای HTTP
 - [x] تقویت تست نصب ایزوله و بررسی نبود import از `app`
 - [x] تست مستقل Linux موفق (۵۲ تست روی SHA `ce0ab2642b1472d50028f834f6a1a0775b78e906`)
-- [ ] تست مستقل Windows: در شواهد CI موجود تا ۲۰۲۶-۱۲-۱۶ اجرا نشده؛ workflow مستقل Windows به شاخه `quality/windows-clean-install-gate` افزوده شده و نتیجه آن پس از اجرای PR ثبت می‌شود.
+- [x] Windows clean-install خارج از checkout و تست مستقل Quality: **۶۲ passed** روی PR #967؛ [run](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/49752596366).
 - [x] Dependency Audit موفق
 - [x] بررسی runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست
-- [ ] بازبینی نهایی PR #913 و بررسی هم‌ترازی base/integration
+- [x] بازبینی وضعیت بسته‌بندی و شواهد Linux/Windows روی `main`؛ PR #967 ادغام شد.
+- [ ] بازبینی Host consumers و integration gateها
 - [ ] اجرای integration gateهای کل پروژه
 - [ ] فقط پس از تکمیل دروازه‌ها، تصمیم درباره تغییر `standalone=false` به `true`
 
