@@ -723,6 +723,7 @@
     ".github/workflows/cloud-resources-standalone.yml": "host",
     ".github/workflows/sandbox-standalone.yml": "host",
     ".github/workflows/storage-standalone.yml": "host",
-    ".github/workflows/knowledge-standalone.yml": "host"
+    ".github/workflows/knowledge-standalone.yml": "host",
+    ".github/workflows/learning-standalone.yml": "host"
   }
 }
