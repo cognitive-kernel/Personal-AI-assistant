@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "app/modules/task_runtime/**"
+      - "scripts/run_external_workers.py"
       - ".github/workflows/task-runtime-standalone.yml"
   push:
     branches:
