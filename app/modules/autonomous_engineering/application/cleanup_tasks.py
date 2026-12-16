@@ -165,7 +165,18 @@ def handle_cleanup_snapshot_task(
 ) -> dict[str, Any]:
     """Read at most five history pages and chain the next durable snapshot/deletion task."""
     root_id, snapshot_index, previous_id, page_start = _validate_snapshot_payload(payload)
-    if checkpoint is None and previous_id is not None:
+    if checkpoint is None and previous_id is None:
+        root_task = get_task(root_id)
+        if (
+            not isinstance(root_task, dict)
+            or root_task.get("task_type") != TASK_TYPE
+            or root_task.get("payload") != {"confirm": True}
+            or not isinstance(root_task.get("result"), dict)
+            or root_task["result"].get("next_task_id") != task_id
+        ):
+            raise HTTPException(status_code=409, detail="Task والد پاک‌سازی معتبر نیست.")
+        state = _validate_snapshot(None)
+    elif checkpoint is None:
         previous = get_task(previous_id)
         if (
             not isinstance(previous, dict)
@@ -276,6 +287,7 @@ def handle_cleanup_snapshot_task(
 
     batch_payload = {
         "snapshot_task_id": task_id,
+        "previous_task_id": task_id,
         "batch_index": 0,
         "start_index": 0,
         "end_index": min(BATCH_SIZE, len(run_ids)),
@@ -303,18 +315,21 @@ def handle_cleanup_snapshot_task(
 
 def _validate_batch_payload(payload: Any) -> tuple[int, int, int, int]:
     if not isinstance(payload, dict) or set(payload) != {
-        "snapshot_task_id", "batch_index", "start_index", "end_index"
+        "snapshot_task_id", "previous_task_id", "batch_index", "start_index", "end_index"
     }:
         raise ValueError("Cleanup batch payload has an invalid shape.")
     values = tuple(payload[key] for key in (
-        "snapshot_task_id", "batch_index", "start_index", "end_index"
+        "snapshot_task_id", "previous_task_id", "batch_index", "start_index", "end_index"
     ))
     if any(type(value) is not int for value in values):
         raise ValueError("Cleanup batch indices must be integers.")
-    snapshot_id, batch_index, start, end = values
-    if snapshot_id < 1 or batch_index < 0 or start != batch_index * BATCH_SIZE or end <= start or end > start + BATCH_SIZE:
+    snapshot_id, previous_id, batch_index, start, end = values
+    if (
+        snapshot_id < 1 or previous_id < 1 or batch_index < 0
+        or start != batch_index * BATCH_SIZE or end <= start or end > start + BATCH_SIZE
+    ):
         raise ValueError("Cleanup batch bounds are invalid.")
-    return snapshot_id, batch_index, start, end
+    return snapshot_id, previous_id, batch_index, start, end
 
 
 def _validate_batch_checkpoint(value: Any, batch_length: int) -> dict[str, int]:
@@ -356,7 +371,7 @@ def handle_cleanup_batch(
     save_checkpoint,
 ) -> dict[str, Any]:
     """Delete at most five snapshot IDs and chain the next idempotent batch."""
-    snapshot_id, batch_index, start, end = _validate_batch_payload(payload)
+    snapshot_id, previous_id, batch_index, start, end = _validate_batch_payload(payload)
     snapshot_task = get_task(snapshot_id)
     if (
         not isinstance(snapshot_task, dict)
@@ -367,6 +382,25 @@ def handle_cleanup_batch(
     ):
         raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا آمادهٔ حذف نیست.")
     snapshot = _validate_snapshot(snapshot_task["checkpoint"])
+    predecessor = get_task(previous_id)
+    if not isinstance(predecessor, dict) or not isinstance(predecessor.get("result"), dict):
+        raise HTTPException(status_code=409, detail="Task قبلی زنجیرهٔ پاک‌سازی معتبر نیست.")
+    if batch_index == 0:
+        predecessor_valid = (
+            previous_id == snapshot_id
+            and predecessor.get("task_type") == SNAPSHOT_TASK_TYPE
+            and predecessor["result"].get("next_task_id") == task_id
+        )
+    else:
+        predecessor_valid = (
+            predecessor.get("task_type") == BATCH_TASK_TYPE
+            and isinstance(predecessor.get("payload"), dict)
+            and predecessor["payload"].get("snapshot_task_id") == snapshot_id
+            and predecessor["payload"].get("batch_index") == batch_index - 1
+            and predecessor["result"].get("next_task_id") == task_id
+        )
+    if not predecessor_valid:
+        raise HTTPException(status_code=409, detail="پیوند Task قبلی با زنجیرهٔ snapshot تطبیق ندارد.")
     run_ids = snapshot["run_ids"]
     expected_start = batch_index * BATCH_SIZE
     expected_end = min(expected_start + BATCH_SIZE, len(run_ids))
@@ -411,6 +445,7 @@ def handle_cleanup_batch(
     if end < len(run_ids):
         next_payload = {
             "snapshot_task_id": snapshot_id,
+            "previous_task_id": task_id,
             "batch_index": batch_index + 1,
             "start_index": end,
             "end_index": min(end + BATCH_SIZE, len(run_ids)),
