@@ -23,6 +23,7 @@ jobs:
       full: ${{ steps.select.outputs.full }}
       windows: ${{ steps.select.outputs.windows }}
       reason: ${{ steps.select.outputs.reason }}
+      host_lifecycle: ${{ steps.select.outputs.host_lifecycle }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -72,6 +73,10 @@ jobs:
               path.startswith("docs/") or path.endswith(".md")
               for path in changed
           )
+          host_lifecycle = any(
+              path in {"app/main.py", "tests/test_main_startup.py"}
+              for path in changed
+          )
           windows_modules = {
               "autonomous_engineering", "platform_adapters", "storage",
               "task_runtime", "sandbox", "llm_runtime",
@@ -112,6 +117,7 @@ jobs:
               output.write(f"full={str(full).lower()}\n")
               output.write(f"windows={str(windows).lower()}\n")
               output.write(f"reason={reason}\n")
+              output.write(f"host_lifecycle={str(host_lifecycle).lower()}\n")
           print(f"Changed paths: {changed}")
           print(f"CI selection: full={full}, windows={windows}; {reason}")
           PY
@@ -134,6 +140,9 @@ jobs:
         run: python -m pytest -q tests/test_ollama_context.py tests/test_ollama_model_metadata.py tests/test_codex_smoke_diagnostics.py
       - name: Run focused checkpoint ownership and concurrency regressions
         run: python -m pytest -vv tests/test_autonomous_engineering_cycle.py -k "checkpoint or repository_execution_lock"
+      - name: Run Host startup and module-lifecycle boundary tests
+        if: needs.scope.outputs.host_lifecycle == 'true'
+        run: python -m pytest -q tests/test_main_startup.py
       - name: Defer full Linux suite until all modules pass integration acceptance
         if: needs.scope.outputs.full != 'true'
         run: echo "${{ needs.scope.outputs.reason }}"
