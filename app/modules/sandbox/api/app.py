@@ -18,7 +18,11 @@ def create_app() -> FastAPI:
         try:
             yield
         finally:
-            stop_maintenance(timeout=5.0)
+            if not stop_maintenance(timeout=5.0):
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Sandbox maintenance did not stop before the API shutdown deadline."
+                )
 
     application = FastAPI(
         title="Portable Sandbox Runner",
