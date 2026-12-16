@@ -136,13 +136,6 @@ def runtime_limits(*args, **kwargs):
 LESSON_GENERATION_PROMPT_VERSION = prompt_version("lesson_generation")
 LESSON_REPAIR_PROMPT_VERSION = prompt_version("lesson_repair")
 
-def maintain_factual_knowledge() -> int:
-    """Request scheduled Knowledge maintenance through its versioned HTTP API."""
-    return knowledge_client.maintain_factual_knowledge(
-        source_check_limit=2, extension_days=30, deadline_limit=100
-    )
-
-
 
 def create_job(
     topic: str,

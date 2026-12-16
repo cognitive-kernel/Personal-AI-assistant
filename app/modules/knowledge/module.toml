@@ -66,3 +66,15 @@ task_types = ["factual.verify_claim"]
 token_env = "KNOWLEDGE_API_TOKEN"
 timeout_ms = 60000
 fallback = "retry_task_when_knowledge_endpoint_is_unavailable"
+
+[maintenance]
+entrypoint = "knowledge.start_maintenance"
+stop_entrypoint = "knowledge.stop_maintenance"
+interval_seconds_default = 60
+first_periodic_run = "after_interval"
+failure_policy = "log_and_retry_next_interval"
+owned_tasks = ["factual_knowledge_maintenance"]
+
+[host_integration]
+composition_root = "app.main"
+remaining_host_maintenance_callbacks = []

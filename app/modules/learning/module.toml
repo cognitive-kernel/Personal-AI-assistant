@@ -185,17 +185,6 @@ token_env = "KNOWLEDGE_API_TOKEN"
 timeout_ms = 4000
 fallback = "do_not_persist_claims"
 
-[optional_dependencies.knowledge_factual_maintenance]
-enabled_by_default = true
-transport = "http"
-contract = "factual-maintenance"
-contract_version = 1
-endpoint = "/api/factual-knowledge/v1/maintenance"
-base_url_env = "KNOWLEDGE_API_BASE_URL"
-token_env = "KNOWLEDGE_API_TOKEN"
-timeout_ms = 4000
-fallback = "skip_maintenance_until_next_interval"
-
 [optional_dependencies.experience_failure_search]
 enabled_by_default = true
 transport = "http"
@@ -251,8 +240,8 @@ interval_seconds_default = 60
 first_periodic_run = "after_interval"
 failure_policy = "isolate_each_owner_and_retry_next_interval"
 owned_tasks = ["queued_learning_task_reconciliation", "curriculum_release_watch", "browser_course_recovery", "browser_course_dispatch"]
-host_scheduled_tasks = ["factual_knowledge_maintenance", "ai_learning_orphan_recovery"]
+host_scheduled_tasks = ["ai_learning_orphan_recovery"]
 
 [host_integration]
 composition_root = "app.main"
-remaining_host_maintenance_callbacks = ["Factual knowledge maintenance remains Host-scheduled", "AI Learning orphan recovery remains Host-scheduled"]
+remaining_host_maintenance_callbacks = ["AI Learning orphan recovery remains Host-scheduled"]

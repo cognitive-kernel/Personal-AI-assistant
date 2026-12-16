@@ -1,4 +1,5 @@
 import asyncio
+import os
 import sqlite3
 
 import pytest
@@ -25,7 +26,9 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: 0)
     monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: None)
+    monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: None)
     monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
+    monkeypatch.setattr(main.knowledge_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: None)
     monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.backup_scheduler, "start_backup_scheduler", lambda: None)
@@ -53,6 +56,26 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
         return dict(handlers.get(name, {}))
 
     monkeypatch.setattr(main, "discover_task_handlers", discover)
+
+
+def test_startup_configures_default_loopback_knowledge_api_origin(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.delenv("KNOWLEDGE_API_BASE_URL", raising=False)
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert os.environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8000"
+
+
+def test_startup_preserves_explicit_knowledge_api_origin(monkeypatch):
+    _stub_startup_dependencies(monkeypatch)
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    monkeypatch.setattr(main, "start_worker_lanes", lambda _lanes: None)
+
+    main.startup()
+
+    assert os.environ["KNOWLEDGE_API_BASE_URL"] == "http://127.0.0.1:8123"
 
 
 def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_path, monkeypatch):
@@ -88,8 +111,10 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     started = []
     learning_maintenance_started = []
+    knowledge_maintenance_started = []
     sandbox_maintenance_started = []
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: learning_maintenance_started.append(True))
+    monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: knowledge_maintenance_started.append(True))
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: sandbox_maintenance_started.append(True))
     monkeypatch.delenv("SANDBOX_MAINTENANCE_MODE", raising=False)
     reconciliations = []
@@ -100,6 +125,7 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
 
     assert reconciliations == [True]
     assert learning_maintenance_started == [True]
+    assert knowledge_maintenance_started == [True]
     assert sandbox_maintenance_started == [True]
     assert len(started) == 1
     lanes = started[0]
@@ -126,6 +152,12 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     stopped = []
     learning_stopped = []
+    knowledge_stopped = []
+    monkeypatch.setattr(
+        main.knowledge_module,
+        "stop_maintenance",
+        lambda **_kwargs: knowledge_stopped.append(True) or True,
+    )
     monkeypatch.setattr(
         main.learning_module,
         "stop_maintenance",
@@ -148,40 +180,27 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
         main.startup()
 
     main.shutdown()
+    assert knowledge_stopped == [True]
     assert learning_stopped == [True]
     assert stopped == [True]
 
 
-def test_host_maintenance_runs_only_remaining_host_owned_work(monkeypatch):
-    factual_calls = []
+def test_host_maintenance_only_handles_ai_learning_orphans(monkeypatch):
+    recovered = []
+    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: True)
+    monkeypatch.setattr(main.ai_learning_browser_automation, "watchdog_has_work", lambda: True)
     monkeypatch.setattr(
-        main.learning,
-        "maintain_factual_knowledge",
-        lambda: factual_calls.append(True),
-    )
-    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
-    monkeypatch.setattr(
-        main,
-        "reconcile_queued_learning_tasks",
-        lambda: pytest.fail("Periodic Learning task reconciliation belongs to the Learning module."),
-    )
-    monkeypatch.setattr(
-        main.browser_learning,
-        "recover_interrupted_courses",
-        lambda: pytest.fail("Periodic browser-course recovery belongs to the Learning module."),
-    )
-    monkeypatch.setattr(
-        main.browser_learning,
-        "dispatch_next_course",
-        lambda: pytest.fail("Periodic browser-course dispatch belongs to the Learning module."),
+        main.ai_learning_browser_automation,
+        "recover_orphaned_runs",
+        lambda: recovered.append(True),
     )
 
-    main._maintain_remaining_host_maintenance()
+    main._maintain_ai_learning_maintenance()
 
-    assert factual_calls == [True]
+    assert recovered == [True]
 
 
-def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
+def test_ai_learning_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
     calls = []
     sleeps = []
 
@@ -195,27 +214,27 @@ def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypa
 
     monkeypatch.setattr(main.asyncio, "sleep", fake_sleep)
     monkeypatch.setattr(main, "run_in_threadpool", fake_run_in_threadpool)
-    monkeypatch.setattr(main, "_maintain_host_runtime", lambda: calls.append(True))
+    monkeypatch.setattr(main, "_maintain_ai_learning_runtime", lambda: calls.append(True))
 
     with pytest.raises(asyncio.CancelledError):
-        asyncio.run(main._host_runtime_maintenance_loop(interval_seconds=0.25))
+        asyncio.run(main._ai_learning_maintenance_loop(interval_seconds=0.25))
 
     assert sleeps == [0.25, 0.25]
     assert calls == [True]
 
 
-def test_host_runtime_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
+def test_ai_learning_maintenance_no_longer_runs_sandbox_cleanup(monkeypatch):
     learning_calls = []
     sandbox_calls = []
 
-    monkeypatch.setattr(main, "_maintain_remaining_host_maintenance", lambda: learning_calls.append(True))
+    monkeypatch.setattr(main, "_maintain_ai_learning_maintenance", lambda: learning_calls.append(True))
     monkeypatch.setattr(
         main.sandbox_module,
         "cleanup_terminal_containers",
         lambda: sandbox_calls.append(True),
     )
 
-    main._maintain_host_runtime()
+    main._maintain_ai_learning_runtime()
 
     assert learning_calls == [True]
     assert sandbox_calls == []
@@ -253,9 +272,10 @@ def test_startup_starts_module_lifecycles_when_workers_are_already_running(monke
     started = []
     monkeypatch.setattr(main, "workers_running", lambda: True)
     monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: started.append("learning"))
+    monkeypatch.setattr(main.knowledge_module, "start_maintenance", lambda: started.append("knowledge"))
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: started.append("sandbox"))
     monkeypatch.delenv("SANDBOX_MAINTENANCE_MODE", raising=False)
 
     main.startup()
 
-    assert started == ["sandbox", "learning"]
+    assert started == ["sandbox", "learning", "knowledge"]

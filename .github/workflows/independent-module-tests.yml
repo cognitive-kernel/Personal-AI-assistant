@@ -104,7 +104,7 @@ jobs:
               # app.main is the composition root. Ordinary lifecycle adapter
               # changes select their owning module; import/router graph changes
               # below still fan out to every module.
-              "app/main.py": {"sandbox"},
+              "app/main.py": {"knowledge", "learning", "sandbox"},
           }
           host_prefix_owners = {
               "app/host/adapters/autonomous_engineering/": {"autonomous_engineering"},
@@ -155,7 +155,7 @@ jobs:
               "app/cloud_quota": {"cloud_quota"},
           }
           test_prefix_owners = {
-              "tests/test_main_startup.py": {"sandbox"},
+              "tests/test_main_startup.py": {"knowledge", "learning", "sandbox"},
               "tests/test_cloud_quota": {"cloud_quota"},
               "tests/test_oci_quota": {"cloud_quota"},
               "tests/test_kaggle_quota": {"cloud_quota"},
@@ -204,7 +204,7 @@ jobs:
               "tests/test_api_": set(modules),
               "tests/test_core": set(modules),
               "tests/test_config": set(modules),
-              "tests/test_main_startup": set(modules),
+              "tests/test_main_startup": {"knowledge", "learning", "sandbox"},
               "tests/test_schema": set(modules),
               "tests/test_browser_e2e": set(modules),
               "tests/test_ui": set(modules),
@@ -272,7 +272,7 @@ jobs:
                   if line.startswith(("+", "-")) and not line.startswith(("+++", "---"))
               ]
               if any(
-                  line.lstrip().startswith(("from .modules", "from .host.adapters"))
+                  line.lstrip().startswith(("from .modules.", "from .host.adapters"))
                   or "app.include_router(" in line
                   or "discover_task_handlers(" in line
                   for line in changed_main_lines

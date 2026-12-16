@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, Confi
 from . import backup_scheduler, assessment_review, browser_learning, chat_history, learning_capabilities_routes, learning_recommendations, spaced_repetition, chat_research, cloud_resources, curricula, db, experience, learning, ollama, storage_health, storage_routes, task_manager
 from .modules.llm_runtime.api.routes import router as llm_runtime_api_router
 from .modules.learning.api.task_execution import router as learning_task_execution_router
-from .modules import learning as learning_module, sandbox as sandbox_module
+from .modules import knowledge as knowledge_module, learning as learning_module, sandbox as sandbox_module
 from .modules.task_runtime.api import start_worker_lanes, stop_workers, workers_running
 from .learning_tasks import list_learning_escalations, reconcile_queued_learning_tasks, resolve_learning_escalation
 from .modules.learning.api import curriculum_tasks as learning_curriculum_tasks
@@ -68,7 +68,7 @@ async def lifespan(_app: FastAPI):
         await run_in_threadpool(startup)
         if _startup_storage_error is None:
             maintenance_task = asyncio.create_task(
-                _host_runtime_maintenance_loop(),
+                _ai_learning_maintenance_loop(),
                 name="host-runtime-maintenance",
             )
         yield
@@ -372,12 +372,8 @@ def favicon() -> FileResponse:
 _startup_storage_error: str | None = None
 
 
-def _maintain_remaining_host_maintenance() -> None:
-    """Run maintenance concerns that have not yet moved to their owning modules."""
-    try:
-        learning.maintain_factual_knowledge()
-    except Exception:
-        logger.exception("Factual-learning maintenance failed.")
+def _maintain_ai_learning_maintenance() -> None:
+    """Run the remaining AI Learning orphan-recovery maintenance."""
     if ai_learning_config.is_enabled():
         try:
             # A read-only preflight avoids lease claims and queue dispatch while idle.
@@ -388,24 +384,23 @@ def _maintain_remaining_host_maintenance() -> None:
             logger.exception("Orphaned AI-learning run recovery failed; it will retry next interval.")
 
 
-def _maintain_host_runtime() -> None:
-    """Run the remaining Host-owned factual-knowledge and AI Learning maintenance."""
+def _maintain_ai_learning_runtime() -> None:
     try:
-        _maintain_remaining_host_maintenance()
+        _maintain_ai_learning_maintenance()
     except Exception:
-        logger.exception("Host-owned maintenance failed; it will retry next interval.")
+        logger.exception("AI Learning maintenance failed; it will retry next interval.")
 
 
-async def _host_runtime_maintenance_loop(interval_seconds: float = 60.0) -> None:
-    """Run Host-owned periodic maintenance until lifespan shutdown."""
+async def _ai_learning_maintenance_loop(interval_seconds: float = 60.0) -> None:
+    """Run remaining AI Learning orphan recovery until lifespan shutdown."""
     while True:
         await asyncio.sleep(interval_seconds)
         try:
-            await run_in_threadpool(_maintain_host_runtime)
+            await run_in_threadpool(_maintain_ai_learning_runtime)
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("Learning runtime maintenance cycle failed unexpectedly.")
+            logger.exception("AI Learning maintenance cycle failed unexpectedly.")
 
 
 def startup() -> None:
@@ -452,6 +447,8 @@ def startup() -> None:
             "TASK_RUNTIME_API_BASE_URL",
             os.environ.get("TASK_RUNTIME_MODULES_BASE_URL", "http://127.0.0.1:8000"),
         )
+        if not os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip():
+            os.environ["KNOWLEDGE_API_BASE_URL"] = "http://127.0.0.1:8000"
         os.environ.setdefault(
             "CLOUD_RESOURCES_RESEARCH_API_BASE_URL",
             os.environ.get("RESEARCH_API_BASE_URL", "http://127.0.0.1:8000"),
@@ -502,6 +499,12 @@ def startup() -> None:
         learning_module.start_maintenance()
     except Exception:
         logger.exception("Learning module maintenance could not be started.")
+
+    # Knowledge owns factual freshness scheduling; Host only composes its lifecycle.
+    try:
+        knowledge_module.start_maintenance()
+    except Exception:
+        logger.exception("Knowledge module maintenance could not be started.")
 
     if workers_running():
         backup_scheduler.start_backup_scheduler()
@@ -578,6 +581,11 @@ def shutdown() -> None:
         ai_learning_browser_automation.stop_browser_automation()
     except Exception:
         logger.exception("AI-learning browser automation did not stop cleanly.")
+    try:
+        if not knowledge_module.stop_maintenance(timeout=5.0):
+            logger.warning("Knowledge module maintenance did not stop before the Host shutdown deadline.")
+    except Exception:
+        logger.exception("Knowledge module maintenance did not stop cleanly.")
     try:
         if not learning_module.stop_maintenance(timeout=5.0):
             logger.warning("Learning module maintenance did not stop before the Host shutdown deadline.")
