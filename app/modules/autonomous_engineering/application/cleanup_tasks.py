@@ -230,7 +230,9 @@ def handle_cleanup_snapshot_task(
             )
             total = data.get("total_count")
             runs = data.get("workflow_runs")
-            if type(total) is not int or not 0 <= total <= MAX_HISTORY_RUNS or not isinstance(runs, list):
+            if type(total) is int and total > MAX_HISTORY_RUNS:
+                raise HTTPException(status_code=413, detail="تعداد اجراها از سقف امن ۱۰٬۰۰۰ مورد بیشتر است؛ هیچ حذفی انجام نشد.")
+            if type(total) is not int or total < 0 or not isinstance(runs, list):
                 raise HTTPException(status_code=502, detail="تاریخچهٔ کامل اجراهای Workflow قابل تأیید نیست.")
             if state["total_count"] is None:
                 state["total_count"] = total
