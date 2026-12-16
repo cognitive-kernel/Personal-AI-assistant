@@ -84,15 +84,15 @@ def create_managed_task(task_type: str, payload: dict[str, Any], *, dedupe_key: 
     try:
         value = _request(
             "/api/tasks/v1/managed",
-        method="POST",
-        body={
-            "contract_version": 1,
-            "task_type": task_type.strip(),
-            "payload": payload,
-            "dedupe_key": dedupe_key.strip(),
-            "priority": 0,
-            "max_attempts": 3,
-        },
+            method="POST",
+            body={
+                "contract_version": 1,
+                "task_type": task_type.strip(),
+                "payload": payload,
+                "dedupe_key": dedupe_key.strip(),
+                "priority": 0,
+                "max_attempts": 3,
+            },
         )
     except HTTPError as exc:
         raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup task creation (HTTP {exc.code}).") from exc
@@ -127,17 +127,20 @@ def save_checkpoint(
         raise ValueError("lease_epoch must be a positive integer.")
     if not isinstance(checkpoint, dict):
         raise ValueError("checkpoint must be an object.")
-    value = _request(
-        "/api/tasks/v1/checkpoint",
-        method="POST",
-        body={
-            "contract_version": 1,
-            "task_id": task_id,
-            "worker_id": worker_id.strip(),
-            "lease_epoch": lease_epoch,
-            "checkpoint": checkpoint,
-        },
-    )
+    try:
+        value = _request(
+            "/api/tasks/v1/checkpoint",
+            method="POST",
+            body={
+                "contract_version": 1,
+                "task_id": task_id,
+                "worker_id": worker_id.strip(),
+                "lease_epoch": lease_epoch,
+                "checkpoint": checkpoint,
+            },
+        )
+    except HTTPError as exc:
+        raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup checkpoint (HTTP {exc.code}).") from exc
     task = value.get("task")
     if value.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
         raise TaskRuntimeUnavailable("Task Runtime returned an invalid checkpoint envelope.")
