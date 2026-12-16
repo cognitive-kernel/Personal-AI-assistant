@@ -714,6 +714,8 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         "autonomous_engineering_run_logs",
         "delete_autonomous_engineering_run",
         "delete_all_autonomous_engineering_runs",
+        "get_autonomous_engineering_cleanup_status",
+        "execute_autonomous_engineering_task",
         "cleanup_autonomous_engineering_temporary_data",
     }
     expected_paths = {
@@ -730,6 +732,8 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         "/api/autonomous-engineering/resume",
         "/api/autonomous-engineering/cancel",
         "/api/autonomous-engineering/runs",
+        "/api/autonomous-engineering/runs/cleanup/{task_id}",
+        "/api/autonomous-engineering/v1/tasks/execute",
         "/api/autonomous-engineering/runs/{run_id}/logs",
         "/api/autonomous-engineering/runs/{run_id}",
         "/api/autonomous-engineering/cleanup",
