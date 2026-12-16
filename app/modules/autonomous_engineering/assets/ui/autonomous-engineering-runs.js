@@ -298,7 +298,7 @@
               " اجرا حذف شد و " + Number(resultData.preserved_count || 0) + " اجرا حفظ شد.";
             setMessage(status.textContent, "success");
           } else {
-            throw new Error(task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
+            throw new Error(task.last_error || task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
           }
         }
       }
