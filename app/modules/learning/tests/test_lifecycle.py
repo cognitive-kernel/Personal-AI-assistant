@@ -1,5 +1,4 @@
 import threading
-import time
 
 import pytest
 
@@ -42,8 +41,9 @@ def test_periodic_maintenance_runs_each_learning_owner(monkeypatch):
     lifecycle.start_maintenance(interval_seconds=0.05)
 
     assert dispatched.wait(timeout=2.0)
-    assert calls == ["reconcile", "release", "recover", "dispatch"]
     assert lifecycle.maintenance_running()
+    assert lifecycle.stop_maintenance(timeout=2.0)
+    assert calls == ["reconcile", "release", "recover", "dispatch"]
 
 
 def test_maintenance_failure_in_one_owner_does_not_skip_later_owners(monkeypatch, caplog):
