@@ -19,8 +19,8 @@ def test_self_improvement_package_installs_and_validates_without_host_sources(tm
     repository = tmp_path / "candidate-repository"
     (repository / "app").mkdir(parents=True)
     (repository / "tests").mkdir()
-    (repository / "app" / "a.py").write_text("value = 1\n", encoding="utf-8")
-    (repository / "tests" / "test_a.py").write_text("def test_value():\n    assert True\n", encoding="utf-8")
+    (repository / "app" / "a.py").write_bytes(b"value = 1\\n")
+    (repository / "tests" / "test_a.py").write_bytes(b"def test_value():\\n    assert True\\n")
     _git(repository, "init", "-q")
     _git(repository, "config", "core.autocrlf", "false")
     _git(repository, "config", "user.name", "Portable Self Improvement Test")
