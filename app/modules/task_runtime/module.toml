@@ -70,5 +70,5 @@ fallback = "retry_when_module_endpoint_is_unavailable_and_fail_closed_on_invalid
 [host_integration]
 composition_root = "app.main"
 remaining_in_process_task_families = []
-remaining_host_maintenance_callbacks = ["Unscheduled Learning maintenance function remains in app/main.py", "Sandbox terminal-container cleanup is invoked by Host startup through the module public API"]
+remaining_host_maintenance_callbacks = ["Learning maintenance is scheduled by the Host lifespan loop every 60 seconds; transfer to Learning/Knowledge/AI Learning owners remains pending"]
 completion_requirement = "Keep standalone=false until Host lifecycle ownership, cross-process recovery, operational acceptance, and all integration gates are verified."
