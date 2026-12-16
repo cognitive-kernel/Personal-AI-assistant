@@ -1,0 +1,64 @@
+name: Task Runtime standalone Windows
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/task_runtime/**"
+      - "scripts/run_external_workers.py"
+      - ".github/workflows/task-runtime-standalone-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: task-runtime-standalone-windows-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  task-runtime-windows:
+    name: Task Runtime clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Task Runtime outside the checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "portable-task-runtime"
+          $moduleRoot = Join-Path $destination "app\modules\task_runtime"
+          New-Item -ItemType Directory -Path (Split-Path $moduleRoot -Parent) -Force | Out-Null
+          Copy-Item -LiteralPath "app\modules\task_runtime" -Destination $moduleRoot -Recurse
+          New-Item -ItemType File -Path (Join-Path $destination "app\__init__.py") -Force | Out-Null
+          New-Item -ItemType File -Path (Join-Path $destination "app\modules\__init__.py") -Force | Out-Null
+          if (Test-Path -LiteralPath (Join-Path $destination "app\host")) {
+            throw "Host code must not be copied into the isolated Task Runtime environment."
+          }
+          $moduleCount = @(Get-ChildItem -LiteralPath (Join-Path $destination "app\modules") -Directory).Count
+          if ($moduleCount -ne 1) { throw "Expected exactly one copied module; found $moduleCount." }
+          "TASK_RUNTIME_CLEAN_ROOT=$destination" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install Task Runtime and declared test/HTTP extras
+        shell: pwsh
+        run: |
+          Set-Location (Join-Path $env:TASK_RUNTIME_CLEAN_ROOT "app\modules\task_runtime")
+          python -m pip install --upgrade pip
+          python -m pip install ".[http,test]"
+      - name: Run Task Runtime tests outside the repository checkout
+        shell: pwsh
+        run: |
+          Set-Location $env:TASK_RUNTIME_CLEAN_ROOT
+          if ((Get-Location).Path.StartsWith($env:GITHUB_WORKSPACE, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Task Runtime tests must run outside the repository checkout."
+          }
+          python -m pytest -vv app/modules/task_runtime/tests
+      - name: Verify the installed worker console entrypoint
+        shell: pwsh
+        run: |
+          $command = Get-Command task-runtime-worker -ErrorAction Stop
+          if (-not $command.Source -and -not $command.Path) {
+            throw "The task-runtime-worker console entrypoint was not installed."
+          }
+          python -c "from task_runtime.scripts.external_worker import _loopback_host; assert _loopback_host('127.0.0.1') == '127.0.0.1'"
