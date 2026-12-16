@@ -392,15 +392,15 @@ def _maintain_ai_learning_runtime() -> None:
 
 
 async def _ai_learning_maintenance_loop(interval_seconds: float = 60.0) -> None:
-    """Run remaining AI Learning orphan recovery until lifespan shutdown.""
+    """Run remaining AI Learning orphan recovery until lifespan shutdown."""
     while True:
         await asyncio.sleep(interval_seconds)
         try:
-            await run_in_threadpool(_maintain_host_runtime)
+            await run_in_threadpool(_maintain_ai_learning_runtime)
         except asyncio.CancelledError:
             raise
         except Exception:
-            logger.exception("Learning runtime maintenance cycle failed unexpectedly.")
+            logger.exception("AI Learning maintenance cycle failed unexpectedly.")
 
 
 def startup() -> None:
