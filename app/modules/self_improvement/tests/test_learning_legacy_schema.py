@@ -1,4 +1,4 @@
-from app.modules.self_improvement.api.learning_legacy_schema import LEGACY_MIGRATIONS
+from self_improvement.api.learning_legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_self_improvement_owns_only_its_reviewed_legacy_migration_versions():
