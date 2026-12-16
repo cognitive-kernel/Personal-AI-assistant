@@ -41,7 +41,7 @@ def main() -> int:
                 print(f"generated {relative}")
     if mismatches:
         print("Stale generated learning artifacts: " + ", ".join(mismatches), file=sys.stderr)
-        print("Run: python -m app.modules.learning.scripts.generate_learning_artifacts", file=sys.stderr)
+        print("Run: python -m learning_module.scripts.generate_learning_artifacts", file=sys.stderr)
         return 1
     if args.check:
         print("Learning artifacts are up to date.")
