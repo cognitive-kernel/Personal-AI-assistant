@@ -262,6 +262,14 @@ jobs:
           if any(path in global_paths for path in changed):
               selected = modules
 
+          # Expand a module-scoped change by one hop using declared module
+          # contracts: test its direct prerequisites and direct API consumers.
+          # A broken manifest fails the selector instead of narrowing CI.
+          from scripts.module_migration.test_scope import expand_module_test_scope
+          selected = expand_module_test_scope(
+              Path("app/modules"), modules, selected
+          )
+
           if "app/main.py" in changed and diff_args is not None:
               main_diff = subprocess.check_output(
                   ["git", "diff", "--unified=0", *diff_args, "--", "app/main.py"],
