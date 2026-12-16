@@ -1,4 +1,4 @@
-"""Restart-safe bulk cleanup using a durable parent task and bounded child batches."""
+"""Restart-safe workflow cleanup orchestrated as bounded, durable Task Runtime chains."""
 from __future__ import annotations
 
 import json
@@ -7,10 +7,12 @@ from typing import Any
 from fastapi import HTTPException
 
 TASK_TYPE = "autonomous_engineering.cleanup_runs"
+SNAPSHOT_TASK_TYPE = "autonomous_engineering.cleanup_snapshot"
 BATCH_TASK_TYPE = "autonomous_engineering.cleanup_batch"
 MAX_HISTORY_RUNS = 10_000
 MAX_CHECKPOINT_BYTES = 512 * 1024
-BATCH_SIZE = 50
+SNAPSHOT_PAGES_PER_TASK = 5
+BATCH_SIZE = 5
 
 
 def _validate_snapshot(value: Any) -> dict[str, Any]:
@@ -57,7 +59,7 @@ def _validate_snapshot(value: Any) -> dict[str, Any]:
         if len(seen_ids) != min(total, (page - 1) * 100):
             raise ValueError("Cleanup snapshot cursor does not match its saved inventory.")
     elif len(seen_ids) != total:
-        raise ValueError("Cleanup dispatch checkpoint does not contain the complete snapshot.")
+        raise ValueError("Cleanup checkpoint does not contain the complete snapshot.")
     if len(json.dumps(value, separators=(",", ":"), allow_nan=False).encode("utf-8")) > MAX_CHECKPOINT_BYTES:
         raise ValueError("Cleanup snapshot checkpoint exceeds its safe size limit.")
     return dict(value)
@@ -71,32 +73,22 @@ def _save(value: dict[str, Any], save_checkpoint) -> dict[str, Any]:
 
 
 def _create_child(
+    task_type: str,
+    payload: dict[str, Any],
     *,
-    parent_task_id: int,
-    parent_worker_id: str,
-    parent_lease_epoch: int,
-    batch_index: int,
-    run_count: int,
-    create_managed_task,
+    dedupe_key: str,
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
     parent_task_type: str,
     parent_payload: dict[str, Any],
+    create_managed_task,
 ) -> dict[str, Any]:
-    start = batch_index * BATCH_SIZE
-    payload = {
-        "parent_task_id": parent_task_id,
-        "batch_index": batch_index,
-        "start_index": start,
-        "end_index": min(start + BATCH_SIZE, run_count),
-    }
     return create_managed_task(
-        BATCH_TASK_TYPE,
+        task_type,
         payload,
-        dedupe_key=f"autonomous-engineering:cleanup:{parent_task_id}:batch:{batch_index}",
-        parent_context={
-            "task_id": parent_task_id,
-            "worker_id": parent_worker_id,
-            "lease_epoch": parent_lease_epoch,
-        },
+        dedupe_key=dedupe_key,
+        parent_context={"task_id": task_id, "worker_id": worker_id, "lease_epoch": lease_epoch},
         expected_task_type=parent_task_type,
         expected_payload=parent_payload,
         max_attempts=3,
@@ -110,6 +102,59 @@ def handle_cleanup_task(
     task_id: int,
     worker_id: str,
     lease_epoch: int,
+    create_managed_task,
+) -> dict[str, Any]:
+    """Create the first snapshot task; a stable dedupe key closes the enqueue crash window."""
+    if payload != {"confirm": True} or checkpoint is not None:
+        raise ValueError("Cleanup parent task requires explicit confirmation and an empty checkpoint.")
+    child_payload = {
+        "root_task_id": task_id,
+        "snapshot_index": 0,
+        "previous_snapshot_task_id": None,
+        "page_start": 1,
+    }
+    child = _create_child(
+        SNAPSHOT_TASK_TYPE,
+        child_payload,
+        dedupe_key=f"autonomous-engineering:cleanup:{task_id}:snapshot:0",
+        task_id=task_id,
+        worker_id=worker_id,
+        lease_epoch=lease_epoch,
+        parent_task_type=TASK_TYPE,
+        parent_payload=payload,
+        create_managed_task=create_managed_task,
+    )
+    return {"status": "scheduled", "stage": "snapshot", "next_task_id": child["id"]}
+
+
+def _validate_snapshot_payload(payload: Any) -> tuple[int, int, int | None, int]:
+    if not isinstance(payload, dict) or set(payload) != {
+        "root_task_id", "snapshot_index", "previous_snapshot_task_id", "page_start"
+    }:
+        raise ValueError("Cleanup snapshot task payload has an invalid shape.")
+    root_id = payload["root_task_id"]
+    index = payload["snapshot_index"]
+    previous_id = payload["previous_snapshot_task_id"]
+    page_start = payload["page_start"]
+    if (
+        type(root_id) is not int or root_id < 1
+        or type(index) is not int or index < 0
+        or (previous_id is not None and (type(previous_id) is not int or previous_id < 1))
+        or type(page_start) is not int or not 1 <= page_start <= 101
+        or (index == 0) != (previous_id is None)
+    ):
+        raise ValueError("Cleanup snapshot task indices are invalid.")
+    return root_id, index, previous_id, page_start
+
+
+def handle_cleanup_snapshot_task(
+    payload: dict[str, Any],
+    checkpoint: dict[str, Any] | None,
+    *,
+    task_id: int,
+    worker_id: str,
+    lease_epoch: int,
+    get_task,
     authenticated_gh,
     github_api_json,
     workflow: str,
@@ -117,24 +162,32 @@ def handle_cleanup_task(
     create_managed_task,
     save_checkpoint,
 ) -> dict[str, Any]:
-    """Take a bounded immutable snapshot and enqueue the first idempotent child batch."""
-    if payload != {"confirm": True}:
-        raise ValueError("Cleanup task requires explicit confirmation.")
-    state = _validate_snapshot(checkpoint)
-    if state["phase"] == "complete":
-        return {
-            "status": "completed",
-            "total_count": state["total_count"],
-            "candidate_count": 0,
-            "preserved_count": state["total_count"] or 0,
-            "first_child_task_id": None,
-            "batch_count": 0,
-        }
+    """Read at most five history pages and chain the next durable snapshot/deletion task."""
+    root_id, snapshot_index, previous_id, page_start = _validate_snapshot_payload(payload)
+    if checkpoint is None and previous_id is not None:
+        previous = get_task(previous_id)
+        if (
+            not isinstance(previous, dict)
+            or previous.get("task_type") != SNAPSHOT_TASK_TYPE
+            or not isinstance(previous.get("payload"), dict)
+            or previous["payload"].get("root_task_id") != root_id
+            or previous["payload"].get("snapshot_index") != snapshot_index - 1
+            or not isinstance(previous.get("checkpoint"), dict)
+            or not isinstance(previous.get("result"), dict)
+            or previous["result"].get("next_task_id") != task_id
+        ):
+            raise HTTPException(status_code=409, detail="Snapshot قبلی معتبر یا کامل نیست.")
+        state = _validate_snapshot(previous["checkpoint"])
+    else:
+        state = _validate_snapshot(checkpoint)
+    if state["phase"] not in {"snapshot", "delete"} or state["page"] != page_start:
+        raise HTTPException(status_code=409, detail="Cursor snapshot با Task فعلی تطبیق ندارد.")
 
-    gh = authenticated_gh()
     if state["phase"] == "snapshot":
+        gh = authenticated_gh()
         require_all_remote_runs_idle(gh, github_api_json=github_api_json)
-        while True:
+        pages_processed = 0
+        while pages_processed < SNAPSHOT_PAGES_PER_TASK:
             page = state["page"]
             data = github_api_json(
                 gh,
@@ -165,59 +218,93 @@ def handle_cleanup_task(
                 if item.get("status") == "completed":
                     state["run_ids"].append(run_id)
             state["page"] = page + 1
-            if page >= expected_pages:
-                state["phase"] = "delete"
-                _save(state, save_checkpoint)
-                break
+            pages_processed += 1
             _save(state, save_checkpoint)
+            if page >= expected_pages:
+                break
 
+    if state["phase"] == "snapshot":
+        next_payload = {
+            "root_task_id": root_id,
+            "snapshot_index": snapshot_index + 1,
+            "previous_snapshot_task_id": task_id,
+            "page_start": state["page"],
+        }
+        next_task = _create_child(
+            SNAPSHOT_TASK_TYPE,
+            next_payload,
+            dedupe_key=f"autonomous-engineering:cleanup:{root_id}:snapshot:{snapshot_index + 1}",
+            task_id=task_id,
+            worker_id=worker_id,
+            lease_epoch=lease_epoch,
+            parent_task_type=SNAPSHOT_TASK_TYPE,
+            parent_payload=payload,
+            create_managed_task=create_managed_task,
+        )
+        return {
+            "status": "snapshot_continues",
+            "stage": "snapshot",
+            "next_task_id": next_task["id"],
+            "page": state["page"] - 1,
+            "total_count": state["total_count"],
+        }
+
+    state["phase"] = "delete"
+    _save(state, save_checkpoint)
     run_ids = state["run_ids"]
     if not run_ids:
         state["phase"] = "complete"
         _save(state, save_checkpoint)
         return {
             "status": "completed",
+            "stage": "complete",
+            "next_task_id": None,
             "total_count": state["total_count"],
             "candidate_count": 0,
             "preserved_count": state["total_count"] or 0,
-            "first_child_task_id": None,
-            "batch_count": 0,
         }
 
-    first_child = _create_child(
-        parent_task_id=task_id,
-        parent_worker_id=worker_id,
-        parent_lease_epoch=lease_epoch,
-        batch_index=0,
-        run_count=len(run_ids),
-        create_managed_task=create_managed_task,
-        parent_task_type=TASK_TYPE,
+    batch_payload = {
+        "snapshot_task_id": task_id,
+        "batch_index": 0,
+        "start_index": 0,
+        "end_index": min(BATCH_SIZE, len(run_ids)),
+    }
+    first_batch = _create_child(
+        BATCH_TASK_TYPE,
+        batch_payload,
+        dedupe_key=f"autonomous-engineering:cleanup:{root_id}:delete:0",
+        task_id=task_id,
+        worker_id=worker_id,
+        lease_epoch=lease_epoch,
+        parent_task_type=SNAPSHOT_TASK_TYPE,
         parent_payload=payload,
+        create_managed_task=create_managed_task,
     )
     return {
-        "status": "scheduled",
+        "status": "deletion_scheduled",
+        "stage": "delete",
+        "next_task_id": first_batch["id"],
         "total_count": state["total_count"],
         "candidate_count": len(run_ids),
         "preserved_count": (state["total_count"] or 0) - len(run_ids),
-        "batch_count": (len(run_ids) + BATCH_SIZE - 1) // BATCH_SIZE,
-        "first_child_task_id": first_child["id"],
     }
 
 
 def _validate_batch_payload(payload: Any) -> tuple[int, int, int, int]:
     if not isinstance(payload, dict) or set(payload) != {
-        "parent_task_id", "batch_index", "start_index", "end_index"
+        "snapshot_task_id", "batch_index", "start_index", "end_index"
     }:
         raise ValueError("Cleanup batch payload has an invalid shape.")
     values = tuple(payload[key] for key in (
-        "parent_task_id", "batch_index", "start_index", "end_index"
+        "snapshot_task_id", "batch_index", "start_index", "end_index"
     ))
     if any(type(value) is not int for value in values):
         raise ValueError("Cleanup batch indices must be integers.")
-    parent_id, batch_index, start, end = values
-    if parent_id < 1 or batch_index < 0 or start != batch_index * BATCH_SIZE or end <= start or end > start + BATCH_SIZE:
+    snapshot_id, batch_index, start, end = values
+    if snapshot_id < 1 or batch_index < 0 or start != batch_index * BATCH_SIZE or end <= start or end > start + BATCH_SIZE:
         raise ValueError("Cleanup batch bounds are invalid.")
-    return parent_id, batch_index, start, end
+    return snapshot_id, batch_index, start, end
 
 
 def _validate_batch_checkpoint(value: Any, batch_length: int) -> dict[str, int]:
@@ -258,19 +345,18 @@ def handle_cleanup_batch(
     create_managed_task,
     save_checkpoint,
 ) -> dict[str, Any]:
-    """Delete one bounded slice and chain the next child with a stable dedupe key."""
-    parent_id, batch_index, start, end = _validate_batch_payload(payload)
-    parent = get_task(parent_id)
+    """Delete at most five snapshot IDs and chain the next idempotent batch."""
+    snapshot_id, batch_index, start, end = _validate_batch_payload(payload)
+    snapshot_task = get_task(snapshot_id)
     if (
-        not isinstance(parent, dict)
-        or parent.get("task_type") != TASK_TYPE
-        or parent.get("payload") != {"confirm": True}
-        or not isinstance(parent.get("checkpoint"), dict)
+        not isinstance(snapshot_task, dict)
+        or snapshot_task.get("task_type") != SNAPSHOT_TASK_TYPE
+        or not isinstance(snapshot_task.get("payload"), dict)
+        or not isinstance(snapshot_task.get("checkpoint"), dict)
+        or snapshot_task["checkpoint"].get("phase") != "delete"
     ):
-        raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا در دسترس نیست.")
-    snapshot = _validate_snapshot(parent["checkpoint"])
-    if snapshot["phase"] not in {"delete", "complete"}:
-        raise HTTPException(status_code=409, detail="Snapshot والد هنوز آمادهٔ حذف نیست.")
+        raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا آمادهٔ حذف نیست.")
+    snapshot = _validate_snapshot(snapshot_task["checkpoint"])
     run_ids = snapshot["run_ids"]
     expected_start = batch_index * BATCH_SIZE
     expected_end = min(expected_start + BATCH_SIZE, len(run_ids))
@@ -314,27 +400,27 @@ def handle_cleanup_batch(
     next_task_id = None
     if end < len(run_ids):
         next_payload = {
-            "parent_task_id": parent_id,
+            "snapshot_task_id": snapshot_id,
             "batch_index": batch_index + 1,
             "start_index": end,
             "end_index": min(end + BATCH_SIZE, len(run_ids)),
         }
-        next_task = create_managed_task(
+        root_id = snapshot_task["payload"]["root_task_id"]
+        next_task = _create_child(
             BATCH_TASK_TYPE,
             next_payload,
-            dedupe_key=f"autonomous-engineering:cleanup:{parent_id}:batch:{batch_index + 1}",
-            parent_context={
-                "task_id": task_id,
-                "worker_id": worker_id,
-                "lease_epoch": lease_epoch,
-            },
-            expected_task_type=BATCH_TASK_TYPE,
-            expected_payload=payload,
-            max_attempts=3,
+            dedupe_key=f"autonomous-engineering:cleanup:{root_id}:delete:{batch_index + 1}",
+            task_id=task_id,
+            worker_id=worker_id,
+            lease_epoch=lease_epoch,
+            parent_task_type=BATCH_TASK_TYPE,
+            parent_payload=payload,
+            create_managed_task=create_managed_task,
         )
         next_task_id = next_task["id"]
     return {
         "status": "completed",
+        "stage": "delete",
         "batch_index": batch_index,
         "deleted_count": state["deleted_count"],
         "preserved_count": state["preserved_count"],
