@@ -46,6 +46,12 @@ jobs:
         shell: bash
         working-directory: ${{ runner.temp }}/task-runtime-standalone/app/modules/task_runtime
         run: python -m pytest -q tests
+      - name: Verify the installed worker console entrypoint
+        shell: bash
+        working-directory: ${{ runner.temp }}/task-runtime-standalone/app/modules/task_runtime
+        run: |
+          command -v task-runtime-worker
+          python -c "from task_runtime.scripts.external_worker import _loopback_host; assert _loopback_host('127.0.0.1') == '127.0.0.1'"
       - name: Verify core package without optional dependencies or repository imports
         shell: bash
         working-directory: ${{ runner.temp }}
@@ -98,6 +104,12 @@ jobs:
         shell: pwsh
         working-directory: ${{ runner.temp }}\task-runtime-standalone\app\modules\task_runtime
         run: python -m pytest -q tests
+      - name: Verify the installed worker console entrypoint
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\task-runtime-standalone\app\modules\task_runtime
+        run: |
+          Get-Command task-runtime-worker -ErrorAction Stop | Out-Null
+          python -c "from task_runtime.scripts.external_worker import _loopback_host; assert _loopback_host('127.0.0.1') == '127.0.0.1'"
       - name: Verify core package without optional dependencies or repository imports
         shell: pwsh
         working-directory: ${{ runner.temp }}
