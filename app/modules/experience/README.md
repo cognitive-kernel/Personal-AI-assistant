@@ -4,7 +4,7 @@ The Experience package owns versioned records, source evidence, retrieval, feedb
 
 ## Install and run
 
-Copy this directory into an empty project and run `python -m pip install .`. Start the standalone loopback API with `experience-api` (default port 8016) or construct it with `experience.api.create_app()`. Import public functionality from `experience`.
+Copy this directory into an empty project and run `python -m pip install .`. The core has no mandatory third-party runtime dependencies. Install `python -m pip install '.[http]'` for HTTP routes, `python -m pip install '.[server]'` for the standalone ASGI server, or `python -m pip install '.[test]'` for tests. Start the standalone loopback API with `experience-api` (default port 8016) or construct it with `experience.api.create_app()`. Import public functionality from `experience`.
 
 ## Public APIs
 

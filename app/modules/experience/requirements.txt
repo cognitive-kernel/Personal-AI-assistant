@@ -1,5 +1,6 @@
-# Runtime and Starlette TestClient dependencies are declared in pyproject.toml.
-fastapi>=0.110,<1
-pydantic>=2,<3
-uvicorn[standard]>=0.27,<1
-httpx2>=2,<3
+# Core Experience has no third-party runtime dependencies.
+# Install optional capabilities from this module directory:
+#   python -m pip install .
+#   python -m pip install '.[http]'     # FastAPI/Pydantic + HTTP test client
+#   python -m pip install '.[server]'  # standalone API server
+#   python -m pip install '.[test]'    # module test suite
