@@ -1,2 +1,2 @@
-# No extra requirements are needed for the Cloud Quota core package.
-# Optional HTTP/server dependencies are declared in pyproject.toml.
+# Test-client dependency used by the Cloud Quota API contract tests.
+httpx2>=2,<3
