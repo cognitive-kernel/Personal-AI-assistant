@@ -104,8 +104,9 @@ def handle_cleanup_task(
             elif state["total_count"] != total:
                 raise HTTPException(status_code=409, detail="تاریخچه هنگام تهیه snapshot تغییر کرده است؛ عملیات متوقف شد.")
             expected_pages = max(1, (total + 99) // 100)
-            if page > expected_pages or len(runs) > 100:
-                raise HTTPException(status_code=502, detail="صفحه‌بندی تاریخچه معتبر نیست.")
+            expected_items = min(100, max(0, total - ((page - 1) * 100)))
+            if page > expected_pages or len(runs) != expected_items:
+                raise HTTPException(status_code=502, detail="صفحه‌بندی تاریخچه ناقص یا نامعتبر است.")
             known = set(state["seen_ids"])
             for item in runs:
                 if not isinstance(item, dict):
