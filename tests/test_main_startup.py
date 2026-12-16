@@ -24,7 +24,10 @@ def _stub_startup_dependencies(monkeypatch, *, handlers=None):
     )
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: 0)
     monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
+    monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: None)
+    monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: None)
+    monkeypatch.setattr(main.learning_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.sandbox_module, "stop_maintenance", lambda **_kwargs: True)
     monkeypatch.setattr(main.backup_scheduler, "start_backup_scheduler", lambda: None)
     monkeypatch.setattr(main, "workers_running", lambda: False)
@@ -85,8 +88,10 @@ def test_startup_rejects_unknown_settings_schema_before_starting_workers(tmp_pat
 def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     _stub_startup_dependencies(monkeypatch)
     started = []
-    maintenance_started = []
-    monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: maintenance_started.append(True))
+    learning_maintenance_started = []
+    sandbox_maintenance_started = []
+    monkeypatch.setattr(main.learning_module, "start_maintenance", lambda: learning_maintenance_started.append(True))
+    monkeypatch.setattr(main.sandbox_module, "start_maintenance", lambda: sandbox_maintenance_started.append(True))
     monkeypatch.delenv("SANDBOX_MAINTENANCE_MODE", raising=False)
     reconciliations = []
     monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: reconciliations.append(True) or 0)
@@ -95,7 +100,8 @@ def test_startup_composes_versioned_module_worker_lanes(monkeypatch):
     main.startup()
 
     assert reconciliations == [True]
-    assert maintenance_started == [True]
+    assert learning_maintenance_started == [True]
+    assert sandbox_maintenance_started == [True]
     assert len(started) == 1
     lanes = started[0]
     by_prefix = {lane["worker_prefix"]: lane for lane in lanes}
@@ -140,23 +146,33 @@ def test_worker_lane_start_failure_is_cleaned_up_by_shutdown(monkeypatch):
     assert stopped == [True]
 
 
-def test_learning_maintenance_continues_after_reconciliation_failure(monkeypatch, caplog):
-    dispatched = []
+def test_host_maintenance_runs_only_remaining_host_owned_work(monkeypatch):
+    factual_calls = []
     monkeypatch.setattr(
-        main, "reconcile_queued_learning_tasks",
-        lambda: (_ for _ in ()).throw(RuntimeError("injected reconciliation failure")),
-    )
-    monkeypatch.setattr(main.learning, "maintain_factual_knowledge", lambda: 0)
-    monkeypatch.setattr(main.browser_learning, "recover_interrupted_courses", lambda: None)
-    monkeypatch.setattr(
-        main.browser_learning, "dispatch_next_course", lambda: dispatched.append(True)
+        main.learning,
+        "maintain_factual_knowledge",
+        lambda: factual_calls.append(True),
     )
     monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
+    monkeypatch.setattr(
+        main,
+        "reconcile_queued_learning_tasks",
+        lambda: pytest.fail("Periodic Learning task reconciliation belongs to the Learning module."),
+    )
+    monkeypatch.setattr(
+        main.browser_learning,
+        "recover_interrupted_courses",
+        lambda: pytest.fail("Periodic browser-course recovery belongs to the Learning module."),
+    )
+    monkeypatch.setattr(
+        main.browser_learning,
+        "dispatch_next_course",
+        lambda: pytest.fail("Periodic browser-course dispatch belongs to the Learning module."),
+    )
 
-    main._maintain_learning_runtime()
+    main._maintain_remaining_host_maintenance()
 
-    assert dispatched == [True]
-    assert "Queued learning-task reconciliation failed" in caplog.text
+    assert factual_calls == [True]
 
 
 def test_host_runtime_maintenance_loop_runs_and_propagates_cancellation(monkeypatch):
