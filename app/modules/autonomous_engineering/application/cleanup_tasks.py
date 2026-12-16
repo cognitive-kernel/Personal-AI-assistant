@@ -8,7 +8,7 @@ from fastapi import HTTPException
 
 TASK_TYPE = "autonomous_engineering.cleanup_runs"
 MAX_HISTORY_RUNS = 10_000
-MAX_CHECKPOINT_BYTES = 3 * 1024 * 1024
+MAX_CHECKPOINT_BYTES = 512 * 1024
 
 
 def _validate_checkpoint(value: Any) -> dict[str, Any]:
