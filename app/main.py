@@ -522,6 +522,7 @@ def startup() -> None:
     learning_handlers = discover_task_handlers(module_names={"learning"})
     programming_handlers: dict[str, Any] = discover_task_handlers(module_names={"programming"})
     system_handlers = discover_task_handlers(module_names={"cloud_resources"})
+    engineering_handlers = discover_task_handlers(module_names={"autonomous_engineering"})
     programming_handlers.update(discover_task_handlers(module_names={"sandbox"}))
     programming_handlers.update(discover_task_handlers(module_names={"knowledge"}))
     programming_handlers.update(discover_task_handlers(module_names={"experience"}))
@@ -558,6 +559,15 @@ def startup() -> None:
                 "handlers": system_handlers,
                 "worker_count": 1,
                 "worker_prefix": "system-worker",
+                "poll_interval": 0.5,
+                "lease_seconds": 300,
+                "restrict_task_types": True,
+            })
+        if engineering_handlers:
+            worker_lanes.append({
+                "handlers": engineering_handlers,
+                "worker_count": 1,
+                "worker_prefix": "autonomous-engineering-worker",
                 "poll_interval": 0.5,
                 "lease_seconds": 300,
                 "restrict_task_types": True,

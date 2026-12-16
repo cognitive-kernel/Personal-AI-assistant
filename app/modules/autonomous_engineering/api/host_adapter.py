@@ -36,6 +36,7 @@ from ..application.progress import (
     storage_accessible,
 )
 from ..infrastructure.state import durable_state_lock, execution_state_directory, machine_configured_state_directory
+from ..infrastructure import task_runtime_client as _task_runtime_client
 from ..infrastructure.dispatch_lock import DispatchAdmissionError, dispatch_admission_lock
 from ..infrastructure.state_broker import StateBrokerConflict, StateBrokerError
 from ..infrastructure.checkpoint_lock import checkpoint_store_lock

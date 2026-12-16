@@ -269,7 +269,58 @@
     status.textContent = "در حال بررسی وضعیت اجراها و تهیهٔ فهرست کامل سوابق پایان‌یافته…";
     try {
       const result = await request("runs?confirm=true", {method: "DELETE"});
-      status.textContent = result.message || (String(result.deleted_count || 0) + " اجرای پایان‌یافته حذف شد.");
+      if (!Number.isSafeInteger(Number(result.task_id)) || Number(result.task_id) < 1) {
+        throw new Error("Task Runtime شناسهٔ معتبر برای عملیات پاک‌سازی برنگرداند.");
+      }
+      const taskId = Number(result.task_id);
+      status.textContent = "عملیات پایدار در صف ثبت شد؛ شناسه Task: " + taskId;
+      setMessage(status.textContent, "success");
+      let currentTaskId = taskId;
+      let finished = false;
+      let deletedTotal = 0;
+      let preservedTotal = 0;
+      let totalRuns = 0;
+      let candidateCount = 0;
+      while (!finished) {
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
+        const envelope = await request("runs/cleanup/" + currentTaskId);
+        const task = envelope && envelope.task;
+        if (!task || task.id !== currentTaskId) throw new Error("وضعیت Task پاک‌سازی معتبر نیست.");
+        if (task.status === "failed" || task.status === "cancelled") {
+          throw new Error(task.last_error || task.error || ("عملیات پاک‌سازی با وضعیت " + task.status + " متوقف شد."));
+        }
+        if (task.status !== "succeeded") {
+          const checkpoint = task.checkpoint && typeof task.checkpoint === "object" ? task.checkpoint : {};
+          const stage = task.task_type === "autonomous_engineering.cleanup_snapshot"
+            ? "تهیه snapshot · صفحه " + Number(checkpoint.page || 1)
+            : task.task_type === "autonomous_engineering.cleanup_batch"
+              ? "حذف دسته‌ای · " + Number(checkpoint.next_index || 0) + " از 5"
+              : "ثبت عملیات در صف";
+          status.textContent = "Task #" + currentTaskId + " · " + stage +
+            " · وضعیت: " + String(task.status || "نامشخص");
+          continue;
+        }
+        const resultData = task.result && typeof task.result === "object" ? task.result : {};
+        if (task.task_type === "autonomous_engineering.cleanup_snapshot") {
+          if (Number.isSafeInteger(Number(resultData.total_count))) totalRuns = Number(resultData.total_count);
+          if (Number.isSafeInteger(Number(resultData.candidate_count))) candidateCount = Number(resultData.candidate_count);
+          if (Number.isSafeInteger(Number(resultData.preserved_count))) preservedTotal = Number(resultData.preserved_count);
+        } else if (task.task_type === "autonomous_engineering.cleanup_batch") {
+          deletedTotal += Number(resultData.deleted_count || 0);
+          preservedTotal += Number(resultData.preserved_count || 0);
+          if (Number.isSafeInteger(Number(resultData.total_count))) totalRuns = Number(resultData.total_count);
+          if (Number.isSafeInteger(Number(resultData.candidate_count))) candidateCount = Number(resultData.candidate_count);
+        }
+        const nextTask = Number(resultData.next_task_id || 0);
+        if (nextTask) {
+          currentTaskId = nextTask;
+        } else {
+          finished = true;
+        }
+      }
+      status.textContent = "پاک‌سازی تکمیل شد؛ " + deletedTotal +
+        " اجرا حذف شد و " + preservedTotal + " اجرا حفظ شد از مجموع " + totalRuns +
+        " اجرا (" + candidateCount + " نامزد حذف).";
       setMessage(status.textContent, "success");
       await refreshRuns();
     } catch (error) {

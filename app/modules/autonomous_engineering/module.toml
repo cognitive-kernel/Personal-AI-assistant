@@ -26,3 +26,16 @@ entrypoint = "assets/ui/index.html"
 integration = "host_menu_route"
 host_route = "/autonomous-engineering"
 asset_mount = "/static/autonomous-engineering"
+
+[task_handlers]
+enabled_by_default = true
+enabled_env = "AUTONOMOUS_ENGINEERING_CLEANUP_TASK_ENABLED"
+transport = "http"
+contract = "module-task-execution"
+contract_version = 1
+endpoint = "/api/autonomous-engineering/v1/tasks/execute"
+base_url_env = "AUTONOMOUS_ENGINEERING_API_BASE_URL"
+task_types = ["autonomous_engineering.cleanup_runs", "autonomous_engineering.cleanup_snapshot", "autonomous_engineering.cleanup_batch"]
+token_env = "TASK_RUNTIME_API_TOKEN"
+timeout_ms = 300000
+fallback = "retry_task_when_autonomous_engineering_endpoint_is_unavailable"
