@@ -721,6 +721,7 @@
     "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md": "host",
     "app/modules/cloud_resources/tests/test_architecture.py": "cloud_resources",
     ".github/workflows/cloud-resources-standalone.yml": "host",
-    ".github/workflows/sandbox-standalone.yml": "host"
+    ".github/workflows/sandbox-standalone.yml": "host",
+    ".github/workflows/storage-standalone.yml": "host"
   }
 }
