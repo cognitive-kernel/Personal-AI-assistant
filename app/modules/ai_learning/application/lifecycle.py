@@ -95,12 +95,14 @@ def stop_maintenance(*, timeout: float = 5.0) -> bool:
         stop_event = _stop_event
         if stop_event is not None:
             stop_event.set()
+    browser_stopped = True
     try:
         _browser_automation().stop_browser_automation()
     except Exception:
+        browser_stopped = False
         logger.exception("AI Learning browser worker did not stop cleanly.")
     if thread is None:
-        return True
+        return browser_stopped
     if thread is threading.current_thread():
         return False
     thread.join(float(timeout))
@@ -111,7 +113,7 @@ def stop_maintenance(*, timeout: float = 5.0) -> bool:
             _thread = None
             _stop_event = None
             _interval_seconds = None
-    return True
+    return browser_stopped
 
 
 def maintenance_running() -> bool:
