@@ -51,7 +51,7 @@ def test_create_managed_task_rejects_mismatched_response(monkeypatch):
         "_request",
         lambda *_args, **_kwargs: {"id": 17, "task_type": "wrong.task"},
     )
-    with pytest.raises(client.TaskRuntimeUnavailable, match="unexpected task record"):
+    with pytest.raises(client.TaskRuntimeUnavailable, match="invalid managed task"):
         client.create_managed_task(
             "autonomous_engineering.cleanup_runs",
             {"confirm": True},
