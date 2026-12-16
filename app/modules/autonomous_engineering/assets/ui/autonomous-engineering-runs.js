@@ -282,7 +282,7 @@
       let totalRuns = 0;
       let candidateCount = 0;
       while (!finished) {
-        await new Promise(resolve => window.setTimeout(resolve, 2000));
+        await new Promise(resolve => window.setTimeout(resolve, 1000));
         const envelope = await request("runs/cleanup/" + currentTaskId);
         const task = envelope && envelope.task;
         if (!task || task.id !== currentTaskId) throw new Error("وضعیت Task پاک‌سازی معتبر نیست.");
