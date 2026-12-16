@@ -243,6 +243,7 @@ def handle_cleanup_batch(
     worker_id: str,
     lease_epoch: int,
     get_task,
+    authenticated_gh,
     verified_workflow_run,
     run_command,
     repository,
@@ -269,14 +270,8 @@ def handle_cleanup_batch(
         raise HTTPException(status_code=422, detail="بازهٔ batch با snapshot والد تطبیق ندارد.")
 
     state = _validate_batch_checkpoint(checkpoint, end - start)
-    gh = None
-    if state["next_index"] < end - start:
-        # GitHub authentication is intentionally delayed until there is work.
-        gh = authenticated_gh = None
+    gh = authenticated_gh() if state["next_index"] < end - start else None
     while state["next_index"] < end - start:
-        if gh is None:
-            # Injected getter avoids importing Host authentication into the module.
-            gh = get_github_cli()
         run_id = run_ids[start + state["next_index"]]
         try:
             latest = verified_workflow_run(gh, run_id)
