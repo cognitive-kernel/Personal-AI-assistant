@@ -32,6 +32,7 @@ def proposal_repo(tmp_path, monkeypatch):
     (root / "tests" / "test_sample.py").write_text("def test_value():\n    assert True\n", encoding="utf-8")
     (root / "docs" / "design.md").write_text("# Design\n", encoding="utf-8")
     _git(root, "init", "-q")
+    _git(root, "config", "core.autocrlf", "false")
     _git(root, "config", "user.name", "Self Improvement Test")
     _git(root, "config", "user.email", "test@example.invalid")
     _git(root, "add", "app", "tests", "docs")
