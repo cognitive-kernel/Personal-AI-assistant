@@ -98,7 +98,7 @@
 | `task_runtime.api.worker_service` | versioned external HTTP task endpoints | port/contract | اجرای task handlerهای ماژول‌های مالک | بله | فقط endpoint map؛ callable handlerها رد می‌شوند |
 | Host adapters | `task_runtime` public API | composition adapter | اتصال queue/worker به Host | بله | dependency یک‌طرفه از Host به module |
 | Host task registry | Learning/Knowledge callable handlers | transitional in-process | چند task family هنوز خارج از HTTP endpoint است | موقتاً | blocker برای `standalone=true`؛ باید به owner-module endpoints منتقل شود |
-| Host runtime | Learning/sandbox maintenance callbacks | injected callback | lifecycle نگهداری در composition root | موقتاً | باید با endpoint یا lifecycle contract نسخه‌دار جایگزین شود |
+| Host runtime | Learning/Sandbox maintenance lifecycle | Host composition/API call | cleanup و نگهداری ماژول‌ها | هنوز debt معماری | schedule/ownership باید به ماژول مالک منتقل شود؛ حذف callback بدون جایگزین مجاز نیست |
 
 **شواهد Task Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke test موفق در [run #48114659627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48114659627).
 
@@ -248,3 +248,19 @@
 **شواهد PR #971:** check-runs روی head دقیق `f78825b2c8ae5539ec90e33662228c2d6b29614a` شامل ۳۳ موفق، ۴ skipped، صفر failure و صفر check ناتمام بود. تست مستقل هر ۱۷ ماژول، Self Improvement clean-install/test در Windows، Host composition مرتبط، CodeQL، audit و pip-audit موفق شدند. Full project acceptance و Full Windows suite طبق سیاست توسعه skipped ماندند.
 
 **محدوده شواهد:** این تغییر bounded-output و Windows package isolation را تثبیت می‌کند؛ پذیرش end-to-end Sandbox، lifecycle مستقل Host و عملیاتی‌بودن کل ماژول را اثبات نمی‌کند. `standalone=false` حفظ می‌شود.
+
+
+## یال‌های وابستگی ممیزی‌شده — Task Runtime external worker boundary (PR #973)
+
+| From | To | نوع | دلیل | مجاز؟ | اقدام/وضعیت |
+|---|---|---|---|---|---|
+| `task_runtime.scripts.external_worker` | `task_runtime.api` | module-internal public API | ساخت API و مدیریت lifecycle worker | بله | تمام پیاده‌سازی داخل package خود Task Runtime است |
+| `task-runtime-worker` | `TASK_RUNTIME_TASK_LANES_JSON` / `TASK_RUNTIME_TASK_HANDLERS_JSON` | explicit process configuration | تعریف laneها و endpointهای HTTP نسخه‌دار | بله | config باید صریح و قابل اعتبارسنجی به process داده شود؛ auto-discovery از Host ممنوع است |
+| `scripts/run_external_workers.py` | `task_runtime.scripts.external_worker:main` | compatibility entrypoint | حفظ فرمان repository-level قدیمی | بله | wrapper فقط به distribution نصب‌شده وابسته است؛ هیچ import از Host یا sibling ندارد |
+| external worker process | module-owned HTTP endpoints | versioned HTTP contract | اجرای taskهای دامنه در processهای مالک | بله | endpoint map از env؛ timeout/auth/error mapping در Task Runtime |
+| Host embedded startup | Task Runtime worker API | in-process composition | حفظ رفتار پیش‌فرض سازگار با نسخه‌های فعلی | موقتاً | embedded mode تغییر نکرده؛ جداسازی عملیاتی کامل نیست |
+| Host runtime | Learning/Sandbox maintenance | lifecycle ownership | cleanup و maintenance دوره‌ای | هنوز debt | supervisor و maintenance ownership باید تکمیل شود |
+
+**شواهد PR #973:** head دقیق `91fee47639e8cb2a4a31b034fad96f487c9b5803` با ۱۷/۱۷ تست مستقل ماژول، Host compositionهای مرتبط، Task Runtime clean-install Linux/Windows، Module Isolation Audit، Dependency Audit، CodeQL، Browser smoke و Windows regressions موفق شد. Full Test Suite و Full Project Acceptance Suite طبق سیاست توسعه skipped ماندند.
+
+**محدوده شواهد:** external worker launcher دیگر Host را import نمی‌کند؛ این به معنی انتقال default embedded mode، ایجاد supervisor، یا پذیرش crash/restart و deployment عملیاتی نیست. `standalone=false` حفظ می‌شود.
