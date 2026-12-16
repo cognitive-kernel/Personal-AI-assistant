@@ -43,3 +43,12 @@ The JavaScript sandbox accepts only official Node.js 22 images pinned by SHA-256
 - `infrastructure/`: the private SQLite consent/audit database.
 - `api/`: optional FastAPI route factory with injected queue and authentication ports.
 - Root-level modules remain compatibility facades.
+
+
+## Optional standalone HTTP service
+
+The core package has no mandatory Python dependencies. Install the HTTP API with `python -m pip install '.[http]'`, or install the standalone server with `python -m pip install '.[server]'`.
+
+Run `sandbox-server` or `python -m sandbox_runner`. The standalone service binds only to a loopback IP address (default `127.0.0.1:8015`); non-loopback binding is rejected. Configure an optional bearer token with `SANDBOX_API_TOKEN`.
+
+Run module tests with `python -m pip install '.[test]'` and `python -m pytest -q tests`.
