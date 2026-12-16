@@ -305,8 +305,15 @@ def build_autonomous_engineering_router(
             raise HTTPException(status_code=422, detail="شناسه یا داده‌های اجرای Task معتبر نیستند.")
 
         client = resolve_dependency("_task_runtime_client")
+
+        def get_managed_task(task_id: int) -> dict[str, Any] | None:
+            try:
+                return client.get_task(task_id)
+            except client.TaskRuntimeUnavailable as exc:
+                raise HTTPException(status_code=503, detail="دریافت وضعیت Task از Task Runtime ناموفق بود.") from exc
+
         try:
-            current_task = client.get_task(request["task_id"])
+            current_task = get_managed_task(request["task_id"])
         except client.TaskRuntimeUnavailable as exc:
             raise HTTPException(status_code=503, detail="مالکیت Task از Task Runtime تأیید نشد.") from exc
         if (
@@ -379,7 +386,7 @@ def build_autonomous_engineering_router(
                     task_id=request["task_id"],
                     worker_id=request["worker_id"],
                     lease_epoch=request["lease_epoch"],
-                    get_task=client.get_task,
+                    get_task=get_managed_task,
                     authenticated_gh=resolve_dependency("_authenticated_gh"),
                     github_api_json=resolve_dependency("_github_api_json"),
                     workflow=resolve_dependency("_WORKFLOW"),
