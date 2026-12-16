@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.modules.learning.application import task_lifecycle
+from learning_module.application import task_lifecycle
 
 
 class _TaskRuntime:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.modules.learning.application import learning_service, task_lifecycle
+from learning_module.application import learning_service, task_lifecycle
 
 
 def test_runtime_configuration_binds_host_ports_and_task_runtime(monkeypatch):
@@ -103,7 +103,7 @@ def test_host_adapter_uses_public_composition_contract():
 
 
 def test_public_task_cancel_callback_validates_and_delegates(monkeypatch):
-    from app.modules.learning.api import handle_task_cancelled
+    from learning_module.api import handle_task_cancelled
 
     calls = []
 
@@ -122,8 +122,8 @@ def test_public_task_cancel_callback_validates_and_delegates(monkeypatch):
 
 
 def test_public_task_cancel_callback_uses_explicit_host_runtime(monkeypatch):
-    from app.modules.learning.api import handle_task_cancelled
-    from app.modules.learning.infrastructure import database
+    from learning_module.api import handle_task_cancelled
+    from learning_module.infrastructure import database
 
     runtime = object()
     connection_provider = object()

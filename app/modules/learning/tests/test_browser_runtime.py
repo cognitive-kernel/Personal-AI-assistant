@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from app.modules.learning.infrastructure import browser_runtime
+from learning_module.infrastructure import browser_runtime
 
 
 def test_missing_playwright_package_is_installed_into_the_active_interpreter(monkeypatch):
