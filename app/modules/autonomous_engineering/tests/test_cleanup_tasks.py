@@ -44,18 +44,27 @@ def _snapshot_dependencies(*, task_id=2, checkpoint=None, result=None, create=No
         "task_id": task_id,
         "worker_id": "snapshot-worker",
         "lease_epoch": 4,
-        "get_task": lambda previous_id: {
-            "id": previous_id,
-            "task_type": SNAPSHOT_TASK_TYPE,
-            "payload": {
-                "root_task_id": 1,
-                "snapshot_index": 0,
-                "previous_snapshot_task_id": None,
-                "page_start": 1,
-            },
-            "checkpoint": checkpoint,
-            "result": result,
-        },
+        "get_task": lambda lookup_id: (
+            {
+                "id": lookup_id,
+                "task_type": TASK_TYPE,
+                "payload": {"confirm": True},
+                "result": {"next_task_id": task_id},
+            }
+            if lookup_id == 1
+            else {
+                "id": lookup_id,
+                "task_type": SNAPSHOT_TASK_TYPE,
+                "payload": {
+                    "root_task_id": 1,
+                    "snapshot_index": 0,
+                    "previous_snapshot_task_id": None,
+                    "page_start": 1,
+                },
+                "checkpoint": checkpoint,
+                "result": result,
+            }
+        ),
         "authenticated_gh": lambda: "gh",
         "github_api_json": lambda *_args, **_kwargs: {},
         "workflow": "autonomous-codex-engineering.yml",
@@ -124,7 +133,7 @@ def test_snapshot_task_saves_full_inventory_then_enqueues_delete_batch():
     assert saved[-1]["run_ids"] == [11]
     assert created[0][0] == BATCH_TASK_TYPE
     assert created[0][1] == {
-        "snapshot_task_id": 2, "batch_index": 0, "start_index": 0, "end_index": 1
+        "snapshot_task_id": 2, "previous_task_id": 2, "batch_index": 0, "start_index": 0, "end_index": 1
     }
     assert created[0][2]["dedupe_key"] == "autonomous-engineering:cleanup:1:delete:0"
     assert idle == [True]
@@ -229,6 +238,7 @@ def _batch_dependencies(snapshot_checkpoint, *, verify, create=None):
                 "page_start": 1,
             },
             "checkpoint": snapshot_checkpoint,
+            "result": {"next_task_id": 2},
         },
         "authenticated_gh": lambda: "gh",
         "github_api_json": lambda *_args, **_kwargs: {},
@@ -252,7 +262,7 @@ def test_batch_task_deletes_only_completed_ids_from_immutable_snapshot():
     )
 
     result = handle_cleanup_batch(
-        {"snapshot_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": 1},
+        {"snapshot_task_id": 3, "previous_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": 1},
         None,
         **deps,
     )
@@ -273,7 +283,7 @@ def test_batch_task_chains_next_batch_with_stable_dedupe_key():
     )
 
     result = handle_cleanup_batch(
-        {"snapshot_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": BATCH_SIZE},
+        {"snapshot_task_id": 3, "previous_task_id": 3, "batch_index": 0, "start_index": 0, "end_index": BATCH_SIZE},
         None,
         **deps,
     )
@@ -282,7 +292,7 @@ def test_batch_task_chains_next_batch_with_stable_dedupe_key():
     assert result["next_task_id"] == 303
     assert created[0][0] == BATCH_TASK_TYPE
     assert created[0][1] == {
-        "snapshot_task_id": 3, "batch_index": 1,
+        "snapshot_task_id": 3, "previous_task_id": 2, "batch_index": 1,
         "start_index": BATCH_SIZE, "end_index": BATCH_SIZE + 1,
     }
     assert created[0][2]["dedupe_key"] == "autonomous-engineering:cleanup:1:delete:1"
