@@ -6,9 +6,23 @@ from pathlib import Path
 
 MODULE_ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN_IMPORT_ROOTS = {
-    "app", "chat", "cloud_quota", "cloud_resources", "experience", "knowledge",
-    "learning_module", "llm_runtime", "platform_module", "platform_adapters",
-    "programming", "quality", "research", "sandbox", "self_improvement", "storage", "task_runtime",
+    "app",
+    "chat",
+    "cloud_quota",
+    "cloud_resources",
+    "experience",
+    "knowledge",
+    "learning_module",
+    "llm_runtime",
+    "platform_module",
+    "platform_adapters",
+    "programming",
+    "quality",
+    "research",
+    "sandbox",
+    "self_improvement",
+    "storage",
+    "task_runtime",
 }
 
 
