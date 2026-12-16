@@ -5,16 +5,16 @@
 ## 1. مبنای گزارش و خلاصه
 
 - شاخه مرجع: `main`
-- SHA مبنای گزارش: `fa84e83db009898242e54a2f862821df8c6ae068`
+- SHA مبنای اولیه گزارش: `fa84e83db009898242e54a2f862821df8c6ae068`؛ این سند پس از ادغام PR #952 در main به‌روزرسانی شده است.
 - PR #951 اصلاح Change-Based Testing را با موفقیت ادغام کرد.
 - PR #950 که گزارش قدیمی‌تر داشت، پس از جایگزینی با این وضعیت‌نامه بسته شد.
-- PR #952 برای پایدارسازی پاک‌سازی گروهی Workflow در حال پیاده‌سازی و بررسی است؛ هنوز ادغام نشده است.
+- PR #952 با موفقیت در `main` ادغام شد؛ SHA ادغام: `d0e6c263489434dd17bffa09152e705e7223e562`.
 - در snapshot فعلی، ۱۷ ماژول دامنه‌ای در مخزن وجود دارد. همهٔ manifestها باید تا تکمیل پذیرش مستقل مقدار `standalone = false` داشته باشند.
 - هیچ‌یک از این شواهد، اجرای نرم‌افزار روی رایانهٔ واقعی کاربر یا اتصال به پایگاه‌دادهٔ نصب‌شدهٔ او را اثبات نمی‌کند.
 
 ### وضعیت CI در main پس از PR #951
 
-روی HEAD دقیق PR #951، تعداد ۳۳ check ثبت شد: ۳۰ موفق، ۳ skipped و بدون شکست. Full Test Suite لینوکس و ویندوز، تست Windows Storage، تست‌های مستقل هر ۱۷ ماژول، CodeQL و Dependency Audit موفق بودند. دو مورد skipped مربوط به jobهای اختیاری بود و موفقیت اجرای آن‌ها محسوب نمی‌شود.
+روی HEAD دقیق PR #952 یعنی `b59ddcc31b30917b76d0ff01450beade62fc7837`، workflowهای Task Runtime Standalone (Linux و Windows)، Full Test Suite ویندوز، Windows Storage regressions، تست‌های مستقل ۱۷ ماژول، Host composition، Module Isolation Audit، Browser E2E، CodeQL و Dependency Audit همگی موفق شدند. job مربوط به Full project acceptance suite به‌صورت skipped باقی ماند؛ بنابراین این CI معادل پذیرش عملیاتی کامل نیست.
 
 پس از ادغام، روی SHA فعلی main:
 - Linux test job: موفق.
@@ -91,7 +91,7 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 - انتقال مرحله‌ای ماژول‌های قدیمی به بسته‌های واقعاً مستقل.
 - تکمیل مالکیت داده و حذف وابستگی‌های مستقیم بین ماژول‌ها.
 - انتقال کامل lifecycle و worker ownership از Host به سرویس مستقل Task Runtime.
-- durable cleanup برای Autonomous Engineering در PR #952.
+- پذیرش و پایش durable cleanup ادغام‌شده در main و بررسی عملکرد واقعی آن با چند worker.
 - بازبینی مستقل امنیتی موارد باز در issue #52.
 
 ### باقی‌مانده معماری/محصول
@@ -118,11 +118,11 @@ PR #951 این سیاست را در CI پیاده‌سازی کرد:
 - نمایش وضعیت Task و polling پیشرفت در UI.
 - تست‌های واحد برای restart، idempotency، صفحه ناقص و confirmation.
 
-**وضعیت:** PR #952 باز است. CI باید روی آخرین SHA دقیق موفق شود و تست‌های route/API، restart واقعی و اجرای چند worker نیز بازبینی شوند. تا قبل از آن، این قابلیت در main تکمیل‌شده محسوب نمی‌شود.
+**وضعیت:** PR #952 در `main` ادغام شده است. تست‌های مستقیم route/API با FastAPI TestClient، قراردادهای HTTP، confirmation، وضعیت Task، خطاهای 404/409/422/503 و محدودیت loopback اضافه شده‌اند. CI exact-head روی SHA `b59ddcc31b30917b76d0ff01450beade62fc7837` موفق شد. تست restart/idempotency و worker-lane composition نیز در CI موفق‌اند؛ اما آزمون عملیاتی crash/restart واقعی و اجرای چند worker در میزبان واقعی هنوز اثبات نشده و جزو پذیرش باقی‌مانده است.
 
 ## 6. Pull Requestها و شاخه‌های باز
 
-در زمان این snapshot، ۱۰ PR باز هستند:
+در زمان به‌روزرسانی این سند، PRهای زیر باز هستند؛ #952 ادغام شده و #911 به‌عنوان نسخه قدیمی جایگزین‌شده بسته شده است:
 
 | PR | موضوع | وضعیت |
 |---|---|---|
