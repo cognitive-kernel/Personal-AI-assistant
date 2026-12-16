@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from app.modules.sandbox import handler_from_environment
-from app.modules.sandbox import consent, runner
+from sandbox_runner import handler_from_environment
+from sandbox_runner import consent, runner
 
 
 class Context:
@@ -65,7 +65,7 @@ def test_portable_task_handler_requires_consent_before_checkpoint(tmp_path, monk
 
 
 def test_terminal_cleanup_uses_module_owned_task_runtime_client(tmp_path, monkeypatch):
-    from app.modules.sandbox.application import tasks
+    from sandbox_runner.application import tasks
 
     executable = tmp_path / "docker"
     executable.write_text("test", encoding="utf-8")

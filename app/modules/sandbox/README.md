@@ -1,71 +1,87 @@
 # Sandbox runner module
 
-Portable bounded container execution and cleanup primitives. The runner uses digest-pinned images, no network, read-only source mounts where applicable, bounded stdin/output/timeouts, and fails closed when Docker is unavailable. It does not fall back to host execution.
+> **Release status:** `standalone = false` until the clean-install Linux/Windows workflows, Host consumer review, task-runtime contract review, and full integration gates pass.
 
-## Install
+Portable bounded container execution, consent persistence/audit history, task-handler factory and versioned HTTP boundary. The runner uses digest-pinned images, no network, read-only source mounts where applicable, bounded stdin/output/timeouts, and fails closed when Docker is unavailable. It never falls back to host execution.
 
-Copy this directory to another project and run `python -m pip install .`. Import from `sandbox_runner`. Install the optional HTTP API dependency with `python -m pip install '.[http]'`; the core runner has no Python runtime dependencies. The public package exports the bounded runner APIs, consent APIs and portable task handler.
+## Package and install
 
-## External service
+- Distribution: `portable-sandbox-runner`
+- Import package: `sandbox_runner`
+- Python: `>=3.10`
+- Core runtime dependencies: none
+- Optional HTTP API: `python -m pip install '.[http]'`
+- Standalone server: `python -m pip install '.[server]'`
+- Module tests: `python -m pip install '.[test]'`
 
-Docker Engine/CLI is optional for importing and testing. It is required only to execute container workloads. No Python runtime dependencies are required.
+Install the core from this directory:
 
-## Scope
+```bash
+python -m pip install .
+```
 
-The package owns the execution engine, consent persistence/audit history, task-handler factory, orphan cleanup contract and FastAPI route factory. Task ownership/control and task queue operations are injected structural ports; optional Learning practical grading is supplied through a dedicated adapter. The package imports no Host, Task Runtime or Learning code.
+## Standalone HTTP service
 
-## Tests
+Install the `server` extra and run:
 
-Run `python -m pytest tests`. Tests use mocked Docker subprocesses and do not require a Docker daemon.
+```bash
+sandbox-server
+python -m sandbox_runner
+```
 
+The service binds to loopback only by default at `127.0.0.1:8015`. It exposes the versioned Sandbox API under `/api/sandbox`. The API accepts only loopback clients; if `SANDBOX_API_TOKEN` is configured, requests must also provide the bearer token. Remote binding is not supported by this standalone service.
 
-## Private database foundation
+The route factory can also be mounted by a Host composition root, but Sandbox does not import Host code.
 
-This module owns its SQLite database path through `SANDBOX_DB_PATH` (default: `~/.sandbox/sandbox.sqlite3`). Its local database adapter contains its own connection lifecycle, transaction handling, versioned migration history, checksums, and fail-closed handling of untracked schemas. It does not import the Storage module or Host database code.
+## External services and fail-closed behavior
 
-Execution consent state and audit events now use this module's own checksummed migration and database. Task execution records, leases, checkpoints, and other domain persistence remain to be migrated before the full Sandbox persistence boundary is complete.
+- Docker Engine/CLI is optional for package installation, import and tests. It is required only to execute container workloads.
+- Task Runtime is an optional HTTP service used for managed task creation, lease/checkpoint operations and terminal task ID lookup. It is accessed through a bounded module-owned HTTP client.
+- Without Docker, execution remains unavailable; there is no host-execution fallback.
+- Without Task Runtime configuration, managed task creation reports unavailable without partial task creation.
+- Learning practical grading is orchestrated by Learning through the versioned Sandbox HTTP API; Sandbox imports no Learning code.
 
+## Scope and ownership
 
-## Independent execution consent
+The package owns:
+- Digest-pinned Docker execution, cleanup and resource limits.
+- Explicit user execution consent and append-only grant/revoke audit history.
+- Sandbox task handlers and their lease/checkpoint interaction through Task Runtime HTTP contract v1.
+- Orphan cleanup through the Task Runtime terminal-IDs HTTP contract.
+- FastAPI route factory and standalone loopback service.
+- Private SQLite database for consent and audit state.
 
-`consent.py` owns the opt-in execution-consent state and append-only grant/revoke audit events in the `SANDBOX_DB_PATH` database. It fails closed if its private store is unavailable. The legacy Settings consent tables are removed by Settings migration 6 after any active consent and audit history have been copied and validated through independent SQLite connections.
+Task queue ownership/control remains in Task Runtime and is accessed through HTTP. The module does not import Host, Task Runtime or Learning code.
 
+## Database ownership
+
+The module owns `SANDBOX_DB_PATH` (default: `~/.sandbox/sandbox.sqlite3`) and schema version 1:
+- `sandbox_execution_consent`
+- `sandbox_execution_consent_events`
+
+The database adapter validates checksummed migrations and rejects untracked schema objects. Task records, leases and checkpoints remain owned by Task Runtime and are not persisted in Sandbox's database.
+
+## Legacy migration compatibility
+
+`api/legacy_schema.py` contains only the reviewed, versioned SQL fragment used by Host composition to move consent state out of the former shared Settings database. Sandbox runtime code does not execute this legacy fragment or connect to the Settings database.
 
 ## JavaScript runtime
 
 The JavaScript sandbox accepts only official Node.js 22 images pinned by SHA-256 digest. Other Node.js major versions are rejected so local and CI execution use the same runtime major.
 
+## Layout
 
-## Internal layout
-
-- `application/`: execution-consent and task-handler services.
+- `application/`: execution consent and task-handler services.
 - `adapters/`: bounded Docker execution and cleanup primitives.
-- `infrastructure/`: the private SQLite consent/audit database.
-- `api/`: optional FastAPI route factory with injected queue and authentication ports.
+- `infrastructure/`: private SQLite database and Task Runtime HTTP client.
+- `api/`: optional FastAPI routes, security policy and legacy migration fragment.
 - Root-level modules remain compatibility facades.
 
+## Tests
 
-## Optional standalone HTTP service
+```bash
+python -m pip install '.[test]'
+python -m pytest -q tests
+```
 
-The core package has no mandatory Python dependencies. Install the HTTP API with `python -m pip install '.[http]'`, or install the standalone server with `python -m pip install '.[server]'`.
-
-Run `sandbox-server` or `python -m sandbox_runner`. The standalone service binds only to a loopback IP address (default `127.0.0.1:8015`); non-loopback binding is rejected. Configure an optional bearer token with `SANDBOX_API_TOKEN`.
-
-Run module tests with `python -m pip install '.[test]'` and `python -m pytest -q tests`.
-
-## Module-owned cleanup lifecycle
-
-The Sandbox module owns periodic terminal-container cleanup in
-`application/lifecycle.py`. The first cleanup pass runs immediately, then repeats
-at the configured interval (60 seconds by default). A cleanup failure is logged
-and retried on the next interval; it does not terminate the maintenance thread.
-The standalone FastAPI application's lifespan starts and stops this lifecycle.
-
-When composed inside the Host, `SANDBOX_MAINTENANCE_MODE=embedded` (the default)
-lets Host startup start the Sandbox-owned lifecycle and Host shutdown stop it.
-Set `SANDBOX_MAINTENANCE_MODE=external` when a separate Sandbox service process
-owns cleanup, so the Host does not start a second scheduler. Do not run both
-owners for the same Sandbox/Task Runtime stores.
-
-The lifecycle is module-owned, but deployment-level supervision and cross-process
-crash/restart acceptance remain separate release gates.
+The dedicated CI copies only this module outside the repository checkout, installs it independently on Linux and Windows, runs its owned tests, and performs a core clean-install smoke test without optional dependencies or Host imports. Tests mock Docker subprocesses and do not require a Docker daemon.

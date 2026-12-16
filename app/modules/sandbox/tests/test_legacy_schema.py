@@ -1,4 +1,4 @@
-from app.modules.sandbox.api.legacy_schema import LEGACY_MIGRATIONS
+from sandbox_runner.api.legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_sandbox_owns_legacy_consent_schema_and_retirement():
