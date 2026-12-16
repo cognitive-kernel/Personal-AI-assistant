@@ -81,8 +81,9 @@ def create_managed_task(task_type: str, payload: dict[str, Any], *, dedupe_key: 
         raise ValueError("payload must be an object.")
     if not isinstance(dedupe_key, str) or not 1 <= len(dedupe_key.strip()) <= 200:
         raise ValueError("dedupe_key must contain 1–200 characters.")
-    value = _request(
-        "/api/tasks/v1/managed",
+    try:
+        value = _request(
+            "/api/tasks/v1/managed",
         method="POST",
         body={
             "contract_version": 1,
@@ -92,7 +93,9 @@ def create_managed_task(task_type: str, payload: dict[str, Any], *, dedupe_key: 
             "priority": 0,
             "max_attempts": 3,
         },
-    )
+        )
+    except HTTPError as exc:
+        raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup task creation (HTTP {exc.code}).") from exc
     if value.get("task_type") != task_type.strip() or not isinstance(value.get("id"), int):
         raise TaskRuntimeUnavailable("Task Runtime returned an invalid managed task.")
     return value
