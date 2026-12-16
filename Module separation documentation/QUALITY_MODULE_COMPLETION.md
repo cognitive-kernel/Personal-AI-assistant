@@ -42,7 +42,7 @@ Quality دارای دامنه محدودتر، دیتاست نسخه‌دار ف
 | تست boundary و HTTP contract | اضافه شد؛ نتیجه CI در انتظار |
 | تست نصب ایزوله بدون Host | تقویت شد؛ نتیجه CI در انتظار |
 | دیتابیس و migration اختصاصی | در شاخه مبنا موجود؛ تست‌های قبلی نیازمند اجرای مجدد روی HEAD |
-| Windows clean install/package data | در انتظار |
+| Windows clean install/package data | در انتظار اجرای workflow مستقل `Quality Windows Clean Install` روی PR شاخه `quality/windows-clean-install-gate`؛ تا دریافت نتیجه سبز تأییدشده نیست |
 | مسیر legacy runner | باز؛ `scripts/run_answer_quality_eval.py` هنوز Host/Chat/Ollama را import می‌کند |
 | `standalone=true` | انجام نشد؛ `false` حفظ شد تا گیت‌ها پاس شوند |
 

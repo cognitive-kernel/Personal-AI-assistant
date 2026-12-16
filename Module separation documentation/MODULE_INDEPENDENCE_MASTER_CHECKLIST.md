@@ -113,7 +113,8 @@
 - [x] افزودن CLI مستقل و console entry point
 - [x] افزودن تست مرز import و تست قراردادهای HTTP
 - [x] تقویت تست نصب ایزوله و بررسی نبود import از `app`
-- [x] تست مستقل Linux و Windows موفق
+- [x] تست مستقل Linux موفق (۵۲ تست روی SHA `ce0ab2642b1472d50028f834f6a1a0775b78e906`)
+- [ ] تست مستقل Windows: در شواهد CI موجود تا ۲۰۲۶-۱۲-۱۶ اجرا نشده؛ workflow مستقل Windows به شاخه `quality/windows-clean-install-gate` افزوده شده و نتیجه آن پس از اجرای PR ثبت می‌شود.
 - [x] Dependency Audit موفق
 - [x] بررسی runner قدیمی: `scripts/run_answer_quality_eval.py` به‌عنوان Host compatibility/orchestration adapter خارج از distribution باقی می‌ماند؛ بسته Quality به آن وابسته نیست
 - [ ] بازبینی نهایی PR #913 و بررسی هم‌ترازی base/integration
