@@ -15,10 +15,11 @@ From this directory:
 ```bash
 python -m pip install .
 quality-evaluate --help
+quality-adjudicate --help
 python -m pytest tests
 ```
 
-The distribution exposes the `answer_quality` import package and `quality-evaluate` console command. Benchmark JSONL fixtures are packaged as data; no repository root or Host installation is required.
+The distribution exposes the `answer_quality` import package plus `quality-evaluate` and `quality-adjudicate` console commands. Benchmark JSONL fixtures are packaged as data; no repository root or Host installation is required.
 
 ## Standalone execution contract
 
@@ -47,6 +48,7 @@ The audit endpoint is optional. Timeouts are bounded and response bodies are cap
 - `evaluate_answer_surface` and `summarize_surface_results` return lexical diagnostics only.
 - `run_evaluation` executes with explicit callable ports for in-process library consumers; the standalone CLI supplies these ports using module-owned HTTP adapters.
 - `evaluate_learning_value` provides a deterministic bilingual lesson-structure heuristic. Its score is advisory only and is never factual verification or an automatic retention decision.
+- `build_worksheet` creates an unscored human-review worksheet bound to the exact dataset hash; it does not calculate an aggregate model-quality score.
 
 ## Data ownership
 
@@ -54,8 +56,19 @@ Quality owns its SQLite database via `QUALITY_DB_PATH` (default: `~/.quality/qua
 
 ## Host compatibility adapter
 
-The repository-level `scripts/run_answer_quality_eval.py` remains a legacy Host orchestration entry point for the application's live Research pipeline and human-adjudication workflow. It is not part of the Quality distribution and is not imported by the module. New consumers should use the installable package and versioned HTTP interfaces.
+The repository-level `scripts/run_answer_quality_eval.py` remains a Host orchestration entry point for the application's live Research pipeline. It is not part of the Quality distribution. The human-adjudication builder and CLI are owned by this package and do not import Host, Chat, or Ollama. The repository-level `scripts/create_human_adjudication.py` remains a compatibility wrapper only.
 
 ## Acceptance
 
 Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other repository modules. Independent Linux/Windows tests, Host consumer review, and full-project integration are separate acceptance gates. Do not set `standalone = true` based on package tests alone.
+
+
+## Human adjudication
+
+After creating a report, generate a local review worksheet with:
+
+```bash
+quality-adjudicate --report reports/answer-quality-report.json --output reports/human-review.json
+```
+
+The worksheet includes prompts, available answers, and source URLs; these may be sensitive. Keep it local, do not commit it, and do not print its contents in logs. The command prints only a summary. It never calls a model and never computes an aggregate score. The exact dataset hash must match the report.
