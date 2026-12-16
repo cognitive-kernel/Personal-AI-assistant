@@ -26,9 +26,9 @@ def test_external_service_composes_manifest_http_handlers_into_isolated_lanes(mo
     lanes = service.build_worker_lanes()
 
     assert [lane["worker_prefix"] for lane in lanes] == [
-        "chat-worker", "learning-worker", "system-worker", "application-worker"
+        "chat-worker", "learning-worker", "system-worker", "autonomous-engineering-worker", "application-worker"
     ]
-    assert [lane["worker_count"] for lane in lanes] == [2, 3, 1, 4]
+    assert [lane["worker_count"] for lane in lanes] == [2, 3, 1, 1, 4]
     assert all(lane["restrict_task_types"] is True for lane in lanes)
     assert all(
         isinstance(handler, dict) and "url" in handler
