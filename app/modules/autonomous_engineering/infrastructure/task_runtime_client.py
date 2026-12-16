@@ -173,6 +173,6 @@ def save_checkpoint(
     except HTTPError as exc:
         raise TaskRuntimeUnavailable(f"Task Runtime rejected cleanup checkpoint (HTTP {exc.code}).") from exc
     task = value.get("task")
-    if value.get("contract_version") != 1 or not isinstance(task, dict) or task.get("id") != task_id:
+    if type(value.get("contract_version")) is not int or value["contract_version"] != 1 or not isinstance(task, dict) or type(task.get("id")) is not int or task["id"] != task_id:
         raise TaskRuntimeUnavailable("Task Runtime returned an invalid checkpoint envelope.")
     return task
