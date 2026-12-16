@@ -48,7 +48,13 @@ def _origin() -> str:
         raise TaskRuntimeUnavailable("Task Runtime endpoint is not a valid trusted origin.") from exc
 
 
-def _request(path: str, *, method: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+def _request(
+    path: str,
+    *,
+    method: str,
+    body: dict[str, Any] | None = None,
+    timeout: float = _TIMEOUT_SECONDS,
+) -> dict[str, Any]:
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     headers = {
         "Accept": "application/json",
@@ -62,7 +68,7 @@ def _request(path: str, *, method: str, body: dict[str, Any] | None = None) -> d
     request = Request(f"{_origin()}{path}", data=data, headers=headers, method=method)
     try:
         with build_opener(ProxyHandler({}), _NoRedirect()).open(
-            request, timeout=_TIMEOUT_SECONDS
+            request, timeout=timeout
         ) as response:
             raw = response.read(_MAX_RESPONSE_BYTES + 1)
         if len(raw) > _MAX_RESPONSE_BYTES:
