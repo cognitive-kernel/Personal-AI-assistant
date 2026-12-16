@@ -19,6 +19,7 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
             "page": 1,
             "total_count": None,
             "run_ids": [],
+            "seen_ids": [],
             "next_index": 0,
             "deleted_count": 0,
             "preserved_count": 0,
@@ -29,10 +30,15 @@ def _validate_checkpoint(value: Any) -> dict[str, Any]:
     if phase not in {"snapshot", "delete", "complete"}:
         raise ValueError("Cleanup checkpoint phase is invalid.")
     run_ids = value.get("run_ids")
+    seen_ids = value.get("seen_ids")
     if not isinstance(run_ids, list) or len(run_ids) > MAX_HISTORY_RUNS:
         raise ValueError("Cleanup checkpoint run inventory is invalid.")
-    if any(type(run_id) is not int or run_id < 1 for run_id in run_ids):
+    if not isinstance(seen_ids, list) or len(seen_ids) > MAX_HISTORY_RUNS:
+        raise ValueError("Cleanup checkpoint seen-ID inventory is invalid.")
+    if any(type(run_id) is not int or run_id < 1 for run_id in run_ids + seen_ids):
         raise ValueError("Cleanup checkpoint contains an invalid run ID.")
+    if len(set(seen_ids)) != len(seen_ids) or not set(run_ids).issubset(seen_ids):
+        raise ValueError("Cleanup checkpoint contains duplicate or inconsistent run IDs.")
     for key, minimum in (("page", 1), ("next_index", 0), ("deleted_count", 0), ("preserved_count", 0)):
         if type(value.get(key)) is not int or value[key] < minimum:
             raise ValueError(f"Cleanup checkpoint field {key} is invalid.")
@@ -99,7 +105,7 @@ def handle_cleanup_task(
             expected_pages = max(1, (total + 99) // 100)
             if page > expected_pages or len(runs) > 100:
                 raise HTTPException(status_code=502, detail="صفحه‌بندی تاریخچه معتبر نیست.")
-            known = set(state["run_ids"])
+            known = set(state["seen_ids"])
             for item in runs:
                 if not isinstance(item, dict):
                     raise HTTPException(status_code=502, detail="رکورد تاریخچه معتبر نیست.")
@@ -107,6 +113,7 @@ def handle_cleanup_task(
                 if type(run_id) is not int or run_id < 1 or run_id in known:
                     raise HTTPException(status_code=502, detail="شناسهٔ اجرا نامعتبر یا تکراری است.")
                 known.add(run_id)
+                state["seen_ids"].append(run_id)
                 if item.get("status") == "completed":
                     state["run_ids"].append(run_id)
             state["page"] = page + 1
@@ -122,16 +129,16 @@ def handle_cleanup_task(
         require_all_remote_runs_idle(gh, github_api_json=github_api_json)
         while state["next_index"] < len(state["run_ids"]):
             run_id = state["run_ids"][state["next_index"]]
-            already_missing = False
             try:
                 latest = verified_workflow_run(gh, run_id)
             except HTTPException as exc:
                 if exc.status_code == 404:
-                    already_missing = True
                     latest = None
                 else:
                     raise
-            if latest is not None and latest.get("status") == "completed":
+            if latest is None:
+                state["deleted_count"] += 1
+            elif latest.get("status") == "completed":
                 result = run_command(
                     [gh, "api", "--method", "DELETE", f"repos/{repository()}/actions/runs/{run_id}"],
                     timeout=20,
