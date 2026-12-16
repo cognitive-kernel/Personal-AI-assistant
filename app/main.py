@@ -467,13 +467,13 @@ def startup() -> None:
         # prevent the local chat and learning runtime from starting.
         logger.exception("Cloud resource discovery could not be initialized or scheduled.")
     # Repair the crash window between creating a learning record and enqueueing it.
-    # A storage-level reconciliation failure is logged and retried by runtime maintenance;
-    # it must not prevent the local UI and unrelated worker lanes from starting.
+    # A storage-level reconciliation failure is logged and retried by the
+    # Learning-owned maintenance lifecycle; it must not block unrelated startup.
     try:
         reconcile_queued_learning_tasks()
     except Exception:
         logger.exception(
-            "Startup learning-task reconciliation failed; runtime maintenance will retry."
+            "Startup learning-task reconciliation failed; Learning module maintenance will retry."
         )
     # Recover only explicit, persisted AI-learning runs. This never auto-generates
     # new topics/lessons and respects the durable global pause flag.
