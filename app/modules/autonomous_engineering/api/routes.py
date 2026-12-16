@@ -271,6 +271,7 @@ def build_autonomous_engineering_router(
             raise HTTPException(status_code=503, detail="وضعیت پاک‌سازی از Task Runtime دریافت نشد.") from exc
         if task is None or task.get("task_type") not in {
             "autonomous_engineering.cleanup_runs",
+            "autonomous_engineering.cleanup_snapshot",
             "autonomous_engineering.cleanup_batch",
         }:
             raise HTTPException(status_code=404, detail="عملیات پاک‌سازی پیدا نشد.")
@@ -343,8 +344,10 @@ def build_autonomous_engineering_router(
 
         from ..application.cleanup_tasks import (
             BATCH_TASK_TYPE,
+            SNAPSHOT_TASK_TYPE,
             TASK_TYPE,
             handle_cleanup_batch,
+            handle_cleanup_snapshot_task,
             handle_cleanup_task,
         )
         try:
@@ -355,6 +358,16 @@ def build_autonomous_engineering_router(
                     task_id=request["task_id"],
                     worker_id=request["worker_id"],
                     lease_epoch=request["lease_epoch"],
+                    create_managed_task=create_managed_task,
+                )
+            elif request["task_type"] == SNAPSHOT_TASK_TYPE:
+                result = handle_cleanup_snapshot_task(
+                    request["payload"],
+                    request["checkpoint"],
+                    task_id=request["task_id"],
+                    worker_id=request["worker_id"],
+                    lease_epoch=request["lease_epoch"],
+                    get_task=client.get_task,
                     authenticated_gh=resolve_dependency("_authenticated_gh"),
                     github_api_json=resolve_dependency("_github_api_json"),
                     workflow=resolve_dependency("_WORKFLOW"),
