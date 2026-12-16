@@ -194,6 +194,10 @@ def handle_cleanup_snapshot_task(
         pages_processed = state["page"] - page_start
         while pages_processed < SNAPSHOT_PAGES_PER_TASK:
             page = state["page"]
+            if state["total_count"] is not None:
+                saved_expected_pages = max(1, (state["total_count"] + 99) // 100)
+                if page > saved_expected_pages:
+                    break
             data = github_api_json(
                 gh,
                 f"actions/workflows/{workflow}/runs?per_page=100&page={page}",
