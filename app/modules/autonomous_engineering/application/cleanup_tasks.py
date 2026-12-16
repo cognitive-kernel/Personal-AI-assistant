@@ -187,6 +187,7 @@ def handle_cleanup_snapshot_task(
             or previous.get("status") not in {"running", "succeeded"}
         ):
             raise HTTPException(status_code=409, detail="Snapshot قبلی معتبر یا کامل نیست.")
+        _validate_snapshot_payload(previous["payload"])
         state = _validate_snapshot(previous["checkpoint"])
         if state["page"] != page_start:
             raise HTTPException(status_code=409, detail="Cursor snapshot قبلی با Task فعلی تطبیق ندارد.")
@@ -375,11 +376,13 @@ def handle_cleanup_batch(
     if (
         not isinstance(snapshot_task, dict)
         or snapshot_task.get("task_type") != SNAPSHOT_TASK_TYPE
+        or snapshot_task.get("status") not in {"running", "succeeded"}
         or not isinstance(snapshot_task.get("payload"), dict)
         or not isinstance(snapshot_task.get("checkpoint"), dict)
         or snapshot_task["checkpoint"].get("phase") != "delete"
     ):
         raise HTTPException(status_code=409, detail="Snapshot والد پاک‌سازی معتبر یا آمادهٔ حذف نیست.")
+    _validate_snapshot_payload(snapshot_task["payload"])
     snapshot = _validate_snapshot(snapshot_task["checkpoint"])
     if batch_index == 0:
         predecessor_valid = previous_id == snapshot_id
