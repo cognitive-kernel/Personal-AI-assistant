@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import ast
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+import task_runtime.api as task_api
+from task_runtime.scripts import external_worker
 from task_runtime.scripts.external_worker import _loopback_host, _port
 
 
@@ -41,3 +45,62 @@ def test_external_worker_validates_port(raw, expected):
 def test_external_worker_rejects_invalid_port(raw):
     with pytest.raises(ValueError, match="1 to 65535"):
         _port(raw)
+
+
+def test_main_starts_workers_runs_api_and_stops_workers(monkeypatch):
+    calls = []
+    app = object()
+
+    class FakeUvicorn:
+        @staticmethod
+        def run(actual_app, **kwargs):
+            calls.append(("serve", actual_app, kwargs))
+
+    monkeypatch.setitem(sys.modules, "uvicorn", FakeUvicorn)
+    monkeypatch.setattr(task_api, "create_app", lambda: app)
+    monkeypatch.setattr(
+        task_api, "start_workers_from_environment",
+        lambda: calls.append(("start",)) or True,
+    )
+    monkeypatch.setattr(
+        task_api, "stop_workers",
+        lambda *, timeout: calls.append(("stop", timeout)) or True,
+    )
+    monkeypatch.setenv("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1")
+    monkeypatch.setenv("TASK_RUNTIME_SERVICE_PORT", "8081")
+
+    external_worker.main()
+
+    assert calls[0] == ("start",)
+    assert calls[1][0:2] == ("serve", app)
+    assert calls[1][2]["host"] == "127.0.0.1"
+    assert calls[1][2]["port"] == 8081
+    assert calls[2] == ("stop", 15.0)
+
+
+def test_main_stops_workers_when_api_server_raises(monkeypatch):
+    calls = []
+
+    class FakeUvicorn:
+        @staticmethod
+        def run(_app, **_kwargs):
+            calls.append("serve")
+            raise RuntimeError("injected server failure")
+
+    monkeypatch.setitem(sys.modules, "uvicorn", FakeUvicorn)
+    monkeypatch.setattr(task_api, "create_app", lambda: object())
+    monkeypatch.setattr(
+        task_api, "start_workers_from_environment",
+        lambda: calls.append("start") or True,
+    )
+    monkeypatch.setattr(
+        task_api, "stop_workers",
+        lambda *, timeout: calls.append(("stop", timeout)) or True,
+    )
+    monkeypatch.setenv("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1")
+    monkeypatch.setenv("TASK_RUNTIME_SERVICE_PORT", "8081")
+
+    with pytest.raises(RuntimeError, match="injected server failure"):
+        external_worker.main()
+
+    assert calls == ["start", "serve", ("stop", 15.0)]
