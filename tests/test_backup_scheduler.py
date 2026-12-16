@@ -67,7 +67,7 @@ def test_backup_scheduler_logs_failure_and_keeps_running(monkeypatch, tmp_path, 
         calls.append(destination)
         if len(calls) == 1:
             raise OSError("simulated disk failure")
-        return {"databases": {"settings": {}, "learning": {}, "cloud_resources": {}}}
+        return {"format_version": 3, "databases": {"settings": {}, "learning": {}, "cloud_resources": {}, "task_runtime": {}}}
 
     monkeypatch.setattr(backup_scheduler, "backup_configured_databases", fake_backup)
     with caplog.at_level(logging.ERROR):
