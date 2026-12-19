@@ -83,6 +83,20 @@ def test_health_probe_uses_loopback_health_contract_and_bearer_token(monkeypatch
     }
 
 
+def test_health_probe_redirects_are_rejected_before_credentials_can_leave_loopback():
+    handler = supervisor._RejectHealthRedirects()
+    request = supervisor.Request("http://127.0.0.1:8081/api/tasks/health")
+
+    assert handler.redirect_request(
+        request,
+        None,
+        302,
+        "Found",
+        {},
+        "https://external.example/collect",
+    ) is None
+
+
 def test_health_probe_rejects_unhealthy_or_wrong_contract_responses(monkeypatch):
     config = _config()
 
