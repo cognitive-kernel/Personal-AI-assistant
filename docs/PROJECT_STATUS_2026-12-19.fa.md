@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای کد جاری:** شاخه `main` پس از ادغام PR #1030، commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین commit شاخه `main` پس از ادغام مستندات PR #1031 برابر `9c6e133d852939229a78148ee672c4041bef004f` است. PR #1031 فقط مستندات را تغییر داد.
+**مبنای کد جاری:** شاخه `main` پس از ادغام PR #1030، commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین commit شاخه `main` پس از ادغام PR #1032 برابر `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` است. PR #1031 فقط مستندات را تغییر داد؛ PR #1032 تست‌های Storage و مستندات پذیرش را تغییر داد.
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -11,8 +11,8 @@
 - exact-head PR #1023: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
 - Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
 
-- code baseline جاری: `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین main HEAD برابر `9c6e133d852939229a78148ee672c4041bef004f` است.
-- PRهای #1022 تا #1031 ادغام شده‌اند؛ در شروع این دور بررسی هیچ PR بازی وجود نداشت. PR #1031 فقط گزارش‌ها و چک‌لیست‌های پروژه را به‌روز کرد.
+- code baseline جاری: `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین main HEAD برابر `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` است.
+- PRهای #1022 تا #1032 ادغام شده‌اند؛ PR #1032 در merge commit بالا ادغام شد و در زمان ثبت این snapshot هیچ PR بازی وجود ندارد.
 - Issueهای باز: [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290) و [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52). Issue #769 پس از تطبیق backlog با main بسته شده است.
 - پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 
