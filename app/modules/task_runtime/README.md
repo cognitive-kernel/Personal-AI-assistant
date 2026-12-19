@@ -66,6 +66,6 @@ Supervisor settings:
 - `TASK_RUNTIME_SUPERVISOR_MAX_RESTARTS` (default 10; 0 means unlimited)
 - `TASK_RUNTIME_SUPERVISOR_FAILURE_THRESHOLD` (default 3 consecutive failed health probes)
 
-Run `task-runtime-supervisor` in the worker environment instead of launching `task-runtime-worker` directly. The supervisor and worker use the same explicit Task Runtime environment and database/lock paths.
+Install the HTTP extra first with `python -m pip install '.[http]'`, then run `task-runtime-supervisor` in the worker environment instead of launching `task-runtime-worker` directly. The supervisor and worker use the same explicit Task Runtime environment and database/lock paths.
 
 This closes the module-owned process restart and external health-probe implementation gap. Deployment automation, Windows service registration, and end-to-end multi-process crash/recovery acceptance remain required before external mode can become the default.
