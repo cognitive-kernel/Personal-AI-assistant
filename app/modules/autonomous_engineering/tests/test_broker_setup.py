@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app.modules.autonomous_engineering.infrastructure import broker_setup as setup
+from engineering_module.infrastructure import broker_setup as setup
 
 
 

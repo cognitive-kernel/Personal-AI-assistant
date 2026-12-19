@@ -23,20 +23,27 @@ from typing import Any
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_WORKERS = 8
-# Direct source execution needs the owning module root; the installed ZIP
-# fallback imports the same module from its self-contained app namespace.
+# Direct execution is used by the OS-managed broker process. Resolve the
+# owning package from this file's location so the same script works from both
+# the source module directory and its installed package, without importing Host.
 try:
     from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 except ImportError:
     _module_root = Path(__file__).resolve().parents[1]
-    if _module_root.name == "engineering_module":
+    _archive_root = getattr(__loader__, "archive", None)
+    if isinstance(_archive_root, str) and _archive_root.lower().endswith(".pyz"):
+        # The protected ZIP archive preserves the legacy app namespace, but
+        # contains only this owning module and its private dependencies.
+        sys.path.insert(0, _archive_root)
+        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    elif _module_root.name == "engineering_module":
         sys.path.insert(0, str(_module_root.parent))
         from engineering_module.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
-    elif (_module_root / "infrastructure").is_dir():
-        sys.path.insert(0, str(_module_root.parents[2]))
-        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    elif _module_root.name == "autonomous_engineering":
+        sys.path.insert(0, str(_module_root.parent))
+        from autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
     else:
-        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+        raise RuntimeError("Cannot resolve the Autonomous Engineering package root.")
 
 class UnixSocketBroker:
     def __init__(self, broker: RestrictedStateBroker, socket_path: Path, *, client_uid: int | None = None):

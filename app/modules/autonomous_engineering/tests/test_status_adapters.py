@@ -1,4 +1,4 @@
-from app.modules.autonomous_engineering.application import status_adapters
+from engineering_module.application import status_adapters
 
 
 def test_ollama_status_uses_module_owned_metadata_and_probe_adapters(monkeypatch):

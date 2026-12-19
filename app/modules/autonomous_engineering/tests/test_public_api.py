@@ -1,4 +1,4 @@
-from app.modules.autonomous_engineering import (
+from engineering_module import (
     BrokerSetupError,
     PreflightError,
     has_open_autonomous_pr,
