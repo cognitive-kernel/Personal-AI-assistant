@@ -1,10 +1,12 @@
 # وضعیت جاری پروژه — بازبینی 2026-12-19
 
-> این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
+> این بخش snapshot فعلی است؛ جزئیات قدیمی‌تر در تاریخچه پایین سند نگهداری شده‌اند.
 
-**مبنای کد جاری:** `main` در commit `6d633bec789b683542b0e9da83531e9acd44e8e1` (ادغام PR #1045). آخرین به‌روزرسانی مستندات پس از ثبت این snapshot در تاریخچه commitهای main قابل مشاهده است.
+**مبنای کد جاری:** `main` در commit `cb7923ac4aaafe4b542823d0fb90a2062544b2d2` (ادغام PR #1046).
 
-**وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
+**وضعیت استقلال:** **۰ از ۱۷ ماژول** از نظر عملیاتی تأیید شده‌اند. هر ۱۷ فایل `module.toml` هنوز `standalone=false` دارند. تست بسته مستقل و clean-install به‌تنهایی معیار استقلال عملیاتی کامل نیستند.
+
+تا تکمیل استقلال عملیاتی همه ۱۷ ماژول و ادغام تغییراتشان در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
 ## آخرین تغییرات ادغام‌شده
 
@@ -20,16 +22,64 @@
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
 | #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
 | #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
-| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
-| #1045 | اعتبارسنجی دقیق Migration Ledger و Schema در Cloud Quota، تشخیص drift و rollback اتمیک | ادغام‌شده |
+| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمی | ادغام‌شده |
+| #1045 | اعتبارسنجی دقیق Migration Ledger و Schema در Cloud Quota، تشخیص drift و rollback اتمی | ادغام‌شده |
+| #1046 | اعتبارسنجی ساختار Migration Ledger در Cloud Resources | ادغام‌شده |
 
-## وضعیت PRهای باز
+## وضعیت PR باز
 
-- PR [#1046 — اعتبارسنجی ساختار Migration Ledger در Cloud Resources](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1046) باز است و هنوز ادغام نشده.
-- CI هدفمند PR #1046: Cloud Resources Standalone Linux/Windows، Tests، Module Isolation Audit، Dependency Audit و تست‌های مستقل Cloud Resources، Cloud Quota، Research، Task Runtime و Legacy schema registry Host orchestration موفق شده‌اند.
-- CodeQL و Browser E2E در آخرین بررسی هنوز در حال اجرا بودند؛ تا تکمیل هر دو، PR ادغام نمی‌شود.
-- PR #1045 و PR #1044 ادغام شده‌اند؛ کنترل‌های هدفمند روی head هر دو سبز بودند. CI پس از merge برای SHAهای ادغام‌شده در زمان ثبت این snapshot run قابل مشاهده نداشت و موفق فرض نمی‌شود.
-- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
+- PR [#1047 — اعتبارسنجی ساختار Migration Ledger در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1047) باز است؛ تست‌های Linux/Windows، تست‌های مستقل وابستگی‌ها، CodeQL، Browser E2E و Dependency Audit در حال اجرا هستند. ادغام فقط پس از موفقیت کنترل‌های مرتبط انجام می‌شود.
+- PR #1046 با commit `cb7923ac4aaafe4b542823d0fb90a2062544b2d2` ادغام شد. روی head PR همه کنترل‌های هدفمند شامل Platform/Cloud Resources Standalone، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و Tests موفق بودند.
+- CI پس از merge برای PR #1046: تست‌های هدفمند Cloud Resources و Task Runtime در Linux/Windows، Independent Module Tests انتخاب‌شده، Dependency Audit و Tests موفق شدند؛ Full Test Suite و Full Project Acceptance skipped ماندند. در زمان این snapshot، CodeQL و Browser E2E پس از merge هنوز در حال اجرا بودند.
+- workflow مستقل `autonomous-codex-engineering` پس از push با failure پایان یافت؛ علت از شواهد موجود مشخص نیست و این failure به تست‌های ماژول نسبت داده نمی‌شود.
+- بازبینی Codex برای PR #1046 به علت اتمام سهمیه انجام نشد؛ این مورد تأیید بازبینی مستقل نیست.
+- Full Test Suite و Full Project Acceptance عمداً اجرا نمی‌شوند.
+
+## وضعیت استقلال و کارهای باقی‌مانده
+
+| ماژول | وضعیت | مهم‌ترین مانع باقیمانده |
+|---|---|---|
+| ai_learning | در حال انجام | Host/legacy schema cutover، browser/worker recovery و بازبینی مستقل امنیت #52 |
+| autonomous_engineering | در حال انجام | استقلال orchestration و state/checkpoint lifecycle |
+| chat | در حال انجام | انتقال مالکیت conversation schema و Host cutover |
+| cloud_quota | در حال انجام | Host consumer، migration/rollback و تکمیل پذیرش provider CLI |
+| cloud_resources | در حال انجام | قراردادهای HTTP و Host consumer cutover |
+| experience | در حال انجام | قراردادهای Sandbox/Task Runtime و Host route/DB integration |
+| knowledge | در حال انجام | انتقال داده، migration/rollback و مالکیت task |
+| learning | در حال انجام | رفع موانع Legacy Schema، task ownership و reviewer contract |
+| llm_runtime | در حال انجام | provider integration، compatibility adapter و امنیت |
+| platform_adapters | در حال انجام | consumer compatibility و پذیرش واقعی PowerShell در Windows؛ سخت‌سازی Ledger در PR #1047 |
+| programming | در حال انجام | استقلال ابزارها و قراردادهای Sandbox |
+| quality | در حال انجام | Host consumer و evaluation/integration |
+| research | در حال انجام | Host/peer integration و بازبینی SSRF/DNS/redirect/TLS |
+| sandbox | در حال انجام | Task Runtime lease/checkpoint و Docker acceptance |
+| self_improvement | در حال انجام | جداسازی UI/Host composition و Docker consent/acceptance |
+| storage | در حال انجام | تمرین عملیاتی Backup/Restore/Rollback |
+| task_runtime | در حال انجام | پذیرش Windows واقعی، multi-worker و end-to-end contracts |
+
+### کارهای سطح پروژه که هنوز بسته نشده‌اند
+
+1. اثبات استقلال عملیاتی، lifecycle، shutdown/cancellation/timeout و recovery برای هر ۱۷ ماژول.
+2. تکمیل مالکیت مستقل Schema، Migration، انتقال داده و rollback.
+3. تکمیل Host cutover و قراردادهای ارتباطی نسخه‌دار و قابل بازگشت.
+4. پذیرش واقعی Windows، multi-worker و crash/restart روی میزبان هدف.
+5. تمرین staging برای Backup/Restore/Rollback.
+6. بازبینی امنیتی مستقل Issue #52؛ اصلاح loopback در #1035 جایگزین reviewer مستقل نیست.
+7. تکمیل UI و بازبینی دستی RTL/LTR، صفحه‌کلید، کنتراست و Screen Reader.
+8. ارزیابی زنده مدل‌ها و داوری انسانی کیفیت پاسخ.
+9. فعال‌سازی و راستی‌آزمایی Branch Protection و Required Status Checks؛ آخرین وضعیت API در زمان این بازبینی `main.protected=false` است.
+10. تکمیل معیارهای پذیرش Issue #290.
+
+### سیاست تست قطعی
+
+- تغییر ماژول: تست همان ماژول و وابستگی‌های مستقیم.
+- تغییر مشترک: تست تمام مصرف‌کنندگان و قراردادهای ارتباطی مرتبط.
+- تغییر دیتابیس: Migration، سازگاری Schema، انتقال داده و rollback/integration مرتبط.
+- تغییر امنیتی: تست امنیتی و regression همان مرز.
+- تست‌های مستقل ماژول‌ها می‌توانند موازی اجرا شوند.
+- **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام تغییرات مربوطه در main اجرا نمی‌شوند.**
+
+---
 
 ## وضعیت PR #1042 و CI
 
