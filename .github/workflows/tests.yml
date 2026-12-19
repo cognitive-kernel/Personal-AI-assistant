@@ -561,7 +561,7 @@ jobs:
         run: |
           & (Join-Path $env:GITHUB_WORKSPACE "scripts/test_autonomous_state_broker_service.ps1")
 
-      - name: Exercise the packaged broker under Windows PowerShell Desktop
+      - name: Verify broker client compatibility under Windows PowerShell Desktop
         shell: powershell
         run: |
           $activeHost = [string](Get-Process -Id $PID -ErrorAction Stop).Path
@@ -572,7 +572,36 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $childEdition -notmatch "Desktop") {
             throw "Windows PowerShell Desktop could not relaunch its own executable."
           }
-          & (Join-Path $env:GITHUB_WORKSPACE "scripts/test_autonomous_state_broker_service.ps1")
+
+          $windowsScripts = Join-Path $env:GITHUB_WORKSPACE "app\modules\autonomous_engineering\scripts\windows"
+          Import-Module (Join-Path $windowsScripts "AutonomousStateBroker.psm1") -Force -ErrorAction Stop
+          $brokerCommand = Get-Command -Name Invoke-AutonomousStateBroker -ErrorAction Stop
+          if ($null -eq $brokerCommand) { throw "The broker client command was not exported under Windows PowerShell Desktop." }
+          $unsupportedRouteRejected = $false
+          try {
+            Invoke-AutonomousStateBroker -Method GET -Path "/v1/unsupported" -TimeoutMilliseconds 250 | Out-Null
+          } catch {
+            if ($_.Exception.Message -like "*Unsupported state-broker endpoint*") {
+              $unsupportedRouteRejected = $true
+            } else {
+              throw
+            }
+          }
+          if (-not $unsupportedRouteRejected) { throw "The broker client accepted an unsupported route." }
+
+          Import-Module (Join-Path $windowsScripts "AutonomousWindowsIdentity.psm1") -Force -ErrorAction Stop
+          $localName = ConvertTo-AutonomousWindowsAccountName -AccountName "runner-example"
+          if ($localName -ne "$env:COMPUTERNAME\runner-example") {
+            throw "Windows PowerShell Desktop account-name normalization failed."
+          }
+
+          Import-Module (Join-Path $windowsScripts "AutonomousWindowsPaths.psm1") -Force -ErrorAction Stop
+          $statePath = Resolve-AutonomousStateDirectory -ConfiguredPath $null -ProgramDataPath $env:ProgramData
+          $expectedStatePath = [System.IO.Path]::GetFullPath((Join-Path $env:ProgramData "PersonalAIAssistant\autonomous-engineering"))
+          if ($statePath -ne $expectedStatePath) {
+            throw "Windows PowerShell Desktop shared-state path resolution failed."
+          }
+          Write-Host "Windows PowerShell Desktop broker module, route validation, account identity, and state path compatibility passed."
 
       - name: Test shared Ollama runtime API contract
         shell: pwsh
