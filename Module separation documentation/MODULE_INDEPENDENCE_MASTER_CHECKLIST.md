@@ -581,7 +581,7 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] تست اختصاصی Task Runtime روی Linux و Windows موفق شد.
 - [x] به‌دلیل تغییر workflow مشترک CI، تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده اجرا شدند و همگی موفق بودند.
 - [x] Dependency Audit، Module Isolation Audit، CodeQL، Browser E2E، تست‌های اصلی انتخاب‌شده و Windows storage regressions موفق شدند.
-- [ ] پذیرش supervisor در میزبان واقعی، multi-worker crash/restart، بازیابی lease/checkpoint و Host handler cutover هنوز باز است.
+- [ ] پذیرش supervisor در میزبان واقعی، multi-worker crash/restart، بازیابی lease/checkpoint در شرایط واقعی و پذیرش Windows target-host هنوز باز است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
 - [ ] همه manifestها همچنان `standalone = false` دارند؛ موفقیت clean-install و تست‌های ایزوله به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند و تا پذیرش استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
