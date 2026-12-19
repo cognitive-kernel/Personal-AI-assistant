@@ -77,7 +77,7 @@ def test_restore_remains_compatible_with_legacy_backup_formats(
     cloud_path = tmp_path / "cloud.sqlite3"
     _database(settings, "settings")
     _database(learning, "learning")
-    _database(cloud_path, "cloud")
+    _database(cloud_path, "cloud_resources")
     kwargs = {"cloud_resources_path": cloud_path} if cloud else {}
     backup = tmp_path / f"legacy-v{expected_version}"
     manifest = backup_databases(settings, learning, backup, **kwargs)
