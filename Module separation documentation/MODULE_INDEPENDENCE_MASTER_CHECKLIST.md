@@ -548,7 +548,7 @@
 | sandbox | Task Runtime lease/checkpoint contract و consent migration |
 | self_improvement | Host UI composition، Sandbox consent و Docker operational acceptance |
 | storage | consumer backup/restore و migration integration |
-| task_runtime | process supervisor، multi-worker crash/restart، lease recovery و Host handler cutover |
+| task_runtime | supervisor در PR #1022 ادغام شد؛ پذیرش cross-process و multi-worker crash/restart، بازیابی lease/checkpoint در میزبان واقعی و operational acceptance حالت external باقی است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند |
 
 ## کنترل‌های مشترک لازم برای اعلام استقلال
 
