@@ -1,4 +1,4 @@
-from app.modules.research import api
+from research import api
 
 
 def test_research_public_api_exposes_module_owned_clients_and_routes_lazily():

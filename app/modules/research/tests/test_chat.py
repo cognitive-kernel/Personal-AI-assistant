@@ -1,4 +1,4 @@
-from app.modules.research.application import chat
+from research.application import chat
 
 
 def test_research_chat_degrades_without_host_or_model_configuration(monkeypatch):
