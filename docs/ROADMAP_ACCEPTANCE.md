@@ -1,3 +1,17 @@
+# وضعیت جاری پروژه — 2026-12-19
+
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `d13f0ec47667731a1d897d7d7ef9de52302ed969` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+
+## 2026-12-19 — PR #1022 ادغام شد
+
+- PR #1022، افزودن external worker process supervisor برای Task Runtime، با موفقیت در main ادغام شد؛ merge SHA: `d13f0ec47667731a1d897d7d7ef9de52302ed969`.
+- exact-head CI موفق: ۱۷ ماژول مستقل و Host Compositionهای انتخاب‌شده، Task Runtime Linux/Windows، Windows storage regressions، Browser E2E، Dependency Audit، Module Isolation Audit و CodeQL.
+- Full Test Suite و Full Project Acceptance اجرا نشدند و عمداً skipped باقی ماندند.
+- استقلال عملیاتی همه ماژول‌ها، پذیرش میزبان هدف، بازبینی امنیتی مستقل، live-model/human evaluation، accessibility دستی و staging restore/rollback هنوز gateهای باز هستند.
+- تمام manifestها همچنان `standalone=false` هستند.
+
+---
+
 ## 2026-11-23 — Autonomous Engineering UI local-readiness addendum
 
 - main baseline: 31349a99b197fe702e11e8a5dd53d52ba924575c.
