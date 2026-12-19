@@ -27,7 +27,7 @@ base_path = "/api/tasks"
 entrypoint = "task_runtime.api.create_app"
 router_entrypoint = "task_runtime.api.create_router"
 contract_version = 1
-endpoints = ["GET /health", "POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
+endpoints = ["GET /api/tasks/health", "POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "TASK_RUNTIME_API_TOKEN"
 
