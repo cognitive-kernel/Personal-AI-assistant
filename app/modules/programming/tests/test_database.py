@@ -88,3 +88,30 @@ def test_failed_migration_rolls_back_without_losing_existing_run_history(tmp_pat
         ).fetchone() is None
         assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+
+@pytest.mark.parametrize(
+    "tamper_sql",
+    [
+        "ALTER TABLE module_schema_migrations ADD COLUMN unexpected TEXT",
+        "CREATE INDEX unexpected_migration_index ON module_schema_migrations(checksum)",
+        (
+            "CREATE TRIGGER unexpected_migration_trigger "
+            "AFTER INSERT ON module_schema_migrations BEGIN SELECT 1; END"
+        ),
+    ],
+)
+def test_programming_rejects_migration_ledger_schema_drift(
+    tmp_path, monkeypatch, tamper_sql
+):
+    from programming.schema import MIGRATIONS
+
+    path = tmp_path / "ledger-drift.sqlite3"
+    monkeypatch.setenv("PROGRAMMING_DB_PATH", str(path))
+    initialize_store(MIGRATIONS)
+    with sqlite3.connect(path) as conn:
+        conn.execute(tamper_sql)
+
+    with pytest.raises(
+        ModuleDatabaseError, match="migration history schema is incompatible"
+    ):
+        initialize_store(MIGRATIONS)
