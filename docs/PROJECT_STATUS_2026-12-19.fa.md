@@ -1,9 +1,87 @@
-# وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
+# وضعیت جاری پروژه — بازبینی 2026-12-19
 
-**مبنای بررسی جاری:** شاخه `main` در commit `ca315effb00c5b71905ec3fb17e5fab4c4645c50`؛ این commit فقط سند وضعیت را به‌روزرسانی کرده و هیچ کد اجرایی یا schema را تغییر نداده است. آخرین تغییر کد همچنان commit `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032) است.
-**وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
+> این بخش، snapshot معتبرتر از گزارش‌های تاریخی پایین صفحه است. هر بخش قدیمی‌تر، وضعیت را در زمان ثبت خودش نشان می‌دهد و نباید با وضعیت فعلی main اشتباه گرفته شود.
 
-این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
+**مبنای کد جاری:** شاخه `main` در commit `5f3a833490ef30764c7beb993b8f0f0314d4d106` (ادغام PR #1040).
+
+**وضعیت کلی:** پروژه هنوز برای انتشار نهایی آماده نیست. استقلال عملیاتی تأییدشده: **۰ از ۱۷ ماژول**. هر ۱۷ manifest همچنان `standalone=false` دارند. ۱۷/۱۷ clean-install مستقل به‌تنهایی معیار استقلال عملیاتی نیست.
+
+## آخرین تغییرات ادغام‌شده
+
+| PR | تغییر | نتیجه |
+|---|---|---|
+| #1034 | اعتبارسنجی fail-closed ساختار Migration Ledger در Storage و regressionهای آن | ادغام‌شده |
+| #1035 | محدودکردن endpointهای Ollama به loopback برای HTTP و HTTPS | ادغام‌شده |
+| #1036 | تست مستقل کشف PowerShell و capability probe روی Windows/Linux | ادغام‌شده |
+| #1037 | حفظ محیط تزریق‌شده خالی در Platform Adapters | ادغام‌شده |
+| #1038 | سخت‌سازی اعتبارسنجی authority هدر Host در Cloud Quota API | ادغام‌شده |
+| #1039 | regression test برای timeout کلاینت OCI | ادغام‌شده |
+| #1040 | اصلاح newline واقعی در config موقت تست OCI | ادغام‌شده؛ commit بالا |
+
+## وضعیت CI پس از ادغام PR #1040
+
+- Tests: موفق؛ تست‌های Full Test Suite عمداً اجرا نشدند.
+- Independent Module Tests: موفق؛ Cloud Quota، Cloud Resources و Legacy schema registry Host orchestration انتخاب‌شده موفق شدند؛ Full project acceptance عمداً skipped.
+- Cloud Quota Standalone: Linux و Windows موفق.
+- Task Runtime Standalone: Linux و Windows موفق.
+- Dependency Audit: موفق.
+- CodeQL و Browser E2E: در آخرین بررسی هنوز در حال اجرا بودند؛ نتیجه نهایی هنوز ثبت نشده است.
+- workflow خودکار `autonomous-codex-engineering` یک failure جداگانه داشت؛ علت از داده‌های قابل دسترس مشخص نشد و به تست‌های پروژه نسبت داده نمی‌شود.
+- Codex review برای PRهای اخیر به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه تأیید review است و نه failure تست کد.
+
+## PR باز فعلی
+
+- [PR #1041 — پوشش خطای شروع CLI در Kaggle و جداسازی محیط](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1041) باز است.
+- تغییر فقط در تست‌های adapter ماژول Cloud Quota است: پوشش تبدیل `OSError` به خطای امن و اثبات انتقال credential مجاز بدون نشت متغیر محیطی نامرتبط.
+- هیچ runtime، schema، migration یا داده پایدار تغییر نکرده است.
+- تست‌های هدفمند PR در حال اجرا هستند؛ تا سبزشدن همه کنترل‌های لازم ادغام نمی‌شود.
+
+## وضعیت استقلال و کارهای باقی‌مانده
+
+| ماژول | وضعیت | مهم‌ترین مانع باقیمانده |
+|---|---|---|
+| ai_learning | در حال انجام | Host/legacy schema cutover، recovery مرورگر/worker و بازبینی مستقل امنیت #52 |
+| autonomous_engineering | در حال انجام | استقلال orchestration و lifecycle وضعیت/checkpoint |
+| chat | در حال انجام | انتقال مالکیت conversation schema و Host cutover |
+| cloud_quota | در حال انجام | Host consumer، migration rollback و پذیرش کامل provider CLI |
+| cloud_resources | در حال انجام | قراردادهای HTTP بین‌ماژولی و Host consumer cutover |
+| experience | در حال انجام | قراردادهای Sandbox/Task Runtime و Host route/DB integration |
+| knowledge | در حال انجام | انتقال داده، migration/rollback و مالکیت task |
+| learning | در حال انجام | Host legacy cutover، task ownership و قرارداد reviewer |
+| llm_runtime | در حال انجام | provider integration، compatibility adapter و امنیت |
+| platform_adapters | در حال انجام | consumer compatibility و پذیرش واقعی PowerShell روی Windows |
+| programming | در حال انجام | قراردادهای مستقل ابزارها و مرز عدم اجرای ناخواسته کد |
+| quality | در حال انجام | Host consumer و پذیرش evaluation/integration |
+| research | در حال انجام | Host/peer integration و بازبینی SSRF/DNS/redirect/TLS |
+| sandbox | در حال انجام | Task Runtime lease/checkpoint contract و Docker acceptance |
+| self_improvement | در حال انجام | جداسازی UI/Host composition و Docker consent/acceptance |
+| storage | در حال انجام | تمرین عملیاتی Backup/Restore/Rollback و پذیرش روی میزبان هدف |
+| task_runtime | در حال انجام | پذیرش Windows واقعی، multi-worker و end-to-end task contracts |
+
+### کارهای سطح پروژه که هنوز بسته نشده‌اند
+
+1. اثبات lifecycle، shutdown/cancellation/timeout و recovery مستقل برای هر ۱۷ ماژول.
+2. تکمیل مالکیت مستقل Schema، Migration، انتقال داده، backup/restore و rollback.
+3. تکمیل Host cutover و قراردادهای ارتباطی نسخه‌دار و قابل بازگشت.
+4. پذیرش واقعی Windows، multi-worker و crash/restart روی میزبان هدف.
+5. تمرین staging برای Backup/Restore/Rollback.
+6. بازبینی امنیتی مستقل Issue #52؛ اصلاح کد Ollama جایگزین reviewer مستقل نیست.
+7. تکمیل UI و بازبینی دستی RTL/LTR، صفحه‌کلید، کنتراست و Screen Reader.
+8. ارزیابی زنده مدل‌ها و داوری انسانی کیفیت پاسخ.
+9. فعال‌سازی و راستی‌آزمایی Branch Protection و Required Status Checks؛ در آخرین snapshot ثبت‌شده `main.protected=false` بوده است.
+
+### سیاست تست قطعی
+
+- تغییر ماژول: تست همان ماژول و وابستگی‌های مستقیم.
+- تغییر مشترک: تست تمام مصرف‌کنندگان و قراردادهای ارتباطی مرتبط.
+- تغییر دیتابیس: Migration، سازگاری Schema، انتقال داده و rollback/integration مرتبط.
+- تغییر امنیتی: تست‌های امنیتی و regressionهای همان مرز.
+- تست‌های مستقل ماژول‌ها می‌توانند موازی اجرا شوند.
+- **Full Test Suite و Full Project Acceptance تا زمانی که استقلال عملیاتی هر ۱۷ ماژول اثبات و تغییرات مربوطه در main ادغام نشده‌اند اجرا نمی‌شوند.** این سیاست در workflowها نیز رعایت شده است.
+
+---
+
+## تاریخچه snapshotهای قبلی
 
 ## 1. وضعیت GitHub و آخرین تغییر
 
