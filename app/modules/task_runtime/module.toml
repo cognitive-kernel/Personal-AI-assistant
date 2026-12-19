@@ -20,6 +20,7 @@ environment = "TASK_RUNTIME_DB_PATH"
 default = "~/.task-runtime/task_runtime.sqlite3"
 owned = true
 migration_table = "module_schema_migrations"
+schema_version = 1
 
 [api]
 base_path = "/api/tasks"

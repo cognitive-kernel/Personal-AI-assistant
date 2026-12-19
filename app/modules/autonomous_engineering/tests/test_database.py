@@ -49,3 +49,17 @@ def test_autonomous_engineering_database_rejects_changed_migration_checksum(tmp_
 def test_autonomous_engineering_default_database_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("AUTONOMOUS_ENGINEERING_DB_PATH", raising=False)
     assert database_path().name == "autonomous_engineering.sqlite3"
+
+
+def test_autonomous_engineering_schema_version_zero_has_no_registered_migrations(tmp_path, monkeypatch):
+    path = tmp_path / "empty-schema.sqlite3"
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_DB_PATH", str(path))
+    initialize_store()
+    with connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM module_schema_migrations").fetchone()[0] == 0
+        tables = {
+            row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+    assert tables == {"module_schema_migrations"}
