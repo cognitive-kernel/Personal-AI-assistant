@@ -1,13 +1,14 @@
 from __future__ import annotations
 
+import http.client
 import socket
 import urllib.request
 
 import pytest
 
-from app.ai_learning import service
-from app.ai_learning.db import connection, initialize_store
-from app.pinned_http import PinnedHTTPHandler, PinnedHTTPSHandler
+from ai_learning.application import service
+from ai_learning.infrastructure.database.store import connection, initialize_store
+from ai_learning.adapters.network import PinnedHTTPHandler, PinnedHTTPSHandler
 
 
 @pytest.fixture
@@ -193,3 +194,95 @@ def test_unapproved_topic_cannot_publish_even_reviewed_content(isolated_store):
     with pytest.raises(ValueError, match="Topic must be approved"):
         service.publish_content(version["id"])
     assert service.search_knowledge("محتوایی معتبر")["count"] == 0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://@example.com/docs",
+        "https://user:@example.com/docs",
+        "https://example.com:/docs",
+        "https://[fe80::1%25eth0]/docs",
+    ],
+)
+def test_source_check_rejects_empty_authority_components_and_ipv6_zones_before_dns(
+    isolated_store, monkeypatch, url
+):
+    course = service.create_course(title="Malformed source authority")
+    topic = service.add_topic(course["id"], "URL authority validation")
+    service.decide_topics([topic["id"]], "approved")
+    lesson = service.create_lesson(topic["id"], "Malformed source")
+    version = service.add_content_version(lesson["id"], "# Malformed source\\n\\nURL validation regression.")
+    with connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO sources(content_version_id,title,url,publisher,source_type,validation_status)
+               VALUES(?,?,?,?,?,'unverified')""",
+            (version["id"], "Malformed source", url, "example.com", "test"),
+        )
+        source_id = int(cursor.lastrowid)
+
+    monkeypatch.setattr(
+        service.socket,
+        "getaddrinfo",
+        lambda *_args, **_kwargs: pytest.fail("invalid authority must be rejected before DNS"),
+    )
+    with pytest.raises(ValueError, match="HTTP/HTTPS"):
+        service.check_content_source(source_id)
+
+
+def test_source_check_does_not_persist_raw_dns_exception_details(isolated_store, monkeypatch):
+    course = service.create_course(title="Private diagnostics")
+    topic = service.add_topic(course["id"], "DNS error redaction")
+    service.decide_topics([topic["id"]], "approved")
+    lesson = service.create_lesson(topic["id"], "DNS diagnostics")
+    version = service.add_content_version(lesson["id"], "# DNS diagnostics\\n\\nRedaction regression.")
+    with connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO sources(content_version_id,title,url,publisher,source_type,validation_status)
+               VALUES(?,?,?,?,?,'unverified')""",
+            (version["id"], "DNS diagnostics", "https://diagnostic.example/docs", "diagnostic.example", "test"),
+        )
+        source_id = int(cursor.lastrowid)
+
+    monkeypatch.setattr(
+        service.socket,
+        "getaddrinfo",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(socket.gaierror(-2, "SENSITIVE-DNS-DETAIL")),
+    )
+    result = service.check_content_source(source_id)
+    assert result["validation_status"] == "rejected"
+    assert "gaierror" in result["excerpt"]
+    assert "SENSITIVE-DNS-DETAIL" not in result["excerpt"]
+
+
+def test_source_check_does_not_persist_raw_http_exception_details(isolated_store, monkeypatch):
+    course = service.create_course(title="Private HTTP diagnostics")
+    topic = service.add_topic(course["id"], "HTTP error redaction")
+    service.decide_topics([topic["id"]], "approved")
+    lesson = service.create_lesson(topic["id"], "HTTP diagnostics")
+    version = service.add_content_version(lesson["id"], "# HTTP diagnostics\\n\\nRedaction regression.")
+    with connection() as conn:
+        cursor = conn.execute(
+            """INSERT INTO sources(content_version_id,title,url,publisher,source_type,validation_status)
+               VALUES(?,?,?,?,?,'unverified')""",
+            (version["id"], "HTTP diagnostics", "https://diagnostic.example/docs", "diagnostic.example", "test"),
+        )
+        source_id = int(cursor.lastrowid)
+
+    monkeypatch.setattr(
+        service.socket,
+        "getaddrinfo",
+        lambda *_args, **_kwargs: [
+            (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))
+        ],
+    )
+
+    class FailingOpener:
+        def open(self, *_args, **_kwargs):
+            raise http.client.InvalidURL("SENSITIVE-HTTP-DETAIL")
+
+    monkeypatch.setattr(service, "build_opener", lambda *_args, **_kwargs: FailingOpener())
+    result = service.check_content_source(source_id)
+    assert result["validation_status"] == "rejected"
+    assert "InvalidURL" in result["excerpt"]
+    assert "SENSITIVE-HTTP-DETAIL" not in result["excerpt"]
