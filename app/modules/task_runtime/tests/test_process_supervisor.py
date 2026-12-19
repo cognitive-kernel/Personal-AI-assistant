@@ -170,3 +170,10 @@ def test_supervisor_stops_child_when_shutdown_is_requested():
 
     assert result == 0
     assert child.stopped is True
+
+
+def test_supervisor_console_script_is_registered_in_distribution_metadata():
+    from importlib.metadata import entry_points
+
+    scripts = {entry.name for entry in entry_points(group="console_scripts")}
+    assert "task-runtime-supervisor" in scripts
