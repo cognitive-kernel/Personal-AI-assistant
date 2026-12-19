@@ -1,3 +1,13 @@
+## 2026-12-19 — PR #1023: وضعیت پروژه در main منتشر شد
+
+- PR #1023 با عنوان `docs: publish current project status and acceptance backlog` پس از موفقیت CI دامنه مستندات ادغام شد.
+- exact head: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
+- checkهای لازم: Dependency Audit، CodeQL، تست documentation-only، Markdown/link validation، import-cycle guard و Change-Based scope test همگی موفق.
+- Full Test Suite اجرا نشد؛ package/bootstrap jobs که به docs-only تغییر مربوط نبودند skipped ماندند.
+- وضعیت جاری مخزن هنگام ثبت: بدون PR باز؛ Issueهای #290، #52 و #769 باز و پذیرش‌های بیرونی/استقلال عملیاتی همچنان معوق‌اند.
+
+---
+
 ## 2026-12-19 — PR #1022 ادغام شد: Task Runtime external process supervisor
 
 - PR #1022 در main ادغام شد؛ merge SHA: `d13f0ec47667731a1d897d7d7ef9de52302ed969`.

@@ -1,6 +1,15 @@
 # وضعیت جاری پروژه — 2026-12-19
 
-> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `d13f0ec47667731a1d897d7d7ef9de52302ed969` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+## 2026-12-19 — PR #1023 ادغام شد و snapshot به‌روز شد
+
+- PR #1023 (`docs: publish current project status and acceptance backlog`) با موفقیت در `main` ادغام شد.
+- exact head بررسی‌شده: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit جاری: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
+- Dependency Audit، CodeQL، job تست مستندات، Markdown link validation، import-cycle guard و Change-Based scope test موفق شدند.
+- تست‌های package/bootstrap غیرمرتبط با docs-only تغییر، skipped شدند؛ Full Test Suite نیز عمداً اجرا نشد.
+- در زمان این snapshot هیچ PR بازی در مخزن وجود نداشت. Issueهای #290، #52 و #769 همچنان بازند.
+
+
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `8e552c7673672b9725a0818d85ff9bba5d4d553b` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
 
 ## 2026-12-19 — PR #1022 ادغام شد
 
