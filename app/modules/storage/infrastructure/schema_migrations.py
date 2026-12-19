@@ -241,6 +241,34 @@ def _has_history_table(connection: sqlite3.Connection) -> bool:
     ).fetchone() is not None
 
 
+def _validate_history_table(connection: sqlite3.Connection) -> None:
+    """Reject drift in the migration ledger itself before trusting its contents."""
+    row = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+        (_HISTORY_TABLE,),
+    ).fetchone()
+    expected_sql = """
+        CREATE TABLE schema_migrations (
+            version INTEGER PRIMARY KEY CHECK(version > 0),
+            migration_id TEXT NOT NULL UNIQUE,
+            checksum TEXT NOT NULL CHECK(length(checksum) = 64),
+            baseline_fingerprint TEXT,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """
+    if row is None or not row[0] or _normalize_sql(row[0]) != _normalize_sql(expected_sql):
+        raise MigrationError("Migration history schema is incompatible; manual review is required.")
+    unexpected_objects = connection.execute(
+        """
+        SELECT type, name FROM sqlite_master
+        WHERE tbl_name=? AND type IN ('index', 'trigger') AND sql IS NOT NULL
+        """,
+        (_HISTORY_TABLE,),
+    ).fetchall()
+    if unexpected_objects:
+        raise MigrationError("Migration history schema is incompatible; manual review is required.")
+
+
 def _create_history_table(connection: sqlite3.Connection) -> None:
     connection.execute(
         """
@@ -355,11 +383,7 @@ class MigrationRunner:
                 "Database has schema but no migration history; fingerprint and explicitly baseline it first."
             )
         if history_exists:
-            history_columns = {
-                row[1] for row in connection.execute("PRAGMA table_info(schema_migrations)").fetchall()
-            }
-            if not {"version", "migration_id", "checksum", "baseline_fingerprint"} <= history_columns:
-                raise MigrationError("Migration history schema is incompatible; manual review is required.")
+            _validate_history_table(connection)
             rows = connection.execute(
                 "SELECT version, migration_id, checksum, baseline_fingerprint "
                 "FROM schema_migrations ORDER BY version"
