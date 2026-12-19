@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای بررسی:** شاخه `main`، commit `8e552c7673672b9725a0818d85ff9bba5d4d553b` (ادغام PR #1023).
+**مبنای بررسی:** شاخه `main`، commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` (ادغام PR #1025).
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -11,13 +11,28 @@
 - exact-head PR #1023: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
 - Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
 
-- آخرین commit اصلی: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
-- PR #1022 و PR مستندسازی #1023 ادغام شده‌اند؛ در زمان بازبینی جاری PR باز دیگری وجود ندارد.
+- آخرین commit اصلی: `66d362991f508fc5009139a5c2ae54e5d1c8843a`. 
+- PRهای #1022، #1023، #1024 و #1025 ادغام شده‌اند؛ در زمان ثبت این snapshot هیچ PR بازی وجود ندارد.
 - Issueهای باز:
   - [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
   - [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)
   - [#769 — بازاعتبارسنجی کارهای PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769)
 - Issue #769 حاوی snapshot قدیمی 2026-11-17 است؛ جدول PRهای آن نباید بدون مقایسه با main فعلی به‌عنوان backlog قطعی اجرا شود. هر مورد باید با diff فعلی و قابلیت‌های ادغام‌شده تطبیق داده شود.
+
+- PR #1024 با exact head `9817a8300be3f07bf41af8ce989a2e07c9f9ec41` در merge commit `0da8f5e824771f7903e253d5ea7dbecafa21b492` ادغام شد؛ PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در merge commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` ادغام شد.
+- PR #1025 تمام checkهای دامنه تغییر را پاس کرد: تست‌های مستقل ۱۷ ماژول، Host Compositionها، AI Learning standalone در Linux و Windows (هرکدام ۲۴۶ تست)، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Module Isolation Audit. Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
+- خروجی Module Isolation Audit در exact head PR #1025: ۱۸۰۰ فایل tracked، صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر legacy module-to-host edge، صفر module boundary violation و ۱۷ database contract بدون failure؛ ۳۴۴ Host composition edge همچنان نشان‌دهنده وجود composition در سطح Host است، نه استقلال عملیاتی نهایی.
+### بازتطبیق اولیه Issue #769 با main جاری
+- **#744 — حفظ candidateهای متناقض:** مسیر فعلی Learning از حذف مخرب evidence جلوگیری می‌کند؛ lifecycle و تست‌های جدید و ابزار repair برای legacy candidateها در main موجودند. بازیابی رکوردهای قدیمی فقط وقتی ممکن است که evidence/hash معتبر باقی مانده باشد؛ داده‌ای که قبلاً بدون منبع قابل بازیابی پاک شده باشد تضمین‌شده نیست.
+- **#743 — URL parsing و redaction:** اصلاح authority خالی، پورت خالی، IPv6 zone و عدم ذخیره جزئیات خام خطاهای DNS/HTTP در PR #1025 ادغام شد.
+- **#745 — API contract inventory:** ابزار `scripts/export_api_contract_inventory.py` و تست آن در main موجود است و در CI اجرا می‌شود.
+- **#747 — lease/fencing:** تست `tests/test_task_lease_fencing.py` در main وجود دارد؛ پذیرش crash/restart چندفرایندی و بازیابی عملیاتی همچنان جداگانه لازم است.
+- **#766 — Windows provisioning/ACL:** broker و کنترل‌های ACL و تست‌های Windows در معماری فعلی وجود دارند؛ پذیرش روی میزبان واقعی هنوز باز است.
+- **#738 — positive integer API IDs:** تست اختصاصی قدیمی در main فعلی وجود ندارد؛ باید قرارداد routeهای نسخه‌دار ماژول‌ها بررسی و regressionهای `0`، منفی، boolean و ورودی نامعتبر اضافه شوند.
+- **#752 و #758 — محدودیت پاسخ Ollama و جلوگیری از preflight load تکراری:** کد فعلی به ماژول‌ها و scriptهای جدید منتقل شده و نام تست‌های قدیمی در main وجود ندارد؛ تا تکمیل تطبیق implementation و تست معادل، این دو مورد «نیازمند بازاعتبارسنجی» هستند، نه قابلیت قطعیِ مفقود.
+- **#730 — adaptive context:** مسیرهای انتخاب context و تست‌های Ollama/Codex در main فعلی وجود دارند؛ ماتریس دقیق مدل/سخت‌افزار باید در بازبینی مستقل تأیید شود.
+- به‌دلیل divergence شدید branchهای قدیمی از main، هیچ‌یک از PRهای بسته‌شده مستقیماً cherry-pick نمی‌شوند؛ فقط gapهای اثبات‌شده به تغییر تازه منتقل می‌شوند.
+
 - `main.protected=false` است و Required Status Checks در سطح GitHub enforce نمی‌شوند؛ فعال‌سازی Branch Protection نیازمند دسترسی مدیریتی repository است.
 
 ## 2. کارهای انجام‌شده و دارای شواهد
@@ -30,9 +45,18 @@
 | CI مبتنی بر دامنه تغییر | workflow تست، تغییر مسیرها را طبقه‌بندی می‌کند؛ full suite در PRها غیرفعال است؛ تست‌های ماژولی/قراردادی و Windows حساس به تغییر انتخاب می‌شوند. | باید در تغییرات آینده مراقب پوشش dependency graph و مسیرهای ناشناخته بود؛ انتخاب محافظه‌کارانه نباید به کاهش تست منجر شود. |
 | Task Runtime process supervisor | PR #1022 ادغام شد؛ worker خارجی opt-in، health/readiness، loopback-only probe، عدم استفاده از proxy، رد redirect، restart budget/backoff و shutdown/reap اضافه شدند. | پذیرش واقعی روی Windows هدف، multi-worker crash/restart و recovery lease/checkpoint در شرایط واقعی هنوز باز است؛ Host اکنون فقط embedded یا external mode را compose می‌کند و handlerهای in-process و maintenance callbackهای باقیمانده در manifest خالی‌اند. |
 | UI و Browser E2E | Dashboard و مسیرهای اصلی UI، RTL/responsive، کنترل‌های عملیاتی و تست‌های Chromium در repository موجودند. | تست مرورگر جایگزین بازبینی دستی صفحه‌خوان، کنتراست، صفحه‌کلید و پذیرش مالک روی میزبان واقعی نیست. |
-| امنیت شبکه و ورودی | کنترل‌های loopback/Host، Origin/Fetch Metadata، HTTPS/public-IP pinning، محدودیت پاسخ، timeout، proxy isolation و CodeQL در مسیرهای مربوط پیاده‌سازی و CI شده‌اند. | Issue #52 تا بازبینی مستقل و ثبت findings/disposition/retest باز می‌ماند؛ CodeQL سبز به معنی zero findings نیست. |
+| امنیت شبکه و ورودی | کنترل‌های loopback/Host، Origin/Fetch Metadata، HTTPS/public-IP pinning، محدودیت پاسخ، timeout، proxy isolation و CodeQL در مسیرهای مربوط پیاده‌سازی و CI شده‌اند؛ URL authority validation و redaction خطاهای شبکه در AI Learning نیز در PR #1025 اصلاح شد. | Issue #52 تا بازبینی مستقل و ثبت findings/disposition/retest باز می‌ماند؛ CodeQL سبز به معنی zero findings نیست. |
 | Task durability و recovery | قراردادهای task، lease/fencing، محدودیت payload/checkpoint/result و چندین regression در main وجود دارند. | crash/restart چندفرایندی، بازیابی واقعی روی میزبان هدف و soak هنوز نیازمند evidence هستند. |
 | Backup/restore | تست‌های integrity و snapshot در CI وجود دارند. | تمرین واقعی staging restore و rollback توسط اپراتور هنوز تأیید نشده است. |
+
+### شواهد CI مربوط به PR #1025
+- exact head: `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb`؛ merge commit: `66d362991f508fc5009139a5c2ae54e5d1c8843a`.
+- ۱۷/۱۷ تست مستقل ماژول و تمام Host Compositionهای انتخاب‌شده: موفق.
+- AI Learning standalone: ۲۴۶ تست در Linux و ۲۴۶ تست در Windows؛ clean install/core smoke هر دو سیستم‌عامل موفق.
+- Windows storage regressions، Browser E2E، CodeQL، Dependency Audit، Module Isolation Audit و Change-Based test job: موفق.
+- Full Test Suite و Full Project Acceptance عمداً skipped شدند.
+- PR #1025 migration یا schema دیتابیس را تغییر نداد.
+- تغییر CI مالکیت فایل، سند وضعیت پروژه را به Host نسبت داد و regression test برای جلوگیری از بازگشت فایل‌های بدون مالک اضافه کرد.
 
 ### شواهد CI مربوط به PR #1022
 
@@ -51,7 +75,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 
 | ماژول | وضعیت | موارد باقی‌مانده برای استقلال عملیاتی |
 |---|---|---|
-| `ai_learning` | در حال انجام | legacy schema و Host composition؛ قرارداد شبکه Ollama؛ recovery مرورگر/worker؛ اثبات مالکیت داده و cutover |
+| `ai_learning` | در حال انجام | hardening اعتبارسنجی URL منابع در PR #1025 ادغام شد؛ legacy schema و Host composition، قراردادهای Ollama، recovery مرورگر/worker، اثبات مالکیت داده و cutover باقی است؛ بازبینی مستقل امنیتی #52 همچنان باز است |
 | `autonomous_engineering` | در حال انجام | انتقال orchestration و state/checkpoint lifecycle به ports مستقل؛ اثبات اجرای end-to-end و recovery بدون coupling به Host |
 | `chat` | در حال انجام | انتقال legacy conversation schema و audit به migration متعلق به ماژول؛ Host consumer cutover |
 | `cloud_quota` | در حال انجام | CLI در حالت active/unavailable/timeout؛ Host consumer؛ migration rollback؛ امنیت loopback |
