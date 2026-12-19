@@ -54,7 +54,7 @@ Start the worker service with the module-owned `task-runtime-worker` console ent
 
 The Host and worker service MUST use the same absolute queue database and lock paths; do not run them against different queue databases. Module execution continues through manifest-declared versioned HTTP endpoints; no Python callables are transferred between processes.
 
-The module-owned `task-runtime-supervisor` command starts the external worker process and monitors its loopback-only `/health` endpoint. It sends the optional `TASK_RUNTIME_API_TOKEN`, verifies the worker-health contract, restarts an exited or unhealthy process with bounded exponential backoff, enforces a restart budget, requests graceful shutdown, and force-reaps the child after the shutdown timeout.
+The module-owned `task-runtime-supervisor` command starts the external worker process and monitors its loopback-only `/api/tasks/health` endpoint. It sends the optional `TASK_RUNTIME_API_TOKEN`, verifies the worker-health contract, restarts an exited or unhealthy process with bounded exponential backoff, enforces a restart budget, requests graceful shutdown, and force-reaps the child after the shutdown timeout.
 
 Supervisor settings:
 
