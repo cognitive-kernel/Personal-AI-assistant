@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.modules.quality import (
+from answer_quality import (
     DATASET_VERSION,
     DEFAULT_DATASET,
     evaluate_answer_surface,
