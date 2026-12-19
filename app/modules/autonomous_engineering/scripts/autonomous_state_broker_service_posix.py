@@ -23,20 +23,22 @@ from typing import Any
 MAX_REQUEST_BYTES = 16 * 1024
 MAX_RESPONSE_BYTES = 16 * 1024 * 1024
 MAX_WORKERS = 8
-# Direct source execution needs the owning module root; the installed ZIP
-# fallback imports the same module from its self-contained app namespace.
+# Direct execution is used by the OS-managed broker process. Resolve the
+# owning package from this file's location so the same script works from both
+# the source module directory and its installed package, without importing Host.
 try:
     from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 except ImportError:
+    import importlib
+
     _module_root = Path(__file__).resolve().parents[1]
-    if _module_root.name == "engineering_module":
-        sys.path.insert(0, str(_module_root.parent))
-        from engineering_module.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
-    elif (_module_root / "infrastructure").is_dir():
-        sys.path.insert(0, str(_module_root.parents[2]))
-        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
-    else:
-        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    _package_name = _module_root.name
+    if _package_name not in {"autonomous_engineering", "engineering_module"}:
+        raise RuntimeError("Cannot resolve the Autonomous Engineering package root.")
+    sys.path.insert(0, str(_module_root.parent))
+    _state_store = importlib.import_module(f"{_package_name}.infrastructure.state_store")
+    BrokerFailure = _state_store.BrokerFailure
+    RestrictedStateBroker = _state_store.RestrictedStateBroker
 
 class UnixSocketBroker:
     def __init__(self, broker: RestrictedStateBroker, socket_path: Path, *, client_uid: int | None = None):
