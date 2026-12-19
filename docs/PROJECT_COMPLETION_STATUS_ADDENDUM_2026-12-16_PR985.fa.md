@@ -545,3 +545,53 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 - تا زمانی که استقلال عملیاتی تمام ۱۷ ماژول اثبات و تغییرات نهایی آن‌ها در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند.
 
 PR #1008 هیچ migration تولیدی یا داده کاربری را تغییر نداد؛ تست‌های دیتابیس در محیط‌های موقت اجرا شدند.
+
+
+---
+
+## الحاقیه ۱۶ — وضعیت پس از ادغام PR #1010، 2026-12-19
+
+### پذیرش Research تکمیل شد
+
+- PR #1010 با عنوان `ci(research): add isolated clean-install acceptance` در `main` ادغام شد.
+- Branch: `module/research-clean-install-acceptance`.
+- SHA دقیق بررسی‌شده: `f2b80832f18f1a7b89ba2decf79ee9011510b7ed`.
+- Merge commit: `ee570a0cf555c4d6baf89c89f1e8cdf5b5f2fa33`.
+- چهار تست که از importهای وابسته به Host استفاده می‌کردند به importهای package-owned اصلاح شدند.
+- extra تست در `pyproject.toml` شامل pytest و وابستگی TestClient شد.
+- workflow اختصاصی Research روی Linux و Windows، کپی ماژول خارج از checkout، نصب تست، اجرای تست‌های خود ماژول و smoke نصب core را اجرا می‌کند.
+- تست‌های اختصاصی Research: Linux **۱۰۵ passed** و Windows **۱۰۵ passed**.
+- در هر دو سیستم‌عامل، core clean-install زیر `python -I -S` با دیتابیس SQLite موقت موفق شد؛ importهای Host و وابستگی‌های اختیاری در این smoke حاضر نبودند.
+- Research Host composition و Research در Independent Module Tests موفق شدند.
+- Independent Module Tests تمام ۱۷ ماژول و Host compositionهای مرتبط موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، تست‌های هدفمند repository و Windows Storage/Runtime regressions موفق شدند.
+- CI selector مقدار `full=false` را انتخاب کرد؛ Full Test Suite و Full Project Acceptance اجرا نشدند.
+- هیچ دیتابیس تولیدی یا داده کاربری تغییر نکرد؛ smoke از دیتابیس موقت runner استفاده کرد.
+- `standalone = false` حفظ شد؛ پذیرش clean-install به‌تنهایی استقلال عملیاتی کامل را ثابت نمی‌کند.
+
+### وضعیت پذیرش clean-install ماژول‌ها
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| دارای پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering، chat، programming، research | ۱۳ ماژول؛ استقلال عملیاتی کامل هنوز برای هیچ‌کدام صرفاً با این تست‌ها اثبات نشده است |
+| نیازمند تکمیل/بازبینی پذیرش اختصاصی | llm_runtime، platform_adapters، quality، self_improvement | ۴ ماژول |
+
+**جزئیات چهار مورد باقی‌مانده:**
+
+- **LLM Runtime:** workflow مستقل Linux/Windows از قبل وجود دارد؛ اجرای پذیرش روی main جاری، بازبینی بسته‌بندی و تأیید smoke core و قراردادها باید به‌عنوان شواهد رسمی ثبت شود.
+- **Platform Adapters:** workflow مستقل Linux/Windows از قبل وجود دارد؛ پذیرش نهایی و بررسی وابستگی‌ها/CLI و پایداری محیطی باید روی main جاری تأیید شود.
+- **Quality:** workflow فعلی Windows-only است؛ پذیرش Linux و آزمون‌های نصب خارج از checkout و core package لازم است.
+- **Self Improvement:** workflow فعلی Windows-only است؛ پذیرش Linux و بررسی core package و قراردادهای GitHub/Host لازم است.
+
+### کارهای بعدی
+
+1. تکمیل پذیرش نهایی LLM Runtime و Platform Adapters با اجرای exact-head workflowهای موجود روی تغییرات هدفمند و ثبت شواهد.
+2. افزودن پذیرش Linux و تکمیل clean-install دو سیستم‌عامل برای Quality و Self Improvement.
+3. پس از پذیرش clean-install تمام ۱۷ ماژول، اجرای ارزیابی استقلال عملیاتی کامل: lifecycle، configuration، shutdown، cancellation، telemetry، persistence، recovery، امنیت، versioned APIs و Host cutover.
+4. بازبینی تناسب dependency metadata ماژول Research: README هسته را standard-library-only معرفی می‌کند، در حالی که `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را در dependencies اجباری دارد. smoke core با `--no-deps` موفق است؛ اصلاح metadata باید با تفکیک صحیح extraهای HTTP و قرارداد `module.toml` در PR مستقل انجام شود.
+5. تکمیل قراردادهای schema و migration، از جمله نسخه schema صریح برای ماژول‌هایی که در manifest فاقد آن هستند.
+6. ادامه کارهای امنیتی Issue #52، پذیرش محصول Issue #290 و انتقال گزینشی موارد مفید Issue #769.
+
+### سیاست تست بدون تغییر
+
+تا زمان اثبات استقلال عملیاتی همه ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند ماژول و وابستگی مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با دامنه تغییر الزامی باقی می‌مانند. تغییر workflow و ownership manifest به‌عنوان تغییر مشترک، اجرای تمام ماتریس ماژول‌ها و Host compositionهای مربوط را فعال کرد؛ این اجرا Full Test Suite نبود.
