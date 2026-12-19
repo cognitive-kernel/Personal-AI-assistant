@@ -57,6 +57,8 @@ def test_quota_client_calls_only_fixed_read_only_command_and_parses_output(
         calls.append((args, kwargs))
         return subprocess.CompletedProcess(args, 0, stdout=VALID_CSV, stderr="")
 
+    monkeypatch.setenv("KAGGLE_API_TOKEN", "credential-must-be-forwarded")
+    monkeypatch.setenv("UNRELATED_SECRET", "must-not-be-forwarded")
     monkeypatch.setattr(kaggle_quota_client.subprocess, "run", fake_run)
     before = datetime.now(timezone.utc)
     snapshot = fetch_quota_snapshot(
@@ -77,7 +79,8 @@ def test_quota_client_calls_only_fixed_read_only_command_and_parses_output(
     assert kwargs["text"] is True
     assert kwargs["check"] is False
     assert kwargs["timeout"] == 10
-    assert "env" in kwargs
+    assert kwargs["env"]["KAGGLE_API_TOKEN"] == "credential-must-be-forwarded"
+    assert "UNRELATED_SECRET" not in kwargs["env"]
 
 
 def test_quota_client_does_not_echo_stderr_or_credentials_on_failure(tmp_path, monkeypatch):
@@ -145,3 +148,20 @@ def test_quota_client_validates_timeout_bounds(tmp_path):
             user_consent=True,
             timeout_seconds=True,
         )
+
+
+def test_quota_client_maps_cli_startup_oserror_to_safe_error(tmp_path, monkeypatch):
+    executable = _executable(tmp_path)
+
+    def fail_to_start(*args, **kwargs):
+        raise OSError("private executable path and host details")
+
+    monkeypatch.setattr(kaggle_quota_client.subprocess, "run", fail_to_start)
+    with pytest.raises(KaggleQuotaClientError, match="could not be started") as error:
+        fetch_quota_snapshot(
+            executable_path=executable,
+            enabled=True,
+            user_consent=True,
+        )
+
+    assert "private executable path" not in str(error.value)
