@@ -28,13 +28,13 @@
 
 ## وضعیت PRهای باز
 
-- در بررسی فعلی، PR بازی وجود ندارد.
-- PR #1047 با commit `1120aebd6f90eb9952a04c16e860e3cfb84d4b58` ادغام شد. روی head PR موفق شدند: Platform Adapters Standalone Linux/Windows، تست مستقل Platform Adapters و Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Tests، Windows storage regression و commit-broker-package.
-- Full Test Suite و Full Project Acceptance در PR #1047 عمداً skipped ماندند.
-- بازبینی خودکار Codex به‌دلیل محدودیت سهمیه تکمیل نشد؛ این مورد تأیید بازبینی کد محسوب نمی‌شود.
-- CI پس از merge برای SHA `1120aebd6f90eb9952a04c16e860e3cfb84d4b58`: در آخرین بررسی، Platform Adapters Standalone و Browser E2E در صف بودند؛ workflow مستقل `autonomous-codex-engineering` با failure پایان یافته است. نتیجه نهایی تست‌های پس از merge هنوز مشخص نیست.
-- برای merge قبلی #1046، تست‌های هدفمند، Browser E2E و Dependency Audit موفق شدند؛ CodeQL پس از لغو اجرای push به‌دلیل هم‌زمانی workflowها دوباره اجرا شد و هنوز در وضعیت pending بود.
-- Full Test Suite و Full Project Acceptance عمداً اجرا نمی‌شوند.
+- PR [#1048 — اعتبارسنجی ساختار Migration Ledger در Programming](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1048) باز است و هنوز ادغام نشده.
+- روی head PR #1048: Programming Standalone Linux/Windows، تست مستقل Programming، Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit و Tests موفق شده‌اند. CodeQL و Browser E2E هنوز در حال اجرا هستند.
+- Full Test Suite و Full Project Acceptance عمداً skipped مانده‌اند.
+- PR #1047 با commit `1120aebd6f90eb9952a04c16e860e3cfb84d4b58` ادغام شد؛ تمام کنترل‌های هدفمند روی head PR سبز بودند. CI پس از merge روی push به‌علت اجرای commit مستندات بعدی بخشی لغو شد؛ Task Runtime/Platform Adapters Standalone و Dependency Audit موفق شدند، Browser E2E هنوز در حال اجرا بود و Tests/CodeQL لغو شدند. موفقیت کامل CI پس از merge فرض نمی‌شود.
+- workflow مستقل `autonomous-codex-engineering` در pushهای اخیر با failure پایان یافته؛ علت از شواهد موجود مشخص نیست و به تست‌های ماژول نسبت داده نمی‌شود.
+- بازبینی خودکار Codex برای PR #1047 به‌دلیل اتمام سهمیه تکمیل نشد؛ این مورد تأیید بازبینی کد محسوب نمی‌شود.
+- Full Test Suite و Full Project Acceptance تا استقلال کامل هر ۱۷ ماژول اجرا نمی‌شوند.
 
 ## وضعیت استقلال و کارهای باقی‌مانده
 
