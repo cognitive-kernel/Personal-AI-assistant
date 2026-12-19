@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای کد جاری:** شاخه `main` در commit `71039b40e8059b37e9101690c34236009233849d` (ادغام مستندات PR #1033)؛ آخرین تغییر کد در commit `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032) است. PR #1031 و #1033 مستندات را به‌روزرسانی کردند؛ PR #1032 تست‌های Storage و مستندات پذیرش را تغییر داد.
+**مبنای بررسی جاری:** شاخه `main` در commit `ca315effb00c5b71905ec3fb17e5fab4c4645c50`؛ این commit فقط سند وضعیت را به‌روزرسانی کرده و هیچ کد اجرایی یا schema را تغییر نداده است. آخرین تغییر کد همچنان commit `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032) است.
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -149,20 +149,20 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 
 ## 8. بازبینی تکمیلی روی HEAD مورخ 2026-12-19
 
-**Exact main HEAD:** `71039b40e8059b37e9101690c34236009233849d`  
-**آخرین تغییر کد پیش از مستندسازی:** `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032)  
-**تغییر مستندات:** PR #1033 — بدون تغییر کد اجرایی یا schema.
+**Exact main HEAD:** `ca315effb00c5b71905ec3fb17e5fab4c4645c50`  
+**آخرین تغییر کد:** `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032)  
+**تغییر مستندات:** commit `ca315eff` — بدون تغییر کد اجرایی یا schema.
 
 ### وضعیت دقیق GitHub و CI روی HEAD
 
 - PR باز: صفر.
 - Issueهای باز: #290 (بستن دروازه‌های پذیرش و UI) و #52 (بازبینی امنیتی مستقل مرز شبکه Ollama).
-- Workflow اصلی `tests` روی HEAD مستنداتی #1033 موفق شد: scope selection، package runner، تست‌های سریع/قراردادی، Markdown، import-cycle و Change-Based dependency-scope موفق؛ Full Test Suite ویندوز و Windows Storage regressions به‌درستی skipped شدند.
-- Task Runtime standalone روی Linux و Windows موفق شد.
-- CodeQL و Dependency Audit روی HEAD موفق شدند.
+- Workflow اصلی `tests` روی exact HEAD مستنداتی `ca315eff` با conclusion=success تمام شد؛ اجرای Full Test Suite انجام نشد.
+- Task Runtime Standalone روی exact HEAD `ca315eff` با conclusion=success تمام شد.
+- CodeQL و Dependency Audit روی exact HEAD `ca315eff` با conclusion=success تمام شدند.
 - Independent Module Tests روی کد HEAD قبلی #1032، ماژول Storage و Host schema registry را با موفقیت تست کردند؛ Storage isolated در Linux و Windows موفق بود و full project acceptance عمداً skipped شد.
 - Storage در PR #1032: ۳۹ تست مستقل Linux و ۳۹ تست مستقل Windows موفق؛ این شواهد فقط برای Storage و exact head همان PR معتبر است.
-- Workflow `autonomous-codex-engineering` روی HEAD #1033 با conclusion=failure ثبت شده است، اما GitHub API برای آن run هیچ jobای برنگرداند و log نیز در دسترس نبود. علت از شواهد فعلی قابل تعیین نیست؛ این مورد باید جدا از تست‌های نرم‌افزار بررسی شود و نباید بدون log به خطای کد نسبت داده شود.
+- Workflow `autonomous-codex-engineering` روی exact HEAD `ca315eff` با conclusion=failure ثبت شده است. Run ID برابر `50471357813` است؛ endpoint مربوط به jobs آرایه خالی برگرداند و لاگ قابل‌دسترسی نبود. علت failure از شواهد فعلی قابل تعیین نیست و نباید به خطای کد نسبت داده شود.
 - Full Test Suite و Full Project Acceptance اجرا نشده‌اند؛ این وضعیت عمدی و مطابق شرط پذیرش پروژه است.
 
 ### طبقه‌بندی وضعیت کارها
@@ -199,4 +199,14 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 5. بستن Issueهای #52 و #290 و فعال‌سازی Required Checks.
 6. پس از ادغام استقلال همه ماژول‌ها در main، اجرای Full Test Suite و Full Project Acceptance روی همان exact SHA.
 
-**محدودیت تست حفظ‌شده:** هیچ Full Test Suite برای این بازبینی اجرا نشده است و تا تحقق دروازه نهایی اجرا نخواهد شد.
+**محدودیت تست حفظ‌شده:** هیچ Full Test Suite برای این بازبینی اجرا نشده است و تا اثبات استقلال عملیاتی ۱۷/۱۷ ماژول و ادغام همه تغییرات آن‌ها در `main` اجرا نخواهد شد.
+
+### الحاقیه وضعیت پس از commit `ca315eff`
+
+- `tests`: موفق — https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50471359125
+- `CodeQL Security Analysis`: موفق — https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50471359171
+- `Task Runtime Standalone`: موفق — https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50471359200
+- `dependency-audit`: موفق — https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50471359214
+- `autonomous-codex-engineering`: ناموفق با Run ID `50471357813`؛ بدون job و log قابل‌دسترسی، علت نامشخص است.
+- در بررسی مجدد GitHub: PR باز صفر؛ Issueهای باز #290 و #52.
+- این الحاقیه صرفاً وضعیت CI و GitHub را به‌روز می‌کند؛ هیچ تست کامل یا تغییر کد/دیتابیس انجام نشده است.
