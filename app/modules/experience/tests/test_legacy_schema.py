@@ -1,4 +1,4 @@
-from app.modules.experience.api.legacy_schema import LEGACY_MIGRATIONS
+from experience.api.legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_experience_owns_legacy_auto_capture_consent_schema_and_retirement():

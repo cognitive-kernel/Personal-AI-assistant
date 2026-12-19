@@ -243,26 +243,39 @@ def test_optional_peers_unreachable_return_typed_unavailable_errors(monkeypatch)
 
 
 def test_experience_docker_runner_uses_hardened_flags_and_current_consent(tmp_path, monkeypatch):
-    capture = tmp_path / "docker-args.json"
+    capture = {}
+
+    class FakeProcess:
+        returncode = 0
+
+        def communicate(self, timeout=None):
+            return b"harness completed", b""
+
+        def poll(self):
+            return self.returncode
+
+        def kill(self):
+            self.returncode = -9
+
+    def fake_popen(args, **kwargs):
+        capture["args"] = list(args)
+        capture["kwargs"] = kwargs
+        return FakeProcess()
+
     executable = tmp_path / "fake-docker"
-    executable.write_text(
-        f"#!{sys.executable}\n"
-        "import json, os, sys\n"
-        "from pathlib import Path\n"
-        "Path(os.environ['EXPERIENCE_TEST_CAPTURE']).write_text(json.dumps(sys.argv[1:]))\n"
-        "print('harness completed')\n",
-        encoding="utf-8",
-    )
-    executable.chmod(0o755)
+    executable.write_text("test executable placeholder", encoding="utf-8")
     with _peer_server() as (origin, _state):
         _enable_all(monkeypatch, origin)
         monkeypatch.setenv("EXPERIENCE_SANDBOX_DOCKER_EXECUTABLE", str(executable))
         monkeypatch.setenv("EXPERIENCE_SANDBOX_TEST_IMAGE", "python:3.12-slim@sha256:" + "a" * 64)
-        monkeypatch.setenv("EXPERIENCE_TEST_CAPTURE", str(capture))
+        monkeypatch.setattr(sandbox_client.subprocess, "Popen", fake_popen)
         assert sandbox_client.is_configured()
         result = sandbox_client.run_test_harness("assert 2 + 2 == 4", timeout_seconds=5)
         assert result["execution_status"] == "succeeded"
-        args = json.loads(capture.read_text(encoding="utf-8"))
+        args = capture["args"]
+        kwargs = capture["kwargs"]
+        assert kwargs["shell"] is False
+        assert kwargs["close_fds"] is True
         for expected in (
             ["--network", "none"],
             ["--read-only"],
@@ -274,7 +287,6 @@ def test_experience_docker_runner_uses_hardened_flags_and_current_consent(tmp_pa
             ["--mount"],
         ):
             assert any(args[index:index + len(expected)] == expected for index in range(len(args)))
-
 
 def test_experience_rejects_mutable_or_non_official_test_images():
     assert sandbox_client.is_valid_image_reference("python:3.12-slim@sha256:" + "a" * 64)

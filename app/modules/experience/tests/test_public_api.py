@@ -1,4 +1,4 @@
-from app.modules.experience import (
+from experience import (
     get_retained_knowledge_item,
     normalize_source_url,
     source_checks,
