@@ -29,16 +29,15 @@ MAX_WORKERS = 8
 try:
     from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 except ImportError:
-    import importlib
-
     _module_root = Path(__file__).resolve().parents[1]
-    _package_name = _module_root.name
-    if _package_name not in {"autonomous_engineering", "engineering_module"}:
+    if _module_root.name == "engineering_module":
+        sys.path.insert(0, str(_module_root.parent))
+        from engineering_module.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    elif _module_root.name == "autonomous_engineering":
+        sys.path.insert(0, str(_module_root.parent))
+        from autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    else:
         raise RuntimeError("Cannot resolve the Autonomous Engineering package root.")
-    sys.path.insert(0, str(_module_root.parent))
-    _state_store = importlib.import_module(f"{_package_name}.infrastructure.state_store")
-    BrokerFailure = _state_store.BrokerFailure
-    RestrictedStateBroker = _state_store.RestrictedStateBroker
 
 class UnixSocketBroker:
     def __init__(self, broker: RestrictedStateBroker, socket_path: Path, *, client_uid: int | None = None):
