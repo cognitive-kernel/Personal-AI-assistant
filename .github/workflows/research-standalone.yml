@@ -1,0 +1,138 @@
+name: Research Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/research/**"
+      - ".github/workflows/research-standalone.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/modules/research/**"
+      - ".github/workflows/research-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  research-linux:
+    name: Research clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Research outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/research-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/research" "$destination/research"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Research and its test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/research-standalone/research
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Research-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/research-standalone/research
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/research-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/research-standalone/research"
+          TARGET="$target" RESEARCH_DB_PATH="$RUNNER_TEMP/research-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import research
+          from research.repository import get_run, record_run
+
+          assert callable(research.discover_sources)
+          assert callable(research.validate_payload)
+          run_id = record_run({
+              "goal_sha256": "c" * 64,
+              "plan": [{"question": "isolated", "source_focus": "official", "acceptance_criteria": "verified"}],
+              "completed_steps": 1,
+              "total_steps": 1,
+              "status": "completed",
+          })
+          assert get_run(run_id)["completed_steps"] == 1
+          for optional in ("fastapi", "pydantic", "uvicorn", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Research core clean-install smoke test passed on Linux.")
+          PY
+
+  research-windows:
+    name: Research clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Research outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "research-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\research") -Destination (Join-Path $destination "research") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Research." }
+      - name: Install Research and its test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\research-standalone\research
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Research-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\research-standalone\research
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "research-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\research-standalone\research"
+          $env:RESEARCH_CORE_TARGET = $target
+          $env:RESEARCH_DB_PATH = Join-Path $env:RUNNER_TEMP "research-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["RESEARCH_CORE_TARGET"])
+          import research
+          from research.repository import get_run, record_run
+
+          assert callable(research.discover_sources)
+          assert callable(research.validate_payload)
+          run_id = record_run({
+              "goal_sha256": "c" * 64,
+              "plan": [{"question": "isolated", "source_focus": "official", "acceptance_criteria": "verified"}],
+              "completed_steps": 1,
+              "total_steps": 1,
+              "status": "completed",
+          })
+          assert get_run(run_id)["completed_steps"] == 1
+          for optional in ("fastapi", "pydantic", "uvicorn", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Research core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
