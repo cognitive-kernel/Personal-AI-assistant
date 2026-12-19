@@ -228,3 +228,31 @@ def test_cloud_resources_upgrade_backup_is_pre_migration_snapshot(tmp_path, monk
         assert backup.execute(
             "SELECT MAX(version) FROM module_schema_migrations"
         ).fetchone()[0] == 1
+
+@pytest.mark.parametrize(
+    "tamper_sql",
+    [
+        "ALTER TABLE module_schema_migrations ADD COLUMN unexpected TEXT",
+        "CREATE INDEX unexpected_migration_index ON module_schema_migrations(checksum)",
+        (
+            "CREATE TRIGGER unexpected_migration_trigger "
+            "AFTER INSERT ON module_schema_migrations BEGIN SELECT 1; END"
+        ),
+    ],
+)
+def test_cloud_resources_rejects_migration_ledger_schema_drift(
+    tmp_path, monkeypatch, tamper_sql
+):
+    from cloud_resources import schema
+
+    path = tmp_path / "ledger-drift.sqlite3"
+    monkeypatch.setenv("CLOUD_RESOURCES_DB_PATH", str(path))
+    initialize_store(schema.MIGRATIONS)
+    with sqlite3.connect(path) as conn:
+        conn.execute(tamper_sql)
+
+    with pytest.raises(
+        ModuleDatabaseError, match="migration history schema is incompatible"
+    ):
+        initialize_store(schema.MIGRATIONS)
+
