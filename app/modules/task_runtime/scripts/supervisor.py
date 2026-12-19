@@ -54,6 +54,32 @@ class SupervisorConfig:
     max_restarts: int = 10
     failure_threshold: int = 3
 
+    def __post_init__(self) -> None:
+        try:
+            address = ipaddress.ip_address(self.host)
+        except ValueError as exc:
+            raise ValueError("Supervisor host must be a loopback IP literal.") from exc
+        if not address.is_loopback:
+            raise ValueError("Supervisor host must be a loopback IP literal.")
+        if isinstance(self.port, bool) or not isinstance(self.port, int) or not 1 <= self.port <= 65535:
+            raise ValueError("Supervisor port must be an integer from 1 to 65535.")
+        bounded = (
+            ("probe_interval", self.probe_interval, 0.1, 60.0),
+            ("startup_timeout", self.startup_timeout, 1.0, 300.0),
+            ("shutdown_timeout", self.shutdown_timeout, 1.0, 120.0),
+            ("restart_initial_delay", self.restart_initial_delay, 0.1, 60.0),
+            ("restart_max_delay", self.restart_max_delay, 0.1, 300.0),
+        )
+        for name, value, minimum, maximum in bounded:
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
+                raise ValueError(f"{name} must be between {minimum:g} and {maximum:g}.")
+        if self.restart_max_delay < self.restart_initial_delay:
+            raise ValueError("restart_max_delay must be greater than or equal to restart_initial_delay.")
+        if isinstance(self.max_restarts, bool) or not isinstance(self.max_restarts, int) or not 0 <= self.max_restarts <= 1000:
+            raise ValueError("max_restarts must be an integer from 0 to 1000.")
+        if isinstance(self.failure_threshold, bool) or not isinstance(self.failure_threshold, int) or not 1 <= self.failure_threshold <= 20:
+            raise ValueError("failure_threshold must be an integer from 1 to 20.")
+
     @classmethod
     def from_environment(cls) -> "SupervisorConfig":
         raw_host = os.environ.get("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1").strip()
@@ -181,6 +207,11 @@ def run_supervisor(
     process_stopper: Callable[[subprocess.Popen, float], None] = _stop_child,
 ) -> int:
     """Run and monitor the worker process; return nonzero after the restart budget is exhausted."""
+    if command is not None and (
+        isinstance(command, (str, bytes))
+        or not isinstance(command, Sequence)
+    ):
+        raise ValueError("The supervised worker command must be a non-empty argument list.")
     child_command = list(command or (
         sys.executable, "-m", "task_runtime.scripts.external_worker"
     ))
