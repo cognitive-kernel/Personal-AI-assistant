@@ -598,5 +598,6 @@ def test_latest_project_status_addendum_is_host_owned():
 
 
 
-def test_project_status_snapshot_is_host_owned():
+def test_project_status_snapshot_and_ai_learning_tests_have_explicit_owners():
     assert owner_for_path(Path("docs/PROJECT_STATUS_2026-12-19.fa.md")) == "host"
+    assert owner_for_path(Path("app/modules/ai_learning/tests/test_source_url_security.py")) == "ai_learning"
