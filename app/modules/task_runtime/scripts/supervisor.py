@@ -1,6 +1,7 @@
 """Supervise the external Task Runtime worker process with health checks and bounded restarts."""
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import os
@@ -12,9 +13,9 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Sequence
 from urllib.error import URLError
-from urllib.request import Request, urlopen
+from urllib.request import ProxyHandler, Request, build_opener
 
-from .external_worker import _loopback_host, _port
+from .external_worker import _port
 
 logger = logging.getLogger("task_runtime.supervisor")
 
@@ -55,7 +56,14 @@ class SupervisorConfig:
 
     @classmethod
     def from_environment(cls) -> "SupervisorConfig":
-        host = _loopback_host(os.environ.get("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1"))
+        raw_host = os.environ.get("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1").strip()
+        try:
+            address = ipaddress.ip_address(raw_host)
+        except ValueError as exc:
+            raise ValueError("TASK_RUNTIME_SERVICE_HOST must be a loopback IP literal; hostnames are not allowed by the supervisor.") from exc
+        if not address.is_loopback:
+            raise ValueError("TASK_RUNTIME_SERVICE_HOST must be a loopback IP literal.")
+        host = str(address)
         port = _port(os.environ.get("TASK_RUNTIME_SERVICE_PORT", "8081"))
         config = cls(
             host=host,
@@ -95,15 +103,22 @@ class SupervisorConfig:
         return f"http://{authority}:{self.port}/health"
 
 
-def probe_health(config: SupervisorConfig, *, timeout: float = 2.0) -> bool:
+def _open_health_request(request: Request, timeout: float):
+    """Open only a direct loopback connection; never route health or tokens through a proxy."""
+    opener = build_opener(ProxyHandler({}))
+    return opener.open(request, timeout=timeout)
+
+
+def probe_health(config: SupervisorConfig, *, timeout: float | None = None) -> bool:
     """Return true only when the child API and its worker lanes are healthy."""
     headers = {"Accept": "application/json"}
     token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
     if token:
         headers["Authorization"] = f"Bearer {token}"
     request = Request(config.health_url, headers=headers, method="GET")
+    probe_timeout = timeout if timeout is not None else min(2.0, max(0.1, config.probe_interval))
     try:
-        with urlopen(request, timeout=timeout) as response:
+        with _open_health_request(request, timeout=probe_timeout) as response:
             if response.status != 200:
                 return False
             raw = response.read(65537)
