@@ -19,8 +19,8 @@ def _config(**overrides):
         "probe_interval": 0.1,
         "startup_timeout": 0.25,
         "shutdown_timeout": 1.0,
-        "restart_initial_delay": 0.01,
-        "restart_max_delay": 0.02,
+        "restart_initial_delay": 0.1,
+        "restart_max_delay": 0.2,
         "max_restarts": 1,
         "failure_threshold": 2,
     }
