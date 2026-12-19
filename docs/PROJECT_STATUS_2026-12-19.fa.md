@@ -1,14 +1,18 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای بررسی:** شاخه `main`، commit `d13f0ec47667731a1d897d7d7ef9de52302ed969` (ادغام PR #1022).
+**مبنای بررسی:** شاخه `main`، commit `8e552c7673672b9725a0818d85ff9bba5d4d553b` (ادغام PR #1023).
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
 
 ## 1. وضعیت GitHub و آخرین تغییر
 
-- آخرین commit اصلی: `d13f0ec47667731a1d897d7d7ef9de52302ed969`.
-- PR #1022 ادغام شده است؛ در زمان این بررسی PR باز دیگری وجود نداشت.
+- PR #1023 مستندات وضعیت جاری و backlog را پس از موفقیت تست‌های documentation-only، Markdown/link validation، import-cycle guard و Change-Based scope test در main ادغام کرد.
+- exact-head PR #1023: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
+- Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
+
+- آخرین commit اصلی: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
+- PR #1022 و PR مستندسازی #1023 ادغام شده‌اند؛ در زمان بازبینی جاری PR باز دیگری وجود ندارد.
 - Issueهای باز:
   - [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
   - [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)
