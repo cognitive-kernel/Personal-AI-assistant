@@ -2,7 +2,7 @@
 
 > این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
 
-**مبنای کد جاری:** `main` در commit `3666810b09fe67845462548e6f26a5b37bbd4678` (ادغام PR #1042).
+**مبنای کد جاری:** `main` در commit `bd3b7ee6419107d42c78d65b264f25505943a33b` (ادغام PR #1043). آخرین commit مستندات: `84ab058083052a976eca4179bffcbebf602753ad`.
 
 **وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
@@ -18,17 +18,9 @@
 | #1039 | تست regression برای timeout کلاینت OCI | ادغام‌شده |
 | #1040 | اصلاح newline فایل config تست OCI | ادغام‌شده |
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
-| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
+| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |\n| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
 
-## PR باز در حال بررسی
-
-- [PR #1043 — پوشش مرزهای پیش‌اعتبارسنجی CLI در Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1043) باز است و هنوز ادغام نشده.
-- تست‌های جدید، نبودن فایل اجرایی/فایل config در OCI، نبودن executable در Kaggle و timeoutهای نامعتبر (صفر، بیش از سقف، bool و float) را بررسی می‌کنند؛ در تمام این حالت‌ها subprocess نباید اجرا شود.
-- تغییر فقط در تست‌هاست؛ runtime، دیتابیس، schema و migration تغییر نکرده‌اند.
-- در آخرین بررسی، برای head فعلی PR یعنی `8be4a94949623cb8d6bd8ffc375a13117d243ab0` هیچ workflow run یا commit status قابل مشاهده نبود. بنابراین PR تا دریافت و بررسی CI سبز ادغام نمی‌شود.
-- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
-
-## وضعیت PR #1042 و CI
+## وضعیت PRهای باز\n\n- در آخرین بررسی، PR بازی در مخزن وجود نداشت؛ PR #1043 با موفقیت ادغام شده است.\n- CI روی head PR #1043 سبز بود؛ CI پس از merge روی `push` برای SHA ادغام‌شده هنوز run قابل مشاهده نداشت و موفق فرض نمی‌شود.\n- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.\n\n## وضعیت PR #1042 و CI
 
 - PR [#1042 — پوشش خطای شروع OCI CLI](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1042) با روش squash ادغام شد.
 - merge commit: `3666810b09fe67845462548e6f26a5b37bbd4678`.
