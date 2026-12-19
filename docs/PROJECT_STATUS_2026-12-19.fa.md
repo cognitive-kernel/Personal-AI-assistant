@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای ممیزی این دور:** شاخه `main` پیش از PR #1030، commit `85a9751eb2472a3e5486c789b63300e52552bcad` (ادغام PR #1029). PR #1030 برای افزودن تست بازیابی crash چندفرایندی Task Runtime باز است و هنوز بخشی از main محسوب نمی‌شود.
+**مبنای کد جاری:** شاخه `main` پس از ادغام PR #1030، commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056`. تست بازیابی crash چندفرایندی Task Runtime در exact head PR #1030 روی Linux و Windows موفق شد و در همین commit ادغام شد.
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -11,9 +11,10 @@
 - exact-head PR #1023: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
 - Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
 
-- code baseline پیش از PR #1030: `85a9751eb2472a3e5486c789b63300e52552bcad`؛ PR #1029 با exact head `74ddbe9309dd48013d7c907bf100a728049678a9` در همین merge commit ادغام شد.
-- PRهای #1022 تا #1029 ادغام شده‌اند؛ PR #1030 باز است و CI هدفمند آن در حال اجراست.
+- code baseline جاری: `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ PR #1029 با exact head `74ddbe9309dd48013d7c907bf100a728049678a9` و PR #1030 با exact head `91be6ddafe2eb18dc99d5e545d9393b1c66b93d7` در main ادغام شده‌اند.
+- PRهای #1022 تا #1030 ادغام شده‌اند؛ در زمان ثبت این snapshot هیچ PR بازی وجود ندارد.
 - Issueهای باز: [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290) و [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52). Issue #769 پس از تطبیق backlog با main بسته شده است.
+- پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 - پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 
 - PR #1024 در merge commit `0da8f5e824771f7903e253d5ea7dbecafa21b492`، PR #1025 در `66d362991f508fc5009139a5c2ae54e5d1c8843a`، PR #1026 در `658115bfc6d35451edc48f4bc69374c180b21b40`، PR #1027 در `c1f2fbba11bba8a5533933f37251d51f5be125c3` و PR #1028 در `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` ادغام شدند.
@@ -41,7 +42,7 @@
 | مالکیت Schema | هر ۱۷ manifest دارای `schema_version` صریح است؛ نسخه‌ها در چک‌لیست اصلی ثبت شده‌اند. | مالکیت migration، انتقال داده، rollback و Host cutover برای همه ماژول‌ها هنوز کامل نیست. |
 | Legacy Learning schema registry | تست Host orchestration مستقل در PR #1020 موفق؛ ۳۰ تست schema registry موفق. | پذیرش repository-level؛ بررسی کپی دیتابیس عملیاتی فقط در صورت نیاز و با backup جداگانه. |
 | CI مبتنی بر دامنه تغییر | workflow تست، تغییر مسیرها را طبقه‌بندی می‌کند؛ full suite در PRها غیرفعال است؛ تست‌های ماژولی/قراردادی و Windows حساس به تغییر انتخاب می‌شوند. | باید در تغییرات آینده مراقب پوشش dependency graph و مسیرهای ناشناخته بود؛ انتخاب محافظه‌کارانه نباید به کاهش تست منجر شود. |
-| Task Runtime process supervisor | PR #1022 ادغام شد؛ worker خارجی opt-in، health/readiness، loopback-only probe، عدم استفاده از proxy، رد redirect، restart budget/backoff و shutdown/reap اضافه شدند. task handlerها و maintenanceهای دوره‌ای نیز به endpoint/lifecycle ماژول‌های مالک منتقل شده‌اند؛ manifest هیچ task family درون‌پردازه‌ای یا Host maintenance callback باقیمانده‌ای ثبت نمی‌کند. | پذیرش Windows target، multi-worker crash/restart و recovery lease/checkpoint عملیاتی باز است؛ PR #1030 تست مستقل crash/recovery را اضافه می‌کند و CI آن هنوز در حال اجراست. |
+| Task Runtime process supervisor و crash recovery | PR #1022 supervisor خارجی را اضافه کرد؛ PR #1030 تست مستقل خروج ناگهانی process، بازیابی checkpoint، افزایش epoch و رد نوشتن worker قدیمی را اضافه و ادغام کرد. Linux/Windows standalone tests و ماتریس وابستگی‌های مستقیم موفق شدند. | پذیرش Windows target واقعی، multi-worker عملیاتی، end-to-end تمام task contractها و backup/restore عملیاتی همچنان باز است. |
 | UI و Browser E2E | Dashboard و مسیرهای اصلی UI، RTL/responsive، کنترل‌های عملیاتی و تست‌های Chromium در repository موجودند. | تست مرورگر جایگزین بازبینی دستی صفحه‌خوان، کنتراست، صفحه‌کلید و پذیرش مالک روی میزبان واقعی نیست. |
 | امنیت شبکه و ورودی | کنترل‌های loopback/Host، Origin/Fetch Metadata، HTTPS/public-IP pinning، محدودیت پاسخ، timeout، proxy isolation و CodeQL در مسیرهای مربوط پیاده‌سازی و CI شده‌اند؛ URL authority validation و redaction خطاهای شبکه در AI Learning نیز در PR #1025 اصلاح شد. | Issue #52 تا بازبینی مستقل و ثبت findings/disposition/retest باز می‌ماند؛ CodeQL سبز به معنی zero findings نیست. |
 | Task durability و recovery | قراردادهای task، lease/fencing، محدودیت payload/checkpoint/result و چندین regression در main وجود دارند. | crash/restart چندفرایندی، بازیابی واقعی روی میزبان هدف و soak هنوز نیازمند evidence هستند. |
@@ -89,7 +90,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 | `sandbox` | در حال انجام | Task Runtime lease/checkpoint contract؛ consent migration؛ Docker operational acceptance |
 | `self_improvement` | در حال انجام | Host UI composition؛ Sandbox consent؛ پذیرش عملیاتی Docker |
 | `storage` | در حال انجام | consumer backup/restore؛ migration integration؛ بازیابی و rollback بین مصرف‌کنندگان |
-| `task_runtime` | در حال انجام | supervisor در PR #1022 اضافه شد؛ task handlerها و maintenance callbackهای Host از مسیر فعال خارج شده‌اند. PR #1030 تست بسته مستقل برای خروج ناگهانی worker، بازیابی checkpoint و fencing را اضافه می‌کند؛ CI دقیق Linux/Windows در حال اجراست. پذیرش Windows target و multi-worker عملیاتی همچنان باقی است. |
+| `task_runtime` | در حال انجام | supervisor و external worker در PR #1022؛ تست مستقل crash/recovery و fencing در PR #1030 با CI Linux/Windows موفق و در main ادغام شده‌اند. Host handler و maintenance callback باقیمانده‌ای در manifest ثبت نشده است؛ پذیرش Windows target واقعی، multi-worker عملیاتی و end-to-end task contracts باقی است. |
 
 **قاعده مشترک پذیرش:** برای هر ماژول باید lifecycle مستقل، shutdown/cancellation/timeout، failure injection و recovery، API نسخه‌دار و error contract، جداسازی config/secrets، health/logging/telemetry مستقل، مالکیت persistence/migration/backup/restore/rollback، نبود Host/sibling import و cycle، Host cutover برگشت‌پذیر، security review و مستندات نصب/اجرا/upgrade/recovery اثبات شوند.
 
