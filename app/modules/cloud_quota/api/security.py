@@ -20,8 +20,11 @@ def require_loopback_client(request: Request) -> None:
 
     try:
         host = request.url.hostname
+        port = request.url.port
     except ValueError as exc:
         raise HTTPException(status_code=403, detail="Invalid local Host header.") from exc
+    if port is not None and not 1 <= port <= 65535:
+        raise HTTPException(status_code=403, detail="Invalid local Host header.")
     if not isinstance(host, str) or host.casefold() not in {"localhost", "127.0.0.1", "::1", "testserver"}:
         raise HTTPException(status_code=403, detail="Cloud Quota API is available from localhost only.")
 
