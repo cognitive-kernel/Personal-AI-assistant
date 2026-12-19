@@ -65,8 +65,8 @@ class SupervisorConfig:
             raise ValueError("Supervisor port must be an integer from 1 to 65535.")
         bounded = (
             ("probe_interval", self.probe_interval, 0.1, 60.0),
-            ("startup_timeout", self.startup_timeout, 1.0, 300.0),
-            ("shutdown_timeout", self.shutdown_timeout, 1.0, 120.0),
+            ("startup_timeout", self.startup_timeout, 0.1, 300.0),
+            ("shutdown_timeout", self.shutdown_timeout, 0.1, 120.0),
             ("restart_initial_delay", self.restart_initial_delay, 0.1, 60.0),
             ("restart_max_delay", self.restart_max_delay, 0.1, 300.0),
         )
