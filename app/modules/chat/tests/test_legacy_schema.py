@@ -1,4 +1,4 @@
-from app.modules.chat.api.legacy_schema import LEGACY_MIGRATIONS
+from chat.api.legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_chat_owns_legacy_conversation_and_feedback_schema():
