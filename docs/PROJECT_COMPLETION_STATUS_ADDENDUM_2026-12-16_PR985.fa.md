@@ -355,3 +355,93 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 ### قاعده Full Suite
 
 تا وقتی هر ۱۷ ماژول تمام معیارهای استقلال عملیاتی را پاس نکرده و تغییرات نهایی آن‌ها در `main` ادغام نشده، Full Test Suite اجرا نشود. تست‌های هدفمند، migration، قراردادها، امنیت، clean-install و تست‌های سیستم‌عامل متناسب با تغییر همچنان اجباری هستند.
+
+
+---
+
+## الحاقیه ۱۳ — وضعیت پس از ادغام PR #1004، 2026-12-19
+
+### نتیجه ادغام
+
+- PR [#1004](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1004) با عنوان پذیرش clean-install مستقل Autonomous Engineering در Linux و Windows ادغام شد.
+- SHA ادغام در `main`: `95135b116e787e292d298f01d4ed3f2775d0d158`.
+- SHA دقیق head تأییدشده: `c26d48acd70cf4fa194f9d80368f5ab8e0fa8a68`.
+- PR پس از سبزشدن کنترل‌های هدفمند ادغام شد.
+- در پایان بررسی، هیچ PR بازی در مخزن باقی نمانده بود.
+- PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بسته و ادغام‌نشده‌اند؛ branchهای آن‌ها نباید به‌عنوان تغییرات واردشده به main محسوب شوند. انتقال هر قابلیت منحصربه‌فرد باید به‌صورت گزینشی و روی branch تازه از main انجام شود.
+
+### تغییرات PR #1004
+
+1. وابستگی‌های تست ماژول تکمیل شد؛ pytest در test extra قرار گرفت و Workflow هر دو سیستم‌عامل، extraهای `http,test` را نصب می‌کند.
+2. تست‌های broker setup، Public API و status adapters به importهای package-owned منتقل شدند و دیگر برای اجرای مستقل به مسیرهای `app.*` وابسته نیستند.
+3. اجرای مستقیم POSIX State Broker برای source package، installed package و ZIP broker archive اصلاح شد؛ مسیر archive از zipimport loader به‌دست می‌آید و importهای داخلی به‌صورت static باقی مانده‌اند.
+4. Workflow مستقل Linux/Windows و ownership آن در `scripts/module_migration/file_ownership.json` ثبت شد.
+5. نصب مستقل خارج از checkout و smoke test برای Public API در هر دو سیستم‌عامل اجرا شد.
+
+### شواهد exact-head CI
+
+| کنترل | نتیجه |
+|---|---|
+| Autonomous Engineering clean-install Linux | ۲۳۳ موفق، ۵ ردشده |
+| Autonomous Engineering clean-install Windows | ۲۱۴ موفق، ۲۴ ردشده |
+| Public API clean-install Linux و Windows | موفق |
+| Independent Module Tests | همه ۱۷ ماژول موفق |
+| Host Compositionهای انتخاب‌شده | موفق |
+| Module Isolation Audit | موفق |
+| Dependency Audit | موفق |
+| CodeQL | موفق |
+| Browser E2E | موفق |
+| تست‌های هدفمند عمومی | موفق |
+| Windows Storage/Runtime regressions | موفق |
+| تست تغییر دامنه و dependency scope | ۵ موفق |
+| Full Test Suite و Full Project Acceptance | عمداً اجرا نشدند |
+
+در تست‌های مستقل، کپی ماژول خارج از checkout ساخته شد و فقط خود Autonomous Engineering و dependencyهای اعلام‌شده نصب شدند. این آزمون، وابستگی پنهان به مخزن اصلی را بررسی می‌کند؛ اما به‌تنهایی استقلال عملیاتی کامل ماژول را ثابت نمی‌کند.
+
+### رعایت سیاست Change-Based Testing
+
+در PR #1004 مقدار انتخاب CI برابر `full=false` بود. به‌علت تغییر Workflow و ownership manifest، ماتریس محافظه‌کارانهٔ تست ۱۷ ماژول و قراردادهای Host اجرا شد؛ تست‌های Windows نیز به‌دلیل تغییرات حساس به سیستم‌عامل اجرا شدند. این اجرای گستردهٔ هدفمند، Full Test Suite نبود.
+
+- تست Full Project Acceptance در CI با وضعیت skipped باقی ماند.
+- Full Test Suite ویندوز skipped ماند.
+- Full Suite لینوکس تا تکمیل پذیرش استقلال ماژول‌ها deferred ماند.
+- تست‌های migration/restore ویندوز روی دیتابیس‌های موقت اجرا شدند؛ PR #1004 هیچ migration جدیدی به دیتابیس پروژه اضافه نکرد و دیتابیس حاوی دادهٔ کاربر تغییر نکرد.
+
+### وضعیت ۱۷ ماژول پس از PR #1004
+
+هر ۱۷ فایل `app/modules/*/module.toml` مجدداً بررسی شدند و مقدار `standalone = false` در همهٔ آن‌ها باقی است.
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering | بسته‌بندی/تست مستقل در دامنه‌های مشخص پذیرفته شده؛ استقلال عملیاتی کامل هنوز تأیید نشده است |
+| نیازمند پذیرش clean-install اختصاصی و تکمیل مرزها | chat، llm_runtime، platform_adapters، programming، quality، research، self_improvement | کار مستقل‌سازی و پذیرش اختصاصی باقی است |
+
+موفقیت ماتریس تست برای یک ماژول به معنی تکمیل clean-install، Public API، lifecycle، shutdown، configuration، telemetry، persistence، recovery، امنیت و Host cutover آن نیست.
+
+### وضعیت دیتابیس
+
+- برای هر ۱۷ ماژول، مالکیت دیتابیس در قراردادهای migration ثبت شده است و Module Isolation Audit موفق بوده است.
+- نسخه‌های schema اعلام‌شده در manifestها: ai_learning=7، cloud_quota=2، cloud_resources=10، experience=7، knowledge=3، learning=6، llm_runtime=1، platform_adapters=0، programming=1، quality=1، research=1، sandbox=1 و self_improvement=1.
+- در manifest ماژول‌های autonomous_engineering، chat، storage و task_runtime مقدار صریح `schema_version` گزارش نشده است. برای این چهار مورد باید نسخه واقعی schema از کد migration استخراج و در قرارداد مستند شود؛ نبود این مقدار به‌تنهایی اثبات نمی‌کند که migration وجود ندارد.
+- برای هر ماژول باید fresh install، upgrade از نسخه قبل، checksum، FK/integrity، حفظ داده هنگام failure، backup/restore و rollback با دیتابیس موقت اجرا شود.
+- هیچ دیتابیس دارای دادهٔ کاربر در PR #1004 تغییر نکرد.
+
+### کارهای باز و مراجع پیگیری
+
+| اولویت | کار باقی‌مانده | مرجع |
+|---|---|---|
+| P0 | تکمیل استقلال عملیاتی ۱۷ ماژول، clean-install خارج از checkout، lifecycle و Host cutover | برنامه استقلال ماژول‌ها |
+| P1 | انتقال گزینشی قابلیت‌های منحصربه‌فرد PRهای قدیمی بسته‌شده؛ بدون merge مستقیم branchهای واگرا | Issue #769 |
+| P1 | بررسی مستقل امنیت مرز شبکه Ollama و ثبت نظر reviewer مستقل | Issue #52 |
+| P1 | تکمیل UI فارسی/RTL، accessibility، responsive و پذیرش end-to-end | Issue #290 |
+| P1 | تکمیل تست‌های migration، schema compatibility، backup/restore و rollback برای تمام مالکیت‌های دیتابیس | قراردادهای دیتابیس |
+| P2 | تکمیل process-level recovery، multi-worker، lease expiry/fencing، cancellation و shutdown در Task Runtime | معماری Task Runtime |
+| P2 | clean-install و قراردادهای مستقل برای Chat، LLM Runtime، Platform Adapters، Programming، Quality، Research و Self Improvement | ماتریس استقلال |
+| P2 | بازبینی موارد قدیمی Issue #769 شامل URL/SSRF، API identifier validation، ACL/Runner، lease fencing، Codex/Ollama context و API inventory | Issue #769 |
+| P3 | افزودن دامنه‌های غایب Math، Language/NLP، Vision و Audio به معماری ماژولار مستقل | نقشهٔ محصول |
+
+در پایان این بررسی سه Issue باز باقی مانده‌اند: #52، #290 و #769. هیچ‌یک نباید صرفاً به‌دلیل بسته‌شدن PRهای قدیمی بسته تلقی شوند.
+
+### شرط اجرای Full Test Suite
+
+تا وقتی تمام ۱۷ ماژول معیارهای استقلال عملیاتی را پاس نکرده‌اند و تغییرات نهایی آن‌ها در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند. تست‌های هدفمند ماژول، وابستگی مستقیم، قرارداد مشترک، migration، امنیت، clean-install و تست‌های سیستم‌عامل متناسب با تغییر همچنان الزامی هستند.
