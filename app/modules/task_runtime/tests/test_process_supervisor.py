@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -177,3 +178,12 @@ def test_supervisor_console_script_is_registered_in_distribution_metadata():
 
     scripts = {entry.name for entry in entry_points(group="console_scripts")}
     assert "task-runtime-supervisor" in scripts
+
+
+def test_worker_health_tracks_process_supervisor_not_transient_worker_threads(monkeypatch):
+    runtime = SimpleNamespace(is_running=True, is_supervisor_healthy=True, is_healthy=False)
+    monkeypatch.setattr(worker_service, "_runtimes", [runtime])
+    assert worker_service.workers_healthy() is True
+
+    runtime.is_supervisor_healthy = False
+    assert worker_service.workers_healthy() is False
