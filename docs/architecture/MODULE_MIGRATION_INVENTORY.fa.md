@@ -2319,7 +2319,7 @@ Commitهای بعدی `512c25e` و `b0dc014` فقط مستندات ممیزی ر
 - PR #1022 supervisor فرایند خارجی Task Runtime را با health probe، restart budget/backoff، shutdown کنترل‌شده و reap فرایند فرزند اضافه کرد.
 - بنابراین موارد «انتقال handlerهای in-process از Host» و «انتقال maintenance callbackها از Host» دیگر blocker جاری Task Runtime نیستند.
 - موانع جاری عبارت‌اند از: cross-process crash/restart و lease/checkpoint recovery روی سیستم‌عامل‌های پشتیبانی‌شده، پذیرش عملیاتی Windows service، تست end-to-end task contractها (auth/timeout/retry/cancel/checkpoint)، و backup/restore/recovery عملیاتی صف.
-- PR #1030 تست بسته مستقل را برای خروج ناگهانی worker پس از checkpoint، reclaim شدن lease توسط process جایگزین، افزایش epoch و رد نوشتن worker قدیمی اضافه می‌کند؛ CI دقیق Linux/Windows آن در زمان ثبت این اصلاحیه هنوز در حال اجراست.
+- PR #1030 تست بسته مستقل را برای خروج ناگهانی worker پس از checkpoint، reclaim شدن lease توسط process جایگزین، افزایش epoch و رد نوشتن worker قدیمی اضافه کرد؛ CI دقیق Linux/Windows موفق شد و PR در merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` ادغام شد.
 - تمام ماژول‌ها همچنان `standalone=false` می‌مانند تا دروازه‌های استقلال و پذیرش عملیاتی پاس شوند.
 
 برای وضعیت جاری و ماتریس پذیرش به [گزارش وضعیت پروژه](../PROJECT_STATUS_2026-12-19.fa.md)، [چک‌لیست استقلال ماژول‌ها](../../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) و [گزارش تکمیل Task Runtime](../../Module%20separation%20documentation/TASK_RUNTIME_MODULE_COMPLETION.md) مراجعه شود.
