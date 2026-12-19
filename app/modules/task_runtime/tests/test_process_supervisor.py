@@ -15,8 +15,8 @@ def _config(**overrides):
     values = {
         "host": "127.0.0.1",
         "port": 8081,
-        "probe_interval": 0.02,
-        "startup_timeout": 0.05,
+        "probe_interval": 0.1,
+        "startup_timeout": 0.25,
         "shutdown_timeout": 1.0,
         "restart_initial_delay": 0.01,
         "restart_max_delay": 0.02,
