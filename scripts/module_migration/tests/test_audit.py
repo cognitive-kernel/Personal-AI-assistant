@@ -595,3 +595,8 @@ def test_change_based_test_scope_tests_are_host_owned():
 
 def test_latest_project_status_addendum_is_host_owned():
     assert owner_for_path(Path("docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR981.fa.md")) == "host"
+
+
+
+def test_project_status_snapshot_is_host_owned():
+    assert owner_for_path(Path("docs/PROJECT_STATUS_2026-12-19.fa.md")) == "host"
