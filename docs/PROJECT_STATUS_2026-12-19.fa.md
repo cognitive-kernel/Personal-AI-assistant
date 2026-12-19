@@ -2,7 +2,7 @@
 
 > این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
 
-**مبنای کد جاری:** `main` در commit `bd3b7ee6419107d42c78d65b264f25505943a33b` (ادغام PR #1043). آخرین commit مستندات: `84ab058083052a976eca4179bffcbebf602753ad`.
+**مبنای کد جاری:** `main` در commit `7ffeb28c1cf2d6791119bdb1fe8f0c7334f5c8d7` (ادغام PR #1044). آخرین commit مستندات: `84ab058083052a976eca4179bffcbebf602753ad`.
 
 **وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
@@ -18,7 +18,7 @@
 | #1039 | تست regression برای timeout کلاینت OCI | ادغام‌شده |
 | #1040 | اصلاح newline فایل config تست OCI | ادغام‌شده |
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
-| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |\n| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
+| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |\n| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |\n| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
 
 ## وضعیت PRهای باز\n\n- در آخرین بررسی، PR بازی در مخزن وجود نداشت؛ PR #1043 با موفقیت ادغام شده است.\n- CI روی head PR #1043 سبز بود؛ CI پس از merge روی `push` برای SHA ادغام‌شده هنوز run قابل مشاهده نداشت و موفق فرض نمی‌شود.\n- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.\n\n## وضعیت PR #1042 و CI
 
@@ -567,3 +567,44 @@ Change-Based Testing و اجرای موازی تست‌های مستقل حفظ 
 - در زمان ثبت این الحاقیه، برای event از نوع `push` روی merge SHA هیچ workflow قابل مشاهده‌ای برنگشت؛ بنابراین CI پس از ادغام روی main **نامشخص/بدون run قابل مشاهده** است و موفق فرض نمی‌شود. شواهد سبز مربوط به head PR هستند.
 - استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ PR #1043 فقط پوشش regression در Cloud Quota را افزایش داد.
 - Full Test Suite و Full Project Acceptance همچنان تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام تغییراتشان در main اجرا نمی‌شوند.
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1044 — 2026-12-19
+
+**مبنای کد:** merge commit در main برابر `7ffeb28c1cf2d6791119bdb1fe8f0c7334f5c8d7`.
+
+### تغییر ادغام‌شده
+- PR [#1044 — اعتبارسنجی Migration Ledger و Schema ماژول Research](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1044) با روش squash ادغام شد.
+- فایل‌های تغییرکرده: `app/modules/research/infrastructure/database.py` و `app/modules/research/tests/test_database.py`.
+- ساختار دقیق جدول migration ledger بررسی می‌شود؛ ستون، index و trigger غیرمنتظره رد می‌شوند.
+- پیوستگی تاریخچه migration، checksum و تطابق schema واقعی با schema بازسازی‌شده از migrationهای ثبت‌شده بررسی می‌شود.
+- rollback کامل در migration ناموفق و امکان retry سالم با تست regression پوشش داده شد.
+- تست‌ها از فایل‌های SQLite موقت در pytest استفاده می‌کنند؛ داده پایدار کاربر تغییر نکرد.
+- Full Test Suite و Full Project Acceptance عمداً اجرا نشدند.
+
+### شواهد CI روی head دقیق PR
+- Research Standalone Linux و Windows: موفق.
+- Independent Module Tests: موفق؛ Research و وابستگی‌های مستقیم انتخاب‌شده موفق.
+- Tests workflow، Module Isolation Audit و Dependency Audit: موفق.
+- CodeQL Security Analysis و Browser E2E: موفق.
+- Codex automated review به‌علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست است و نه تأیید review مستقل.
+
+### وضعیت CI پس از ادغام
+در زمان ثبت این الحاقیه، workflowهای push روی merge SHA شروع شده‌اند و هنوز queued بودند:
+- Tests — run `50488730233`
+- Independent Module Tests — run `50488730279`
+- Dependency Audit — run `50488730245`
+- CodeQL Security Analysis — run `50488730209`
+- workflow مستقل `autonomous-codex-engineering` در run `50488729015` با failure پایان یافت؛ علت آن در این بررسی مشخص نشده و به تست‌های کد نسبت داده نمی‌شود.
+نتیجه CI پس از merge تا پایان runها نامشخص است و موفق فرض نمی‌شود.
+
+### وضعیت استقلال و backlog
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ تغییر Research به‌تنهایی معیار استقلال عملیاتی ماژول را کامل نمی‌کند.
+- موانع هر ۱۷ ماژول و کارهای سطح پروژه در جدول‌های بالای سند ثبت شده‌اند.
+- Issue #52 برای بازبینی امنیتی مستقل و Issue #290 برای پذیرش نهایی/UI همچنان از موانع ثبت‌شده‌اند.
+- Host cutover، مالکیت کامل schema/migration/rollback، پذیرش Windows واقعی و multi-worker، تمرین staging backup/restore/rollback، دسترس‌پذیری دستی، ارزیابی زنده مدل‌ها و فعال‌سازی Branch Protection/Required Status Checks همچنان باقی‌اند.
+
+### سیاست تست
+Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
