@@ -1,3 +1,14 @@
+## 2026-12-19 — PR #1030: تست بازیابی crash چندفرایندی Task Runtime
+
+- ممیزی main روی `85a9751eb2472a3e5486c789b63300e52552bcad` انجام شد؛ PR #1029 با exact head `74ddbe9309dd48013d7c907bf100a728049678a9` ادغام شده است.
+- PR #1030 تست بسته مستقل Task Runtime را اضافه می‌کند: child process پس از ثبت checkpoint با `os._exit` خاتمه می‌یابد؛ process جایگزین پس از انقضای lease checkpoint را حفظ می‌کند، lease epoch را افزایش می‌دهد و نوشتن worker قدیمی را رد می‌کند.
+- ساعت تست در هر دو process تزریق و deterministic شده است؛ نیازی به sleep واقعی برای انقضای lease نیست.
+- مستندات Task Runtime اصلاح شدند: task handlerهای فعال از endpointهای نسخه‌دار استفاده می‌کنند و maintenance دوره‌ای در lifecycle ماژول‌های مالک اجرا می‌شود؛ `remaining_in_process_task_families=[]` و `remaining_host_maintenance_callbacks=[]`.
+- PR #1030 در حال CI است؛ نتیجه تست Linux/Windows و بررسی‌های امنیتی تا پایان اجرا تأییدشده محسوب نمی‌شود. هیچ migration یا schema دیتابیسی تغییر نکرده است.
+- Full Test Suite و Full Project Acceptance اجرا نشدند؛ تا استقلال عملیاتی همه ۱۷ ماژول و ادغام آن‌ها در main معوق می‌مانند.
+
+---
+
 ## 2026-12-19 — PR #1028 ادغام شد و Issue #769 بسته شد
 
 - PR #1028 با exact head `aaf255772a36819a0e1f3f63b0ee5173d79039e2` در merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` ادغام شد.
