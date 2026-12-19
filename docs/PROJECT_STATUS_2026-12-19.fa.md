@@ -263,3 +263,41 @@ PR #1034 تا موفقیت کامل تمام کنترل‌های مرتبط و �
 **باقی‌مانده:** تست end-to-end تمام task typeها، migration/rollback و cutover تمام ماژول‌ها، تمرین staging backup/restore، بازبینی امنیتی مستقل #52، پذیرش UI و دسترس‌پذیری، ارزیابی زنده مدل‌ها، فعال‌سازی Branch Protection توسط مدیر مخزن و در نهایت Full Test Suite پس از استقلال ۱۷/۱۷.
 
 **قاعده پیشروی:** ماژول‌ها به‌صورت مستقل و موازی تست می‌شوند؛ هیچ standalone=true بدون تکمیل معیارهای master checklist ثبت نمی‌شود. تست کامل پروژه پیش از موعد اجرا نخواهد شد.
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1034 و #1035 — 2026-12-19
+
+**مبنای این الحاقیه:** شاخه `main` در commit `4caee4a29cb7d53cc4773cb2f3cfce739be058e1`.
+
+### تغییرات ادغام‌شده پس از snapshot قبلی
+
+- PR #1034 با commit `a806fbda69c6889a4400b4b366ce33d4c9da26b3` ادغام شد. اعتبارسنجی Migration Ledger در Storage دقیق‌تر شد و ستون/Index/Trigger غیرمنتظره را fail-closed رد می‌کند؛ سه regression test مرتبط اضافه شد.
+- PR #1035 با commit `4caee4a29cb7d53cc4773cb2f3cfce739be058e1` ادغام شد. در `app/modules/ai_learning/adapters/ollama.py` تمام endpointهای غیر-loopback، مستقل از HTTP یا HTTPS بودن scheme، رد می‌شوند. تست‌های `app/modules/ai_learning/tests/test_ollama_adapter.py` برای remote IPv4 HTTP، remote IPv4 HTTPS و remote hostname HTTPS اضافه/تکمیل شدند و فراخوانی opener شبکه پیش از رد endpoint کنترل می‌شود.
+
+### شواهد تست PR #1035
+
+- AI Learning isolated Linux: موفق.
+- AI Learning isolated Windows: موفق.
+- تست‌های اصلی پروژه و Independent Module Tests: موفق.
+- Module Isolation Audit، Dependency Audit و CodeQL: موفق.
+- Browser dashboard smoke/E2E: موفق.
+- Full Test Suite و Full Test Suite (Windows): عمداً skipped؛ اجرا نشدند.
+- PR #1035 بدون migration یا تغییر داده پایدار بود.
+
+### وضعیت CI پس از ادغام
+
+در لحظه ثبت این الحاقیه، commit جدید main برابر `4caee4a29cb7d53cc4773cb2f3cfce739be058e1` است و workflowهای push مربوط به آن در حال اجرا/صف هستند؛ از جمله تست‌های مستقل AI Learning و Task Runtime در Linux/Windows، package، dashboard smoke، CodeQL و dependency audit. نتیجه نهایی این runها هنوز ثبت نشده و نباید موفق فرض شود. PR بازی در مخزن مشاهده نشد.
+
+### وضعیت استقلال و backlog
+
+- هر ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` هستند؛ استقلال عملیاتی نهایی: **۰ از ۱۷ تأییدشده**.
+- Issue #52 (بازبینی امنیتی مستقل) و Issue #290 (پذیرش کل پروژه/UI) همچنان موانع باز هستند. اصلاح loopback در PR #1035 بخشی از hardening است و جایگزین reviewer مستقل برای #52 نیست.
+- Branch protection و Required Status Checks باید جداگانه با دسترسی مدیریتی فعال و verify شوند.
+- موارد عملیاتی باز شامل Host cutover و حذف coupling، مالکیت کامل schema/migration/rollback، پذیرش Windows واقعی، multi-worker/crash recovery، تمرین staging backup/restore/rollback، accessibility دستی، live model evaluation و human adjudication هستند.
+- علت workflow قدیمی `autonomous-codex-engineering` که پیش‌تر failure ثبت کرده بود، با شواهد قابل دسترس تعیین نشده است؛ علت آن نامشخص باقی می‌ماند و به تست‌های کد نسبت داده نمی‌شود.
+
+### قاعده تست حفظ‌شده
+
+Change-Based Testing بر اساس ماژول تغییرکرده، وابستگی‌های مستقیم، قراردادهای مشترک، migration/schema و سطح امنیتی اجرا می‌شود؛ تست‌های مستقل قابل موازی‌سازی هستند. **Full Test Suite و Full Project Acceptance تا زمانی که استقلال عملیاتی هر ۱۷ ماژول اثبات و تغییراتشان در main ادغام نشده، اجرا نمی‌شوند.** پس از آن، کنترل نهایی روی exact SHA پیش از انتشار انجام خواهد شد.
