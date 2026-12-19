@@ -28,7 +28,7 @@
 - **#745 — API contract inventory:** ابزار `scripts/export_api_contract_inventory.py` و تست آن در main موجود است و در CI اجرا می‌شود.
 - **#747 — lease/fencing:** تست `tests/test_task_lease_fencing.py` در main وجود دارد؛ پذیرش crash/restart چندفرایندی و بازیابی عملیاتی همچنان جداگانه لازم است.
 - **#766 — Windows provisioning/ACL:** broker و کنترل‌های ACL و تست‌های Windows در معماری فعلی وجود دارند؛ پذیرش روی میزبان واقعی هنوز باز است.
-- **#738 — positive integer API IDs:** تست اختصاصی قدیمی در main فعلی وجود ندارد؛ باید قرارداد routeهای نسخه‌دار ماژول‌ها بررسی و regressionهای `0`، منفی، boolean و ورودی نامعتبر اضافه شوند.
+- **#738 — positive integer API IDs:** فایل تست قدیمی PR #738 در main نیست، اما قرارداد آن از مسیر جدید پوشش داده شده است: `tests/test_api_contract_inventory.py` مقدار `integer_path_parameters_without_positive_minimum == 0` را الزام می‌کند و inventory همه پارامترهای path عددی مستندشده را با حداقل ۱ بررسی می‌کند. تست HTTP runtime برای نمونه‌های `0` و منفی می‌تواند پوشش تکمیلی باشد، اما این مورد در سطح OpenAPI یک gap پیاده‌سازی جاری نیست.
 - **#752 و #758 — محدودیت پاسخ Ollama و جلوگیری از preflight load تکراری:** کد فعلی به ماژول‌ها و scriptهای جدید منتقل شده و نام تست‌های قدیمی در main وجود ندارد؛ تا تکمیل تطبیق implementation و تست معادل، این دو مورد «نیازمند بازاعتبارسنجی» هستند، نه قابلیت قطعیِ مفقود.
 - **#730 — adaptive context:** مسیرهای انتخاب context و تست‌های Ollama/Codex در main فعلی وجود دارند؛ ماتریس دقیق مدل/سخت‌افزار باید در بازبینی مستقل تأیید شود.
 - به‌دلیل divergence شدید branchهای قدیمی از main، هیچ‌یک از PRهای بسته‌شده مستقیماً cherry-pick نمی‌شوند؛ فقط gapهای اثبات‌شده به تغییر تازه منتقل می‌شوند.
