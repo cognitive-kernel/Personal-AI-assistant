@@ -532,7 +532,7 @@
 
 | ماژول | گام باقی‌مانده |
 |---|---|
-| ai_learning | legacy schema/Host composition، Ollama network contracts و browser worker recovery |
+| ai_learning | hardening URL authority و redaction خطاهای DNS/HTTP در PR #1025 ادغام شد؛ legacy schema/Host composition، قراردادهای Ollama، browser worker recovery و independent security review #52 باقی است |
 | autonomous_engineering | انتقال orchestration و state/checkpoint lifecycle به ports مستقل |
 | chat | legacy conversation schema و audit transfer به migration مالک ماژول |
 | cloud_quota | CLI active/unavailable/timeout، Host consumer، migration rollback و loopback security |
@@ -586,3 +586,21 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند و تا پذیرش استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
 شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1022 ؛ Tests run `50461877518`؛ Independent Module Tests run `50461877487`؛ Task Runtime Standalone run `50461877548`؛ CodeQL run `50461877566`؛ Browser E2E run `50461877499`؛ Dependency Audit run `50461877474`؛ Module Isolation Audit run `50461877484`.
+
+
+---
+
+## به‌روزرسانی وضعیت — 2026-12-19 پس از ادغام PR #1025
+
+مبنای این ثبت: `main` در commit `66d362991f508fc5009139a5c2ae54e5d1c8843a`؛ PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb`.
+
+- [x] URL منابع AI Learning در برابر userinfo خالی، پورت خالی و IPv6 zone سخت‌گیرانه‌تر شد؛ متن خام exceptionهای DNS/HTTP دیگر در رکورد منبع ذخیره نمی‌شود.
+- [x] regressionها در test suite متعلق به ماژول قرار گرفتند؛ clean install و ۲۴۶ تست در Linux و ۲۴۶ تست در Windows موفق شدند.
+- [x] تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده موفق شدند؛ این اجرا به‌دلیل تغییر مشترک مالکیت فایل‌ها بود و Full Test Suite نبود.
+- [x] Module Isolation Audit موفق: tracked_unassigned=0، parse_errors=0، candidate_cross_module_edges=0، module_boundary_violations=0 و database_contract_failures=0 برای ۱۷ قرارداد.
+- [x] CodeQL، Dependency Audit، Browser E2E، Windows storage regressions و Change-Based test job موفق شدند.
+- [ ] Issue #52 همچنان به independent security review نیاز دارد؛ CI سبز جایگزین reviewer مستقل نیست.
+- [ ] تمام ماژول‌ها `standalone = false` باقی می‌مانند تا lifecycle، recovery، API contract، persistence ownership، Host cutover و سایر معیارهای checklist به‌صورت عملی اثبات شوند.
+- [ ] Full Test Suite و Full Project Acceptance اجرا نشدند؛ تا استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
+
+شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1025 ؛ AI Learning Standalone run `50464632460`؛ Independent Module Tests run `50464632414`؛ tests run `50464632441`؛ Module Isolation Audit run `50464632351`؛ CodeQL run `50464632364`؛ Browser E2E run `50464632412`؛ Dependency Audit run `50464632424`.

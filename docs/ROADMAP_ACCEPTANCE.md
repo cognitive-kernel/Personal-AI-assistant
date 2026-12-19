@@ -1,5 +1,17 @@
 # وضعیت جاری پروژه — 2026-12-19
 
+## 2026-12-19 — PR #1025 ادغام شد و شواهد امنیت/استقلال به‌روز شد
+
+- PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در `main` ادغام شد؛ merge commit: `66d362991f508fc5009139a5c2ae54e5d1c8843a`.
+- hardening URL منابع AI Learning: رد userinfo خالی، پورت خالی و IPv6 zone؛ ذخیره‌نکردن متن خام خطاهای DNS/HTTP.
+- تست‌های امنیتی به مجموعه تست متعلق به خود ماژول منتقل شدند؛ ۲۴۶ تست در Linux و ۲۴۶ تست در Windows موفق شدند.
+- به‌دلیل تغییر مشترک در مالکیت فایل‌ها، ماتریس تست مستقل ۱۷ ماژول و Host Compositionهای انتخاب‌شده اجرا شد و همگی موفق بودند.
+- Module Isolation Audit، CodeQL، Dependency Audit، Browser E2E، Windows storage regressions و تست Change-Based موفق شدند.
+- Module Isolation Audit: صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر module boundary violation و ۱۷ database contract بدون failure.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ استقلال عملیاتی همه ماژول‌ها هنوز اثبات نشده است.
+- PR #1025 هیچ migration/schema دیتابیسی نداشت.
+- `main` اکنون روی `66d362991f508fc5009139a5c2ae54e5d1c8843a` است و در زمان ثبت این وضعیت PR بازی وجود ندارد؛ Issueهای #52، #290 و #769 باز هستند.
+
 ## 2026-12-19 — PR #1023 ادغام شد و snapshot به‌روز شد
 
 - PR #1023 (`docs: publish current project status and acceptance backlog`) با موفقیت در `main` ادغام شد.
@@ -9,7 +21,7 @@
 - در زمان این snapshot هیچ PR بازی در مخزن وجود نداشت. Issueهای #290، #52 و #769 همچنان بازند.
 
 
-> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `8e552c7673672b9725a0818d85ff9bba5d4d553b` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
 
 ## 2026-12-19 — PR #1022 ادغام شد
 
