@@ -25,9 +25,10 @@
 
 ## وضعیت PRهای باز
 
-- در بررسی پس از ادغام PR #1045، PR باز دیگری در وضعیت فعلی ثبت نشده است.
-- PR #1045 با موفقیت ادغام شد؛ تمام کنترل‌های هدفمند روی head آن موفق شدند: Cloud Quota Standalone Linux/Windows، Independent Module Tests برای Cloud Quota و مصرف‌کنندگان مستقیم، Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E.
-- جستجوی workflowهای `push` برای merge SHA `6d633bec789b683542b0e9da83531e9acd44e8e1` در زمان ثبت این snapshot هیچ run قابل مشاهده‌ای برنگرداند؛ CI پس از merge نامشخص است و موفق فرض نمی‌شود.
+- PR [#1046 — اعتبارسنجی ساختار Migration Ledger در Cloud Resources](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1046) باز است و هنوز ادغام نشده.
+- CI هدفمند PR #1046: Cloud Resources Standalone Linux/Windows، Tests، Module Isolation Audit، Dependency Audit و تست‌های مستقل Cloud Resources، Cloud Quota، Research، Task Runtime و Legacy schema registry Host orchestration موفق شده‌اند.
+- CodeQL و Browser E2E در آخرین بررسی هنوز در حال اجرا بودند؛ تا تکمیل هر دو، PR ادغام نمی‌شود.
+- PR #1045 و PR #1044 ادغام شده‌اند؛ کنترل‌های هدفمند روی head هر دو سبز بودند. CI پس از merge برای SHAهای ادغام‌شده در زمان ثبت این snapshot run قابل مشاهده نداشت و موفق فرض نمی‌شود.
 - Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
 
 ## وضعیت PR #1042 و CI
