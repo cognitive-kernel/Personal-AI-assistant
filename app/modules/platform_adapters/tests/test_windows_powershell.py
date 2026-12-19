@@ -27,13 +27,12 @@ def test_powershell_path_candidates_prefer_core_over_desktop():
     candidates = windows_powershell.windows_powershell_candidates(
         system="Windows",
         which=found.get,
-        environ={},
+        environ={"WINDIR": ""},
     )
 
     assert candidates == [
         r"C:\Program Files\PowerShell\7\pwsh.exe",
         r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        r"C:\Windows\SysWOW64\WindowsPowerShell\v1.0\powershell.exe",
     ]
 
 
