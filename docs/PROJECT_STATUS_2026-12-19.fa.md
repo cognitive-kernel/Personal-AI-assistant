@@ -18,7 +18,9 @@
 | #1039 | تست regression برای timeout کلاینت OCI | ادغام‌شده |
 | #1040 | اصلاح newline فایل config تست OCI | ادغام‌شده |
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
-| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |\n| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |\n| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
+| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
+| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
+| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
 
 ## وضعیت PRهای باز
 
