@@ -494,3 +494,54 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 ### سیاست تست بدون تغییر
 
 تا زمان تکمیل استقلال عملیاتی تمام ۱۷ ماژول و ادغام تغییراتشان در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند هر تغییر، وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل همچنان الزامی‌اند. دیتابیس‌های تستی می‌توانند برای آزمون fresh-install/upgrade/rollback استفاده شوند؛ هیچ migration یا داده‌ای نباید صرفاً برای سبز کردن تست، بدون قرارداد و آزمون سازگاری حذف شود.
+
+
+---
+
+## الحاقیه ۱۵ — وضعیت پس از ادغام PR #1008، 2026-12-19
+
+### تغییرات تکمیل‌شده
+
+- PR #1008 با عنوان `ci(programming): add isolated clean-install acceptance` در `main` ادغام شد.
+- Branch: `module/programming-clean-install-acceptance`.
+- SHA دقیق بررسی‌شده: `3817980b358ab4b78d078699d91dd01df8be9aca`.
+- Merge commit: `5d8690bc3b38ba119135f7beb26a0463eedddb6f`.
+- Workflow مستقل Programming روی Linux و Windows، ماژول را خارج از checkout نصب می‌کند، تست‌های متعلق به ماژول را اجرا می‌کند و smoke test نصب package را بدون importهای Host انجام می‌دهد.
+- دو فایل تست Programming که از مسیرهای `app.modules.programming` استفاده می‌کردند به importهای package-owned اصلاح شدند.
+- تست‌های Programming در Linux و Windows هرکدام ۴۰ مورد موفق داشتند و clean-install smoke test هر دو سیستم‌عامل موفق شد.
+- Independent Module Tests برای هر ۱۷ ماژول و Host compositionهای منتخب موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، تست‌های هدفمند repository و Windows Storage/Runtime regressions موفق شدند.
+- CI selector اجرای Full Test Suite را فعال نکرد؛ Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نشده‌اند.
+- `standalone = false` برای Programming حفظ شد؛ این PR فقط شواهد clean-install را اضافه می‌کند و ادعای استقلال عملیاتی کامل ندارد.
+
+### وضعیت به‌روزشده ۱۷ ماژول
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering، chat، programming | پذیرش نصب/اجرای مستقل در دامنه‌های مشخص ثبت شده؛ استقلال عملیاتی کامل هیچ‌کدام صرفاً با این تست‌ها اثبات نمی‌شود |
+| نیازمند تکمیل یا ارزیابی مجدد پذیرش اختصاصی | llm_runtime، platform_adapters، quality، research، self_improvement | workflowهای موجود و شواهد آن‌ها باید روی main جاری بررسی و شکاف‌های clean-install و قراردادها تکمیل شود |
+
+**توضیح:** LLM Runtime و Platform Adapters از قبل workflow مستقل دارند؛ این موارد نباید به‌عنوان ماژول فاقد workflow گزارش شوند. برای Quality و Self Improvement نیز workflowهای محدود/ویندوزی وجود دارند، اما پذیرش کامل دو سیستم‌عامل و استقلال عملیاتی هنوز تأیید نشده است. برای Research پذیرش clean-install اختصاصی کامل همچنان باید ایجاد و اجرا شود.
+
+### کارهای باقی‌مانده
+
+1. تکمیل و بازبینی پذیرش clean-install و قراردادهای LLM Runtime و Platform Adapters روی main جاری.
+2. افزودن/تکمیل پذیرش Linux و Windows برای Quality و Self Improvement.
+3. ایجاد پذیرش clean-install اختصاصی Linux و Windows برای Research.
+4. تکمیل معیارهای استقلال عملیاتی هر ۱۷ ماژول: API عمومی نسخه‌دار، نصب خارج از checkout، lifecycle، configuration، shutdown، cancellation، telemetry، persistence، recovery، امنیت و Host cutover.
+5. استخراج و ثبت نسخه واقعی schema برای ماژول‌هایی که `schema_version` صریح ندارند و اجرای تست‌های fresh-install، upgrade، integrity، rollback و backup/restore.
+6. انتقال گزینشی و بازآزمایی قابلیت‌های مفید PRهای قدیمی ذیل Issue #769؛ از ادغام مستقیم branchهای قدیمی خودداری شود.
+7. بازبینی مستقل امنیتی Issue #52؛ موفقیت CodeQL جایگزین بازبینی مستقل نیست.
+8. تکمیل پذیرش محصول، UI/UX، accessibility، resilience و ارزیابی کیفیت ذیل Issue #290.
+9. بررسی workflow رویداد push در `.github/workflows/autonomous-codex-engineering.yml` که قبلاً در برخی اجراها بدون job پایان یافته است.
+
+### سیاست Change-Based Testing و شرط Full Test Suite
+
+- تغییر محدود به یک ماژول: تست‌های همان ماژول و وابستگی‌های مستقیم آن.
+- تغییر قرارداد یا workflow مشترک: تست ماژول‌های وابسته، Host composition و ممیزی‌های جداسازی/وابستگی.
+- تغییر دیتابیس: migration، سازگاری schema، integrity، rollback و backup/restore با دیتابیس موقت.
+- تغییر امنیتی: تست‌های امنیتی متناسب با سطح تغییر و بازبینی مستقل در موارد لازم.
+- تست‌های مستقل ماژول‌ها در صورت امکان موازی اجرا شوند.
+- تا زمانی که استقلال عملیاتی تمام ۱۷ ماژول اثبات و تغییرات نهایی آن‌ها در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند.
+
+PR #1008 هیچ migration تولیدی یا داده کاربری را تغییر نداد؛ تست‌های دیتابیس در محیط‌های موقت اجرا شدند.
