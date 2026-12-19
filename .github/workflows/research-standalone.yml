@@ -71,7 +71,7 @@ jobs:
                   {"question": "isolated two", "source_focus": "official", "acceptance_criteria": "verified"},
               ],
               "completed_steps": 1,
-              "total_steps": 1,
+              "total_steps": 2,
               "status": "completed",
           })
           assert get_run(run_id)["completed_steps"] == 1
@@ -133,7 +133,7 @@ jobs:
                   {"question": "isolated two", "source_focus": "official", "acceptance_criteria": "verified"},
               ],
               "completed_steps": 1,
-              "total_steps": 1,
+              "total_steps": 2,
               "status": "completed",
           })
           assert get_run(run_id)["completed_steps"] == 1
