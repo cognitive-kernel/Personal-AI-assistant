@@ -2,7 +2,7 @@
 
 > این بخش snapshot فعلی است؛ جزئیات قدیمی‌تر در تاریخچه پایین سند نگهداری شده‌اند.
 
-**مبنای کد جاری:** `main` در commit `cb7923ac4aaafe4b542823d0fb90a2062544b2d2` (ادغام PR #1046).
+**مبنای کد جاری:** `main` در commit `1120aebd6f90eb9952a04c16e860e3cfb84d4b58` (ادغام PR #1047).
 
 **وضعیت استقلال:** **۰ از ۱۷ ماژول** از نظر عملیاتی تأیید شده‌اند. هر ۱۷ فایل `module.toml` هنوز `standalone=false` دارند. تست بسته مستقل و clean-install به‌تنهایی معیار استقلال عملیاتی کامل نیستند.
 
@@ -24,15 +24,16 @@
 | #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
 | #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمی | ادغام‌شده |
 | #1045 | اعتبارسنجی دقیق Migration Ledger و Schema در Cloud Quota، تشخیص drift و rollback اتمی | ادغام‌شده |
-| #1046 | اعتبارسنجی ساختار Migration Ledger در Cloud Resources | ادغام‌شده |
+| #1046 | اعتبارسنجی ساختار Migration Ledger در Cloud Resources | ادغام‌شده |\n| #1047 | اعتبارسنجی ساختار Migration Ledger در Platform Adapters | ادغام‌شده |
 
-## وضعیت PR باز
+## وضعیت PRهای باز
 
-- PR [#1047 — اعتبارسنجی ساختار Migration Ledger در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1047) باز است. Platform Adapters Standalone Linux/Windows، تست مستقل خود ماژول، Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و تست اصلی workflow موفق شده‌اند. فقط Windows storage regression job هنوز در مرحله اجرای LocalService broker و named-pipe client است؛ تا پایان موفق آن و تکمیل همه کنترل‌ها PR ادغام نمی‌شود.
-- PR #1046 با commit `cb7923ac4aaafe4b542823d0fb90a2062544b2d2` ادغام شد. روی head PR همه کنترل‌های هدفمند شامل Platform/Cloud Resources Standalone، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و Tests موفق بودند.
-- CI پس از merge برای PR #1046: تست‌های هدفمند Cloud Resources و Task Runtime در Linux/Windows، Independent Module Tests انتخاب‌شده، Dependency Audit و Tests موفق شدند؛ Full Test Suite و Full Project Acceptance skipped ماندند. در زمان این snapshot، CodeQL و Browser E2E پس از merge هنوز در حال اجرا بودند.
-- workflow مستقل `autonomous-codex-engineering` پس از push با failure پایان یافت؛ علت از شواهد موجود مشخص نیست و این failure به تست‌های ماژول نسبت داده نمی‌شود.
-- بازبینی Codex برای PR #1046 به علت اتمام سهمیه انجام نشد؛ این مورد تأیید بازبینی مستقل نیست.
+- در بررسی فعلی، PR بازی وجود ندارد.
+- PR #1047 با commit `1120aebd6f90eb9952a04c16e860e3cfb84d4b58` ادغام شد. روی head PR موفق شدند: Platform Adapters Standalone Linux/Windows، تست مستقل Platform Adapters و Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Tests، Windows storage regression و commit-broker-package.
+- Full Test Suite و Full Project Acceptance در PR #1047 عمداً skipped ماندند.
+- بازبینی خودکار Codex به‌دلیل محدودیت سهمیه تکمیل نشد؛ این مورد تأیید بازبینی کد محسوب نمی‌شود.
+- CI پس از merge برای SHA `1120aebd6f90eb9952a04c16e860e3cfb84d4b58`: در آخرین بررسی، Platform Adapters Standalone و Browser E2E در صف بودند؛ workflow مستقل `autonomous-codex-engineering` با failure پایان یافته است. نتیجه نهایی تست‌های پس از merge هنوز مشخص نیست.
+- برای merge قبلی #1046، تست‌های هدفمند، Browser E2E و Dependency Audit موفق شدند؛ CodeQL پس از لغو اجرای push به‌دلیل هم‌زمانی workflowها دوباره اجرا شد و هنوز در وضعیت pending بود.
 - Full Test Suite و Full Project Acceptance عمداً اجرا نمی‌شوند.
 
 ## وضعیت استقلال و کارهای باقی‌مانده
@@ -687,6 +688,26 @@ Change-Based Testing و اجرای موازی تست‌های مستقل حفظ 
 - Codex review به‌علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست است و نه تأیید بازبینی مستقل.
 - CI پس از merge روی push برای SHA بالا در زمان ثبت این الحاقیه run قابل مشاهده نداشت؛ نتیجه نامشخص است.
 - استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ سخت‌سازی Migration Ledger به‌تنهایی استقلال عملیاتی Cloud Quota را ثابت نمی‌کند.
+
+### سیاست تست
+Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1047 — 2026-12-19
+
+- PR [#1047 — اعتبارسنجی ساختار Migration Ledger در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1047) با روش squash در main ادغام شد.
+- merge commit: `1120aebd6f90eb9952a04c16e860e3cfb84d4b58`.
+- فایل‌های تغییرکرده: `app/modules/platform_adapters/infrastructure/database.py` و `app/modules/platform_adapters/tests/test_database.py`.
+- ساختار دقیق جدول `module_schema_migrations` اعتبارسنجی می‌شود و ستون، index و trigger غیرمنتظره رد می‌شوند.
+- تست‌های regression برای هر سه نوع دست‌کاری Ledger اضافه شدند. تست‌ها از SQLite موقت pytest استفاده می‌کنند؛ schema نسخه‌های فعلی و دادهٔ پایدار تغییر نکرده است.
+- Platform Adapters Standalone Linux/Windows، تست‌های مستقل ماژول و Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Tests، Windows storage regressions و commit-broker-package روی head PR موفق شدند.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
+- CI پس از merge در آخرین بررسی: Platform Adapters Standalone و Browser E2E در صف بودند؛ workflow `autonomous-codex-engineering` failure داشت و علت آن هنوز مشخص نیست. موفقیت CI پس از merge را نباید فرض کرد.
+- Codex review به علت quota usage limits تکمیل نشد.
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است. سخت‌سازی migration ledger به‌تنهایی استقلال عملیاتی Platform Adapters را ثابت نمی‌کند.
 
 ### سیاست تست
 Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
