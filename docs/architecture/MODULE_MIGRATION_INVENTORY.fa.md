@@ -2308,32 +2308,21 @@ Commitهای بعدی `512c25e` و `b0dc014` فقط مستندات ممیزی ر
 `main` و PR #905 در این مرحله ادغام نشده‌اند. تست کامل پروژه تا تکمیل جداسازی تمام بسته‌ها اجرا نمی‌شود.
 
 
-## 2026-12-14 — وضعیت جاری پس از بازبینی main
+## 2026-12-14 — snapshot تاریخی وضعیت Task Runtime (با اصلاحیه 2026-12-19)
 
-این بخش وضعیت جاری را از snapshot تاریخی بالاتر تفکیک می‌کند. مبنای بازبینی SHA `7860a3c994cabf734aae1c14753305358376da7c` است.
+این بخش در 2026-12-14 نوشته شده و توصیف lifecycle/handlerهای آن با تغییرات بعدی superseded شده است. آن را به‌عنوان وضعیت جاری تفسیر نکنید.
 
-### Task Runtime و مرز Host
+### اصلاحیه بر اساس main در 2026-12-19
 
-در کد فعلی، `task_runtime.api.start_worker_lanes()` فقط endpointهای HTTP نسخه‌دار را می‌پذیرد و callableهای Host را رد می‌کند؛ بااین‌حال این موضوع به معنی استقلال عملیاتی کامل نیست. `app/main.py` هنوز در startup، `task_manager.initialize_task_store()` را فراخوانی می‌کند، manifestها را از طریق Host registry می‌خواند، laneها را با `start_worker_lanes()` در همان فرایند اجرا می‌کند و در shutdown، `stop_workers()` را صدا می‌زند. بنابراین Host هنوز مالک bootstrap/lifecycle اجرایی workerهاست.
+- تمام task familyهای فعال به endpointهای HTTP نسخه‌دار ماژول مالک متصل شده‌اند؛ manifest جاری Task Runtime مقدارهای `remaining_in_process_task_families=[]` و `remaining_host_maintenance_callbacks=[]` را ثبت می‌کند.
+- maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle متعلق به همان ماژول‌ها منتقل شده است؛ Host فقط composition و انتخاب embedded/external mode را انجام می‌دهد.
+- PR #1022 supervisor فرایند خارجی Task Runtime را با health probe، restart budget/backoff، shutdown کنترل‌شده و reap فرایند فرزند اضافه کرد.
+- بنابراین موارد «انتقال handlerهای in-process از Host» و «انتقال maintenance callbackها از Host» دیگر blocker جاری Task Runtime نیستند.
+- موانع جاری عبارت‌اند از: cross-process crash/restart و lease/checkpoint recovery روی سیستم‌عامل‌های پشتیبانی‌شده، پذیرش عملیاتی Windows service، تست end-to-end task contractها (auth/timeout/retry/cancel/checkpoint)، و backup/restore/recovery عملیاتی صف.
+- PR #1030 تست بسته مستقل را برای خروج ناگهانی worker پس از checkpoint، reclaim شدن lease توسط process جایگزین، افزایش epoch و رد نوشتن worker قدیمی اضافه می‌کند؛ CI دقیق Linux/Windows آن در زمان ثبت این اصلاحیه هنوز در حال اجراست.
+- تمام ماژول‌ها همچنان `standalone=false` می‌مانند تا دروازه‌های استقلال و پذیرش عملیاتی پاس شوند.
 
-README و manifest خود Task Runtime نیز می‌گویند handlerهای Learning، Programming، Sandbox، Experience، Knowledge و Cloud Resources هنوز transitional هستند. Task Runtime تا انتقال کامل این handlerها به process/service مستقل و اثبات queue/API/recovery بیرونی باید `standalone = false` بماند.
-
-### شواهد و محدودیت ممیزی
-
-- هر ۱۷ ماژول در main دارای manifest است و هر ۱۷ مورد `standalone = false` هستند.
-- ماتریس تست مستقل ۱۷ ماژول موفق بوده است؛ این تست‌ها جایگزین clean-copy runtime، تست process isolation، migration/rollback و اتصال واقعی بین processها نیستند.
-- ممیزی import ایستا blocker بین‌ماژولی گزارش نکرده است؛ coupling ناشی از HTTP endpointهای هم‌فرایند، lifecycle injection، path/config و دسترسی‌های runtime باید جداگانه بررسی شود.
-- تست‌های CI روی SQLite و Windows storage وجود دارند، اما این بازبینی به هیچ دیتابیس محلی یا عملیاتی متصل نشده و migration واقعی اجرا نکرده است.
-
-### گیت‌های باقی‌مانده
-
-1. انتقال مالکیت initialize/worker lifecycle از Host به Task Runtime process مستقل.
-2. جایگزینی handlerهای transitional با endpointهای بیرونی نسخه‌دار و حذف تزریق in-process.
-3. تست black-box برای timeout، auth، retry، unavailable endpoint، shutdown، multi-process، lease fencing و checkpoint recovery.
-4. اجرای fresh install، sequential upgrade، rollback در شکست میانی، backup/restore و schema drift برای هر ماژول دارای DB.
-5. تغییر `standalone = true` فقط برای هر ماژول پس از عبور تمام گیت‌های خودش.
-
-
+برای وضعیت جاری و ماتریس پذیرش به [گزارش وضعیت پروژه](../PROJECT_STATUS_2026-12-19.fa.md)، [چک‌لیست استقلال ماژول‌ها](../../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) و [گزارش تکمیل Task Runtime](../../Module%20separation%20documentation/TASK_RUNTIME_MODULE_COMPLETION.md) مراجعه شود.
 
 ## به‌روزرسانی مالکیت Quality — ۲۰۲۶-۱۲-۱۶
 

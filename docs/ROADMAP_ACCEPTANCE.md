@@ -1,5 +1,14 @@
 # وضعیت جاری پروژه — 2026-12-19
 
+## 2026-12-19 — PR #1030: Task Runtime cross-process crash recovery
+
+- ممیزی مجدد شاخه main روی `85a9751eb2472a3e5486c789b63300e52552bcad` انجام شد؛ PR #1029 با exact head `74ddbe9309dd48013d7c907bf100a728049678a9` در همین commit ادغام شده است.
+- PR #1030 با exact head فعلی `56e920027d96b6b7b04e720df2b2966417a8cab8` تست مستقل spawn-process اضافه می‌کند: worker پس از checkpoint با `os._exit` متوقف می‌شود؛ worker جایگزین پس از انقضای lease checkpoint را بازیابی می‌کند، epoch را افزایش می‌دهد و نوشتن worker قدیمی را رد می‌کند.
+- زمان تست deterministic است و بدون انتظار واقعی برای انقضای lease اجرا می‌شود.
+- CI هدفمند Task Runtime Linux/Windows، Independent Module Tests، Change-Based checks، CodeQL، Dependency Audit و Module Isolation Audit در حال اجراست؛ تا سبز شدن تمام checkهای لازم merge انجام نمی‌شود.
+- Full Test Suite و Full Project Acceptance عمداً اجرا نمی‌شوند.
+- اصلاح مستندات Task Runtime: task familyهای فعال و maintenanceهای دوره‌ای از Host به endpoint/lifecycle ماژول‌های مالک منتقل شده‌اند؛ manifest جاری هر دو فهرست باقیمانده را خالی اعلام می‌کند. موانع واقعی فعلی recovery چندفرایندی، Windows target-host و end-to-end operational acceptance هستند.
+
 ## 2026-12-19 — PR #1025 ادغام شد و شواهد امنیت/استقلال به‌روز شد
 
 - PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در `main` ادغام شد؛ merge commit: `66d362991f508fc5009139a5c2ae54e5d1c8843a`.
