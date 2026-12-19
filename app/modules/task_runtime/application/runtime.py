@@ -86,6 +86,17 @@ class TaskRuntime:
         return any(thread.is_alive() for thread in self._managed_threads())
 
     @property
+    def is_supervisor_healthy(self) -> bool:
+        """Whether the in-process supervisor and required maintenance loop are alive."""
+        if self._stop_event.is_set():
+            return False
+        if self._supervisor_thread is None or not self._supervisor_thread.is_alive():
+            return False
+        if self.maintenance_callback is not None:
+            return self._maintenance_thread is not None and self._maintenance_thread.is_alive()
+        return True
+
+    @property
     def is_healthy(self) -> bool:
         """Return whether all managed threads are alive and shutdown is not pending."""
         if self._stop_event.is_set():
