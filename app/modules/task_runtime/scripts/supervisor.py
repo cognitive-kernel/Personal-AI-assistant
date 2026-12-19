@@ -213,9 +213,10 @@ def run_supervisor(
         or not isinstance(command, Sequence)
     ):
         raise ValueError("The supervised worker command must be a non-empty argument list.")
-    child_command = list(command or (
-        sys.executable, "-m", "task_runtime.scripts.external_worker"
-    ))
+    if command is None:
+        child_command = [sys.executable, "-m", "task_runtime.scripts.external_worker"]
+    else:
+        child_command = list(command)
     if not child_command or any(not isinstance(item, str) or not item for item in child_command):
         raise ValueError("The supervised worker command must be a non-empty argument list.")
     stop = stop_event or threading.Event()
