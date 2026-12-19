@@ -116,7 +116,7 @@ def test_standalone_health_endpoint_reports_worker_readiness(tmp_path, monkeypat
     from fastapi.testclient import TestClient
 
     with TestClient(app) as client:
-        response = client.get("/health")
+        response = client.get("/api/tasks/health")
 
     assert response.status_code == 200
     assert response.json() == {
