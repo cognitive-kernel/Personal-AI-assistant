@@ -30,7 +30,13 @@ try:
     from ..infrastructure.state_store import BrokerFailure, RestrictedStateBroker
 except ImportError:
     _module_root = Path(__file__).resolve().parents[1]
-    if _module_root.name == "engineering_module":
+    _archive_root = next((parent for parent in _module_root.parents if parent.suffix == ".pyz"), None)
+    if _archive_root is not None:
+        # The protected ZIP archive preserves the legacy app namespace, but
+        # contains only this owning module and its private dependencies.
+        sys.path.insert(0, str(_archive_root))
+        from app.modules.autonomous_engineering.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
+    elif _module_root.name == "engineering_module":
         sys.path.insert(0, str(_module_root.parent))
         from engineering_module.infrastructure.state_store import BrokerFailure, RestrictedStateBroker
     elif _module_root.name == "autonomous_engineering":
