@@ -1,0 +1,259 @@
+"""Supervise the external Task Runtime worker process with health checks and bounded restarts."""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+from dataclasses import dataclass
+from typing import Callable, Sequence
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+from .external_worker import _loopback_host, _port
+
+logger = logging.getLogger("task_runtime.supervisor")
+
+
+def _float_setting(name: str, default: float, *, minimum: float, maximum: float) -> float:
+    raw = os.environ.get(name, str(default)).strip()
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be a number.") from exc
+    if not minimum <= value <= maximum:
+        raise ValueError(f"{name} must be between {minimum:g} and {maximum:g}.")
+    return value
+
+
+def _int_setting(name: str, default: int, *, minimum: int, maximum: int) -> int:
+    raw = os.environ.get(name, str(default)).strip()
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{name} must be an integer.") from exc
+    if not minimum <= value <= maximum:
+        raise ValueError(f"{name} must be between {minimum} and {maximum}.")
+    return value
+
+
+@dataclass(frozen=True)
+class SupervisorConfig:
+    host: str = "127.0.0.1"
+    port: int = 8081
+    probe_interval: float = 1.0
+    startup_timeout: float = 30.0
+    shutdown_timeout: float = 15.0
+    restart_initial_delay: float = 1.0
+    restart_max_delay: float = 30.0
+    max_restarts: int = 10
+    failure_threshold: int = 3
+
+    @classmethod
+    def from_environment(cls) -> "SupervisorConfig":
+        host = _loopback_host(os.environ.get("TASK_RUNTIME_SERVICE_HOST", "127.0.0.1"))
+        port = _port(os.environ.get("TASK_RUNTIME_SERVICE_PORT", "8081"))
+        config = cls(
+            host=host,
+            port=port,
+            probe_interval=_float_setting(
+                "TASK_RUNTIME_SUPERVISOR_PROBE_INTERVAL", 1.0, minimum=0.1, maximum=60.0
+            ),
+            startup_timeout=_float_setting(
+                "TASK_RUNTIME_SUPERVISOR_STARTUP_TIMEOUT", 30.0, minimum=1.0, maximum=300.0
+            ),
+            shutdown_timeout=_float_setting(
+                "TASK_RUNTIME_SUPERVISOR_SHUTDOWN_TIMEOUT", 15.0, minimum=1.0, maximum=120.0
+            ),
+            restart_initial_delay=_float_setting(
+                "TASK_RUNTIME_SUPERVISOR_RESTART_INITIAL_DELAY", 1.0, minimum=0.1, maximum=60.0
+            ),
+            restart_max_delay=_float_setting(
+                "TASK_RUNTIME_SUPERVISOR_RESTART_MAX_DELAY", 30.0, minimum=0.1, maximum=300.0
+            ),
+            max_restarts=_int_setting(
+                "TASK_RUNTIME_SUPERVISOR_MAX_RESTARTS", 10, minimum=0, maximum=1000
+            ),
+            failure_threshold=_int_setting(
+                "TASK_RUNTIME_SUPERVISOR_FAILURE_THRESHOLD", 3, minimum=1, maximum=20
+            ),
+        )
+        if config.restart_max_delay < config.restart_initial_delay:
+            raise ValueError(
+                "TASK_RUNTIME_SUPERVISOR_RESTART_MAX_DELAY must be greater than or equal to "
+                "TASK_RUNTIME_SUPERVISOR_RESTART_INITIAL_DELAY."
+            )
+        return config
+
+    @property
+    def health_url(self) -> str:
+        authority = f"[{self.host}]" if ":" in self.host else self.host
+        return f"http://{authority}:{self.port}/health"
+
+
+def probe_health(config: SupervisorConfig, *, timeout: float = 2.0) -> bool:
+    """Return true only when the child API and its worker lanes are healthy."""
+    headers = {"Accept": "application/json"}
+    token = os.environ.get("TASK_RUNTIME_API_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(config.health_url, headers=headers, method="GET")
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            if response.status != 200:
+                return False
+            raw = response.read(65537)
+        if len(raw) > 65536:
+            return False
+        payload = json.loads(raw.decode("utf-8"))
+    except (URLError, TimeoutError, OSError, ValueError, UnicodeError):
+        return False
+    return (
+        isinstance(payload, dict)
+        and payload.get("status") == "ok"
+        and payload.get("contract_version") == 1
+        and payload.get("workers_healthy") is True
+    )
+
+
+def _spawn_worker(command: Sequence[str]) -> subprocess.Popen:
+    options = {
+        "stdin": subprocess.DEVNULL,
+        "env": os.environ.copy(),
+        "close_fds": True,
+    }
+    if os.name == "nt":
+        options["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    else:
+        options["start_new_session"] = True
+    return subprocess.Popen(list(command), **options)
+
+
+def _stop_child(process: subprocess.Popen, timeout: float) -> None:
+    """Request graceful shutdown, then force-reap the child before returning."""
+    if process.poll() is not None:
+        return
+    try:
+        if os.name == "nt" and hasattr(signal, "CTRL_BREAK_EVENT"):
+            process.send_signal(signal.CTRL_BREAK_EVENT)
+        else:
+            process.terminate()
+    except (AttributeError, OSError, ValueError):
+        try:
+            process.terminate()
+        except OSError:
+            pass
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=timeout)
+
+
+def run_supervisor(
+    config: SupervisorConfig,
+    *,
+    command: Sequence[str] | None = None,
+    popen_factory: Callable[[Sequence[str]], subprocess.Popen] = _spawn_worker,
+    health_probe: Callable[[SupervisorConfig], bool] = probe_health,
+    stop_event: threading.Event | None = None,
+    wait: Callable[[float], bool] | None = None,
+    monotonic: Callable[[], float] = time.monotonic,
+    process_stopper: Callable[[subprocess.Popen, float], None] = _stop_child,
+) -> int:
+    """Run and monitor the worker process; return nonzero after the restart budget is exhausted."""
+    child_command = list(command or (
+        sys.executable, "-m", "task_runtime.scripts.external_worker"
+    ))
+    if not child_command or any(not isinstance(item, str) or not item for item in child_command):
+        raise ValueError("The supervised worker command must be a non-empty argument list.")
+    stop = stop_event or threading.Event()
+    wait_for = wait or stop.wait
+    restart_count = 0
+    restart_delay = config.restart_initial_delay
+
+    while not stop.is_set():
+        try:
+            process = popen_factory(child_command)
+        except OSError:
+            logger.exception("Could not start the Task Runtime worker process.")
+            process = None
+
+        if process is not None:
+            started_at = monotonic()
+            ready = False
+            consecutive_failures = 0
+            while not stop.is_set():
+                exit_code = process.poll()
+                if exit_code is not None:
+                    logger.error("Task Runtime worker process exited with code %s.", exit_code)
+                    break
+                try:
+                    healthy = bool(health_probe(config))
+                except Exception:
+                    logger.exception("Task Runtime worker health probe raised an exception.")
+                    healthy = False
+                if healthy:
+                    ready = True
+                    consecutive_failures = 0
+                elif ready:
+                    consecutive_failures += 1
+                    if consecutive_failures >= config.failure_threshold:
+                        logger.error("Task Runtime worker failed consecutive health probes.")
+                        process_stopper(process, config.shutdown_timeout)
+                        break
+                elif monotonic() - started_at >= config.startup_timeout:
+                    logger.error("Task Runtime worker did not become healthy before startup timeout.")
+                    process_stopper(process, config.shutdown_timeout)
+                    break
+                wait_for(config.probe_interval)
+
+            if stop.is_set():
+                process_stopper(process, config.shutdown_timeout)
+                return 0
+            if process.poll() is None:
+                process_stopper(process, config.shutdown_timeout)
+
+        if stop.is_set():
+            return 0
+        restart_count += 1
+        if config.max_restarts and restart_count > config.max_restarts:
+            logger.critical("Task Runtime worker exhausted its restart budget.")
+            return 1
+        logger.warning(
+            "Restarting Task Runtime worker after failure %s; next delay %.2f seconds.",
+            restart_count,
+            restart_delay,
+        )
+        wait_for(restart_delay)
+        restart_delay = min(config.restart_max_delay, restart_delay * 2)
+
+    return 0
+
+
+def main() -> None:
+    logging_level = os.environ.get("TASK_RUNTIME_LOG_LEVEL", "INFO").upper()
+    logging.basicConfig(level=getattr(logging, logging_level, logging.INFO))
+    config = SupervisorConfig.from_environment()
+    stop_event = threading.Event()
+
+    def request_stop(_signum, _frame) -> None:
+        logger.info("Task Runtime process supervisor received a shutdown signal.")
+        stop_event.set()
+
+    previous_handlers = {}
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        previous_handlers[signum] = signal.signal(signum, request_stop)
+    try:
+        raise SystemExit(run_supervisor(config, stop_event=stop_event))
+    finally:
+        for signum, previous in previous_handlers.items():
+            signal.signal(signum, previous)
+
+
+if __name__ == "__main__":
+    main()
