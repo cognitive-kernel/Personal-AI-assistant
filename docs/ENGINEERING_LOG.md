@@ -2,7 +2,7 @@
 
 - ممیزی مجدد در شروع کار: `main` برابر `9c6e133d852939229a78148ee672c4041bef004f` بود؛ هیچ PR بازی وجود نداشت. ارجاع Storage به PR قدیمی #914 در master checklist به‌روز شد.
 - تست‌های Storage برای سازگاری restore فرمت‌های v1/v2، tampering بایت backup و schema metadata، manifest با role/version نامعتبر، عدم overwrite، جلوگیری از restore داخل bundle، رد pathهای دیتابیس تکراری و cleanup شکست backup اضافه شدند.
-- PR #1032، exact head `e570799888a63018ee3a3cb1801da08d6f786371`: Storage isolated **39 passed در Linux و 39 passed در Windows**؛ clean-install/core smoke در هر دو سیستم‌عامل موفق.
+- PR #1032، exact head نهایی `1b5d8cbdbdc1892998784ee383d0145cc586dc83`، در merge commit `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` ادغام شد. Storage isolated **39 passed در Linux و 39 passed در Windows**؛ clean-install/core smoke در هر دو سیستم‌عامل موفق.
 - Legacy Schema Registry Host orchestration، Windows storage regressions شامل SQLite migration/restore/staging cleanup، Change-Based tests، Browser Smoke، CodeQL، Dependency Audit و Module Isolation checks موفق شدند.
 - Full Test Suite و Full Project Acceptance عمداً skipped ماندند. هیچ migration یا schema دیتابیس تغییر نکرد.
 - Storage همچنان `standalone=false` است؛ تمرین staging restore/rollback روی میزبان هدف و integration مصرف‌کنندگان باقی است.
