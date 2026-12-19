@@ -78,7 +78,7 @@ def test_health_probe_uses_loopback_health_contract_and_bearer_token(monkeypatch
 
     assert supervisor.probe_health(config) is True
     assert captured == {
-        "url": "http://127.0.0.1:8081/health",
+        "url": "http://127.0.0.1:8081/api/tasks/health",
         "authorization": "Bearer local-supervisor-token",
         "timeout": 0.1,
     }
