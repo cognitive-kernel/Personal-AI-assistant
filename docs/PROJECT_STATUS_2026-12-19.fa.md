@@ -25,7 +25,7 @@
 - Cloud Quota Standalone: Linux و Windows موفق.
 - Task Runtime Standalone: Linux و Windows موفق.
 - Dependency Audit: موفق.
-- CodeQL و Browser E2E: در آخرین بررسی هنوز در حال اجرا بودند؛ نتیجه نهایی هنوز ثبت نشده است.
+- روی commit کد `5f3a833490ef30764c7beb993b8f0f0314d4d106`، CodeQL و Browser E2E نیز موفق شدند (runهای `50479915638` و `50479915687`). روی commit مستندسازی `0367f4f897eccbbecd9ae9278108718dcbd7588d`، Tests، Dependency Audit و Task Runtime Standalone Linux/Windows موفق‌اند؛ CodeQL مربوط به این commit مستندسازی در آخرین poll هنوز در حال اجرا بود.
 - workflow خودکار `autonomous-codex-engineering` یک failure جداگانه داشت؛ علت از داده‌های قابل دسترس مشخص نشد و به تست‌های پروژه نسبت داده نمی‌شود.
 - Codex review برای PRهای اخیر به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه تأیید review است و نه failure تست کد.
 
