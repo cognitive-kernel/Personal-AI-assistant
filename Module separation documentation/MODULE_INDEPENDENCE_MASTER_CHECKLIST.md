@@ -48,7 +48,7 @@
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
-| `storage` | `portable-storage-primitives` | PR #914 در حال بازبینی؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
+| `storage` | `portable-storage-primitives` | بسته مستقل و API loopback در main؛ Linux/Windows isolated tests و core smoke evidence موجود؛ backup v3 چهارپایگاهی و restore مرحله‌ای پیاده‌سازی شده؛ `standalone=false` تا پذیرش عملیاتی، staging restore/rollback و integration نهایی |
 | `task-runtime` | `portable-task-runtime-contracts` | package core و API/worker مستقل؛ همه task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند و manifest هیچ Host maintenance callback یا in-process task family باقی‌مانده‌ای ندارد؛ recovery چندفرایندی و پذیرش عملیاتی Windows هنوز باز است |
 
 ## برگه پیگیری مستقل هر ماژول
@@ -137,6 +137,8 @@
 - [x] Independent Module Tests: Storage isolated job موفق، **31 passed**
 - [x] Host scheduler regression fixtures با قرارداد backup v3 هم‌تراز شدند
 - [x] ثبت گزارش تکمیل و شواهد CI
+- [x] پیاده‌سازی backup v3 برای settings، learning، cloud_resources و task_runtime و restore مرحله‌ای بدون تغییر دیتابیس زنده
+- [x] تست‌های منفی backup/restore: فرمت‌های v1/v2، checksum/schema tampering، manifest نامعتبر، عدم overwrite، جلوگیری از restore داخل bundle، مسیرهای DB تکراری و cleanup شکست؛ PR #1032: Storage isolated برابر ۳۹ passed در Linux و ۳۹ passed در Windows، clean-install هر دو سیستم‌عامل موفق
 - [ ] بازبینی کامل diff و consumerهای فعلی Storage
 - [ ] integration tests مربوط به backup/restore و migration
 - [ ] full-project integration و local Windows validation
