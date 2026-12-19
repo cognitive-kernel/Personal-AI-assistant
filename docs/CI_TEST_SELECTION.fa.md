@@ -75,3 +75,17 @@ PR #983 انتخاب‌گر را برای دنبال‌کردن وابستگی�
 - ماتریس ۱۷ ماژول در این PR به‌دلیل فایل تست مشترکِ فاقد mapping اختصاصی، محافظه‌کارانه همه ماژول‌ها را اجرا کرد. این پوشش اضافی است، نه اجرای Full Test Suite.
 - Full Linux/Windows Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در main deferred می‌مانند.
 - بهینه‌سازی بعدی: ثبت mapping صریح فایل‌های integration مشترک به ماژول‌های مالک/مصرف‌کننده و حفظ fallback محافظه‌کارانه برای فایل‌های واقعاً unmapped.
+
+
+---
+
+## شواهد و وضعیت پس از PRهای #992 تا #1002 — 2026-12-19
+
+- PRهای #992 (Sandbox)، #993 (Storage)، #994 (Knowledge)، #995 (Learning)، #997 (AI Learning)، #1000 (Task Runtime)، #1001 (Cloud Quota) و #1002 (Experience) با تست‌های هدفمند ادغام شدند.
+- برای ماژول‌هایی که workflow اختصاصی دارند، clean-install خارج از checkout روی Linux و Windows اجرا شد؛ تست‌های import boundary، packaging، Host composition یا migration متناسب با تغییر نیز اجرا شدند.
+- CodeQL، Dependency Audit، Module Isolation Audit و Browser E2E مطابق دامنه هر PR حذف نشدند.
+- در PRهای تغییر مالکیت/قرارداد مشترک، ماتریس مستقل ۱۷ ماژول به‌صورت محافظه‌کارانه اجرا شد. این کار Full Test Suite محسوب نمی‌شود.
+- Full project acceptance و Full test suite لینوکس/ویندوز عمداً skipped باقی ماندند.
+- PR #1002 با commit `2892b7b1fe8ad374a7ac36e4a1ec4fc0d39f079e` در main ادغام شد؛ کنترل‌های exact-head آن موفق بودند.
+- در HEAD پس از #1002، هر ۱۷ فایل manifest همچنان `standalone = false` دارند. بنابراین شرط نهایی Full Suite هنوز برقرار نشده است.
+- Full Suite تا تکمیل استقلال عملیاتی همه ۱۷ ماژول و ادغام همه تغییرات در `main` اجرا نخواهد شد؛ تست‌های هدفمند، امنیت، DB migrations، قراردادها و clean-install همچنان لازم‌اند.

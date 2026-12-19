@@ -288,3 +288,70 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 ### قاعده بدون تغییر
 
 تا زمانی که همه ۱۷ ماژول مستقل نشده و تغییراتشان در main ادغام نشده‌اند، Full Test Suite اجرا نمی‌شود. تست‌های هدفمند ماژول، وابستگی مستقیم، قرارداد مشترک، migration و امنیت همچنان باید در هر PR مرتبط اجرا شوند.
+
+
+---
+
+## الحاقیه ۱۲ — وضعیت اجرایی پس از PRهای #992 تا #1002، 2026-12-19
+
+### تغییرات ادغام‌شده در main
+
+| PR | دامنه | نتیجهٔ کنترل‌های هدفمند |
+|---|---|---|
+| [#992](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/992) | Sandbox: تست مرز معماری و clean-install | ماتریس ایزولهٔ ۱۷ ماژول، Host compositionهای موجود، Windows regressions و کنترل‌های package موفق؛ Full acceptance و Full Suite skipped |
+| [#993](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/993) | Storage: clean-install Linux/Windows و قراردادهای backup | تست‌های ایزوله، Host composition و Windows regressions موفق؛ Full Suite skipped |
+| [#994](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/994) | Knowledge: جداسازی core از HTTP optional dependencies و import boundary | تست‌های Knowledge، packaging و migration موقت موفق؛ Full Suite skipped |
+| [#995](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/995) | Learning: core مستقل، public imports، schema/migration و clean-install | تست‌های هدفمند، Host composition، Windows regressions و schema tests موفق؛ Full Suite skipped |
+| [#997](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/997) | AI Learning: packaging، import boundary و clean-install | clean-install Linux/Windows، تست‌های ماژول، CodeQL و Dependency Audit موفق؛ Full Suite skipped |
+| [#1000](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1000) | Task Runtime: clean-install Linux/Windows و تست‌های ایزوله | هر دو سیستم‌عامل، تست‌های هدفمند، CodeQL و Dependency Audit موفق؛ Full Suite skipped |
+| [#1001](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1001) | Cloud Quota: sibling boundaries و پذیرش mainline | تست Cloud Quota و Cloud Resources، migration/registry مرتبط، Linux/Windows clean-install، CodeQL و Dependency Audit موفق؛ Full Suite skipped |
+| [#1002](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1002) | Experience: clean-install مستقل Linux/Windows | workflow اختصاصی، تست‌های هدفمند، CodeQL، Dependency Audit، Module Isolation Audit و Browser E2E موفق؛ سپس PR در main ادغام شد |
+
+تست‌های ایزولهٔ ۱۷ ماژول در برخی PRها به‌علت تغییرات مشترک/ownership mapping به‌صورت ماتریس محافظه‌کارانه اجرا شدند؛ این اجرا Full Test Suite نیست. Full Suite لینوکس/ویندوز و Full Project Acceptance در این PRها اجرا نشده‌اند.
+
+### وضعیت دقیق پس از ادغام #1002
+
+- آخرین commit ادغام‌شده: `2892b7b1fe8ad374a7ac36e4a1ec4fc0d39f079e`؛ PR #1002.
+- در بررسی HEAD فعلی، ۱۷ پوشهٔ ماژول وجود دارد.
+- هر ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` دارند؛ هیچ ماژولی نباید هنوز «استقلال عملیاتی کامل» تلقی شود.
+- در زمان بررسی، هیچ PR بازی در مخزن باقی نمانده بود.
+- برای PR #1002، تمام کنترل‌های ثبت‌شده روی exact head سبز بودند؛ merge با همان head SHA انجام شد.
+- در PRهای #992 تا #1001، کنترل Full project acceptance و Full test suite عمداً skipped ماندند.
+
+### جدول وضعیت ماژول‌ها
+
+| ماژول | پیشرفت ثبت‌شده | مواردی که هنوز مانع standalone هستند |
+|---|---|---|
+| Sandbox | package boundary، clean-install و تست‌های ایزوله | پذیرش کامل شبکه/ACL/runner، lifecycle و Host cutover |
+| Storage | import boundary، clean-install دو سیستم‌عامل، backup contract | مالکیت کامل persistence همه مصرف‌کنندگان، upgrade/rollback و بازیابی عملیاتی |
+| Knowledge | core packaging، public API، import boundary | انتقال کامل داده/Schema legacy، قراردادهای Host و مصرف‌کنندگان |
+| Learning | core packaging، public imports، migration و clean-install | Host task ownership، reviewer contract با Knowledge، cutover داده و lifecycle |
+| AI Learning | core packaging، import boundary و clean-install | مالکیت داده/Schema، Host composition و پذیرش browser/runner عملیاتی |
+| Task Runtime | thread supervisor قبلی و clean-install Linux/Windows | process-level recovery، multi-process workers، lease expiry/fencing، cancellation و shutdown کامل |
+| Cloud Quota | جداسازی sibling boundary و clean-install Linux/Windows | provider failure/consent، lifecycle و قرارداد عملیاتی با Host |
+| Experience | clean-install Linux/Windows و تست‌های ایزوله | پذیرش کامل UX، accessibility، telemetry و Host consumer lifecycle |
+| Cloud Resources | clean-install و تست core قبلی | قراردادهای کامل Task Runtime/Research/Quota و Host API lifecycle |
+| Autonomous Engineering | تست‌های ایزوله و Host composition موجود | runner lifecycle، process isolation، restart/rollback و وابستگی‌های عملیاتی |
+| Chat | تست‌های ماتریسی | clean-install و API/lifecycle مستقل و Host contract |
+| LLM Runtime | تست‌های ماتریسی | clean-install، provider lifecycle، network/security و failure contracts |
+| Platform Adapters | تست‌های ماتریسی | clean-install و پذیرش مستقل provider/OS adapters |
+| Programming | تست‌های ماتریسی | clean-install، ابزار/runner boundary و API مستقل |
+| Quality | تست‌های ماتریسی | clean-install و قراردادهای کیفیت مستقل |
+| Research | تست‌های ماتریسی و Host composition | clean-install، provider/security و lifecycle مستقل |
+| Self Improvement | تست‌های ماتریسی و Host/GitHub composition | clean-install، approval/security و data lifecycle |
+
+«تست ماتریسی موفق» فقط نشان می‌دهد تست‌های انتخاب‌شدهٔ آن ماژول در محیط CI پاس شده‌اند؛ جایگزین clean-install مستقل، اجرای خارج از checkout، قراردادهای API، مالکیت داده و آزمون عملیاتی نیست.
+
+### اولویت بعدی
+
+1. Autonomous Engineering و LLM Runtime: ابتدا مرزهای runner/provider، شبکه، secrets، process lifecycle و clean-install خارج از checkout.
+2. Chat و Platform Adapters: جداسازی کامل API و OS/provider adapters از Host.
+3. Programming و Research: اجرای مستقل ابزارها و providerها با محدودیت‌های امنیتی و قراردادهای قابل نسخه‌بندی.
+4. Quality و Self Improvement: تثبیت قرارداد داده، approval و persistence مستقل.
+5. تکمیل قراردادهای Host برای هشت ماژولی که clean-install اختصاصی یا تغییرات استقلالی اخیر گرفته‌اند.
+6. تکمیل تست‌های DB: fresh install، upgrade از نسخه قبل، schema fingerprint، FK/integrity، backup/restore و rollback برای هر مالک schema روی DB موقت.
+7. تکمیل issueهای امنیتی و UI، سپس بازبینی پذیرش محصول.
+
+### قاعده Full Suite
+
+تا وقتی هر ۱۷ ماژول تمام معیارهای استقلال عملیاتی را پاس نکرده و تغییرات نهایی آن‌ها در `main` ادغام نشده، Full Test Suite اجرا نشود. تست‌های هدفمند، migration، قراردادها، امنیت، clean-install و تست‌های سیستم‌عامل متناسب با تغییر همچنان اجباری هستند.
