@@ -473,3 +473,98 @@
 - [ ] Linux isolated workflow موفق
 - [ ] Windows isolated workflow موفق
 - [ ] رفع تمام CI failures و ثبت شواهد قبل از انتخاب ماژول بعدی
+
+
+---
+
+# وضعیت جاری و جایگزین snapshotهای قدیمی — 2026-12-19
+
+این بخش وضعیت جاری را ثبت می‌کند و اطلاعات قدیمی‌تر بالا را به‌عنوان تاریخچه نگه می‌دارد. موارد قدیمی مانند «۴۰ fingerprint در برابر ۳۸» یا PRهای قدیمی باز، بدون بررسی وضعیت جدید نباید به‌عنوان blocker جاری گزارش شوند.
+
+## پذیرش clean-install
+
+هر ۱۷ ماژول اکنون شواهد clean-install اختصاصی Linux و Windows دارند. نتایج اخیر که در PRهای جدید ثبت شدند:
+
+| ماژول | Linux | Windows | نتیجه |
+|---|---:|---:|---|
+| Autonomous Engineering | ۲۳۳ | ۲۱۴ | clean-install و core smoke موفق |
+| Chat | ۴۱ | ۴۱ | clean-install و core smoke موفق |
+| Programming | ۴۰ | ۴۰ | clean-install و core smoke موفق |
+| Research | ۱۰۶ | ۱۰۶ | core بدون mandatory HTTP dependencies؛ smoke موفق |
+| Quality | ۶۷ | ۶۷ | core smoke و private SQLite موفق |
+| Self Improvement | ۲۲ | ۲۲ | migration و patch validation smoke موفق |
+| LLM Runtime | ۹۹ | ۹۹ | core smoke موفق |
+| Platform Adapters | ۶۲ | ۶۲ | core smoke و CLI موفق |
+
+برای ۹ ماژول دیگر شواهد clean-install در بخش‌های تاریخی همین سند و PRهای قبلی ثبت شده‌اند. این جدول ادعای استقلال عملیاتی نیست.
+
+## Schema ownership
+
+در main جاری، تمام ۱۷ manifest مقدار صریح `schema_version` دارند:
+
+| ماژول | نسخه |
+|---|---:|
+| ai_learning | 7 |
+| autonomous_engineering | 0 |
+| chat | 2 |
+| cloud_quota | 2 |
+| cloud_resources | 10 |
+| experience | 7 |
+| knowledge | 3 |
+| learning | 6 |
+| llm_runtime | 1 |
+| platform_adapters | 0 |
+| programming | 1 |
+| quality | 1 |
+| research | 1 |
+| sandbox | 1 |
+| self_improvement | 1 |
+| storage | 0 |
+| task_runtime | 1 |
+
+نسخه صفر یعنی در این مرحله migration دامنه‌ای ثبت‌شده‌ای برای آن دیتابیس وجود ندارد؛ این مقدار به‌معنی حذف migration history یا نداشتن نیاز آینده نیست. تست fresh-empty schema برای Autonomous Engineering و Storage و تست migration نسخه ۱ برای Task Runtime اضافه شده‌اند.
+
+## وضعیت legacy Learning schema registry
+
+گزارش قدیمی ۴۰/۳۸ با وضعیت CI جاری هم‌خوان نیست. در PR #1020، job مستقل Legacy schema registry Host orchestration موفق شد؛ `tests/test_schema_registry.py` شامل ۳۰ تست موفق بود. تست fingerprint fixture، backup، row preservation، migration و integrity را پوشش می‌دهد. پذیرش repository-level موفق است؛ بررسی نسخه کپی‌شده از دیتابیس عملیاتی، در صورت نیاز، همچنان باید جداگانه و با backup تأییدشده انجام شود.
+
+## موانع استقلال عملیاتی به تفکیک ماژول
+
+| ماژول | گام باقی‌مانده |
+|---|---|
+| ai_learning | legacy schema/Host composition، Ollama network contracts و browser worker recovery |
+| autonomous_engineering | انتقال orchestration و state/checkpoint lifecycle به ports مستقل |
+| chat | legacy conversation schema و audit transfer به migration مالک ماژول |
+| cloud_quota | CLI active/unavailable/timeout، Host consumer، migration rollback و loopback security |
+| cloud_resources | peer HTTP contracts، Host consumers و migration compatibility |
+| experience | peer contracts، Sandbox/Docker integration و Host route/DB integration |
+| knowledge | factual-data transfer/rollback، Host task ownership و source-index network security |
+| learning | Host legacy cutover، task ownership، Sandbox/Task Runtime ports و reviewer HTTP contract |
+| llm_runtime | Host compatibility adapters، legacy migration surface و provider integration/security |
+| platform_adapters | consumer compatibility و PowerShell واقعی در Windows |
+| programming | Host/LLM Runtime/Task Runtime integration contracts و non-execution boundary |
+| quality | Host consumer و CLI/evaluation compatibility |
+| research | Host/peer integration و SSRF/DNS/redirect/TLS review |
+| sandbox | Task Runtime lease/checkpoint contract و consent migration |
+| self_improvement | Host UI composition، Sandbox consent و Docker operational acceptance |
+| storage | consumer backup/restore و migration integration |
+| task_runtime | process supervisor، multi-worker crash/restart، lease recovery و Host handler cutover |
+
+## کنترل‌های مشترک لازم برای اعلام استقلال
+
+- [ ] lifecycle مستقل و قابل مدیریت از بیرون process
+- [ ] shutdown/cancellation/timeout و recovery با failure injection
+- [ ] APIهای نسخه‌دار و compatibility/error contracts
+- [ ] configuration و secrets isolation
+- [ ] health/readiness، telemetry و logs مستقل از Host
+- [ ] مالکیت کامل persistence، migration، integrity، backup/restore و rollback
+- [ ] نبود Host/sibling import و نبود چرخه dependency
+- [ ] Host cutover کامل و قابل بازگشت
+- [ ] security review و authorization/network boundaries
+- [ ] مستندات نصب، اجرا، upgrade و recovery
+
+**تصمیم فعلی:** همه ۱۷ مقدار `standalone = false` باقی می‌مانند. ۱۷/۱۷ clean-install پذیرش شده‌اند، اما استقلال عملیاتی نهایی برای هیچ ماژولی فقط بر اساس این شواهد اعلام نمی‌شود. Full Test Suite و Full Project Acceptance تا تکمیل این چک‌لیست و ادغام همه تغییرات در `main` اجرا نخواهند شد.
+
+## وضعیت PRهای قدیمی
+
+PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بسته شده‌اند و merged محسوب نمی‌شوند. قابلیت‌های مفید آن‌ها فقط از طریق PR جدید بر پایه main و پس از بررسی diff منحصربه‌فرد منتقل شوند.
