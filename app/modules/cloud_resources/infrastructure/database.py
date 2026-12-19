@@ -101,6 +101,46 @@ def _schema_rows(connection: sqlite3.Connection) -> tuple[tuple[str, str, str, s
     )
 
 
+def _normalize_sql(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def _validate_history_table(connection: sqlite3.Connection) -> None:
+    """Reject unexpected schema changes to the module migration ledger."""
+    row = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+        (_MIGRATION_TABLE,),
+    ).fetchone()
+    expected_sql = """
+        CREATE TABLE module_schema_migrations (
+            version INTEGER PRIMARY KEY,
+            migration_name TEXT NOT NULL,
+            checksum TEXT NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """
+    if (
+        row is None
+        or not row["sql"]
+        or _normalize_sql(str(row["sql"])) != _normalize_sql(expected_sql)
+    ):
+        raise ModuleDatabaseError(
+            "Cloud Resources migration history schema is incompatible; manual review is required."
+        )
+
+    unexpected_objects = connection.execute(
+        """
+        SELECT type, name FROM sqlite_master
+        WHERE tbl_name=? AND type IN ('index', 'trigger') AND sql IS NOT NULL
+        """,
+        (_MIGRATION_TABLE,),
+    ).fetchall()
+    if unexpected_objects:
+        raise ModuleDatabaseError(
+            "Cloud Resources migration history schema is incompatible; manual review is required."
+        )
+
+
 def _expected_schema_rows(migrations: tuple[Migration, ...]) -> tuple[tuple[str, str, str, str], ...]:
     memory = sqlite3.connect(":memory:")
     memory.execute("PRAGMA foreign_keys=ON")
@@ -221,6 +261,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                     applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                 )"""
             )
+            _validate_history_table(conn)
             for row in legacy_rows:
                 conn.execute(
                     f"INSERT INTO {_MIGRATION_TABLE}(version,migration_name,checksum) VALUES(?,?,?)",
@@ -256,6 +297,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                 applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )"""
         )
+        _validate_history_table(conn)
         applied = {
             int(row["version"]): (str(row["migration_name"]), str(row["checksum"]))
             for row in conn.execute(
