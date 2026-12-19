@@ -374,3 +374,31 @@ Change-Based Testing بر اساس ماژول تغییرکرده، وابستگ�
 
 ### سیاست تست
 Change-Based Testing و تست موازی ماژول‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1038 — 2026-12-19
+
+**مبنای تغییر:** PR [#1038 — مرز امنیتی API ماژول Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1038) با روش squash ادغام شد.
+- merge commit: `99e6666351eb2dfd693eae9c0a0b7eac0d6adfea`.
+- در `app/modules/cloud_quota/api/security.py` اعتبارسنجی authority خام هدر Host اضافه شد: authority خالی/نامعتبر، پورت malformed یا خارج از محدوده، userinfo و اجزای path/query/fragment رد می‌شوند؛ Host همچنان باید در allowlist محلی باشد.
+- تست‌های مستقیم در `app/modules/cloud_quota/tests/api/test_security.py` loopback IPv4/IPv6، peer نامعتبر/غایب، Host غیرمحلی و malformed، Origin غیرهم‌مبدأ و bearer token اختیاری را پوشش می‌دهند.
+- **این PR فقط تست نبود؛ کد runtime امنیتی و تست‌های regression را تغییر داد.** Migration، Schema و داده پایدار دیتابیس تغییر نکردند.
+
+### شواهد CI روی head دقیق PR
+- Cloud Quota standalone Linux و Windows: موفق.
+- تست‌های اصلی workflow با scope انتخاب‌شده: موفق؛ Host startup integration و Full Test Suite عمداً skipped.
+- Independent Module Tests: موفق؛ Cloud Quota و Cloud Resources و آزمون‌های legacy schema/Host orchestration انتخاب‌شده موفق؛ Full project acceptance skipped.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E: موفق.
+- هیچ Full Test Suite اجرا نشد.
+
+### وضعیت پس از ادغام
+- PR #1038 merged است؛ merge commit: `99e6666351eb2dfd693eae9c0a0b7eac0d6adfea`.
+- درخواست فهرست workflowهای `push` برای همین merge SHA، در زمان بررسی هیچ runای برنگرداند؛ بنابراین CI پس از ادغام روی main **نامشخص/بدون run قابل مشاهده** است و موفق فرض نمی‌شود. شواهد سبز مربوط به head PR است.
+- Codex review به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست کد است و نه تأیید بازبینی مستقل.
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ هیچ manifest به `standalone=true` تغییر نکرد.
+- Issue #52 (بازبینی امنیتی مستقل) و #290 (پذیرش نهایی/UI) همچنان باز و نیازمند پیگیری‌اند.
+
+### سیاست تست حفظ‌شده
+Change-Based Testing بر اساس ماژول تغییرکرده، وابستگی‌های مستقیم و قراردادهای مرتبط ادامه دارد؛ تست‌های مستقل موازی‌اند. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
