@@ -16,6 +16,7 @@ __all__ = [
     "get_storage_contract",
     "stop_workers",
     "workers_running",
+    "workers_healthy",
 ]
 
 
