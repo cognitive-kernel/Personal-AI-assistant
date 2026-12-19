@@ -301,3 +301,43 @@ PR #1034 تا موفقیت کامل تمام کنترل‌های مرتبط و �
 ### قاعده تست حفظ‌شده
 
 Change-Based Testing بر اساس ماژول تغییرکرده، وابستگی‌های مستقیم، قراردادهای مشترک، migration/schema و سطح امنیتی اجرا می‌شود؛ تست‌های مستقل قابل موازی‌سازی هستند. **Full Test Suite و Full Project Acceptance تا زمانی که استقلال عملیاتی هر ۱۷ ماژول اثبات و تغییراتشان در main ادغام نشده، اجرا نمی‌شوند.** پس از آن، کنترل نهایی روی exact SHA پیش از انتشار انجام خواهد شد.
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1036 — 2026-12-19
+
+**مبنای دقیق:** `main` در commit `b9074f8f75f4c468f0c31f6ee53e9d266649a6a9`؛ این commit در GitHub به‌عنوان HEAD شاخه main تأیید شد.
+
+### تغییر ادغام‌شده
+- PR [#1036 — تست کشف PowerShell و capability probe](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1036) با روش squash ادغام شد.
+- فایل جدید: `app/modules/platform_adapters/tests/test_windows_powershell.py`؛ شامل آزمون عدم کشف روی non-Windows، اولویت PowerShell Core، اجرای non-interactive بدون shell و با timeout، اعتبارسنجی خروجی probe و fallback در خطا/timeout.
+- این PR فقط تست بود؛ کد runtime، schema و داده دیتابیس تغییر نکردند.
+- commit ادغام: `b9074f8f75f4c468f0c31f6ee53e9d266649a6a9`.
+
+### شواهد تست PR #1036
+- Platform Adapters standalone Linux: `67 passed`.
+- Platform Adapters standalone Windows: `67 passed`.
+- Independent Module Tests، تست‌های اصلی، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E: موفق روی head PR.
+- Full Test Suite: عمداً اجرا نشد.
+- بازبینی خودکار Codex کامل نشد؛ سرویس اعلام کرد سهمیه بازبینی تمام شده است. این مورد نه failure تست کد است و نه تأیید بازبینی مستقل.
+
+### وضعیت CI پس از ادغام روی exact main SHA
+در لحظه ثبت این الحاقیه، workflowهای push روی commit `b9074f8f75f4c468f0c31f6ee53e9d266649a6a9` هنوز queued بودند؛ بنابراین نتیجه آن‌ها نامشخص/در انتظار است و موفق فرض نمی‌شوند:
+- `tests` — run 50475535809
+- `CodeQL Security Analysis` — run 50475535860
+- `Task Runtime Standalone` — run 50475535803
+- `Independent Module Tests` — run 50475535845
+- `Platform Adapters Standalone` — run 50475535847
+- `dependency-audit` — run 50475535792
+- `browser-e2e` — run 50475535798
+- workflow `autonomous-codex-engineering` در run `50475534556` با failure تمام شد؛ اطلاعات job/log قابل اتکا برای تعیین علت در این بررسی در دسترس نبود. علت نامشخص است و به تست‌های کد نسبت داده نمی‌شود.
+
+### وضعیت مخزن و استقلال
+- PR باز: صفر (پس از ادغام #1036).
+- Issueهای باز شناخته‌شده: #52 و #290؛ وضعیت بسته‌شدن آن‌ها در این الحاقیه تغییر نکرده است.
+- استقلال عملیاتی: **۰ از ۱۷ تأییدشده**؛ هیچ مدرکی در این تغییر برای تغییر وضعیت manifestها وجود ندارد.
+- تمام موارد باز قبلی در بخش‌های ۲ تا ۷ این سند همچنان معتبرند: Host cutover، مالکیت schema/migration/rollback، پذیرش Windows واقعی و multi-worker، تمرین staging backup/restore، accessibility دستی، live-model evaluation، human adjudication، بازبینی مستقل #52 و فعال‌سازی Required Checks.
+
+### سیاست تست
+تست‌های تغییرات بعدی همچنان باید مبتنی بر دامنه تغییر و وابستگی‌های مستقیم باشند. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.** runهای queued بالا نیز Full Suite محسوب نمی‌شوند؛ نتیجه هرکدام باید جداگانه پس از پایان بررسی و ثبت شود.
