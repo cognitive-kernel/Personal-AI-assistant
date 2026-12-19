@@ -106,3 +106,93 @@ def test_host_registry_rejects_duplicate_task_type_ownership(tmp_path, monkeypat
         )
     with pytest.raises(ModuleRegistryError, match="more than one module"):
         discover_task_handlers(modules_root=tmp_path, base_url="http://127.0.0.1:8000")
+
+def test_research_task_adapter_delegates_primitive_lease_identity(monkeypatch):
+    from app.host.adapters.research import tasks as research_tasks
+    from app.task_worker import TaskContext
+
+    captured = {}
+
+    def execute(payload, *, task_id, worker_id, lease_epoch):
+        captured.update({
+            "payload": payload,
+            "task_id": task_id,
+            "worker_id": worker_id,
+            "lease_epoch": lease_epoch,
+        })
+        return {"reply": "module-owned result"}
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", execute)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+    payload = {"message": "question", "history": []}
+
+    assert research_tasks.handle_research_task(payload, None, context) == {
+        "reply": "module-owned result"
+    }
+    assert captured == {
+        "payload": payload,
+        "task_id": 202,
+        "worker_id": "research-worker",
+        "lease_epoch": 7,
+    }
+
+
+def test_research_task_adapter_maps_lost_lease_to_task_interrupted(monkeypatch):
+    import pytest
+    from app.host.adapters.research import tasks as research_tasks
+    from app.modules.research.api import ResearchTaskInterrupted
+    from app.task_worker import TaskContext, TaskInterrupted
+
+    def reject(*_args, **_kwargs):
+        raise ResearchTaskInterrupted("lease is stale")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", reject)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+
+    with pytest.raises(TaskInterrupted, match="active Task Runtime lease"):
+        research_tasks.handle_research_task({"message": "question", "history": []}, None, context)
+
+
+def test_research_task_adapter_maps_validation_to_permanent_error(monkeypatch):
+    import pytest
+    from app.host.adapters.research import tasks as research_tasks
+    from app.modules.research.api import ResearchTaskValidationError
+    from app.task_worker import PermanentTaskError, TaskContext
+
+    def reject(*_args, **_kwargs):
+        raise ResearchTaskValidationError("invalid research payload")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", reject)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+
+    with pytest.raises(PermanentTaskError, match="invalid research payload"):
+        research_tasks.handle_research_task({"message": "question", "history": []}, None, context)
+
+
+def test_research_task_adapter_rejects_missing_lease_identity():
+    import pytest
+    from app.host.adapters.research import tasks as research_tasks
+    from app.task_worker import PermanentTaskError
+
+    class LegacyContext:
+        task_id = 202
+
+    with pytest.raises(PermanentTaskError, match="valid Task Runtime lease identity"):
+        research_tasks.handle_research_task({"message": "question", "history": []}, None, LegacyContext())
+
+
+def test_research_task_adapter_maps_unavailable_dependency_to_retryable(monkeypatch):
+    import pytest
+    from app.host.adapters.research import tasks as research_tasks
+    from app.modules.research.api import TaskRuntimeUnavailable
+    from app.task_worker import RetryableTaskError, TaskContext
+
+    def unavailable(*_args, **_kwargs):
+        raise TaskRuntimeUnavailable("offline")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", unavailable)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+
+    with pytest.raises(RetryableTaskError, match="temporarily unavailable"):
+        research_tasks.handle_research_task({"message": "question", "history": []}, None, context)
+

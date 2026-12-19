@@ -1,9 +1,8 @@
 import pytest
 
-from app import chat_history, db, task_manager
+from app import chat_history, db
 from app.modules.chat import storage as chat_storage
 from app.task_worker import TaskContext
-from app.modules.task_runtime.database import connection as task_runtime_connection
 
 
 def _configure_databases(tmp_path, monkeypatch):
@@ -48,41 +47,30 @@ def test_conversations_and_messages_persist_independently(tmp_path, monkeypatch)
 
 
 def test_stale_research_task_cannot_append_assistant_message(tmp_path, monkeypatch):
+    from app import research_tasks
+    from app.modules.research.api import ResearchTaskInterrupted
+    from app.task_worker import TaskInterrupted
+
     _configure_databases(tmp_path, monkeypatch)
-    task_manager.initialize_task_store()
     conversation = chat_history.create_conversation()
     payload = {
         "message": "Explain database transaction isolation.",
         "history": [],
         "conversation_id": conversation["id"],
     }
-    task = task_manager.create_task("research.answer", payload, max_attempts=3)
-    worker_id = "research-chat-worker"
-    claimed = task_manager.claim_next_task(worker_id)
-    assert claimed is not None and claimed["id"] == task["id"]
-    context = TaskContext(
-        task_id=task["id"],
-        worker_id=worker_id,
-        lease_epoch=claimed["lease_epoch"],
-    )
-    with task_runtime_connection() as connection:
-        connection.execute(
-            "UPDATE task_queue SET lease_expires_at=? WHERE id=?",
-            ("2000-01-01T00:00:00.000000+00:00", task["id"]),
-        )
-    reclaimed = task_manager.claim_next_task(worker_id)
-    assert reclaimed is not None and reclaimed["id"] == task["id"]
-    assert reclaimed["lease_epoch"] > context.lease_epoch
+    context = TaskContext(task_id=202, worker_id="research-chat-worker", lease_epoch=4)
 
-    from app import chat_research, research_tasks
-    monkeypatch.setattr(chat_research, "answer", lambda *_args, **_kwargs: "A stale response must not be appended.")
-    with pytest.raises(task_manager.TaskManagerError, match="epoch is stale"):
+    def reject_stale_lease(*_args, **_kwargs):
+        raise ResearchTaskInterrupted("lease epoch is stale")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", reject_stale_lease)
+    with pytest.raises(TaskInterrupted, match="active Task Runtime lease"):
         research_tasks.handle_research_task(payload, None, context)
 
     with chat_storage.settings_connection() as connection:
         count = connection.execute(
             "SELECT COUNT(*) FROM chat_messages WHERE task_id=?",
-            (task["id"],),
+            (context.task_id,),
         ).fetchone()[0]
     assert count == 0
 
@@ -123,37 +111,89 @@ def test_unknown_conversation_is_not_silently_created(tmp_path, monkeypatch):
         raise AssertionError("Unknown conversation must return a not-found signal")
 
 
-def test_research_worker_persists_assistant_reply(tmp_path, monkeypatch):
-    from app import chat_research, research_tasks
+def test_research_worker_delegates_primitive_lease_identity_to_module_api(monkeypatch):
+    from app import research_tasks
 
-    _configure_databases(tmp_path, monkeypatch)
-    conversation = chat_history.create_conversation()
-    chat_history.append_user_message(conversation["id"], "سلام")
+    captured = {}
 
-    class Context:
+    def execute(payload, *, task_id, worker_id, lease_epoch):
+        captured.update({
+            "payload": payload,
+            "task_id": task_id,
+            "worker_id": worker_id,
+            "lease_epoch": lease_epoch,
+        })
+        return {"reply": "پاسخ پایدار"}
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", execute)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+    payload = {"message": "سلام", "history": [], "conversation_id": 12}
+
+    result = research_tasks.handle_research_task(payload, None, context)
+
+    assert result == {"reply": "پاسخ پایدار"}
+    assert captured == {
+        "payload": payload,
+        "task_id": 202,
+        "worker_id": "research-worker",
+        "lease_epoch": 7,
+    }
+
+
+def test_research_worker_rejects_context_without_lease_identity():
+    from app import research_tasks
+    from app.task_worker import PermanentTaskError
+
+    class LegacyContext:
         task_id = 202
 
-        def checkpoint(self, value):
-            return {"checkpoint": value, "status": "running"}
+        def checkpoint(self, _value):
+            return {"status": "running"}
 
-        def assert_current(self, connection=None, *, expected_task_type=None, expected_payload=None):
-            assert expected_task_type == "research.answer"
-            assert expected_payload["conversation_id"] == conversation["id"]
+    with pytest.raises(PermanentTaskError, match="valid Task Runtime lease identity"):
+        research_tasks.handle_research_task(
+            {"message": "سلام", "history": []},
+            None,
+            LegacyContext(),
+        )
 
-    monkeypatch.setattr(chat_research, "answer", lambda message, history, checkpoint=None: "پاسخ پایدار")
-    result = research_tasks.handle_research_task(
-        {"message": "سلام", "history": [], "conversation_id": conversation["id"]},
-        None,
-        Context(),
-    )
-    assert result["reply"] == "پاسخ پایدار"
-    messages = chat_history.list_messages(conversation["id"])
-    assert [(item["role"], item["content"]) for item in messages] == [
-        ("user", "سلام"),
-        ("assistant", "پاسخ پایدار"),
-    ]
-    assert messages[1]["task_id"] == 202
 
+def test_research_worker_maps_module_validation_errors_to_permanent(monkeypatch):
+    from app import research_tasks
+    from app.modules.research.api import ResearchTaskValidationError
+    from app.task_worker import PermanentTaskError
+
+    def reject(*_args, **_kwargs):
+        raise ResearchTaskValidationError("invalid research payload")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", reject)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+
+    with pytest.raises(PermanentTaskError, match="invalid research payload"):
+        research_tasks.handle_research_task(
+            {"message": "سلام", "history": []},
+            None,
+            context,
+        )
+
+
+def test_research_worker_maps_unavailable_module_dependency_to_retryable(monkeypatch):
+    from app import research_tasks
+    from app.modules.research.api import TaskRuntimeUnavailable
+    from app.task_worker import RetryableTaskError
+
+    def unavailable(*_args, **_kwargs):
+        raise TaskRuntimeUnavailable("offline")
+
+    monkeypatch.setattr(research_tasks, "_handle_module_task", unavailable)
+    context = TaskContext(task_id=202, worker_id="research-worker", lease_epoch=7)
+
+    with pytest.raises(RetryableTaskError, match="temporarily unavailable"):
+        research_tasks.handle_research_task(
+            {"message": "سلام", "history": []},
+            None,
+            context,
+        )
 
 
 def test_assistant_answer_is_sent_through_versioned_learning_http_client(tmp_path, monkeypatch):

@@ -262,3 +262,45 @@ def test_research_plan_handler_uses_module_owned_lease_checkpoint_model_and_hist
     assert result["results"][0]["answer"] == "source-backed answer"
     assert all(item[:3] == (51, "worker-plan", 7) for item in captured["checkpoints"])
     assert captured["checkpoints"][-1][3]["phase"] == "step_completed"
+
+def test_research_task_rejects_stale_lease_before_answer_or_persistence(monkeypatch):
+    import pytest
+    from research.application import tasks
+
+    calls = []
+    monkeypatch.setattr(
+        tasks.task_runtime_client,
+        "get_task",
+        lambda task_id: {
+            "id": task_id,
+            "status": "running",
+            "worker_id": "worker-1",
+            "lease_epoch": 4,
+        },
+    )
+    monkeypatch.setattr(
+        tasks.research_chat,
+        "answer",
+        lambda *_args, **_kwargs: calls.append("answer") or "stale answer",
+    )
+    monkeypatch.setattr(
+        tasks.task_runtime_client,
+        "save_checkpoint",
+        lambda *_args, **_kwargs: calls.append("checkpoint"),
+    )
+    monkeypatch.setattr(
+        tasks.chat_client,
+        "append_assistant_message",
+        lambda *_args, **_kwargs: calls.append("persist"),
+    )
+
+    with pytest.raises(tasks.ResearchTaskInterrupted, match="no longer owns"):
+        tasks.handle_research_task(
+            {"message": "question", "history": [], "conversation_id": 22},
+            task_id=14,
+            worker_id="worker-1",
+            lease_epoch=3,
+        )
+
+    assert calls == []
+

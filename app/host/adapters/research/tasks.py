@@ -1,19 +1,22 @@
-"""Host compatibility adapter for Research task execution.
+"""Compatibility adapter delegating Research tasks to the module-owned API.
 
-The Host worker still supplies the established (payload, checkpoint, context)
-contract. The adapter delegates validation/execution to Research's public
-contract and uses the Host-owned checkpoint callback, rather than pretending
-the host TaskContext is a remote Task Runtime identity.
+The Host worker contract is translated to primitive lease identity. Research
+owns checkpointing, model access, and Chat persistence through versioned HTTP
+clients; no Host callback or sibling-module implementation is injected.
 """
 from __future__ import annotations
 
 from typing import Any
 
-from app import chat_history, chat_research, ollama
 from app.modules.research.api import (
+    ChatConversationNotFound,
+    ChatUnavailable,
+    OllamaUnavailable,
+    ResearchTaskInterrupted,
     ResearchTaskValidationError,
+    TaskRuntimeUnavailable,
+    handle_research_task as _handle_module_task,
     validate_payload as _validate_payload,
-    run_research_task as _run_research_task,
 )
 from app.modules.task_runtime import (
     PermanentTaskError,
@@ -25,7 +28,7 @@ RESEARCH_TASK_TYPE = "research.answer"
 
 
 def validate_payload(payload: dict[str, Any]):
-    """Keep the Host validation import while using Research's public contract."""
+    """Keep the legacy Host import while using Research's public contract."""
     return _validate_payload(payload)
 
 
@@ -34,33 +37,40 @@ def handle_research_task(
     checkpoint: dict[str, Any] | None,
     context: Any,
 ) -> dict[str, Any]:
-    del checkpoint  # The current state is owned by TaskContext and is advanced below.
-    save_checkpoint = getattr(context, "checkpoint", None)
-    if not callable(save_checkpoint):
-        raise PermanentTaskError("Research task requires a Host checkpoint-capable context.")
+    """Translate the Host worker context into Research's versioned task API."""
+    del checkpoint  # Research reads and writes checkpoints through Task Runtime HTTP.
+    task_id = getattr(context, "task_id", None)
+    worker_id = getattr(context, "worker_id", None)
+    lease_epoch = getattr(context, "lease_epoch", None)
+    if (
+        isinstance(task_id, bool)
+        or not isinstance(task_id, int)
+        or task_id < 1
+        or not isinstance(worker_id, str)
+        or not worker_id.strip()
+        or len(worker_id) > 200
+        or isinstance(lease_epoch, bool)
+        or not isinstance(lease_epoch, int)
+        or lease_epoch < 1
+    ):
+        raise PermanentTaskError("Research task requires a valid Task Runtime lease identity.")
 
     try:
-        return _run_research_task(
+        return _handle_module_task(
             payload,
-            checkpoint=save_checkpoint,
-            answer=chat_research.answer,
-            persist_reply=lambda conversation_id, reply, _payload: (
-                chat_history.append_assistant_message(
-                    conversation_id,
-                    reply,
-                    task_id=getattr(context, "task_id", None),
-                )
-            ),
+            task_id=task_id,
+            worker_id=worker_id,
+            lease_epoch=lease_epoch,
         )
+    except ResearchTaskInterrupted as exc:
+        raise TaskInterrupted("Research task no longer owns the active Task Runtime lease.") from exc
     except ResearchTaskValidationError as exc:
         raise PermanentTaskError(str(exc)) from exc
-    except TaskInterrupted:
-        raise
-    except ollama.OllamaError as exc:
-        if getattr(exc, "retryable", False):
-            raise RetryableTaskError(
-                "Research model request failed; retry may succeed."
-            ) from exc
-        raise PermanentTaskError(
-            "Research model request failed due to configuration or policy."
-        ) from exc
+    except ChatConversationNotFound as exc:
+        raise PermanentTaskError("Research conversation no longer exists.") from exc
+    except (TaskRuntimeUnavailable, ChatUnavailable) as exc:
+        raise RetryableTaskError("A Research dependency is temporarily unavailable.") from exc
+    except OllamaUnavailable as exc:
+        if exc.retryable:
+            raise RetryableTaskError("Research model request failed; retry may succeed.") from exc
+        raise PermanentTaskError("Research model request failed due to configuration or policy.") from exc
