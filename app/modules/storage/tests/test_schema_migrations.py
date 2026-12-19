@@ -122,3 +122,34 @@ def test_failed_migration_rolls_back_schema_and_history(tmp_path):
         ).fetchall() == []
         assert not connection.in_transaction
         assert runner.migrations[0].version == 1
+
+
+@pytest.mark.parametrize(
+    "tamper_sql",
+    [
+        "ALTER TABLE schema_migrations ADD COLUMN unexpected TEXT",
+        "CREATE INDEX unexpected_migration_index ON schema_migrations(checksum)",
+        "CREATE TRIGGER unexpected_migration_trigger AFTER INSERT ON schema_migrations BEGIN SELECT 1; END",
+    ],
+)
+def test_runner_rejects_migration_ledger_schema_drift_before_trusting_history(tmp_path, tamper_sql):
+    path = tmp_path / "ledger-drift.db"
+    runner = MigrationRunner(
+        (Migration(1, "create-records", (
+            "CREATE TABLE records (id INTEGER PRIMARY KEY, value TEXT NOT NULL)",
+        )),)
+    )
+    with connect(path) as connection:
+        assert runner.apply(connection) == 1
+        connection.execute(tamper_sql)
+        connection.commit()
+
+        with pytest.raises(MigrationError, match="Migration history schema is incompatible"):
+            runner.apply(connection)
+
+        assert connection.execute(
+            "SELECT version, migration_id FROM schema_migrations"
+        ).fetchall() == [(1, "create-records")]
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='records'"
+        ).fetchone() == ("records",)
