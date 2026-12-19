@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.chat.api.routes import router
+from chat.api.routes import router
 from app.modules.chat.application import audit
 from app.modules.chat.infrastructure import database
 
