@@ -184,6 +184,12 @@ def workers_running() -> bool:
         return bool(_runtimes) and all(runtime.is_running for runtime in _runtimes)
 
 
+def workers_healthy() -> bool:
+    """Return true only when every worker, supervisor and maintenance thread is healthy."""
+    with _lock:
+        return bool(_runtimes) and all(runtime.is_healthy for runtime in _runtimes)
+
+
 def start_workers_from_environment() -> bool:
     """Start worker lanes from explicit Host-supplied endpoint configuration."""
     raw_lanes = os.environ.get("TASK_RUNTIME_TASK_LANES_JSON", "").strip()
