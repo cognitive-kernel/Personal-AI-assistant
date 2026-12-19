@@ -402,3 +402,34 @@ Change-Based Testing و تست موازی ماژول‌های مستقل حفظ 
 
 ### سیاست تست حفظ‌شده
 Change-Based Testing بر اساس ماژول تغییرکرده، وابستگی‌های مستقیم و قراردادهای مرتبط ادامه دارد؛ تست‌های مستقل موازی‌اند. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1039 — 2026-12-19
+
+**مبنای تغییر:** PR [#1039 — تست timeout کلاینت OCI در Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1039) با روش squash در main ادغام شد.
+- merge commit: `f88c76a1851753e6efa2120bad32a345f8793dfc`.
+- فایل تغییرکرده: `app/modules/cloud_quota/tests/domain/test_oci_quota.py`.
+- regression test جدید بررسی می‌کند که `subprocess.TimeoutExpired` به خطای محدود و غیرحساس `OciQuotaClientError` با پیام timeout تبدیل شود.
+- کد runtime، دیتابیس، Schema و داده پایدار تغییر نکردند.
+
+### شواهد تست روی head دقیق PR
+- Cloud Quota standalone Linux و Windows: موفق.
+- تست‌های workflow با scope انتخاب‌شده: موفق.
+- Independent Module Tests: Cloud Quota، Cloud Resources و Legacy schema registry Host orchestration انتخاب‌شده موفق؛ سایر compositionهای نامرتبط و Full project acceptance عمداً skipped.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser dashboard smoke: موفق.
+- Full Test Suite و Full Test Suite (Windows): عمداً skipped؛ اجرا نشدند.
+- Codex automated review به علت اتمام سهمیه سرویس تکمیل نشد؛ این مورد failure تست کد نیست و تأیید review نیز محسوب نمی‌شود.
+
+### وضعیت CI پس از ادغام
+- PR #1039 بسته و merged است؛ merge commit: `f88c76a1851753e6efa2120bad32a345f8793dfc`.
+- جستجوی workflowهای `push` روی همین SHA در زمان ثبت این الحاقیه هیچ run قابل مشاهده‌ای برنگرداند؛ بنابراین CI پس از ادغام روی main **نامشخص/بدون run قابل مشاهده** است و موفق فرض نمی‌شود. شواهد سبز مربوط به head PR هستند.
+
+### وضعیت استقلال و backlog
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ PR #1039 فقط regression test اضافه کرد و معیار استقلال عملیاتی ماژولی را تکمیل نکرد.
+- Issueهای #52 (بازبینی امنیتی مستقل) و #290 (پذیرش نهایی و UI) همچنان موانع ثبت‌شده‌اند.
+- Host cutover، مالکیت کامل schema/migration/rollback، پذیرش Windows واقعی و multi-worker، تمرین staging backup/restore/rollback، دسترس‌پذیری دستی، ارزیابی زنده مدل‌ها و فعال‌سازی Branch Protection/Required Status Checks همچنان باقی‌اند.
+
+### سیاست تست
+Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
