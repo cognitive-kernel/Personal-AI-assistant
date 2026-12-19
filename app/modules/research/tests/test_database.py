@@ -1,6 +1,6 @@
 import sqlite3
 import pytest
-from app.modules.research.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
+from research.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
 
 def test_research_database_is_private_and_versioned(tmp_path,monkeypatch):
     path=tmp_path/"research.sqlite3"; monkeypatch.setenv("RESEARCH_DB_PATH",str(path))
