@@ -210,3 +210,56 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 - `autonomous-codex-engineering`: ناموفق با Run ID `50471357813`؛ بدون job و log قابل‌دسترسی، علت نامشخص است.
 - در بررسی مجدد GitHub: PR باز صفر؛ Issueهای باز #290 و #52.
 - این الحاقیه صرفاً وضعیت CI و GitHub را به‌روز می‌کند؛ هیچ تست کامل یا تغییر کد/دیتابیس انجام نشده است.
+
+
+---
+
+## الحاقیه بازبینی مجدد — 2026-12-19
+
+**مبنای دقیق این الحاقیه:** شاخه main در commit a0ead1c7c0b6bc1e677fb711b167613359d73077. آخرین تغییر کد ادغام‌شده پیش از این snapshot، PR #1032 با merge commit fb0393eb1a2bf2659e28d656c04e3d3e810665f2 است. این الحاقیه مستندات را تصحیح می‌کند و تغییری در کد یا دیتابیس ندارد.
+
+### وضعیت جاری GitHub
+
+- PR باز: [#1034 — اعتبارسنجی ساختار Migration Ledger در Storage](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1034).
+- Issueهای باز: [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290 — دروازه‌های پذیرش و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
+- هر ۱۷ ماژول هنوز standalone=false هستند؛ وجود بسته و تست مستقل به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+- گردش‌کار autonomous-codex-engineering در exact head مربوط به PR #1034 نیز failure داده است؛ endpoint مربوط به Jobs خروجی قابل‌استفاده نداد و علت از شواهد در دسترس قابل تعیین نیست. این failure به تست‌های کد نسبت داده نمی‌شود.
+
+### وضعیت تست PR #1034 در زمان ثبت
+
+| کنترل | نتیجه |
+|---|---|
+| Storage Standalone | موفق |
+| Storage Isolated Windows | موفق |
+| Independent Module Tests | موفق |
+| Module Isolation Audit | موفق |
+| CodeQL | موفق |
+| Dependency Audit | موفق |
+| Browser E2E | موفق |
+| تست‌های اصلی پروژه | موفق |
+| Windows Storage Regression | در حال اجرا؛ هنوز نتیجه نهایی ثبت نشده |
+| Full Test Suite | اجرا نشده؛ عمداً skipped |
+
+PR #1034 تا موفقیت کامل تمام کنترل‌های مرتبط و پایان Windows Storage Regression نباید merge شود.
+
+### تغییر کد پیشنهادی PR #1034
+
+اعتبارسنجی جدول schema_migrations در Storage از بررسی صرف وجود چند ستون به اعتبارسنجی ساختار دقیق DDL گسترش یافته است. ستون اضافه، Index یا Trigger غیرمنتظره باعث رد fail-closed می‌شود. سه regression test برای این تغییر اضافه شده است. تست‌ها از دیتابیس SQLite موقت استفاده می‌کنند و به دیتابیس کاربر دست نمی‌زنند.
+
+### محدودیت و قاعده تست
+
+- تست‌های انتخاب‌شده بر اساس دامنه تغییر و وابستگی‌های مستقیم اجرا می‌شوند.
+- تست‌های امنیتی، Migration و Schema فقط در تغییرات مربوط به خود فعال می‌شوند.
+- Full Test Suite و Full Project Acceptance تا زمان استقلال عملیاتی و ادغام همه ۱۷ ماژول در main اجرا نمی‌شوند.
+- پس از استقلال ۱۷/۱۷، کنترل نهایی Full Test Suite پیش از انتشار لازم است.
+- Issue #52 فقط با بازبینی مستقل واقعی، ثبت reviewer/commit/findings/severity/disposition و شواهد retest قابل بستن است؛ سبز بودن CodeQL یا تست‌های پیاده‌سازی جایگزین این بازبینی نیست.
+
+### وضعیت تکمیل
+
+**انجام‌شده با شواهد:** ساختار ۱۷ بسته، manifestها، تست‌های مستقل و clean-install برای چندین ماژول، Change-Based CI، قراردادهای اولیه، task supervisor و recovery پایه، Storage backup/restore v3، کنترل‌های امنیتی پیاده‌سازی‌شده و CI خودکار.
+
+**در حال انجام:** استقلال عملیاتی همه ماژول‌ها، انتقال مالکیت Schema و migration، حذف وابستگی‌های Host، پذیرش Windows واقعی و multi-process، integration قراردادها، تکمیل PR #1034 و مستندسازی شواهد هر ماژول.
+
+**باقی‌مانده:** تست end-to-end تمام task typeها، migration/rollback و cutover تمام ماژول‌ها، تمرین staging backup/restore، بازبینی امنیتی مستقل #52، پذیرش UI و دسترس‌پذیری، ارزیابی زنده مدل‌ها، فعال‌سازی Branch Protection توسط مدیر مخزن و در نهایت Full Test Suite پس از استقلال ۱۷/۱۷.
+
+**قاعده پیشروی:** ماژول‌ها به‌صورت مستقل و موازی تست می‌شوند؛ هیچ standalone=true بدون تکمیل معیارهای master checklist ثبت نمی‌شود. تست کامل پروژه پیش از موعد اجرا نخواهد شد.
