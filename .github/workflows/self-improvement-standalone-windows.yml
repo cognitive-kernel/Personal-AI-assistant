@@ -1,4 +1,4 @@
-name: Self Improvement Windows Clean Install
+name: Self Improvement Standalone
 
 on:
   pull_request:
@@ -17,43 +17,126 @@ permissions:
   contents: read
 
 concurrency:
-  group: self-improvement-windows-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: self-improvement-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  self-improvement-windows:
-    name: Self Improvement clean install and isolated tests (Windows)
-    runs-on: windows-latest
-    timeout-minutes: 25
+  self-improvement-linux:
+    name: Self Improvement clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: app/modules/self_improvement/pyproject.toml
-      - name: Copy only the Self Improvement package outside the checkout
-        shell: pwsh
+      - name: Copy only Self Improvement outside the repository checkout
+        shell: bash
         run: |
-          $portableRoot = Join-Path $env:RUNNER_TEMP "portable-self-improvement"
-          New-Item -ItemType Directory -Force -Path $portableRoot | Out-Null
-          Copy-Item -Path "app/modules/self_improvement" -Destination $portableRoot -Recurse
-          $packageRoot = Join-Path $portableRoot "self_improvement"
-          if (-not (Test-Path (Join-Path $packageRoot "pyproject.toml"))) {
-            throw "Self Improvement package copy is incomplete."
-          }
-          if (Test-Path (Join-Path $portableRoot "app")) {
-            throw "Host code must not be present in the isolated Self Improvement workspace."
-          }
-          "PORTABLE_SELF_IMPROVEMENT_ROOT=$portableRoot" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Install only the module and its optional HTTP test dependency
-        shell: pwsh
+          destination="$RUNNER_TEMP/self-improvement-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/self_improvement" "$destination/self_improvement"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Self Improvement and its test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/self-improvement-standalone/self_improvement
         run: |
-          Set-Location (Join-Path $env:PORTABLE_SELF_IMPROVEMENT_ROOT "self_improvement")
           python -m pip install --upgrade pip
-          python -m pip install ".[http]" pytest
-      - name: Run module-owned tests outside the repository checkout
+          python -m pip install ".[test]"
+      - name: Run Self Improvement-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/self-improvement-standalone/self_improvement
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/self-improvement-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/self-improvement-standalone/self_improvement"
+          TARGET="$target" SELF_IMPROVEMENT_DB_PATH="$RUNNER_TEMP/self-improvement-core.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import self_improvement
+          from self_improvement import connection, initialize_store, validate_patch_format
+
+          initialize_store()
+          patch = (
+              "diff --git a/app/sample.py b/app/sample.py\n"
+              "--- a/app/sample.py\n"
+              "+++ b/app/sample.py\n"
+              "@@ -1 +1 @@\n"
+              "-value = 1\n"
+              "+value = 2\n"
+          )
+          assert validate_patch_format(patch)["file_count"] == 1
+          with connection() as conn:
+              assert conn.execute("SELECT COUNT(*) FROM self_improvement_migrations").fetchone()[0] == 1
+          for optional in ("fastapi", "pydantic", "uvicorn", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Self Improvement core clean-install smoke test passed on Linux.")
+          PY
+
+  self-improvement-windows:
+    name: Self Improvement clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Self Improvement outside the repository checkout
         shell: pwsh
         run: |
-          Set-Location (Join-Path $env:PORTABLE_SELF_IMPROVEMENT_ROOT "self_improvement")
-          python -m pytest -vv --durations=20 tests
+          $destination = Join-Path $env:RUNNER_TEMP "self-improvement-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\self_improvement") -Destination (Join-Path $destination "self_improvement") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Self Improvement." }
+      - name: Install Self Improvement and its test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\self-improvement-standalone\self_improvement
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Self Improvement-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\self-improvement-standalone\self_improvement
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "self-improvement-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\self-improvement-standalone\self_improvement"
+          $env:SELF_IMPROVEMENT_CORE_TARGET = $target
+          $env:SELF_IMPROVEMENT_DB_PATH = Join-Path $env:RUNNER_TEMP "self-improvement-core.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["SELF_IMPROVEMENT_CORE_TARGET"])
+          import self_improvement
+          from self_improvement import connection, initialize_store, validate_patch_format
+
+          initialize_store()
+          patch = (
+              "diff --git a/app/sample.py b/app/sample.py\n"
+              "--- a/app/sample.py\n"
+              "+++ b/app/sample.py\n"
+              "@@ -1 +1 @@\n"
+              "-value = 1\n"
+              "+value = 2\n"
+          )
+          assert validate_patch_format(patch)["file_count"] == 1
+          with connection() as conn:
+              assert conn.execute("SELECT COUNT(*) FROM self_improvement_migrations").fetchone()[0] == 1
+          for optional in ("fastapi", "pydantic", "uvicorn", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Self Improvement core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -

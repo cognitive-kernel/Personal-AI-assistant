@@ -15,3 +15,4 @@ package-dir = { self_improvement = ".", "self_improvement.api" = "api", "self_im
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
+test = ["pytest>=8,<10", "fastapi>=0.110,<1"]
