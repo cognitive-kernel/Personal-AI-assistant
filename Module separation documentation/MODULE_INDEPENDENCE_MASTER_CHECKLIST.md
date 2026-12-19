@@ -604,3 +604,10 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند؛ تا استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
 شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1025 ؛ AI Learning Standalone run `50464632460`؛ Independent Module Tests run `50464632414`؛ tests run `50464632441`؛ Module Isolation Audit run `50464632351`؛ CodeQL run `50464632364`؛ Browser E2E run `50464632412`؛ Dependency Audit run `50464632424`.
+
+
+## تطبیق تکمیلی Issue #769 — API identifier contract
+
+- PR قدیمی #738 به‌صورت مستقیم cherry-pick نمی‌شود؛ فایل تست تاریخی آن در main جاری وجود ندارد.
+- قرارداد positive integer path IDs در مسیر جدید با `tests/test_api_contract_inventory.py` پوشش داده شده است: inventory باید `integer_path_parameters_without_positive_minimum == 0` باشد و تمام پارامترهای path عددی مستندشده حداقل ۱ داشته باشند.
+- تست HTTP runtime برای ورودی‌های `0` و منفی می‌تواند پوشش تکمیلی باشد؛ این مورد در سطح OpenAPI یک gap پیاده‌سازی فعلی نیست.

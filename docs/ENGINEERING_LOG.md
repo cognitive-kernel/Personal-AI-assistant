@@ -1,3 +1,11 @@
+## 2026-12-19 — تکمیل تطبیق #738 با API contract inventory
+
+- بازبینی routeهای API ماژول‌ها نشان داد پارامترهای path عددی از `ApiPath(ge=1)` یا `Path(ge=1)` استفاده می‌کنند؛ شناسه‌های رشته‌ای مانند `model` و `backup_id` از این قاعده عددی مستثنا هستند.
+- `tests/test_api_contract_inventory.py` در main جاری بررسی می‌کند که `integer_path_parameters_without_positive_minimum == 0` باشد؛ بنابراین قابلیت اصلی PR قدیمی #738 در سطح OpenAPI و inventory جاری پوشش داده شده است.
+- تست HTTP runtime برای `0` و شناسه منفی می‌تواند پوشش تکمیلی باشد، اما #738 نباید به‌عنوان نقص قطعی implementation در backlog ثبت شود.
+
+---
+
 ## 2026-12-19 — PR #1025 ادغام شد: hardening امنیت URL منابع AI Learning
 
 - PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در `main` ادغام شد؛ merge SHA: `66d362991f508fc5009139a5c2ae54e5d1c8843a`.

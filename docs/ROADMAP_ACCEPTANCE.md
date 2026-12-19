@@ -9,6 +9,7 @@
 - Module Isolation Audit، CodeQL، Dependency Audit، Browser E2E، Windows storage regressions و تست Change-Based موفق شدند.
 - Module Isolation Audit: صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر module boundary violation و ۱۷ database contract بدون failure.
 - Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ استقلال عملیاتی همه ماژول‌ها هنوز اثبات نشده است.
+- تطبیق Issue #769: قرارداد شناسه‌های عددی path در `tests/test_api_contract_inventory.py` بررسی می‌شود و inventory باید صفر پارامتر integer بدون minimum مثبت داشته باشد؛ #738 در سطح OpenAPI یک gap جاری نیست.
 - PR #1025 هیچ migration/schema دیتابیسی نداشت.
 - `main` اکنون روی `66d362991f508fc5009139a5c2ae54e5d1c8843a` است و در زمان ثبت این وضعیت PR بازی وجود ندارد؛ Issueهای #52، #290 و #769 باز هستند.
 
