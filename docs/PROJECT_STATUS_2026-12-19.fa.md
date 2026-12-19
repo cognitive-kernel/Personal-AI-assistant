@@ -549,3 +549,29 @@ Change-Based Testing و اجرای موازی تست‌های مستقل حفظ 
 
 ### سیاست تست
 Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1043 — 2026-12-19
+
+**مبنای تغییر:** PR [#1043 — پوشش مرزهای پیش‌اعتبارسنجی CLI در Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1043) با روش squash در main ادغام شد.
+- merge commit: `bd3b7ee6419107d42c78d65b264f25505943a33b`.
+- فایل‌های تغییرکرده: `app/modules/cloud_quota/tests/domain/test_oci_quota.py` و `app/modules/cloud_quota/tests/adapters/test_kaggle_quota_client.py`.
+- تست‌های OCI نبودن executable/config و timeout نامعتبر (۰، ۳۱، bool و float) را پیش از اجرای subprocess بررسی می‌کنند.
+- تست‌های Kaggle نبودن executable و timeout نامعتبر را پیش از اجرای subprocess بررسی می‌کنند.
+- این PR فقط پوشش تست را توسعه داد؛ runtime، دیتابیس، schema، migration و داده پایدار تغییر نکردند.
+
+### شواهد CI روی head دقیق PR
+- Tests workflow: موفق؛ تست‌های هدفمند اجراشده موفق.
+- Cloud Quota Standalone Linux و Windows: موفق.
+- Independent Module Tests: موفق؛ Cloud Quota، Cloud Resources و Legacy schema registry Host orchestration انتخاب‌شده موفق.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E: موفق.
+- Full Test Suite (Windows) و Full project acceptance suite: عمداً skipped.
+- Codex review به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست است و نه تأیید بازبینی مستقل.
+
+### وضعیت پس از ادغام
+- PR #1043 بسته و merged است؛ merge commit: `bd3b7ee6419107d42c78d65b264f25505943a33b`.
+- در زمان ثبت این الحاقیه، برای event از نوع `push` روی merge SHA هیچ workflow قابل مشاهده‌ای برنگشت؛ بنابراین CI پس از ادغام روی main **نامشخص/بدون run قابل مشاهده** است و موفق فرض نمی‌شود. شواهد سبز مربوط به head PR هستند.
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ PR #1043 فقط پوشش regression در Cloud Quota را افزایش داد.
+- Full Test Suite و Full Project Acceptance همچنان تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام تغییراتشان در main اجرا نمی‌شوند.
