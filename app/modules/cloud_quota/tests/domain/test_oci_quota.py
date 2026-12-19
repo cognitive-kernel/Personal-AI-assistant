@@ -200,3 +200,26 @@ def test_client_rejects_cli_argument_injection_inputs(tmp_path, monkeypatch, ove
     with pytest.raises(ValueError):
         fetch_service_limits(**arguments)
     assert called == []
+
+
+
+def test_client_reports_timeout_without_leaking_process_details(tmp_path, monkeypatch):
+    executable = tmp_path / "oci"
+    config = tmp_path / "config"
+    executable.write_text("placeholder", encoding="utf-8")
+    config.write_text("[DEFAULT]\\n", encoding="utf-8")
+
+    def timeout(args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
+
+    monkeypatch.setattr(oci_quota_client.subprocess, "run", timeout)
+    with pytest.raises(OciQuotaClientError, match="timed out"):
+        fetch_service_limits(
+            executable_path=executable,
+            config_file=config,
+            profile="DEFAULT",
+            region=REGION,
+            compartment_id=COMPARTMENT,
+            enabled=True,
+            user_consent=True,
+        )
