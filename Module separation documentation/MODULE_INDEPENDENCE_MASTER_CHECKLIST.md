@@ -626,4 +626,4 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] #745: API contract inventory و اجرای تست در PR CI وجود دارد.
 - [ ] operational acceptance چندworker، recovery، Windows target-host، benchmark و ارزیابی انسانی در Issue #290 ادامه دارد؛ independent security review در #52 جداگانه باز است.
 
-Issue #769 به‌عنوان backlog قدیمی پس از ثبت این تطبیق قابل بستن است؛ تمام ماژول‌ها همچنان `standalone = false` می‌مانند تا checklist استقلال عملیاتی آن‌ها واقعاً پاس شود.
+Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با state reason `completed` بسته شد (merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9`). تمام ماژول‌ها همچنان `standalone = false` می‌مانند تا checklist استقلال عملیاتی آن‌ها واقعاً پاس شود.
