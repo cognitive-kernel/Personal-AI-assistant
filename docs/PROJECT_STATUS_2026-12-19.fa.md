@@ -2,7 +2,7 @@
 
 > این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
 
-**مبنای کد جاری:** `main` در commit `7ffeb28c1cf2d6791119bdb1fe8f0c7334f5c8d7` (ادغام PR #1044). آخرین commit مستندات: `f842ab8026e623fd19152b967773d772a0d5ee0d`.
+**مبنای کد جاری:** `main` در commit `7ffeb28c1cf2d6791119bdb1fe8f0c7334f5c8d7` (ادغام PR #1044). آخرین به‌روزرسانی مستندات پس از ثبت این snapshot در تاریخچه commitهای main قابل مشاهده است.
 
 **وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
@@ -20,7 +20,14 @@
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
 | #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |\n| #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |\n| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
 
-## وضعیت PRهای باز\n\n- در آخرین بررسی، PR بازی در مخزن وجود نداشت؛ PR #1043 با موفقیت ادغام شده است.\n- CI روی head PR #1043 سبز بود؛ CI پس از merge روی `push` برای SHA ادغام‌شده هنوز run قابل مشاهده نداشت و موفق فرض نمی‌شود.\n- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.\n\n## وضعیت PR #1042 و CI
+## وضعیت PRهای باز
+
+- PR #1045 برای سخت‌سازی Migration Ledger و Schema ماژول Cloud Quota باز است؛ CI هدفمند آن در حال اجراست.
+- PR #1044 ادغام شده است؛ کنترل‌های هدفمند روی head آن سبز بودند. روی commit مستندات پس از ادغام، Tests، Task Runtime Standalone Linux/Windows، Dependency Audit و CodeQL موفق شدند.
+- workflow مستقل `autonomous-codex-engineering` پس از push با failure پایان یافت؛ علت نامشخص است و به تست‌های پروژه نسبت داده نمی‌شود.
+- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
+
+## وضعیت PR #1042 و CI
 
 - PR [#1042 — پوشش خطای شروع OCI CLI](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1042) با روش squash ادغام شد.
 - merge commit: `3666810b09fe67845462548e6f26a5b37bbd4678`.
