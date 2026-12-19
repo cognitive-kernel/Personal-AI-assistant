@@ -187,3 +187,17 @@ def test_worker_health_tracks_process_supervisor_not_transient_worker_threads(mo
 
     runtime.is_supervisor_healthy = False
     assert worker_service.workers_healthy() is False
+
+
+def test_supervisor_main_fails_fast_without_http_extra(monkeypatch):
+    monkeypatch.setattr(supervisor.importlib.util, "find_spec", lambda _name: None)
+    with pytest.raises(SystemExit, match="pip install"):
+        supervisor.main()
+
+
+def test_supervisor_main_fails_fast_without_worker_configuration(monkeypatch):
+    monkeypatch.setattr(supervisor.importlib.util, "find_spec", lambda _name: object())
+    monkeypatch.delenv("TASK_RUNTIME_TASK_LANES_JSON", raising=False)
+    monkeypatch.delenv("TASK_RUNTIME_TASK_HANDLERS_JSON", raising=False)
+    with pytest.raises(SystemExit, match="TASK_RUNTIME_TASK_LANES_JSON"):
+        supervisor.main()
