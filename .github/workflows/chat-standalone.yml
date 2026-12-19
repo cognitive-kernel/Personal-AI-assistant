@@ -1,0 +1,147 @@
+name: Chat Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/chat/**"
+      - ".github/workflows/chat-standalone.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/modules/chat/**"
+      - ".github/workflows/chat-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chat-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  chat-linux:
+    name: Chat clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Chat outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/chat-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/chat" "$destination/chat"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Chat test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/chat-standalone/chat
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Chat-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/chat-standalone/chat
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/chat-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/chat-standalone/chat"
+          TARGET="$target" CHAT_MODULE_DB_PATH="$RUNNER_TEMP/chat-core.sqlite3" CHAT_MODULE_AUDIT_DB_PATH="$RUNNER_TEMP/chat-core-audit.sqlite3" python -I -S - <<'PY'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import chat
+          from chat import audit, history
+
+          chat.configure()
+          conversation = history.create_conversation()
+          history.append_user_message(conversation["id"], "isolated core check")
+          answer = history.append_assistant_message(conversation["id"], "core response")
+          audit_id = audit.record_research_run(
+              question="private question",
+              answer="private answer",
+              sources=[],
+              review_status="no_sources",
+              review=None,
+              duration_ms=1,
+          )
+          assert answer["content"] == "core response"
+          assert audit_id > 0
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Chat core clean-install smoke test passed on Linux.")
+          PY
+
+  chat-windows:
+    name: Chat clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Chat outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "chat-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\chat") -Destination (Join-Path $destination "chat") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Chat." }
+      - name: Install Chat test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\chat-standalone\chat
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Chat-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\chat-standalone\chat
+        run: python -m pytest -q tests
+      - name: Verify core package without optional dependencies or repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "chat-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\chat-standalone\chat"
+          $env:CHAT_CORE_TARGET = $target
+          $env:CHAT_MODULE_DB_PATH = Join-Path $env:RUNNER_TEMP "chat-core.sqlite3"
+          $env:CHAT_MODULE_AUDIT_DB_PATH = Join-Path $env:RUNNER_TEMP "chat-core-audit.sqlite3"
+          @'
+          import importlib.util
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["CHAT_CORE_TARGET"])
+          import chat
+          from chat import audit, history
+
+          chat.configure()
+          conversation = history.create_conversation()
+          history.append_user_message(conversation["id"], "isolated core check")
+          answer = history.append_assistant_message(conversation["id"], "core response")
+          audit_id = audit.record_research_run(
+              question="private question",
+              answer="private answer",
+              sources=[],
+              review_status="no_sources",
+              review=None,
+              duration_ms=1,
+          )
+          assert answer["content"] == "core response"
+          assert audit_id > 0
+          for optional in ("fastapi", "pydantic", "uvicorn", "httpx", "pytest"):
+              assert importlib.util.find_spec(optional) is None, optional
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Chat core clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
