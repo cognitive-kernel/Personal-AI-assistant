@@ -341,3 +341,36 @@ Change-Based Testing بر اساس ماژول تغییرکرده، وابستگ�
 
 ### سیاست تست
 تست‌های تغییرات بعدی همچنان باید مبتنی بر دامنه تغییر و وابستگی‌های مستقیم باشند. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.** runهای queued بالا نیز Full Suite محسوب نمی‌شوند؛ نتیجه هرکدام باید جداگانه پس از پایان بررسی و ثبت شود.
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1037 — 2026-12-19
+
+**مبنای تغییر کد:** merge commit در main برابر `ee10a65e3e8c3f754cc39b5c2c473d9c5ec53284`.
+
+### تغییر ادغام‌شده
+- PR [#1037 — اصلاح تزریق محیط خالی در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1037) با روش squash ادغام شد.
+- در `app/modules/platform_adapters/adapters/windows_powershell.py` مقدار `environ={}` دیگر به‌عنوان محیط falsy تلقی نشده و به `os.environ` جایگزین نمی‌شود؛ فقط `None` باعث استفاده از محیط واقعی process خواهد شد.
+- regression test در `app/modules/platform_adapters/tests/test_windows_powershell.py` تضمین می‌کند متغیر `WINDIR` میزبان به محیط تزریق‌شده خالی نشت نکند. کشف PowerShell Core از Registry همچنان مجاز است.
+- تغییر دیتابیس یا schema وجود نداشت.
+
+### شواهد تست PR #1037 روی head نهایی
+- Platform Adapters standalone Linux: موفق.
+- Platform Adapters standalone Windows: موفق.
+- Independent Module Tests: موفق؛ scope انتخاب‌شده و تست‌های لازم موفق.
+- تست‌های اصلی workflow: موفق.
+- Windows Storage Regression: موفق.
+- Module Isolation Audit، Dependency Audit، Browser E2E و CodeQL: موفق.
+- Full Test Suite (Windows): عمداً skipped؛ اجرا نشد.
+- Codex automated review به علت اتمام سهمیه سرویس تکمیل نشد؛ این مورد failure تست کد نیست و نباید به‌عنوان تأیید review ثبت شود.
+
+### وضعیت پس از ادغام
+- PR #1037 بسته و merged است؛ merge commit: `ee10a65e3e8c3f754cc39b5c2c473d9c5ec53284`.
+- درخواست دریافت workflowهای push برای merge commit در زمان ثبت این الحاقیه هنوز هیچ runای برنگرداند؛ بنابراین CI پس از ادغام روی main **نامشخص/در انتظار مشاهده** است و موفق فرض نمی‌شود.
+- آخرین نتیجه قابل اتکا برای این تغییر، CI موفق روی head خود PR است.
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ تغییر فوق معیارهای استقلال عملیاتی هیچ ماژولی را کامل نکرد.
+- Issue #52 (بازبینی امنیتی مستقل) و #290 (پذیرش نهایی و UI) همچنان موانع ثبت‌شده قبلی هستند.
+
+### سیاست تست
+Change-Based Testing و تست موازی ماژول‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
