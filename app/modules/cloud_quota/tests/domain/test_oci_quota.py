@@ -222,3 +222,27 @@ def test_client_reports_timeout_without_leaking_process_details(tmp_path, monkey
             enabled=True,
             user_consent=True,
         )
+
+
+def test_client_maps_cli_startup_oserror_to_safe_error(tmp_path, monkeypatch):
+    executable = tmp_path / "oci"
+    config = tmp_path / "config"
+    executable.write_text("placeholder", encoding="utf-8")
+    config.write_text("[DEFAULT]\n", encoding="utf-8")
+
+    def fail_to_start(*args, **kwargs):
+        raise OSError("private executable path and host details")
+
+    monkeypatch.setattr(oci_quota_client.subprocess, "run", fail_to_start)
+    with pytest.raises(OciQuotaClientError, match="could not be started") as error:
+        fetch_service_limits(
+            executable_path=executable,
+            config_file=config,
+            profile="DEFAULT",
+            region=REGION,
+            compartment_id=COMPARTMENT,
+            enabled=True,
+            user_consent=True,
+        )
+
+    assert "private executable path" not in str(error.value)
