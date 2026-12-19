@@ -1,3 +1,17 @@
+## 2026-12-19 — PR #1025 ادغام شد: hardening امنیت URL منابع AI Learning
+
+- PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در `main` ادغام شد؛ merge SHA: `66d362991f508fc5009139a5c2ae54e5d1c8843a`.
+- `app/modules/ai_learning/application/service.py`: رد URLهایی با userinfo خالی، پورت خالی و IPv6 zone identifier پیش از DNS resolution.
+- خطاهای DNS/HTTP به‌جای متن خام exception با نام نوع exception ثبت می‌شوند؛ HTTPException نیز در مرز خطای درخواست پوشش داده شد.
+- تست‌های regression در `app/modules/ai_learning/tests/test_source_url_security.py` قرار گرفتند تا در clean install مستقل خود ماژول اجرا شوند؛ ۲۴۶ تست در Linux و ۲۴۶ تست در Windows موفق شدند.
+- مالکیت `docs/PROJECT_STATUS_2026-12-19.fa.md` در `scripts/module_migration/file_ownership.json` به Host اختصاص یافت؛ regression test مالکیت سند و test path ماژول اضافه شد.
+- Module Isolation Audit موفق: ۱۸۰۰ tracked files، صفر tracked-unassigned، صفر parse errors، صفر cross-module candidate edges، صفر module boundary violations و ۱۷ database contracts با صفر failure.
+- ۱۷ تست مستقل ماژول و Host Compositionهای انتخاب‌شده، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Change-Based test job همگی موفق شدند.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند. این PR هیچ schema یا migration دیتابیسی تغییر نداد.
+- تمام manifestها `standalone=false` باقی ماندند؛ Issue #52 همچنان نیازمند independent security review است.
+
+---
+
 ## 2026-12-19 — PR #1023: وضعیت پروژه در main منتشر شد
 
 - PR #1023 با عنوان `docs: publish current project status and acceptance backlog` پس از موفقیت CI دامنه مستندات ادغام شد.
