@@ -32,4 +32,9 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
-\n\n\ndef test_research_core_distribution_has_no_mandatory_runtime_dependencies():\n    requirements = distribution("portable-research-sources").requires or []\n    assert all("; extra ==" in requirement for requirement in requirements)\n
+
+
+
+def test_research_core_distribution_has_no_mandatory_runtime_dependencies():
+    requirements = distribution("portable-research-sources").requires or []
+    assert all("; extra ==" in requirement for requirement in requirements)
