@@ -14,7 +14,7 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Sequence
 from urllib.error import URLError
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 from .external_worker import _port
 
@@ -130,9 +130,16 @@ class SupervisorConfig:
         return f"http://{authority}:{self.port}/api/tasks/health"
 
 
+class _RejectHealthRedirects(HTTPRedirectHandler):
+    """Do not allow a loopback health probe to forward credentials to a redirect target."""
+
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):
+        return None
+
+
 def _open_health_request(request: Request, timeout: float):
-    """Open only a direct loopback connection; never route health or tokens through a proxy."""
-    opener = build_opener(ProxyHandler({}))
+    """Open only a direct loopback connection; never use proxies or follow redirects."""
+    opener = build_opener(ProxyHandler({}), _RejectHealthRedirects())
     return opener.open(request, timeout=timeout)
 
 
