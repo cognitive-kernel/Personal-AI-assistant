@@ -49,7 +49,7 @@
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
 | `storage` | `portable-storage-primitives` | PR #914 در حال بازبینی؛ Linux/Windows isolated tests و core smoke tests موفق؛ `standalone=false` تا integration و بازبینی نهایی |
-| `task-runtime` | `portable-task-runtime-contracts` | PR #915 در حال بازبینی؛ Linux/Windows isolated tests هرکدام 62 passed؛ package core مستقل، ولی task handlerهای in-process و Host maintenance callbacks هنوز blocker هستند |
+| `task-runtime` | `portable-task-runtime-contracts` | package core و API/worker مستقل؛ همه task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند و manifest هیچ Host maintenance callback یا in-process task family باقی‌مانده‌ای ندارد؛ recovery چندفرایندی و پذیرش عملیاتی Windows هنوز باز است |
 
 ## برگه پیگیری مستقل هر ماژول
 
@@ -156,15 +156,17 @@
 - [x] Windows isolated tests: **62 passed**
 - [x] Windows core clean-install smoke test
 - [x] ثبت گزارش تکمیل و شواهد CI
-- [ ] انتقال Learning job/curriculum/review/sandbox-review handlers به endpointهای مالک
-- [ ] انتقال Knowledge validation و Learning knowledge-graph review به endpointهای مالک
-- [ ] انتقال factual claim verification به endpoint مالک
-- [ ] حذف Host maintenance callbacks از مسیر standalone
-- [ ] cross-process crash/restart و lease recovery validation
-- [ ] full-project integration و local Windows validation
-- [ ] بازبینی نهایی و تعیین وضعیت `standalone`
+- [x] انتقال task handlerهای فعال Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research به endpointهای HTTP نسخه‌دار؛ manifest جاری `remaining_in_process_task_families=[]` را ثبت می‌کند.
+- [x] انتقال maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle ماژول‌های مالک؛ manifest جاری `remaining_host_maintenance_callbacks=[]` را ثبت می‌کند.
+- [x] افزودن supervisor فرایند خارجی با health probe، restart budget/backoff و shutdown/reap.
+- [x] افزودن تست مستقل خروج ناگهانی process، بازیابی checkpoint پس از انقضای lease و رد نوشتن worker قدیمی در `app/modules/task_runtime/tests/test_process_recovery.py`.
+- [ ] تکمیل تست end-to-end تمام task typeها از طریق endpointهای نسخه‌دار، شامل timeout، retry، cancellation و checkpoint.
+- [ ] اجرای crash/restart و lease recovery روی Windows target host و ارزیابی چند worker هم‌زمان.
+- [ ] پذیرش Windows service lifecycle، deployment automation، restart و shutdown عملیاتی.
+- [ ] full-project integration پس از تکمیل استقلال عملیاتی همه ماژول‌ها.
+- [ ] بازبینی نهایی و تعیین وضعیت `standalone`.
 
-**قاعده Task Runtime:** package core مستقل است، اما تا انتقال تمام task handlerهای in-process و maintenance callbacks به قراردادهای نسخه‌دار ماژول‌های مالک، `standalone=false` باقی می‌ماند.
+**قاعده Task Runtime:** هیچ task handler درون‌پردازه‌ای یا Host maintenance callback باقیمانده‌ای در manifest جاری وجود ندارد؛ بااین‌حال تا اثبات recovery چندفرایندی، پذیرش عملیاتی Windows، end-to-end contracts و همه دروازه‌های استقلال، `standalone=false` باقی می‌ماند.
 
 
 ## پیگیری جاری — Platform Adapters
