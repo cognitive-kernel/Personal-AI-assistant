@@ -185,9 +185,15 @@ def workers_running() -> bool:
 
 
 def workers_healthy() -> bool:
-    """Return true only when every worker, supervisor and maintenance thread is healthy."""
+    """Return true when each runtime's supervisor and required maintenance loop are alive.
+
+    Individual worker threads are restarted by the in-process supervisor; a temporary
+    worker restart must not cause the OS-process supervisor to restart the whole process.
+    """
     with _lock:
-        return bool(_runtimes) and all(runtime.is_healthy for runtime in _runtimes)
+        return bool(_runtimes) and all(
+            runtime.is_running and runtime.is_supervisor_healthy for runtime in _runtimes
+        )
 
 
 def start_workers_from_environment() -> bool:
