@@ -728,6 +728,7 @@
     ".github/workflows/experience-standalone.yml": "host",
     ".github/workflows/autonomous-engineering-standalone.yml": "host",
     ".github/workflows/chat-standalone.yml": "host",
-    ".github/workflows/programming-standalone.yml": "host"
+    ".github/workflows/programming-standalone.yml": "host",
+    ".github/workflows/research-standalone.yml": "host"
   }
 }
