@@ -725,6 +725,7 @@
     ".github/workflows/storage-standalone.yml": "host",
     ".github/workflows/knowledge-standalone.yml": "host",
     ".github/workflows/learning-standalone.yml": "host",
-    ".github/workflows/experience-standalone.yml": "host"
+    ".github/workflows/experience-standalone.yml": "host",
+    ".github/workflows/autonomous-engineering-standalone.yml": "host"
   }
 }
