@@ -12,7 +12,7 @@ external = []
 optional = ["fastapi>=0.110,<1 (HTTP API)", "uvicorn>=0.27,<1 (standalone ASGI server)"]
 
 [capabilities]
-items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Module-owned worker-thread supervisor with bounded exponential restart backoff and health state", "Allow-listed worker supporting versioned external HTTP task endpoints", "Module-owned worker lifecycle that rejects in-process Host callables and accepts only versioned endpoint configuration", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Standalone versioned Task Runtime HTTP API with module-owned queue, task policy and authentication", "Versioned HTTP task dispatcher with bounded timeout, bearer-token support, response validation and retry mapping", "Host-independent external worker process entrypoint configured only by explicit JSON endpoint contracts"]
+items = ["Durable task status and retry constants", "Timezone-safe timestamp serialization", "Bounded JSON serialization", "Task row deserialization and public error contracts", "Versioned keyset pagination cursor codec", "Portable worker-thread scheduler with injected worker factory", "Module-owned worker-thread supervisor with bounded exponential restart backoff and health state", "Allow-listed worker supporting versioned external HTTP task endpoints", "Module-owned worker lifecycle that rejects in-process Host callables and accepts only versioned endpoint configuration", "Private SQLite queue and event repositories", "Lease fencing, checkpoint, completion and task-control API", "Cross-process mutation lock and fenced domain mutation guard", "Idempotent non-destructive legacy queue importer", "Exact private schema and migration-history validation with verified pre-upgrade backup", "Standalone versioned Task Runtime HTTP API with module-owned queue, task policy and authentication", "Versioned HTTP task dispatcher with bounded timeout, bearer-token support, response validation and retry mapping", "Host-independent external worker process entrypoint configured only by explicit JSON endpoint contracts", "External OS-process supervisor with loopback health probes, graceful shutdown, bounded exponential restart and child reaping"]
 
 [database]
 engine = "sqlite"
@@ -27,7 +27,7 @@ base_path = "/api/tasks"
 entrypoint = "task_runtime.api.create_app"
 router_entrypoint = "task_runtime.api.create_router"
 contract_version = 1
-endpoints = ["POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
+endpoints = ["GET /api/tasks/health", "POST /v1/managed", "GET /v1/{task_id}", "GET /v1/by-dedupe-key/{dedupe_key}", "POST /v1/{task_id}/cancel", "POST /v1/{task_id}/checkpoint", "GET /v1/terminal-ids"]
 authentication = "loopback_client_and_optional_bearer_token"
 token_env = "TASK_RUNTIME_API_TOKEN"
 
@@ -36,6 +36,8 @@ entrypoint = "python -m task_runtime"
 console_script = "task-runtime"
 worker_entrypoint = "task_runtime.scripts.external_worker:main"
 worker_console_script = "task-runtime-worker"
+supervisor_entrypoint = "task_runtime.scripts.supervisor:main"
+supervisor_console_script = "task-runtime-supervisor"
 host_env = "TASK_RUNTIME_API_HOST"
 port_env = "TASK_RUNTIME_API_PORT"
 default_host = "127.0.0.1"

@@ -377,7 +377,7 @@ def test_windows_broker_installer_uses_verified_prebuilt_binary_without_target_c
     assert 'actions/attest-build-provenance@v4' in workflow
     assert 'attestations: write' in workflow
     assert 'windows-state-broker-package' in workflow
-    assert 'Exercise the packaged broker under Windows PowerShell Desktop' in workflow
+    assert 'Verify broker client compatibility under Windows PowerShell Desktop' in workflow
     assert workflow.count('Test-AutonomousDotNetFramework48') >= 2
     assert '$PSVersionTable.PSEdition' in workflow
     live_test = _read("app/modules/autonomous_engineering/scripts/windows/test_autonomous_state_broker_service.ps1")

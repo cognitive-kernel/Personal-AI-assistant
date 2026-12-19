@@ -184,6 +184,18 @@ def workers_running() -> bool:
         return bool(_runtimes) and all(runtime.is_running for runtime in _runtimes)
 
 
+def workers_healthy() -> bool:
+    """Return true when each runtime's supervisor and required maintenance loop are alive.
+
+    Individual worker threads are restarted by the in-process supervisor; a temporary
+    worker restart must not cause the OS-process supervisor to restart the whole process.
+    """
+    with _lock:
+        return bool(_runtimes) and all(
+            runtime.is_running and runtime.is_supervisor_healthy for runtime in _runtimes
+        )
+
+
 def start_workers_from_environment() -> bool:
     """Start worker lanes from explicit Host-supplied endpoint configuration."""
     raw_lanes = os.environ.get("TASK_RUNTIME_TASK_LANES_JSON", "").strip()

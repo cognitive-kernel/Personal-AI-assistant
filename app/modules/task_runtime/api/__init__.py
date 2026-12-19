@@ -16,6 +16,7 @@ __all__ = [
     "get_storage_contract",
     "stop_workers",
     "workers_running",
+    "workers_healthy",
 ]
 
 
@@ -61,9 +62,9 @@ def __getattr__(name: str):
             "migration_table": "module_schema_migrations",
             "migrations": TASK_RUNTIME_MIGRATIONS,
         }
-    elif name in {"start_workers", "start_worker_lanes", "start_workers_from_environment", "stop_workers", "workers_running"}:
-        from .worker_service import start_workers, start_worker_lanes, start_workers_from_environment, stop_workers, workers_running
-        value = {"start_workers": start_workers, "start_worker_lanes": start_worker_lanes, "start_workers_from_environment": start_workers_from_environment, "stop_workers": stop_workers, "workers_running": workers_running}[name]
+    elif name in {"start_workers", "start_worker_lanes", "start_workers_from_environment", "stop_workers", "workers_running", "workers_healthy"}:
+        from .worker_service import start_workers, start_worker_lanes, start_workers_from_environment, stop_workers, workers_running, workers_healthy
+        value = {"start_workers": start_workers, "start_worker_lanes": start_worker_lanes, "start_workers_from_environment": start_workers_from_environment, "stop_workers": stop_workers, "workers_running": workers_running, "workers_healthy": workers_healthy}[name]
     else:
         raise AttributeError(name)
     globals()[name] = value

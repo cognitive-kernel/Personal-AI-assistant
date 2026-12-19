@@ -31,9 +31,17 @@ assert any(
     and entry.value == "task_runtime.__main__:main"
     for entry in dist.entry_points
 )
+assert any(
+    entry.name == "task-runtime-supervisor"
+    and entry.value == "task_runtime.scripts.supervisor:main"
+    for entry in dist.entry_points
+)
 for optional in ("fastapi", "pydantic", "uvicorn"):
     assert importlib.util.find_spec(optional) is None, optional
 import task_runtime.api
+from task_runtime.scripts.supervisor import SupervisorConfig
+supervisor_config = SupervisorConfig()
+assert supervisor_config.health_url == "http://127.0.0.1:8081/api/tasks/health"
 from task_runtime import (
     initialize_task_store, create_task, claim_next_task, complete_task,
     get_task, list_task_events, mutation_guard, TaskWorker,

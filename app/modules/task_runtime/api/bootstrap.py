@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from ..application import manager as task_service
 from ..domain.contracts import TaskManagerError, TaskNotFoundError
@@ -39,4 +39,20 @@ def create_app(*, title: str = "Task Runtime") -> FastAPI:
 
     app = FastAPI(title=title, lifespan=lifespan)
     app.include_router(create_router())
+
+    @app.get(
+        "/api/tasks/health",
+        include_in_schema=False,
+        dependencies=[Depends(require_loopback_client)],
+    )
+    def health() -> dict[str, object]:
+        """Expose a loopback-only readiness contract for the external process supervisor."""
+        task_service.initialize_task_store()
+        from .worker_service import workers_healthy
+        return {
+            "status": "ok",
+            "contract_version": 1,
+            "workers_healthy": workers_healthy(),
+        }
+
     return app
