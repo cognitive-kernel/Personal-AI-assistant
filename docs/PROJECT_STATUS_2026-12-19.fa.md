@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای کد جاری:** شاخه `main` پس از ادغام PR #1030، commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین commit شاخه `main` پس از ادغام PR #1032 برابر `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` است. PR #1031 فقط مستندات را تغییر داد؛ PR #1032 تست‌های Storage و مستندات پذیرش را تغییر داد.
+**مبنای کد جاری:** شاخه `main` در commit `71039b40e8059b37e9101690c34236009233849d` (ادغام مستندات PR #1033)؛ آخرین تغییر کد در commit `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032) است. PR #1031 و #1033 مستندات را به‌روزرسانی کردند؛ PR #1032 تست‌های Storage و مستندات پذیرش را تغییر داد.
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -12,7 +12,7 @@
 - Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
 
 - code baseline جاری: `ffe686fdd36cd10dbce007bfdd4400df8dc80056`؛ آخرین main HEAD برابر `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` است.
-- PRهای #1022 تا #1032 ادغام شده‌اند؛ PR #1032 در merge commit بالا ادغام شد و در زمان ثبت این snapshot هیچ PR بازی وجود ندارد.
+- PRهای #1022 تا #1033 ادغام شده‌اند؛ PR #1032 تغییرات تست Storage و PR #1033 مستندات baseline را وارد `main` کردند. در بررسی 2026-12-19 هیچ PR بازی وجود نداشت.
 - Issueهای باز: [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290) و [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52). Issue #769 پس از تطبیق backlog با main بسته شده است.
 - پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 
@@ -145,3 +145,58 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 - [ ] فقط بعد از عبور از تمام دروازه‌ها تصمیم انتشار گرفته می‌شود.
 
 **تصمیم فعلی:** پروژه کامل یا آماده انتشار اعلام نمی‌شود. Full Test Suite تا تحقق شرط کاربر اجرا نخواهد شد. هیچ نتیجه CI قدیمی به commit جدید تعمیم داده نمی‌شود.
+
+
+## 8. بازبینی تکمیلی روی HEAD مورخ 2026-12-19
+
+**Exact main HEAD:** `71039b40e8059b37e9101690c34236009233849d`  
+**آخرین تغییر کد پیش از مستندسازی:** `fb0393eb1a2bf2659e28d656c04e3d3e810665f2` (PR #1032)  
+**تغییر مستندات:** PR #1033 — بدون تغییر کد اجرایی یا schema.
+
+### وضعیت دقیق GitHub و CI روی HEAD
+
+- PR باز: صفر.
+- Issueهای باز: #290 (بستن دروازه‌های پذیرش و UI) و #52 (بازبینی امنیتی مستقل مرز شبکه Ollama).
+- Workflow اصلی `tests` روی HEAD مستنداتی #1033 موفق شد: scope selection، package runner، تست‌های سریع/قراردادی، Markdown، import-cycle و Change-Based dependency-scope موفق؛ Full Test Suite ویندوز و Windows Storage regressions به‌درستی skipped شدند.
+- Task Runtime standalone روی Linux و Windows موفق شد.
+- CodeQL و Dependency Audit روی HEAD موفق شدند.
+- Independent Module Tests روی کد HEAD قبلی #1032، ماژول Storage و Host schema registry را با موفقیت تست کردند؛ Storage isolated در Linux و Windows موفق بود و full project acceptance عمداً skipped شد.
+- Storage در PR #1032: ۳۹ تست مستقل Linux و ۳۹ تست مستقل Windows موفق؛ این شواهد فقط برای Storage و exact head همان PR معتبر است.
+- Workflow `autonomous-codex-engineering` روی HEAD #1033 با conclusion=failure ثبت شده است، اما GitHub API برای آن run هیچ jobای برنگرداند و log نیز در دسترس نبود. علت از شواهد فعلی قابل تعیین نیست؛ این مورد باید جدا از تست‌های نرم‌افزار بررسی شود و نباید بدون log به خطای کد نسبت داده شود.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند؛ این وضعیت عمدی و مطابق شرط پذیرش پروژه است.
+
+### طبقه‌بندی وضعیت کارها
+
+**انجام‌شده با شواهد در مخزن/CI**
+- ۱۷ بسته ماژولی، manifest، ساختار تست و workflowهای مستقل وجود دارند.
+- Change-Based selector در `scripts/module_migration/test_scope.py` وابستگی‌های مستقیم و مصرف‌کنندگان مستقیم را از قراردادهای manifest انتخاب می‌کند؛ تست fail-closed برای manifest مفقود و انتخاب ناشناخته وجود دارد.
+- تست‌های مستقل ماژول‌ها و چند Host composition در CI به‌صورت ماتریسی/موازی قابل اجرا هستند.
+- Task Runtime supervisor، recovery checkpoint و fencing در main ادغام شده‌اند؛ Storage backup/restore v3 و تست‌های adversarial در main ادغام شده‌اند.
+- کنترل‌های سریع API contract، import-cycle، Markdown، retrieval/claim benchmark، CodeQL و Dependency Audit در CI موجودند.
+
+**در حال انجام**
+- تبدیل استقلال بسته‌بندی و clean-install به استقلال عملیاتی واقعی برای تمام ۱۷ ماژول.
+- انتقال کامل lifecycle، persistence، migration، secrets/configuration و task ownership از Host به مرزهای متعلق به هر ماژول.
+- تثبیت قراردادهای HTTP/CLI/file exchange نسخه‌دار بین ماژول‌ها و حذف compatibility adapters پس از cutover.
+- تکمیل UI parity و پذیرش دستی accessibility/RTL/LTR/keyboard/screen-reader/contrast.
+- تکمیل پذیرش عملیاتی Windows target host، Runner/Broker، Ollama/Codex، crash/restart و multi-worker.
+- اجرای تمرین عملیاتی staging restore و rollback برای Storage و مصرف‌کنندگان.
+- تکمیل live model evaluation و human adjudication فارسی/انگلیسی.
+
+**باقی‌مانده و مسدودکننده‌های پذیرش**
+- همه ۱۷ manifest همچنان `standalone = false` هستند؛ هیچ ماژولی بر اساس صرف clean-install یا وجود تست مستقل، مستقل نهایی اعلام نمی‌شود.
+- Issue #52 تا ثبت بازبینی مستقل، یافته‌ها، شدت، اصلاح و retest باز است.
+- Issue #290 تا تکمیل پذیرش target-host، multi-worker/recovery، live evaluation، accessibility و human review باز است.
+- Branch protection و Required Status Checks برای `main` هنوز enforce نشده‌اند.
+- Full Test Suite و Full Project Acceptance تا استقلال ۱۷/۱۷ ماژول و ادغام همه تغییرات در `main` اجرا نمی‌شوند.
+
+### اقدام‌های بعدی به ترتیب وابستگی
+
+1. بررسی و رفع علت workflow شکست‌خورده `autonomous-codex-engineering` با دسترسی به job/log واقعی؛ فعلاً علت نامشخص است.
+2. بازبینی گراف dependency و قراردادهای هر ماژول؛ برای هر PR فقط ماژول تغییرکرده، dependency مستقیم، مصرف‌کننده مستقیم و Host composition مربوط تست شود.
+3. تکمیل cutover و مالکیت مستقل schema/migration/backup/restore هر ماژول، همراه با تست‌های مهاجرت و rollback در همان دامنه.
+4. ثبت evidence پذیرش مستقل برای هر ماژول در چک‌لیست اصلی؛ فقط پس از تکمیل تمام شروط، manifest همان ماژول تغییر کند.
+5. بستن Issueهای #52 و #290 و فعال‌سازی Required Checks.
+6. پس از ادغام استقلال همه ماژول‌ها در main، اجرای Full Test Suite و Full Project Acceptance روی همان exact SHA.
+
+**محدودیت تست حفظ‌شده:** هیچ Full Test Suite برای این بازبینی اجرا نشده است و تا تحقق دروازه نهایی اجرا نخواهد شد.
