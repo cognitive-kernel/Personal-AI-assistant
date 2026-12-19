@@ -1,5 +1,12 @@
 # وضعیت جاری پروژه — 2026-12-19
 
+## 2026-12-19 — ممیزی مجدد main و تکمیل تست‌های Storage
+
+- آخرین main HEAD در شروع این دور `9c6e133d852939229a78148ee672c4041bef004f` است؛ PR #1031 پس از PR #1030 فقط مستندات را به‌روز کرد.
+- در ممیزی، وضعیت Storage در چک‌لیست قدیمی به PR #914 در حال بازبینی اشاره داشت؛ این ارجاع دیگر وضعیت جاری نیست. پیاده‌سازی فعلی Storage در main شامل backup v3 چهارپایگاهی و restore مرحله‌ای است.
+- PR جاری تست‌های منفی/adversarial برای فرمت‌های قدیمی v1/v2، checksum و schema tampering، manifest نامعتبر، عدم overwrite، جلوگیری از restore داخل bundle، مسیرهای DB تکراری و cleanup شکست backup را اضافه می‌کند. تا تکمیل CI، این تست‌ها پذیرفته‌شده محسوب نمی‌شوند.
+- Full Test Suite و Full Project Acceptance اجرا نمی‌شوند؛ فقط تست مستقل Storage و وابستگی‌های مستقیم/قراردادهای مرتبط و Windows storage regressions اجرا می‌شوند.
+
 ## 2026-12-19 — PR #1030: Task Runtime cross-process crash recovery
 
 - PR #1030 با exact head `91be6ddafe2eb18dc99d5e545d9393b1c66b93d7` در merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` در main ادغام شد.
@@ -23,7 +30,7 @@
 - تطبیق Issue #769: قرارداد شناسه‌های عددی path در `tests/test_api_contract_inventory.py` بررسی می‌شود و inventory باید صفر پارامتر integer بدون minimum مثبت داشته باشد؛ #738 در سطح OpenAPI یک gap جاری نیست.
 - تکمیل تطبیق #769: #752 با سقف پاسخ Ollama برابر ۸ MiB و تست transport، به‌علاوه تست بازیابی Codex alias پوشش داده شده است؛ #758 در VerifyOnly مسیر read-only دارد و تست guard موجود است؛ #730 adaptive context با تست‌های metadata/hardware پوشش داده شده است؛ #747 و #766 پیاده‌سازی و regression دارند، ولی پذیرش چندworker و Windows target-host در #290 باقی است.
 - PR #1025 هیچ migration/schema دیتابیسی نداشت.
-- code baseline جاری در `main` پس از PR #1030 برابر `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ PRهای #1026 تا #1030 ادغام شده‌اند، PR بازی وجود ندارد و Issue #769 با completed بسته شده است؛ #52 و #290 باز هستند.
+- code baseline جاری در `main` پس از PR #1030 برابر `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ آخرین main HEAD پس از مستندات PR #1031 برابر `9c6e133d852939229a78148ee672c4041bef004f` است. PRهای #1026 تا #1031 ادغام شده‌اند؛ در شروع ممیزی هیچ PR بازی وجود نداشت. Issue #769 بسته و #52 و #290 باز هستند.
 
 ## 2026-12-19 — PR #1023 ادغام شد و snapshot به‌روز شد
 
@@ -34,7 +41,7 @@
 - در زمان این snapshot هیچ PR بازی در مخزن وجود نداشت. Issueهای #290، #52 و #769 همچنان بازند.
 
 
-> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای کد آن main commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ PR #1030 با همین code baseline بازیابی crash چندفرایندی Task Runtime را تکمیل کرد. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای کد آن main commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ PR #1030 بازیابی crash چندفرایندی Task Runtime را تکمیل کرد و PR #1031 فقط مستندات را به‌روز کرد. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
 
 ## 2026-12-19 — PR #1022 ادغام شد
 
