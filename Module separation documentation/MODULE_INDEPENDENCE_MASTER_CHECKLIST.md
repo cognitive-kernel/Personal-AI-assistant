@@ -611,3 +611,19 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - PR قدیمی #738 به‌صورت مستقیم cherry-pick نمی‌شود؛ فایل تست تاریخی آن در main جاری وجود ندارد.
 - قرارداد positive integer path IDs در مسیر جدید با `tests/test_api_contract_inventory.py` پوشش داده شده است: inventory باید `integer_path_parameters_without_positive_minimum == 0` باشد و تمام پارامترهای path عددی مستندشده حداقل ۱ داشته باشند.
 - تست HTTP runtime برای ورودی‌های `0` و منفی می‌تواند پوشش تکمیلی باشد؛ این مورد در سطح OpenAPI یک gap پیاده‌سازی فعلی نیست.
+
+
+## نهایی‌سازی تطبیق legacy PR backlog — 2026-12-19
+
+- [x] #738: integer path IDs در API contract inventory حداقل ۱ دارند؛ تست inventory اکنون در CI هر PR اجرا می‌شود.
+- [x] #752: سقف پاسخ Ollama/transport و بازیابی legacy Codex context alias در کد و regressionها وجود دارد.
+- [x] #758: VerifyOnly بدون create/load/generate، فقط با بررسی metadata و allocation؛ guard تست شده است.
+- [x] #730: adaptive context selection و تست‌های metadata، loaded weights و KV cache موجود است.
+- [x] #747: lease epoch/fencing و stale-worker mutation regression موجود است.
+- [x] #766: Windows identity/provisioning، ACLهای کم‌دسترسی و broker health/integrity regression موجود است.
+- [x] #743: URL authority validation و diagnostic redaction در PR #1025 ادغام شد.
+- [x] #744: non-destructive candidate lifecycle و legacy repair tooling در main وجود دارد.
+- [x] #745: API contract inventory و اجرای تست در PR CI وجود دارد.
+- [ ] operational acceptance چندworker، recovery، Windows target-host، benchmark و ارزیابی انسانی در Issue #290 ادامه دارد؛ independent security review در #52 جداگانه باز است.
+
+Issue #769 به‌عنوان backlog قدیمی پس از ثبت این تطبیق قابل بستن است؛ تمام ماژول‌ها همچنان `standalone = false` می‌مانند تا checklist استقلال عملیاتی آن‌ها واقعاً پاس شود.

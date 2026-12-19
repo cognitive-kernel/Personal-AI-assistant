@@ -1,3 +1,16 @@
+## 2026-12-19 — نهایی‌سازی تطبیق Issue #769 با main
+
+- #738: `tests/test_api_contract_inventory.py` حداقل مثبت همه integer path parameters را کنترل می‌کند؛ PR #1027 اجرای آن را به CI هر PR اضافه کرد.
+- #752: سقف پاسخ ۸ MiB در Ollama/transport و regression مربوط به response size موجود است؛ legacy Codex context alias نیز در `tests/test_startup_model_preflight.py` تست شده است.
+- #758: شاخه VerifyOnly در `verify_ollama_context.ps1` فقط metadata و allocation را می‌خواند؛ create/load/generate در شاخه غیر VerifyOnly است و `tests/test_codex_smoke_diagnostics.py` guard را بررسی می‌کند.
+- #730: adaptive context از model metadata، loaded weights و KV cache استفاده می‌کند و `tests/test_ollama_context.py` و `tests/test_ollama_model_metadata.py` پوشش می‌دهند.
+- #747: lease epoch/fencing و regressionهای stale worker موجودند؛ multi-worker crash/restart و recovery زنده در #290 باقی است.
+- #766: Windows identity/provisioning و ACLهای کم‌دسترسی در ماژول Autonomous Engineering با تست‌های portability و broker پوشش داده شده‌اند؛ target-host acceptance در #290 باقی است.
+- #743 و #744 و #745 نیز به‌ترتیب در PR #1025 و کد فعلی Learning و API contract inventory پوشش داده شده‌اند.
+- نتیجه: تمام اقلام snapshot قدیمی #769 با main تطبیق داده شدند؛ gapهای کد مشخص‌شده اصلاح یا پوشش داده شده‌اند. پذیرش عملیاتی باقیمانده در #290 و independent security review در #52 پیگیری می‌شود؛ Issue #769 قابل بستن است.
+
+---
+
 ## 2026-12-19 — تکمیل تطبیق #738 با API contract inventory
 
 - بازبینی routeهای API ماژول‌ها نشان داد پارامترهای path عددی از `ApiPath(ge=1)` یا `Path(ge=1)` استفاده می‌کنند؛ شناسه‌های رشته‌ای مانند `model` و `backup_id` از این قاعده عددی مستثنا هستند.
