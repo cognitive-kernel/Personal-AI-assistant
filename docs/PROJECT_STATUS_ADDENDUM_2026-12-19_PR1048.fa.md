@@ -108,3 +108,49 @@
 - [سیاست انتخاب تست CI](CI_TEST_SELECTION.fa.md)
 - [مستند استقلال ماژول‌ها](architecture/MODULE_ISOLATION.md)
 - [موجودی Migration ماژول‌ها](architecture/MODULE_MIGRATION_INVENTORY.fa.md)
+
+---
+
+## به‌روزرسانی پس از ادغام PR #1050
+
+**Commit شاخهٔ main:** `5bbcf62d551ff8acf2b5611f1110b4170bb9ec4e`
+
+### کارهای تکمیل‌شده در این تغییر
+
+- آداپتور سازگاری Research در Host اکنون فقط شناسهٔ task، شناسهٔ worker و lease epoch را به API عمومی Research منتقل می‌کند.
+- وابستگی مستقیم آداپتور به `app.chat_history`، `app.chat_research` و `app.ollama` حذف شد.
+- اجرای task، کنترل مالکیت lease، checkpoint، فراخوانی مدل و ذخیرهٔ پاسخ از طریق APIها و clientهای تحت مالکیت Research انجام می‌شود.
+- نگاشت خطاهای اعتبارسنجی، lease منقضی/لغوشده، عدم دسترسی به Chat یا Task Runtime و خطای مدل به قرارداد خطای worker اضافه و تست شد.
+- تست‌های جلوگیری از پاسخ یا ذخیره‌سازی با lease قدیمی در سطح Research و Host اضافه شدند.
+- مسیر مستند وضعیت پروژه به مالکیت Host در manifest ممیزی فایل‌ها اضافه شد؛ در نتیجه ممیزی فایل‌های بدون مالک رفع شد.
+
+### شواهد تست PR #1050
+
+| کنترل | نتیجه |
+|---|---|
+| تست مستقل ۱۷ ماژول و Host compositionهای مرتبط | موفق |
+| Research Standalone در Linux و Windows | موفق |
+| Chat Standalone در Linux و Windows | موفق |
+| تست‌های عمومی و قراردادهای مرتبط | موفق |
+| Windows storage/process regressions | موفق |
+| Browser E2E | موفق |
+| CodeQL | موفق |
+| Dependency Audit | موفق |
+| Module Isolation Audit | موفق |
+
+ممیزی جداسازی در این commit گزارش کرد: ۱۸۰۴ فایل tracked، صفر فایل بدون مالک، صفر خطای parse، صفر نقض مرز ماژول، ۱۷ قرارداد پایگاه داده و صفر شکست قرارداد دیتابیس.
+
+### وضعیت باقیماندهٔ Research
+
+- وابستگی‌های peer و یکپارچگی‌های بیرونی هنوز باید مستقل و با قراردادهای نسخه‌دار پذیرفته شوند.
+- بازبینی امنیتی مستقل SSRF، DNS rebinding، redirect و TLS در Issue #52 باقی است.
+- پذیرش عملیاتی Windows، چند worker و بازیابی end-to-end همچنان لازم است.
+- manifest ماژول Research همچنان `standalone = false` است؛ این تغییر به‌تنهایی استقلال عملیاتی آن را تأیید نمی‌کند.
+
+### وضعیت پذیرش کل پروژه
+
+- هر ۱۷ manifest همچنان `standalone = false` هستند.
+- Full Test Suite و Full Project Acceptance عمداً اجرا نشدند و در CI با وضعیت Skip باقی ماندند.
+- اجرای تست‌های مستقل همهٔ ماژول‌ها جایگزین پذیرش عملیاتی استقلال آن‌ها نیست.
+- اجرای پس از ادغام روی `main` جداگانه در حال انجام است؛ نتایج نهایی آن باید قبل از اعلام موفقیت پس از ادغام ثبت شوند.
+
