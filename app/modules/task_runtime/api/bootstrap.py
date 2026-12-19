@@ -41,7 +41,7 @@ def create_app(*, title: str = "Task Runtime") -> FastAPI:
     app.include_router(create_router())
 
     @app.get(
-        "/health",
+        "/api/tasks/health",
         include_in_schema=False,
         dependencies=[Depends(require_loopback_client)],
     )
