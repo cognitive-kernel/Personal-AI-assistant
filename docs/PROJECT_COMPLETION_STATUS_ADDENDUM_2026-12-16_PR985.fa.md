@@ -638,3 +638,44 @@ PR #1008 هیچ migration تولیدی یا داده کاربری را تغیی�
 ### سیاست تست بدون تغییر
 
 Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی همه ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main` اجرا نمی‌شوند. تست‌های هدفمند هر ماژول و وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با تغییر همچنان الزامی هستند.
+
+
+---
+
+## الحاقیه ۱۸ — وضعیت پس از ادغام PR #1014، 2026-12-19
+
+### پذیرش Self Improvement تکمیل شد
+
+- PR #1014 با عنوان `ci(self-improvement): add Linux and Windows clean-install acceptance` در `main` ادغام شد.
+- Branch: `module/self-improvement-linux-windows-acceptance`.
+- SHA دقیق بررسی‌شده: `35a3542fb74fa248f59e28b7803f49b56e58fcc9`.
+- Merge commit: `92db90c789ad7525737119345170e87a947b8356`.
+- workflow قبلی Windows-only به پذیرش clean-install در Linux و Windows ارتقا یافت.
+- test extra در `pyproject.toml` اضافه شد تا pytest و FastAPI route dependency صریح باشند.
+- تست‌های اختصاصی Self Improvement: Linux **۲۲ passed** و Windows **۲۲ passed**.
+- core clean-install زیر `python -I -S` در هر دو سیستم‌عامل موفق شد؛ migration دیتابیس خصوصی، اعتبارسنجی patch و نبود Host/HTTP/test dependencies بررسی شدند.
+- Self Improvement در Independent Module Tests و Host composition مربوط به GitHub PR integration موفق شد.
+- Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و تست‌های هدفمند repository موفق شدند.
+- CI selector مقدار `full=false` و `windows=false` را انتخاب کرد؛ Windows Storage Regressions و Full Test Suite اجرا نشدند.
+- دیتابیس smoke در مسیر موقت runner بود؛ Docker اجرا نشد و تست‌ها fail-closed بودن مرز Sandbox را با mock بررسی کردند.
+- `standalone = false` حفظ شد؛ استقلال عملیاتی کامل هنوز اثبات نشده است.
+
+### وضعیت پذیرش clean-install ماژول‌ها
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| دارای پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering، chat، programming، research، quality، self_improvement | ۱۵ ماژول؛ استقلال عملیاتی کامل هنوز صرفاً با این تست‌ها اثبات نشده است |
+| نیازمند تکمیل/بازبینی پذیرش اختصاصی | llm_runtime، platform_adapters | ۲ ماژول |
+
+### کارهای بعدی
+
+1. **LLM Runtime:** workflow Linux/Windows موجود را روی main جاری بازبینی و اجرا کن؛ clean-copy install، optional HTTP/Test dependencies، Ollama API contract، runtime state و Host composition را exact-head تأیید و مستند کن.
+2. **Platform Adapters:** workflow Linux/Windows موجود را روی main جاری بازبینی و اجرا کن؛ import boundaries، adapter discovery، CLI/hardware contracts، optional dependencies و Host composition را exact-head تأیید و مستند کن.
+3. حذف یا ادغام workflow تکراری `.github/workflows/quality-windows.yml` پس از تأیید نبود آزمون مستقل؛ سپس اصلاح ownership manifest.
+4. اصلاح metadata ماژول Research: README هسته را standard-library-only معرفی می‌کند، اما `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را در dependencies اجباری دارد؛ اصلاح در PR مستقل با تفکیک extraهای HTTP و قرارداد `module.toml` انجام شود.
+5. پس از clean-install هر ۱۷ ماژول، ارزیابی استقلال عملیاتی: lifecycle، configuration، shutdown، cancellation، telemetry، persistence، recovery، امنیت، versioned APIs و Host cutover.
+6. ادامه کارهای امنیتی Issue #52، پذیرش محصول Issue #290، انتقال گزینشی موارد مفید Issue #769 و تکمیل schema/migration contracts.
+
+### سیاست تست بدون تغییر
+
+تا اثبات استقلال عملیاتی تمام ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند هر ماژول و وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با تغییر الزامی باقی می‌مانند.
