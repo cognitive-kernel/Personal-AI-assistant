@@ -28,7 +28,7 @@
 
 ## وضعیت PR باز
 
-- PR [#1047 — اعتبارسنجی ساختار Migration Ledger در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1047) باز است؛ تست‌های Linux/Windows، تست‌های مستقل وابستگی‌ها، CodeQL، Browser E2E و Dependency Audit در حال اجرا هستند. ادغام فقط پس از موفقیت کنترل‌های مرتبط انجام می‌شود.
+- PR [#1047 — اعتبارسنجی ساختار Migration Ledger در Platform Adapters](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1047) باز است. Platform Adapters Standalone Linux/Windows، تست مستقل خود ماژول، Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و تست اصلی workflow موفق شده‌اند. فقط Windows storage regression job هنوز در مرحله اجرای LocalService broker و named-pipe client است؛ تا پایان موفق آن و تکمیل همه کنترل‌ها PR ادغام نمی‌شود.
 - PR #1046 با commit `cb7923ac4aaafe4b542823d0fb90a2062544b2d2` ادغام شد. روی head PR همه کنترل‌های هدفمند شامل Platform/Cloud Resources Standalone، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و Tests موفق بودند.
 - CI پس از merge برای PR #1046: تست‌های هدفمند Cloud Resources و Task Runtime در Linux/Windows، Independent Module Tests انتخاب‌شده، Dependency Audit و Tests موفق شدند؛ Full Test Suite و Full Project Acceptance skipped ماندند. در زمان این snapshot، CodeQL و Browser E2E پس از merge هنوز در حال اجرا بودند.
 - workflow مستقل `autonomous-codex-engineering` پس از push با failure پایان یافت؛ علت از شواهد موجود مشخص نیست و این failure به تست‌های ماژول نسبت داده نمی‌شود.
