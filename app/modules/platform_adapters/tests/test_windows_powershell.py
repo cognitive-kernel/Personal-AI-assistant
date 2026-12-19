@@ -116,3 +116,14 @@ def test_find_compatible_powershell_continues_after_timeout_or_os_error():
         run=fake_run,
     ) == ("desktop.exe", "Desktop 5.1.19041.1")
     assert calls == ["missing.exe", "hung.exe", "desktop.exe"]
+
+
+def test_explicit_empty_environment_does_not_fall_back_to_process_environment(monkeypatch):
+    monkeypatch.setenv("WINDIR", r"C:\Windows")
+    monkeypatch.setattr(windows_powershell.os.path, "isfile", lambda _path: True)
+
+    assert windows_powershell.windows_powershell_candidates(
+        system="Windows",
+        which=lambda _name: None,
+        environ={},
+    ) == []
