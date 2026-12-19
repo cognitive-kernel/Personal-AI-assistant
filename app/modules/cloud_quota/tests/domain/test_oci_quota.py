@@ -246,3 +246,63 @@ def test_client_maps_cli_startup_oserror_to_safe_error(tmp_path, monkeypatch):
         )
 
     assert "private executable path" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["executable", "config"],
+)
+def test_client_rejects_missing_cli_or_config_before_process_start(
+    tmp_path, monkeypatch, missing
+):
+    executable = tmp_path / "oci"
+    config = tmp_path / "config"
+    executable.write_text("placeholder", encoding="utf-8")
+    config.write_text("[DEFAULT]\n", encoding="utf-8")
+    if missing == "executable":
+        executable = tmp_path / "missing-oci"
+    else:
+        config = tmp_path / "missing-config"
+
+    monkeypatch.setattr(
+        oci_quota_client.subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("must not start CLI with missing files"),
+    )
+    with pytest.raises(OciQuotaClientError, match="valid absolute OCI"):
+        fetch_service_limits(
+            executable_path=executable,
+            config_file=config,
+            profile="DEFAULT",
+            region=REGION,
+            compartment_id=COMPARTMENT,
+            enabled=True,
+            user_consent=True,
+        )
+
+
+@pytest.mark.parametrize("timeout_seconds", [0, 31, True, 1.5])
+def test_client_rejects_timeout_outside_supported_integer_range(
+    tmp_path, monkeypatch, timeout_seconds
+):
+    executable = tmp_path / "oci"
+    config = tmp_path / "config"
+    executable.write_text("placeholder", encoding="utf-8")
+    config.write_text("[DEFAULT]\n", encoding="utf-8")
+    monkeypatch.setattr(
+        oci_quota_client.subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("must not start CLI with invalid timeout"),
+    )
+
+    with pytest.raises(ValueError, match="timeout_seconds"):
+        fetch_service_limits(
+            executable_path=executable,
+            config_file=config,
+            profile="DEFAULT",
+            region=REGION,
+            compartment_id=COMPARTMENT,
+            enabled=True,
+            user_consent=True,
+            timeout_seconds=timeout_seconds,
+        )

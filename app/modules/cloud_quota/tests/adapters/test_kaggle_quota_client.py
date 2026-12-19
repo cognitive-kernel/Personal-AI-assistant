@@ -165,3 +165,40 @@ def test_quota_client_maps_cli_startup_oserror_to_safe_error(tmp_path, monkeypat
         )
 
     assert "private executable path" not in str(error.value)
+
+
+@pytest.mark.parametrize("timeout_seconds", [0, 31, True, 1.5])
+def test_quota_client_rejects_timeout_outside_supported_integer_range(
+    tmp_path, monkeypatch, timeout_seconds
+):
+    executable = _executable(tmp_path)
+    monkeypatch.setattr(
+        kaggle_quota_client.subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("must not launch CLI with invalid timeout"),
+    )
+
+    with pytest.raises(ValueError, match="timeout_seconds"):
+        fetch_quota_snapshot(
+            executable_path=executable,
+            enabled=True,
+            user_consent=True,
+            timeout_seconds=timeout_seconds,
+        )
+
+
+def test_quota_client_rejects_missing_executable_before_process_start(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        kaggle_quota_client.subprocess,
+        "run",
+        lambda *args, **kwargs: pytest.fail("must not launch a missing CLI"),
+    )
+
+    with pytest.raises(KaggleQuotaClientError, match="valid absolute path"):
+        fetch_quota_snapshot(
+            executable_path=tmp_path / "missing-kaggle",
+            enabled=True,
+            user_consent=True,
+        )
