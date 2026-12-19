@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import multiprocessing
 import os
-import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
+
+import task_runtime.contracts as task_contracts
+import task_runtime.domain.leases as task_leases
 
 from task_runtime import (
     TaskManagerError,
@@ -24,6 +27,9 @@ def _crash_after_checkpoint(database_path: str, lock_path: str, task_id: int, se
     from task_runtime import claim_next_task as child_claim
     from task_runtime import save_checkpoint as child_checkpoint
 
+    fixed_now = datetime.now(timezone.utc)
+    task_contracts._now = lambda: fixed_now
+    task_leases._now = lambda: fixed_now
     claimed = child_claim("worker-before-crash", lease_seconds=1)
     if claimed is None or claimed["id"] != task_id:
         os._exit(71)
@@ -34,7 +40,7 @@ def _crash_after_checkpoint(database_path: str, lock_path: str, task_id: int, se
         {"phase": "source_review", "cursor": 4},
         lease_epoch=claimed["lease_epoch"],
     )
-    sender.send((claimed["id"], claimed["lease_epoch"]))
+    sender.send((claimed["id"], claimed["lease_epoch"], fixed_now.isoformat()))
     sender.close()
     os._exit(23)
 
@@ -71,9 +77,14 @@ def test_abrupt_external_process_exit_recovers_checkpoint_and_fences_old_worker(
 
     assert process.exitcode == 23
     assert receiver.poll(5), "The child did not persist its checkpoint evidence."
-    claimed_id, old_epoch = receiver.recv()
+    claimed_id, old_epoch, fixed_now_text = receiver.recv()
     receiver.close()
     assert claimed_id == task["id"]
+
+    fixed_now = datetime.fromisoformat(fixed_now_text)
+    expired_now = fixed_now + timedelta(seconds=2)
+    monkeypatch.setattr(task_contracts, "_now", lambda: expired_now)
+    monkeypatch.setattr(task_leases, "_now", lambda: expired_now)
 
     crashed = get_task(task["id"])
     assert crashed is not None
@@ -82,8 +93,7 @@ def test_abrupt_external_process_exit_recovers_checkpoint_and_fences_old_worker(
     assert crashed["lease_epoch"] == old_epoch
     assert crashed["checkpoint"] == {"phase": "source_review", "cursor": 4}
 
-    # Wait beyond the real one-second lease: the child process is already dead.
-    time.sleep(1.1)
+    # Advance the deterministic clock beyond the child's one-second lease.
     recovered = claim_next_task("worker-after-restart", lease_seconds=30)
 
     assert recovered is not None
