@@ -1,6 +1,6 @@
 import pytest
 
-from app import chat_history, db, task_manager
+from app import chat_history, db
 from app.modules.chat import storage as chat_storage
 from app.task_worker import TaskContext
 
