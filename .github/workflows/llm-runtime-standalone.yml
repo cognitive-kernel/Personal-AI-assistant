@@ -7,6 +7,7 @@ on:
       - ".github/workflows/llm-runtime-standalone.yml"
   push:
     branches:
+      - main
       - integration/llm-runtime-standalone
     paths:
       - "app/modules/llm_runtime/**"
