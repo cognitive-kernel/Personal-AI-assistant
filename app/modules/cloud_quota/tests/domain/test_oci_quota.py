@@ -202,12 +202,11 @@ def test_client_rejects_cli_argument_injection_inputs(tmp_path, monkeypatch, ove
     assert called == []
 
 
-
 def test_client_reports_timeout_without_leaking_process_details(tmp_path, monkeypatch):
     executable = tmp_path / "oci"
     config = tmp_path / "config"
     executable.write_text("placeholder", encoding="utf-8")
-    config.write_text("[DEFAULT]\\n", encoding="utf-8")
+    config.write_text("[DEFAULT]\n", encoding="utf-8")
 
     def timeout(args, **kwargs):
         raise subprocess.TimeoutExpired(args[0], kwargs["timeout"])
