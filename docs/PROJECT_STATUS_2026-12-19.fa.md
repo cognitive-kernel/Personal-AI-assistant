@@ -2,7 +2,7 @@
 
 > این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
 
-**مبنای کد جاری:** `main` در commit `7ffeb28c1cf2d6791119bdb1fe8f0c7334f5c8d7` (ادغام PR #1044). آخرین به‌روزرسانی مستندات پس از ثبت این snapshot در تاریخچه commitهای main قابل مشاهده است.
+**مبنای کد جاری:** `main` در commit `6d633bec789b683542b0e9da83531e9acd44e8e1` (ادغام PR #1045). آخرین به‌روزرسانی مستندات پس از ثبت این snapshot در تاریخچه commitهای main قابل مشاهده است.
 
 **وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
@@ -20,13 +20,13 @@
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
 | #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
 | #1043 | تست مرزهای preflight در OCI و Kaggle CLI | ادغام‌شده |
-| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |
+| #1044 | اعتبارسنجی دقیق Migration Ledger و Schema در Research، تشخیص drift و rollback اتمیک | ادغام‌شده |\n| #1045 | اعتبارسنجی دقیق Migration Ledger و Schema در Cloud Quota، تشخیص drift و rollback اتمیک | ادغام‌شده |
 
 ## وضعیت PRهای باز
 
-- PR #1045 برای سخت‌سازی Migration Ledger و Schema ماژول Cloud Quota باز است؛ CI هدفمند آن در حال اجراست.
-- PR #1044 ادغام شده است؛ کنترل‌های هدفمند روی head آن سبز بودند. روی commit مستندات پس از ادغام، Tests، Task Runtime Standalone Linux/Windows، Dependency Audit و CodeQL موفق شدند.
-- workflow مستقل `autonomous-codex-engineering` پس از push با failure پایان یافت؛ علت نامشخص است و به تست‌های پروژه نسبت داده نمی‌شود.
+- در بررسی پس از ادغام PR #1045، PR باز دیگری در وضعیت فعلی ثبت نشده است.
+- PR #1045 با موفقیت ادغام شد؛ تمام کنترل‌های هدفمند روی head آن موفق شدند: Cloud Quota Standalone Linux/Windows، Independent Module Tests برای Cloud Quota و مصرف‌کنندگان مستقیم، Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E.
+- جستجوی workflowهای `push` برای merge SHA `6d633bec789b683542b0e9da83531e9acd44e8e1` در زمان ثبت این snapshot هیچ run قابل مشاهده‌ای برنگرداند؛ CI پس از merge نامشخص است و موفق فرض نمی‌شود.
 - Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
 
 ## وضعیت PR #1042 و CI
@@ -614,6 +614,27 @@ Change-Based Testing و اجرای موازی تست‌های مستقل حفظ 
 - موانع هر ۱۷ ماژول و کارهای سطح پروژه در جدول‌های بالای سند ثبت شده‌اند.
 - Issue #52 برای بازبینی امنیتی مستقل و Issue #290 برای پذیرش نهایی/UI همچنان از موانع ثبت‌شده‌اند.
 - Host cutover، مالکیت کامل schema/migration/rollback، پذیرش Windows واقعی و multi-worker، تمرین staging backup/restore/rollback، دسترس‌پذیری دستی، ارزیابی زنده مدل‌ها و فعال‌سازی Branch Protection/Required Status Checks همچنان باقی‌اند.
+
+### سیاست تست
+Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1045 — 2026-12-19
+
+**مبنای تغییر:** PR [#1045 — اعتبارسنجی Migration Ledger و Schema ماژول Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1045) با روش squash در main ادغام شد.
+- merge commit: `6d633bec789b683542b0e9da83531e9acd44e8e1`.
+- فایل‌های تغییرکرده: `app/modules/cloud_quota/infrastructure/database.py` و `app/modules/cloud_quota/tests/infrastructure/test_database.py`.
+- ساختار دقیق migration ledger بررسی می‌شود؛ ستون، index و trigger غیرمنتظره رد می‌شوند.
+- پیوستگی تاریخچه، checksum و تطابق schema واقعی با schema بازسازی‌شده از migrationهای ثبت‌شده بررسی می‌شود.
+- rollback کامل در migration ناموفق و امکان retry سالم با تست regression پوشش داده شد.
+- schema version و تعریف migrationهای فعلی provider تغییر نکردند. تست‌ها از SQLite موقت در pytest استفاده می‌کنند.
+- Cloud Quota Standalone Linux و Windows، Cloud Quota و Cloud Resources isolated، Legacy schema registry Host orchestration، Tests، Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E روی head PR موفق شدند.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
+- Codex review به‌علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست است و نه تأیید بازبینی مستقل.
+- CI پس از merge روی push برای SHA بالا در زمان ثبت این الحاقیه run قابل مشاهده نداشت؛ نتیجه نامشخص است.
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ سخت‌سازی Migration Ledger به‌تنهایی استقلال عملیاتی Cloud Quota را ثابت نمی‌کند.
 
 ### سیاست تست
 Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
