@@ -9,6 +9,9 @@ description = "Standalone bilingual answer-quality dataset and lexical diagnosti
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
 [project.scripts]
 quality-evaluate = "answer_quality.cli:main"
 quality-adjudicate = "answer_quality.adjudication_cli:main"

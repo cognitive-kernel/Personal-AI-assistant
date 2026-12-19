@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from app.modules.quality.adjudication_cli import main
-from app.modules.quality.application.human_adjudication import build_worksheet
+from answer_quality.adjudication_cli import main
+from answer_quality.application.human_adjudication import build_worksheet
 
 
 def _dataset(path):
