@@ -27,7 +27,8 @@ def windows_powershell_candidates(
         return []
 
     which = which or shutil.which
-    environ = environ or os.environ
+    if environ is None:
+        environ = os.environ
     core_candidates: list[str] = []
     desktop_candidates: list[str] = []
 
