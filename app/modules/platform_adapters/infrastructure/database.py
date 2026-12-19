@@ -61,6 +61,46 @@ def connection() -> Iterator[sqlite3.Connection]:
     finally:
         conn.close()
 
+def _normalize_sql(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def _validate_history_table(conn: sqlite3.Connection) -> None:
+    """Reject unexpected schema changes to the private migration ledger."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+        (_MIGRATION_TABLE,),
+    ).fetchone()
+    expected_sql = """
+        CREATE TABLE module_schema_migrations (
+            version INTEGER PRIMARY KEY,
+            migration_name TEXT NOT NULL,
+            checksum TEXT NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """
+    if (
+        row is None
+        or not row["sql"]
+        or _normalize_sql(str(row["sql"])) != _normalize_sql(expected_sql)
+    ):
+        raise ModuleDatabaseError(
+            "Platform Adapters migration history schema is incompatible; manual review is required."
+        )
+
+    unexpected_objects = conn.execute(
+        """
+        SELECT type, name FROM sqlite_master
+        WHERE tbl_name=? AND type IN ('index', 'trigger') AND sql IS NOT NULL
+        """,
+        (_MIGRATION_TABLE,),
+    ).fetchall()
+    if unexpected_objects:
+        raise ModuleDatabaseError(
+            "Platform Adapters migration history schema is incompatible; manual review is required."
+        )
+
+
 def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     ordered = tuple(migrations)
     versions = [item.version for item in ordered]
@@ -77,6 +117,7 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             version INTEGER PRIMARY KEY, migration_name TEXT NOT NULL,
             checksum TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        _validate_history_table(conn)
         applied = {int(r["version"]):(str(r["migration_name"]),str(r["checksum"])) for r in conn.execute(f"SELECT version,migration_name,checksum FROM {_MIGRATION_TABLE}")}
         for migration in ordered:
             expected=(migration.name,migration.checksum)
