@@ -15,7 +15,7 @@ package-dir = { engineering_module = ".", "engineering_module.api" = "api", "eng
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1"]
-test = ["httpx2>=2.0,<3.0"]
+test = ["pytest>=9.0.3,<10.0", "httpx2>=2.0,<3.0"]
 
 [tool.setuptools.package-data]
 "engineering_module.scripts.windows" = ["*.ps1", "*.psm1", "*.cs", "bin/*.exe", "bin/*.sha256"]
