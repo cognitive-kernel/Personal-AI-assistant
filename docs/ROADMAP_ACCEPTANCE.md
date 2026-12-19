@@ -4,8 +4,8 @@
 
 - آخرین main HEAD در شروع این دور `9c6e133d852939229a78148ee672c4041bef004f` است؛ PR #1031 پس از PR #1030 فقط مستندات را به‌روز کرد.
 - در ممیزی، وضعیت Storage در چک‌لیست قدیمی به PR #914 در حال بازبینی اشاره داشت؛ این ارجاع دیگر وضعیت جاری نیست. پیاده‌سازی فعلی Storage در main شامل backup v3 چهارپایگاهی و restore مرحله‌ای است.
-- PR جاری تست‌های منفی/adversarial برای فرمت‌های قدیمی v1/v2، checksum و schema tampering، manifest نامعتبر، عدم overwrite، جلوگیری از restore داخل bundle، مسیرهای DB تکراری و cleanup شکست backup را اضافه می‌کند. تا تکمیل CI، این تست‌ها پذیرفته‌شده محسوب نمی‌شوند.
-- Full Test Suite و Full Project Acceptance اجرا نمی‌شوند؛ فقط تست مستقل Storage و وابستگی‌های مستقیم/قراردادهای مرتبط و Windows storage regressions اجرا می‌شوند.
+- PR #1032 با exact head `e570799888a63018ee3a3cb1801da08d6f786371` تست‌های منفی/adversarial برای فرمت‌های قدیمی v1/v2، checksum و schema tampering، manifest نامعتبر، عدم overwrite، جلوگیری از restore داخل bundle، مسیرهای DB تکراری و cleanup شکست backup را اضافه کرد. Storage isolated: ۳۹ تست Linux و ۳۹ تست Windows موفق؛ clean-install Linux/Windows، Legacy Schema Registry Host orchestration، Windows storage regressions (از جمله SQLite migration/restore/staging cleanup)، Change-Based tests، Browser Smoke، CodeQL، Dependency Audit و Module Isolation checks موفق شدند.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ هیچ تست کامل پروژه اجرا نشد. Storage همچنان `standalone=false` است تا staging restore/rollback عملیاتی، پذیرش میزبان هدف و integration مصرف‌کنندگان تکمیل شود.
 
 ## 2026-12-19 — PR #1030: Task Runtime cross-process crash recovery
 
