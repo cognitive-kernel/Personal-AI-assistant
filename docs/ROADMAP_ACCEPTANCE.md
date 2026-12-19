@@ -9,10 +9,11 @@
 - Module Isolation Audit، CodeQL، Dependency Audit، Browser E2E، Windows storage regressions و تست Change-Based موفق شدند.
 - Module Isolation Audit: صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر module boundary violation و ۱۷ database contract بدون failure.
 - Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ استقلال عملیاتی همه ماژول‌ها هنوز اثبات نشده است.
+- PR #1028 با merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` مستندات نهایی تطبیق legacy PRها را ادغام کرد؛ Issue #769 پس از تطبیق تمام موارد بسته شد.
 - تطبیق Issue #769: قرارداد شناسه‌های عددی path در `tests/test_api_contract_inventory.py` بررسی می‌شود و inventory باید صفر پارامتر integer بدون minimum مثبت داشته باشد؛ #738 در سطح OpenAPI یک gap جاری نیست.
 - تکمیل تطبیق #769: #752 با سقف پاسخ Ollama برابر ۸ MiB و تست transport، به‌علاوه تست بازیابی Codex alias پوشش داده شده است؛ #758 در VerifyOnly مسیر read-only دارد و تست guard موجود است؛ #730 adaptive context با تست‌های metadata/hardware پوشش داده شده است؛ #747 و #766 پیاده‌سازی و regression دارند، ولی پذیرش چندworker و Windows target-host در #290 باقی است.
 - PR #1025 هیچ migration/schema دیتابیسی نداشت.
-- `main` اکنون روی `66d362991f508fc5009139a5c2ae54e5d1c8843a` است و در زمان ثبت این وضعیت PR بازی وجود ندارد؛ Issueهای #52، #290 و #769 باز هستند.
+- code baseline در `main` پس از PR #1028 برابر `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` است؛ PRهای #1026 تا #1028 ادغام شده‌اند، PR بازی وجود ندارد و Issue #769 با completed بسته شده است؛ #52 و #290 باز هستند.
 
 ## 2026-12-19 — PR #1023 ادغام شد و snapshot به‌روز شد
 
@@ -23,7 +24,7 @@
 - در زمان این snapshot هیچ PR بازی در مخزن وجود نداشت. Issueهای #290، #52 و #769 همچنان بازند.
 
 
-> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای آن main commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` است. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای کد آن main commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` است؛ PR #1028 با همین code baseline reconciliation را تکمیل کرد. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
 
 ## 2026-12-19 — PR #1022 ادغام شد
 

@@ -1,3 +1,13 @@
+## 2026-12-19 — PR #1028 ادغام شد و Issue #769 بسته شد
+
+- PR #1028 با exact head `aaf255772a36819a0e1f3f63b0ee5173d79039e2` در merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` ادغام شد.
+- تطبیق legacy PRها با main تکمیل شد: #738 و #745 API inventory، #752 response cap/Codex alias، #758 VerifyOnly، #730 adaptive context، #747 lease fencing، #766 Windows broker/ACL، #743 URL security و #744 candidate evidence preservation.
+- Issue #769 با state reason `completed` بسته شد؛ پذیرش عملیاتی باقی‌مانده در #290 و independent security review در #52 ادامه دارد.
+- PR #1027 تست `tests/test_api_contract_inventory.py` را به Change-Based CI هر PR اضافه کرد؛ اجرای آن در PR #1027 و #1028 موفق بود. در PR #1027 تست‌های مستقل هر ۱۷ ماژول و Host Compositionها نیز موفق شدند.
+- Full Test Suite و Full Project Acceptance همچنان به بعد از استقلال عملیاتی همه ۱۷ ماژول موکول هستند.
+
+---
+
 ## 2026-12-19 — نهایی‌سازی تطبیق Issue #769 با main
 
 - #738: `tests/test_api_contract_inventory.py` حداقل مثبت همه integer path parameters را کنترل می‌کند؛ PR #1027 اجرای آن را به CI هر PR اضافه کرد.

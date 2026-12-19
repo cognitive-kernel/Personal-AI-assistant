@@ -1,6 +1,6 @@
 # وضعیت جامع پروژه Personal-AI-assistant — 2026-12-19
 
-**مبنای بررسی:** شاخه `main`، commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` (ادغام PR #1025).
+**مبنای کد بررسی‌شده:** شاخه `main` پس از PR #1028، commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9`. این snapshot وضعیت کد را ثبت می‌کند؛ merge بعدی این سند فقط baseline مستندات را جلو می‌برد و کد برنامه را تغییر نمی‌دهد.
 **وضعیت کلی:** پروژه در مرحله تکمیل استقلال عملیاتی ماژول‌ها و پذیرش نهایی است؛ آماده اعلام تکمیل یا انتشار نهایی نیست.
 
 این سند snapshot جاری است. برای تاریخچه جزئی تغییرات به [Engineering Log](ENGINEERING_LOG.md)، [Roadmap Acceptance](ROADMAP_ACCEPTANCE.md) و [چک‌لیست استقلال ۱۷ ماژول](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) مراجعه شود. در صورت تعارض snapshotهای قدیمی، وضعیت این سند و شواهد commit/CI جاری ملاک‌اند.
@@ -11,15 +11,15 @@
 - exact-head PR #1023: `8a65eba401d36b1c194ee4b6dd211cf71a85c1b5`؛ merge commit: `8e552c7673672b9725a0818d85ff9bba5d4d553b`.
 - Full Test Suite عمداً skipped ماند؛ هیچ ادعای اجرای آن وجود ندارد.
 
-- آخرین commit اصلی: `66d362991f508fc5009139a5c2ae54e5d1c8843a`. 
-- PRهای #1022، #1023، #1024 و #1025 ادغام شده‌اند؛ در زمان ثبت این snapshot هیچ PR بازی وجود ندارد.
+- code baseline: `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9`. 
+- PRهای #1022 تا #1028 ادغام شده‌اند؛ پس از ادغام PR #1028 در زمان ثبت snapshot هیچ PR بازی وجود نداشت.
 - Issueهای باز:
   - [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
   - [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)
   - [#769 — بازاعتبارسنجی کارهای PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769)
-- snapshot قدیمی Issue #769 اکنون با main تطبیق داده شده است؛ قابلیت‌های ادغام‌شده و تست‌های معادل مشخص شده‌اند. Issue #769 پس از ثبت نتیجه نهایی بسته می‌شود؛ پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
+- snapshot قدیمی Issue #769 با main تطبیق داده شد و Issue #769 با state reason `completed` بسته شد. پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 
-- PR #1024 با exact head `9817a8300be3f07bf41af8ce989a2e07c9f9ec41` در merge commit `0da8f5e824771f7903e253d5ea7dbecafa21b492` ادغام شد؛ PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در merge commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` ادغام شد.
+- PR #1024 در merge commit `0da8f5e824771f7903e253d5ea7dbecafa21b492`، PR #1025 در `66d362991f508fc5009139a5c2ae54e5d1c8843a`، PR #1026 در `658115bfc6d35451edc48f4bc69374c180b21b40`، PR #1027 در `c1f2fbba11bba8a5533933f37251d51f5be125c3` و PR #1028 در `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` ادغام شدند.
 - PR #1025 تمام checkهای دامنه تغییر را پاس کرد: تست‌های مستقل ۱۷ ماژول، Host Compositionها، AI Learning standalone در Linux و Windows (هرکدام ۲۴۶ تست)، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Module Isolation Audit. Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
 - خروجی Module Isolation Audit در exact head PR #1025: ۱۸۰۰ فایل tracked، صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر legacy module-to-host edge، صفر module boundary violation و ۱۷ database contract بدون failure؛ ۳۴۴ Host composition edge همچنان نشان‌دهنده وجود composition در سطح Host است، نه استقلال عملیاتی نهایی.
 ### نتیجه نهایی بازتطبیق Issue #769 با main جاری
@@ -116,7 +116,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 | P1 | Live model evaluation | مدل و digest ثابت، تنظیمات و dataset نسخه‌دار، retrieval/source evidence و گزارش اجرای واقعی ثبت شود. |
 | P1 | Human adjudication | ارزیابی انسانی فارسی/انگلیسی برای صحت، منبع، عدم قطعیت، زبان و مقاومت prompt injection تکمیل شود. |
 | P1 | Accessibility دستی | صفحه‌کلید کامل، focus، screen reader، contrast و RTL/LTR روی UI رندرشده بررسی و ثبت شود. |
-| P1 | Issue #290 | پذیرش عملیاتی باقی‌مانده شامل Windows target-host، multi-worker recovery، benchmark و ارزیابی دستی/امنیتی تکمیل شود. Issue #769 پس از reconciliation بسته می‌شود. |
+| P1 | Issue #290 | پذیرش عملیاتی باقی‌مانده شامل Windows target-host، multi-worker recovery، benchmark، UI accessibility و ارزیابی انسانی/امنیتی تکمیل شود؛ Issue #769 بسته شده است. |
 | P2 | Branch protection | Required checks برای main توسط repository admin فعال شوند. |
 | نهایی | Full Test Suite و Full Project Acceptance | فقط پس از تکمیل استقلال همه ماژول‌ها و ادغام همه تغییرات آن‌ها در main اجرا شوند. |
 
