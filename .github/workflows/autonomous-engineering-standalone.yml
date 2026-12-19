@@ -1,0 +1,120 @@
+name: Autonomous Engineering Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/autonomous_engineering/**"
+      - ".github/workflows/autonomous-engineering-standalone.yml"
+  push:
+    branches:
+      - main
+      - module/autonomous-engineering-clean-install
+    paths:
+      - "app/modules/autonomous_engineering/**"
+      - ".github/workflows/autonomous-engineering-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: autonomous-engineering-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  autonomous-engineering-linux:
+    name: Autonomous Engineering clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Autonomous Engineering outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/autonomous-engineering-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/autonomous_engineering" "$destination/autonomous_engineering"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install only Autonomous Engineering and its declared test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/autonomous-engineering-standalone/autonomous_engineering
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Autonomous Engineering-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/autonomous-engineering-standalone/autonomous_engineering
+        run: python -m pytest -q tests
+      - name: Verify installed public API without repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/autonomous-engineering-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/autonomous-engineering-standalone/autonomous_engineering"
+          TARGET="$target" python -I -S - <<'PY'
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import engineering_module
+
+          assert engineering_module.EngineeringSettings
+          assert engineering_module.sanitize_workflow_log
+          assert engineering_module.validate_owner_record
+          assert engineering_module.archive_task
+          assert engineering_module.restore_task
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Autonomous Engineering public API clean-install smoke test passed on Linux.")
+          PY
+
+  autonomous-engineering-windows:
+    name: Autonomous Engineering clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Autonomous Engineering outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "autonomous-engineering-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\autonomous_engineering") -Destination (Join-Path $destination "autonomous_engineering") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Autonomous Engineering." }
+      - name: Install only Autonomous Engineering and its declared test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\autonomous-engineering-standalone\autonomous_engineering
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Autonomous Engineering-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\autonomous-engineering-standalone\autonomous_engineering
+        run: python -m pytest -q tests
+      - name: Verify installed public API without repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "autonomous-engineering-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\autonomous-engineering-standalone\autonomous_engineering"
+          $env:AUTONOMOUS_ENGINEERING_CORE_TARGET = $target
+          @'
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["AUTONOMOUS_ENGINEERING_CORE_TARGET"])
+          import engineering_module
+
+          assert engineering_module.EngineeringSettings
+          assert engineering_module.sanitize_workflow_log
+          assert engineering_module.validate_owner_record
+          assert engineering_module.archive_task
+          assert engineering_module.restore_task
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Autonomous Engineering public API clean-install smoke test passed on Windows.")
+          '@ | python -I -S -
