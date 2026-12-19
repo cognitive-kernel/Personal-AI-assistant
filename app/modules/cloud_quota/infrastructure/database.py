@@ -84,14 +84,98 @@ def connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _normalize_sql(value: str) -> str:
+    return " ".join(value.split()).casefold()
+
+
+def _validate_history_table(conn: sqlite3.Connection) -> None:
+    """Reject migration-ledger drift before trusting recorded checksums."""
+    row = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name=?",
+        (_MIGRATION_TABLE,),
+    ).fetchone()
+    expected_sql = """
+        CREATE TABLE module_schema_migrations (
+            version INTEGER PRIMARY KEY,
+            migration_name TEXT NOT NULL,
+            checksum TEXT NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )
+    """
+    if (
+        row is None
+        or not row["sql"]
+        or _normalize_sql(str(row["sql"])) != _normalize_sql(expected_sql)
+    ):
+        raise ModuleDatabaseError(
+            "Cloud Quota migration history schema is incompatible; manual review is required."
+        )
+
+    unexpected_objects = conn.execute(
+        """
+        SELECT type, name FROM sqlite_master
+        WHERE tbl_name=? AND type IN ('index', 'trigger') AND sql IS NOT NULL
+        """,
+        (_MIGRATION_TABLE,),
+    ).fetchall()
+    if unexpected_objects:
+        raise ModuleDatabaseError(
+            "Cloud Quota migration history schema is incompatible; manual review is required."
+        )
+
+
+def _schema_rows(conn: sqlite3.Connection) -> tuple[tuple[str, str, str, str], ...]:
+    rows = conn.execute(
+        """
+        SELECT type, name, tbl_name, COALESCE(sql, '')
+        FROM sqlite_master
+        WHERE name NOT LIKE 'sqlite_%'
+          AND name != ?
+          AND tbl_name != ?
+        ORDER BY type, name, tbl_name
+        """,
+        (_MIGRATION_TABLE, _MIGRATION_TABLE),
+    ).fetchall()
+    return tuple(tuple(str(value) for value in row) for row in rows)
+
+
+def _expected_schema_rows(
+    migrations: tuple[Migration, ...],
+) -> tuple[tuple[str, str, str, str], ...]:
+    memory = sqlite3.connect(":memory:")
+    memory.execute("PRAGMA foreign_keys=ON")
+    try:
+        for migration in migrations:
+            for statement in migration.statements:
+                memory.execute(statement)
+        return _schema_rows(memory)
+    finally:
+        memory.close()
+
+
+def _validate_database(
+    conn: sqlite3.Connection, migrations: tuple[Migration, ...]
+) -> None:
+    if migrations and _schema_rows(conn) != _expected_schema_rows(migrations):
+        raise ModuleDatabaseError(
+            "Cloud Quota database schema does not match its checksummed migration contract."
+        )
+    if conn.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+        raise ModuleDatabaseError("Cloud Quota database integrity check failed.")
+    if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise ModuleDatabaseError("Cloud Quota database contains foreign-key violations.")
+
+
 def initialize_store(migrations: Iterable[Migration] = ()) -> None:
     """Apply only the caller module's ordered, checksummed migrations."""
     ordered = tuple(migrations)
-    versions = [item.version for item in ordered]
-    if versions != sorted(set(versions)):
-        raise ValueError("Migrations must have unique, ascending versions.")
-    if versions and versions != list(range(1, len(versions) + 1)):
-        raise ValueError("Migration versions must be contiguous and start at 1.")
+    versions = [migration.version for migration in ordered]
+    if versions != sorted(set(versions)) or (
+        versions and versions != list(range(1, len(versions) + 1))
+    ):
+        raise ValueError(
+            "Cloud Quota migration versions must be unique, ascending, contiguous and start at 1."
+        )
 
     conn = connect()
     try:
@@ -99,52 +183,81 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
             (_MIGRATION_TABLE,),
         ).fetchone() is not None
-        user_tables = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name<>?",
+        existing_objects = conn.execute(
+            """
+            SELECT 1 FROM sqlite_master
+            WHERE type IN ('table', 'index', 'view', 'trigger')
+              AND name NOT LIKE 'sqlite_%' AND name != ?
+            LIMIT 1
+            """,
             (_MIGRATION_TABLE,),
-        ).fetchall()
-        if not history_exists and user_tables:
+        ).fetchone()
+        if not history_exists and existing_objects:
             raise UntrackedSchemaError(
-                f"{_MODULE_NAME} database has tables without trusted migration history; no changes were made."
+                "Cloud Quota database has schema objects without trusted migration history; no changes were made."
             )
 
         conn.execute("BEGIN IMMEDIATE")
         conn.execute(
-            f"""CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
+            f"""
+            CREATE TABLE IF NOT EXISTS {_MIGRATION_TABLE} (
                 version INTEGER PRIMARY KEY,
                 migration_name TEXT NOT NULL,
                 checksum TEXT NOT NULL,
                 applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-            )"""
-        )
-        applied = {
-            int(row["version"]): (str(row["migration_name"]), str(row["checksum"]))
-            for row in conn.execute(
-                f"SELECT version, migration_name, checksum FROM {_MIGRATION_TABLE}"
             )
-        }
-        for migration in ordered:
-            expected = (migration.name, migration.checksum)
-            existing = applied.get(migration.version)
-            if existing is not None:
-                if existing != expected:
-                    raise ModuleDatabaseError(
-                        f"Migration {migration.version} checksum mismatch; manual review required."
-                    )
-                continue
-            if applied and migration.version <= max(applied):
+            """
+        )
+        _validate_history_table(conn)
+
+        history = conn.execute(
+            f"""
+            SELECT version, migration_name, checksum
+            FROM {_MIGRATION_TABLE}
+            ORDER BY version
+            """
+        ).fetchall()
+        applied_versions = [int(row["version"]) for row in history]
+        if applied_versions != list(range(1, len(applied_versions) + 1)):
+            raise ModuleDatabaseError(
+                "Cloud Quota migration history is incomplete or unordered."
+            )
+
+        registry = {migration.version: migration for migration in ordered}
+        for row in history:
+            migration = registry.get(int(row["version"]))
+            if migration is None:
                 raise ModuleDatabaseError(
-                    f"Migration history is incomplete at version {migration.version}."
+                    "Cloud Quota database schema is newer than this module package."
+                )
+            if (str(row["migration_name"]), str(row["checksum"])) != (
+                migration.name,
+                migration.checksum,
+            ):
+                raise ModuleDatabaseError(
+                    f"Migration {migration.version} checksum mismatch; manual review required."
+                )
+
+        current = applied_versions[-1] if applied_versions else 0
+        for migration in ordered:
+            if migration.version <= current:
+                continue
+            if migration.version != current + 1:
+                raise ModuleDatabaseError(
+                    f"Expected Cloud Quota migration {current + 1}, found {migration.version}."
                 )
             for statement in migration.statements:
                 conn.execute(statement)
             conn.execute(
-                f"INSERT INTO {_MIGRATION_TABLE}(version, migration_name, checksum) VALUES (?, ?, ?)",
+                f"""
+                INSERT INTO {_MIGRATION_TABLE}(version, migration_name, checksum)
+                VALUES (?, ?, ?)
+                """,
                 (migration.version, migration.name, migration.checksum),
             )
-            applied[migration.version] = expected
-        if applied and ordered and max(applied) > ordered[-1].version:
-            raise ModuleDatabaseError("Database schema is newer than this module package.")
+            current = migration.version
+
+        _validate_database(conn, ordered)
         conn.commit()
     except BaseException:
         conn.rollback()
