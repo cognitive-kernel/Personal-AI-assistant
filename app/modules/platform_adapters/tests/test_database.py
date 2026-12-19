@@ -54,3 +54,36 @@ def test_platform_adapters_migration_checksum_is_enforced(tmp_path, monkeypatch)
 def test_platform_adapters_default_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("PLATFORM_ADAPTERS_DB_PATH", raising=False)
     assert database_path().name == "platform_adapters.sqlite3"
+
+@pytest.mark.parametrize(
+    "tamper_sql",
+    [
+        "ALTER TABLE module_schema_migrations ADD COLUMN unexpected TEXT",
+        "CREATE INDEX unexpected_migration_index ON module_schema_migrations(checksum)",
+        (
+            "CREATE TRIGGER unexpected_migration_trigger "
+            "AFTER INSERT ON module_schema_migrations BEGIN SELECT 1; END"
+        ),
+    ],
+)
+def test_platform_adapters_rejects_migration_ledger_schema_drift(
+    tmp_path, monkeypatch, tamper_sql
+):
+    path = tmp_path / "ledger-drift.sqlite3"
+    monkeypatch.setenv("PLATFORM_ADAPTERS_DB_PATH", str(path))
+    initialize_store(
+        (Migration(1, "platform_adapters-initial", (
+            "CREATE TABLE module_probe (id INTEGER PRIMARY KEY)",
+        )),)
+    )
+    with sqlite3.connect(path) as conn:
+        conn.execute(tamper_sql)
+
+    with pytest.raises(
+        ModuleDatabaseError, match="migration history schema is incompatible"
+    ):
+        initialize_store(
+            (Migration(1, "platform_adapters-initial", (
+                "CREATE TABLE module_probe (id INTEGER PRIMARY KEY)",
+            )),)
+        )
