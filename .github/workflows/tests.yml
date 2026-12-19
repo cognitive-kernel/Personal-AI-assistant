@@ -151,6 +151,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
+      - name: Validate API route and identifier contracts
+        run: python -m pytest -q tests/test_api_contract_inventory.py
       - name: Test Ollama context selection, model metadata, and Codex provider config
         run: python -m pytest -q tests/test_ollama_context.py tests/test_ollama_model_metadata.py tests/test_codex_smoke_diagnostics.py
       - name: Run focused checkpoint ownership and concurrency regressions
