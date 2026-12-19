@@ -63,7 +63,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 | `sandbox` | در حال انجام | Task Runtime lease/checkpoint contract؛ consent migration؛ Docker operational acceptance |
 | `self_improvement` | در حال انجام | Host UI composition؛ Sandbox consent؛ پذیرش عملیاتی Docker |
 | `storage` | در حال انجام | consumer backup/restore؛ migration integration؛ بازیابی و rollback بین مصرف‌کنندگان |
-| `task_runtime` | در حال انجام | supervisor در PR #1022 اضافه شد؛ هنوز multi-worker crash/restart، lease recovery، Host handler cutover و پذیرش میزبان واقعی لازم است |
+| `task_runtime` | در حال انجام | supervisor در PR #1022 اضافه شد؛ هنوز multi-worker crash/restart، بازیابی lease/checkpoint در شرایط واقعی و پذیرش میزبان واقعی لازم است؛ manifest اعلام می‌کند task family in-process و Host maintenance callback باقیمانده‌ای وجود ندارد. |
 
 **قاعده مشترک پذیرش:** برای هر ماژول باید lifecycle مستقل، shutdown/cancellation/timeout، failure injection و recovery، API نسخه‌دار و error contract، جداسازی config/secrets، health/logging/telemetry مستقل، مالکیت persistence/migration/backup/restore/rollback، نبود Host/sibling import و cycle، Host cutover برگشت‌پذیر، security review و مستندات نصب/اجرا/upgrade/recovery اثبات شوند.
 
