@@ -780,3 +780,17 @@ PRهای #914، #918، #919، #920، #921، #922، #923 و #925 هنوز باز 
 - Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در main اجرا نخواهند شد.
 
 جزئیات کامل inventory، شواهد، و فهرست باقی‌مانده‌ها در [الحاقیه وضعیت پس از PR #990](PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md) ثبت شده است.
+
+
+---
+
+## آخرین وضعیت پروژه — 2026-12-19، پس از PR #1002
+
+گزارش جزئیات و جدول ۱۷ ماژول در [الحاقیه وضعیت پس از PRهای #992 تا #1002](PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR985.fa.md#الحاقیه-۱۲-وضعیت-اجرایی-پس-از-prهای-992-تا-1002-2026-12-19) ثبت شده است.
+
+- PRهای #992 تا #995، #997 و #1000 تا #1002 ادغام شده‌اند: Sandbox، Storage، Knowledge، Learning، AI Learning، Task Runtime، Cloud Quota و Experience دروازه‌های بسته‌بندی/clean-install یا تست‌های استقلالی خود را تقویت کرده‌اند.
+- PR #1002 در 2026-12-19 با commit `2892b7b1fe8ad374a7ac36e4a1ec4fc0d39f079e` ادغام شد.
+- در snapshot فعلی ۱۷ ماژول وجود دارد، اما همه ۱۷ manifest همچنان `standalone = false` هستند؛ بنابراین استقلال عملیاتی کامل هنوز تأیید نشده است.
+- در زمان ثبت این وضعیت، PR بازی وجود نداشت.
+- Full Test Suite و Full Project Acceptance در تغییرات اخیر اجرا نشده‌اند و تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در `main` deferred می‌مانند.
+- کارهای باقی‌مانده شامل clean-install و مرزهای مستقل برای ماژول‌های باقی‌مانده، تکمیل Host contracts، migration/rollback، process-level Task Runtime، امنیت، UI و پذیرش عملیاتی است.
