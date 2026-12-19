@@ -17,20 +17,21 @@
   - [#290 — برنامه پذیرش کل پروژه و UI](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
   - [#52 — بازبینی امنیتی مستقل](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)
   - [#769 — بازاعتبارسنجی کارهای PRهای قدیمی](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/769)
-- Issue #769 حاوی snapshot قدیمی 2026-11-17 است؛ جدول PRهای آن نباید بدون مقایسه با main فعلی به‌عنوان backlog قطعی اجرا شود. هر مورد باید با diff فعلی و قابلیت‌های ادغام‌شده تطبیق داده شود.
+- snapshot قدیمی Issue #769 اکنون با main تطبیق داده شده است؛ قابلیت‌های ادغام‌شده و تست‌های معادل مشخص شده‌اند. Issue #769 پس از ثبت نتیجه نهایی بسته می‌شود؛ پذیرش عملیاتی باقی‌مانده در Issue #290 و بازبینی مستقل امنیت در #52 پیگیری می‌شود.
 
 - PR #1024 با exact head `9817a8300be3f07bf41af8ce989a2e07c9f9ec41` در merge commit `0da8f5e824771f7903e253d5ea7dbecafa21b492` ادغام شد؛ PR #1025 با exact head `8b302317dfe7b024dfeaa4787d2b3df86a9dd3fb` در merge commit `66d362991f508fc5009139a5c2ae54e5d1c8843a` ادغام شد.
 - PR #1025 تمام checkهای دامنه تغییر را پاس کرد: تست‌های مستقل ۱۷ ماژول، Host Compositionها، AI Learning standalone در Linux و Windows (هرکدام ۲۴۶ تست)، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Module Isolation Audit. Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
 - خروجی Module Isolation Audit در exact head PR #1025: ۱۸۰۰ فایل tracked، صفر فایل بدون مالک، صفر parse error، صفر candidate cross-module edge، صفر legacy module-to-host edge، صفر module boundary violation و ۱۷ database contract بدون failure؛ ۳۴۴ Host composition edge همچنان نشان‌دهنده وجود composition در سطح Host است، نه استقلال عملیاتی نهایی.
-### بازتطبیق اولیه Issue #769 با main جاری
+### نتیجه نهایی بازتطبیق Issue #769 با main جاری
 - **#744 — حفظ candidateهای متناقض:** مسیر فعلی Learning از حذف مخرب evidence جلوگیری می‌کند؛ lifecycle و تست‌های جدید و ابزار repair برای legacy candidateها در main موجودند. بازیابی رکوردهای قدیمی فقط وقتی ممکن است که evidence/hash معتبر باقی مانده باشد؛ داده‌ای که قبلاً بدون منبع قابل بازیابی پاک شده باشد تضمین‌شده نیست.
 - **#743 — URL parsing و redaction:** اصلاح authority خالی، پورت خالی، IPv6 zone و عدم ذخیره جزئیات خام خطاهای DNS/HTTP در PR #1025 ادغام شد.
 - **#745 — API contract inventory:** ابزار `scripts/export_api_contract_inventory.py` و تست آن در main موجود است و در CI اجرا می‌شود.
-- **#747 — lease/fencing:** تست `tests/test_task_lease_fencing.py` در main وجود دارد؛ پذیرش crash/restart چندفرایندی و بازیابی عملیاتی همچنان جداگانه لازم است.
-- **#766 — Windows provisioning/ACL:** broker و کنترل‌های ACL و تست‌های Windows در معماری فعلی وجود دارند؛ پذیرش روی میزبان واقعی هنوز باز است.
-- **#738 — positive integer API IDs:** فایل تست قدیمی PR #738 در main نیست، اما قرارداد آن از مسیر جدید پوشش داده شده است: `tests/test_api_contract_inventory.py` مقدار `integer_path_parameters_without_positive_minimum == 0` را الزام می‌کند و inventory همه پارامترهای path عددی مستندشده را با حداقل ۱ بررسی می‌کند. تست HTTP runtime برای نمونه‌های `0` و منفی می‌تواند پوشش تکمیلی باشد، اما این مورد در سطح OpenAPI یک gap پیاده‌سازی جاری نیست.
-- **#752 و #758 — محدودیت پاسخ Ollama و جلوگیری از preflight load تکراری:** کد فعلی به ماژول‌ها و scriptهای جدید منتقل شده و نام تست‌های قدیمی در main وجود ندارد؛ تا تکمیل تطبیق implementation و تست معادل، این دو مورد «نیازمند بازاعتبارسنجی» هستند، نه قابلیت قطعیِ مفقود.
-- **#730 — adaptive context:** مسیرهای انتخاب context و تست‌های Ollama/Codex در main فعلی وجود دارند؛ ماتریس دقیق مدل/سخت‌افزار باید در بازبینی مستقل تأیید شود.
+- **#747 — lease/fencing:** fencing و regression در `tests/test_task_lease_fencing.py` وجود دارد؛ پذیرش crash/restart چندworker و recovery عملیاتی در #290 باقی است.
+- **#766 — Windows provisioning/ACL:** broker، provisioning و ACLهای کم‌دسترسی در معماری فعلی وجود دارند؛ تست‌های `tests/test_autonomous_engineering_windows_portability.py` و `tests/test_autonomous_engineering_state_broker.py` پوشش می‌دهند؛ پذیرش روی میزبان Windows واقعی در #290 باقی است.
+- **#738 — positive integer API IDs:** `tests/test_api_contract_inventory.py` مقدار `integer_path_parameters_without_positive_minimum == 0` را الزام می‌کند؛ PR #1027 اجرای این تست را در CI هر PR اضافه کرد. قرارداد OpenAPI و اجرای CI تکمیل شده‌اند؛ تست HTTP runtime برای `0` و منفی فقط پوشش تکمیلی احتمالی است.
+- **#752 — محدودیت پاسخ Ollama و Codex alias:** سقف پاسخ ۸ MiB در `app/modules/llm_runtime/adapters/ollama.py` و `transport.py` پیاده‌سازی شده؛ `app/modules/llm_runtime/tests/test_transport.py::test_request_json_enforces_response_limit` آن را تست می‌کند. بازیابی legacy Codex context alias نیز در `tests/test_startup_model_preflight.py` تست دارد؛ مورد از نظر کد و regression پوشش داده شده است.
+- **#758 — عدم cold-load در VerifyOnly:** شاخه `if ($VerifyOnly)` در `verify_ollama_context.ps1` فقط model metadata و context تخصیص‌یافته را بررسی می‌کند؛ create/load/generate در شاخه غیر VerifyOnly قرار دارد. `tests/test_codex_smoke_diagnostics.py` guard را بررسی می‌کند؛ پذیرش process-level روی میزبان Windows در #290 باقی است.
+- **#730 — adaptive context:** انتخاب context بر اساس metadata مدل، حافظه، وزن‌های loaded و KV cache در `app/modules/llm_runtime/domain/ollama_context.py` پیاده‌سازی شده و `tests/test_ollama_context.py` و `tests/test_ollama_model_metadata.py` پوشش می‌دهند؛ ارزیابی زنده مدل/سخت‌افزار و benchmark در #290 باقی است.
 - به‌دلیل divergence شدید branchهای قدیمی از main، هیچ‌یک از PRهای بسته‌شده مستقیماً cherry-pick نمی‌شوند؛ فقط gapهای اثبات‌شده به تغییر تازه منتقل می‌شوند.
 
 - `main.protected=false` است و Required Status Checks در سطح GitHub enforce نمی‌شوند؛ فعال‌سازی Branch Protection نیازمند دسترسی مدیریتی repository است.
@@ -102,7 +103,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 3. **UI:** تکمیل parity گردش‌کارها و بازبینی دستی accessibility، RTL/LTR، کنتراست و صفحه‌کلید.
 4. **Resilience:** تست crash/restart، multi-worker، lease/checkpoint، bounded resource و recovery روی Windows واقعی.
 5. **CI:** حفظ Change-Based Testing و به‌روزرسانی dependency map؛ اجرای تست‌های مرتبط برای هر تغییر و جلوگیری از اجرای زودهنگام Full Suite.
-6. **مستندات:** تطبیق Issue #769 با main فعلی و حذف snapshotهای منسوخ از مسیر تصمیم‌گیری.
+6. **مستندات:** تطبیق Issue #769 انجام شد؛ لینک و نتیجه نهایی در status و engineering log ثبت شده است.
 
 ## 5. کارهای باقی‌مانده و پذیرش بیرونی
 
@@ -115,7 +116,7 @@ PR #1022 هیچ migration یا تغییر schema نداشت. تست‌های ف�
 | P1 | Live model evaluation | مدل و digest ثابت، تنظیمات و dataset نسخه‌دار، retrieval/source evidence و گزارش اجرای واقعی ثبت شود. |
 | P1 | Human adjudication | ارزیابی انسانی فارسی/انگلیسی برای صحت، منبع، عدم قطعیت، زبان و مقاومت prompt injection تکمیل شود. |
 | P1 | Accessibility دستی | صفحه‌کلید کامل، focus، screen reader، contrast و RTL/LTR روی UI رندرشده بررسی و ثبت شود. |
-| P1 | Issue #769 | هر PR قدیمی با main فعلی مقایسه؛ کار تکراری/منسوخ حذف و فقط gap واقعی با branch و PR تازه منتقل شود. |
+| P1 | Issue #290 | پذیرش عملیاتی باقی‌مانده شامل Windows target-host، multi-worker recovery، benchmark و ارزیابی دستی/امنیتی تکمیل شود. Issue #769 پس از reconciliation بسته می‌شود. |
 | P2 | Branch protection | Required checks برای main توسط repository admin فعال شوند. |
 | نهایی | Full Test Suite و Full Project Acceptance | فقط پس از تکمیل استقلال همه ماژول‌ها و ادغام همه تغییرات آن‌ها در main اجرا شوند. |
 
