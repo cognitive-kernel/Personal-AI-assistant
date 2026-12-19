@@ -20,6 +20,14 @@
 | #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
 | #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
 
+## PR باز در حال بررسی
+
+- [PR #1043 — پوشش مرزهای پیش‌اعتبارسنجی CLI در Cloud Quota](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1043) باز است و هنوز ادغام نشده.
+- تست‌های جدید، نبودن فایل اجرایی/فایل config در OCI، نبودن executable در Kaggle و timeoutهای نامعتبر (صفر، بیش از سقف، bool و float) را بررسی می‌کنند؛ در تمام این حالت‌ها subprocess نباید اجرا شود.
+- تغییر فقط در تست‌هاست؛ runtime، دیتابیس، schema و migration تغییر نکرده‌اند.
+- در آخرین بررسی، برای head فعلی PR یعنی `8be4a94949623cb8d6bd8ffc375a13117d243ab0` هیچ workflow run یا commit status قابل مشاهده نبود. بنابراین PR تا دریافت و بررسی CI سبز ادغام نمی‌شود.
+- Full Test Suite و Full Project Acceptance همچنان عمداً اجرا نمی‌شوند.
+
 ## وضعیت PR #1042 و CI
 
 - PR [#1042 — پوشش خطای شروع OCI CLI](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1042) با روش squash ادغام شد.
