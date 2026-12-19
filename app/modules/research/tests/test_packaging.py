@@ -1,5 +1,6 @@
 import os
 import subprocess
+from importlib.metadata import distribution
 import sys
 from pathlib import Path
 
@@ -10,8 +11,8 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
     target.mkdir()
     database = tmp_path / "research.sqlite3"
     subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--target", str(target), str(root)],
-        check=True, capture_output=True, text=True,
+        [sys.executable, "-m", "pip", "install", ".[http]", "--target", str(target)],
+        check=True, capture_output=True, text=True, cwd=root,
     )
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
@@ -31,3 +32,9 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
         check=True, capture_output=True, text=True, env=env,
     )
     assert database.is_file()
+
+
+
+def test_research_core_distribution_has_no_mandatory_runtime_dependencies():
+    requirements = distribution("portable-research-sources").requires or []
+    assert all("; extra ==" in requirement for requirement in requirements)
