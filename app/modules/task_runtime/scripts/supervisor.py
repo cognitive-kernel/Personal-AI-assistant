@@ -1,6 +1,7 @@
 """Supervise the external Task Runtime worker process with health checks and bounded restarts."""
 from __future__ import annotations
 
+import importlib.util
 import ipaddress
 import json
 import logging
@@ -282,6 +283,19 @@ def run_supervisor(
 
 
 def main() -> None:
+    for package in ("fastapi", "uvicorn"):
+        if importlib.util.find_spec(package) is None:
+            raise SystemExit(
+                "The Task Runtime HTTP extra is required. Install with: pip install '.[http]'"
+            )
+    if not any(
+        os.environ.get(name, "").strip()
+        for name in ("TASK_RUNTIME_TASK_LANES_JSON", "TASK_RUNTIME_TASK_HANDLERS_JSON")
+    ):
+        raise SystemExit(
+            "Set TASK_RUNTIME_TASK_LANES_JSON or TASK_RUNTIME_TASK_HANDLERS_JSON "
+            "before starting the Task Runtime process supervisor."
+        )
     logging_level = os.environ.get("TASK_RUNTIME_LOG_LEVEL", "INFO").upper()
     logging.basicConfig(level=getattr(logging, logging_level, logging.INFO))
     config = SupervisorConfig.from_environment()
