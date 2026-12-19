@@ -511,3 +511,37 @@ Change-Based Testing بر اساس ماژول تغییرکرده، وابستگ�
 
 ### سیاست تست
 Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
+
+---
+
+## الحاقیه وضعیت پس از ادغام PR #1041 — 2026-12-19
+
+**مبنای تغییر کد:** merge commit در main برابر `ef4b0c921587d58bd761d6366d603b40cd9f2db0`.
+
+### تغییر ادغام‌شده
+- PR [#1041 — پوشش خطای شروع CLI در Kaggle و جداسازی محیط](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1041) با روش squash ادغام شد.
+- در `app/modules/cloud_quota/tests/adapters/test_kaggle_quota_client.py` تست regression اضافه شد تا `OSError` هنگام شروع Kaggle CLI به خطای امن `KaggleQuotaClientError` تبدیل شود و جزئیات مسیر/میزبان افشا نشود.
+- تست موفقیت تقویت شد تا انتقال `KAGGLE_API_TOKEN` و عدم انتقال `UNRELATED_SECRET` در environment اثبات شود.
+- هیچ runtime، schema، migration یا داده پایدار تغییر نکرد.
+
+### شواهد تست روی head دقیق PR
+- Cloud Quota standalone Linux و Windows: موفق.
+- Tests workflow با scope انتخاب‌شده: موفق.
+- Independent Module Tests: موفق؛ Cloud Quota، Cloud Resources و Legacy schema registry Host orchestration انتخاب‌شده موفق؛ Full project acceptance عمداً skipped.
+- Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E: موفق.
+- Full Test Suite و Full Test Suite Windows: عمداً skipped؛ اجرا نشدند.
+- Codex review به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست است و نه تأیید بازبینی مستقل.
+
+### وضعیت CI پس از ادغام
+- PR #1041 merged است؛ merge commit: `ef4b0c921587d58bd761d6366d603b40cd9f2db0`.
+- workflowهای push روی merge commit در زمان ثبت این الحاقیه در صف بودند: Browser E2E، CodeQL، Tests، Cloud Quota Standalone، Dependency Audit، Task Runtime Standalone و Independent Module Tests. نتیجه نهایی پس از ادغام هنوز مشخص نیست و موفق فرض نمی‌شود.
+- workflow مستقل `autonomous-codex-engineering` در run `50483167841` با failure پایان یافت؛ علت از داده‌های فعلی مشخص نیست و به تست‌های پروژه نسبت داده نمی‌شود.
+
+### وضعیت استقلال و backlog
+- استقلال عملیاتی همچنان **۰ از ۱۷ تأییدشده** است؛ PR #1041 فقط پوشش regression در تست‌های Cloud Quota را تکمیل کرد.
+- وضعیت PR #1041 از «باز» به «ادغام‌شده» تغییر کرد؛ PRهای #1034 تا #1041 همگی ادغام شده‌اند.
+- Issue #52 (بازبینی امنیتی مستقل) و #290 (پذیرش نهایی/UI) همچنان موانع ثبت‌شده‌اند.
+- Host cutover، مالکیت کامل schema/migration/rollback، پذیرش Windows واقعی و multi-worker، تمرین staging backup/restore/rollback، دسترس‌پذیری دستی، ارزیابی زنده مدل‌ها و فعال‌سازی Branch Protection/Required Status Checks همچنان باقی‌اند.
+
+### سیاست تست
+Change-Based Testing و اجرای موازی تست‌های مستقل حفظ می‌شود. **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام همه تغییرات آن‌ها در main اجرا نمی‌شوند.**
