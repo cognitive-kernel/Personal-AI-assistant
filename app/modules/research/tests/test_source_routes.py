@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.modules.research.api.source_routes import create_source_router
+from research.api.source_routes import create_source_router
 
 
 def _document(url="https://docs.example.org/source"):
