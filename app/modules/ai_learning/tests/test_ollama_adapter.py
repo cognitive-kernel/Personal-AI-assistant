@@ -50,8 +50,21 @@ def test_module_owned_ollama_adapter_sends_bounded_versioned_input(monkeypatch):
     assert timeout == 5.0
 
 
-def test_module_owned_ollama_adapter_rejects_non_loopback_plain_http(monkeypatch):
-    monkeypatch.setenv("AI_LEARNING_OLLAMA_BASE_URL", "http://192.0.2.10:11434")
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "http://192.0.2.10:11434",
+        "https://192.0.2.10:11434",
+        "https://ollama.example.test:11434",
+    ],
+)
+def test_module_owned_ollama_adapter_rejects_every_non_loopback_endpoint(monkeypatch, endpoint):
+    monkeypatch.setenv("AI_LEARNING_OLLAMA_BASE_URL", endpoint)
+    monkeypatch.setattr(
+        ollama.urllib.request,
+        "build_opener",
+        lambda *_args: pytest.fail("non-loopback endpoint must be rejected before network setup"),
+    )
     with pytest.raises(ollama.OllamaEmbeddingUnavailable):
         ollama.embed(["text"], model="model")
 
