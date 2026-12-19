@@ -1,0 +1,114 @@
+name: Programming Standalone
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/programming/**"
+      - ".github/workflows/programming-standalone.yml"
+  push:
+    branches:
+      - integration/programming-standalone
+    paths:
+      - "app/modules/programming/**"
+      - ".github/workflows/programming-standalone.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: programming-standalone-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  programming-linux:
+    name: Programming clean install and isolated tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Programming outside the repository checkout
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/programming-standalone"
+          mkdir -p "$destination"
+          cp -R "$GITHUB_WORKSPACE/app/modules/programming" "$destination/programming"
+          test "$(find "$destination" -mindepth 1 -maxdepth 1 -type d | wc -l)" -eq 1
+      - name: Install Programming and its test dependencies
+        shell: bash
+        working-directory: ${{ runner.temp }}/programming-standalone/programming
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Programming-owned tests
+        shell: bash
+        working-directory: ${{ runner.temp }}/programming-standalone/programming
+        run: python -m pytest -q tests
+      - name: Verify installed package without repository imports
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          target="$RUNNER_TEMP/programming-core-target"
+          python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/programming-standalone/programming"
+          TARGET="$target" PROGRAMMING_DB_PATH="$RUNNER_TEMP/programming-core.sqlite3" python -I - <<'PY'
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["TARGET"])
+          import programming
+
+          assert callable(programming.validate_payload)
+          assert callable(programming.execute_assistance)
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Programming core clean-install smoke test passed on Linux.")
+          PY
+
+  programming-windows:
+    name: Programming clean install and isolated tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Copy only Programming outside the repository checkout
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP "programming-standalone"
+          New-Item -ItemType Directory -Path $destination -Force | Out-Null
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "app\modules\programming") -Destination (Join-Path $destination "programming") -Recurse
+          if (@(Get-ChildItem -LiteralPath $destination -Directory).Count -ne 1) { throw "Expected only Programming." }
+      - name: Install Programming and its test dependencies
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\programming-standalone\programming
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+      - name: Run Programming-owned tests
+        shell: pwsh
+        working-directory: ${{ runner.temp }}\programming-standalone\programming
+        run: python -m pytest -q tests
+      - name: Verify installed package without repository imports
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $target = Join-Path $env:RUNNER_TEMP "programming-core-target"
+          python -m pip install --no-deps --target $target "$env:RUNNER_TEMP\programming-standalone\programming"
+          $env:PROGRAMMING_CORE_TARGET = $target
+          $env:PROGRAMMING_DB_PATH = Join-Path $env:RUNNER_TEMP "programming-core.sqlite3"
+          @'
+          import os
+          import sys
+
+          sys.path.insert(0, os.environ["PROGRAMMING_CORE_TARGET"])
+          import programming
+
+          assert callable(programming.validate_payload)
+          assert callable(programming.execute_assistance)
+          assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
+          print("Programming core clean-install smoke test passed on Windows.")
+          '@ | python -I -

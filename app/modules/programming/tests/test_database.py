@@ -1,6 +1,6 @@
 import sqlite3
 import pytest
-from app.modules.programming.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
+from programming.database import Migration, ModuleDatabaseError, UntrackedSchemaError, connection, database_path, initialize_store
 
 def test_programming_database_is_private_and_versioned(tmp_path, monkeypatch):
     path=tmp_path/"programming.sqlite3"
@@ -34,8 +34,8 @@ def test_programming_default_path_is_module_scoped(monkeypatch):
 
 def test_programming_repository_uses_private_redacted_run_history(tmp_path, monkeypatch):
     import hashlib
-    from app.modules.programming.repository import record_run, list_runs
-    from app.modules.programming.schema import MIGRATIONS
+    from programming.repository import record_run, list_runs
+    from programming.schema import MIGRATIONS
 
     path = tmp_path / "programming-domain.sqlite3"
     monkeypatch.setenv("PROGRAMMING_DB_PATH", str(path))
@@ -60,8 +60,8 @@ def test_programming_repository_uses_private_redacted_run_history(tmp_path, monk
 
 
 def test_failed_migration_rolls_back_without_losing_existing_run_history(tmp_path, monkeypatch):
-    from app.modules.programming.repository import record_run, list_runs
-    from app.modules.programming.schema import MIGRATIONS
+    from programming.repository import record_run, list_runs
+    from programming.schema import MIGRATIONS
 
     path = tmp_path / "rollback.sqlite3"
     monkeypatch.setenv("PROGRAMMING_DB_PATH", str(path))

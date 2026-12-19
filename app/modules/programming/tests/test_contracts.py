@@ -1,8 +1,8 @@
 import pytest
 
-from app.modules.programming import PROGRAMMING_TASK_TYPE, validate_payload
-from app.modules.programming.application import orchestration
-from app.modules.programming.adapters.llm_runtime import LLMRuntimeClient
+from programming import PROGRAMMING_TASK_TYPE, validate_payload
+from programming.application import orchestration
+from programming.adapters.llm_runtime import LLMRuntimeClient
 
 
 def test_valid_payload_is_normalized_without_mutating_input():
