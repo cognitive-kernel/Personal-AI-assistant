@@ -248,7 +248,6 @@ def test_client_maps_cli_startup_oserror_to_safe_error(tmp_path, monkeypatch):
     assert "private executable path" not in str(error.value)
 
 
-
 @pytest.mark.parametrize(
     "missing",
     ["executable", "config"],
