@@ -1,3 +1,15 @@
+## 2026-12-19 — PR #1022 ادغام شد: Task Runtime external process supervisor
+
+- PR #1022 در main ادغام شد؛ merge SHA: `d13f0ec47667731a1d897d7d7ef9de52302ed969`.
+- قابلیت‌ها: supervisor اختیاری برای worker خارجی، health/readiness نسخه‌دار، loopback-only health probe، proxy isolation، رد redirect، restart محدود با backoff، shutdown کنترل‌شده و reap فرایندهای فرزند.
+- تغییر امنیتی مهم: health probe redirect را دنبال نمی‌کند؛ credential نباید به مقصد redirect‌شده خارج از loopback ارسال شود.
+- تست‌ها: Task Runtime clean install و isolated tests در Linux و Windows موفق؛ تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده به‌دلیل تغییر workflow مشترک CI موفق؛ Windows storage regressions، Browser E2E، Dependency Audit، Module Isolation Audit و CodeQL موفق.
+- Full Test Suite و Full Project Acceptance اجرا نشدند؛ طبق سیاست استقلال ماژول‌ها deferred هستند.
+- این PR schema یا migration دیتابیس را تغییر نداد؛ process tests از فرایندها و SQLite موقت استفاده کردند.
+- مرز پذیرش: supervisor هنوز به multi-worker crash/restart، lease/checkpoint recovery، Host handler cutover و پذیرش Windows target-host نیاز دارد. این ادغام به معنی استقلال نهایی Task Runtime یا تغییر `standalone=false` نیست.
+
+---
+
 ## 2026-11-29 — Windows cmd.exe command errors are recoverable, not shell blockers
 
 - Investigated autonomous recovery run [46263561115](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/46263561115), exact main SHA `60a761218ded034eb9cd5ee70c9e92c38c9fcc98`. Codex's accepted blocked report quoted the actual Windows error `Invalid switch - \\ENGINEERING_LOG.md` while attempting repository file discovery.

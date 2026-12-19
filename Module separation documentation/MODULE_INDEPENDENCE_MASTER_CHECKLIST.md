@@ -548,7 +548,7 @@
 | sandbox | Task Runtime lease/checkpoint contract و consent migration |
 | self_improvement | Host UI composition، Sandbox consent و Docker operational acceptance |
 | storage | consumer backup/restore و migration integration |
-| task_runtime | process supervisor، multi-worker crash/restart، lease recovery و Host handler cutover |
+| task_runtime | supervisor در PR #1022 ادغام شد؛ پذیرش cross-process و multi-worker crash/restart، بازیابی lease/checkpoint در میزبان واقعی و operational acceptance حالت external باقی است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند |
 
 ## کنترل‌های مشترک لازم برای اعلام استقلال
 
@@ -568,3 +568,21 @@
 ## وضعیت PRهای قدیمی
 
 PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بسته شده‌اند و merged محسوب نمی‌شوند. قابلیت‌های مفید آن‌ها فقط از طریق PR جدید بر پایه main و پس از بررسی diff منحصربه‌فرد منتقل شوند.
+
+
+---
+
+## به‌روزرسانی وضعیت — 2026-12-19 پس از ادغام PR #1022
+
+مبنای این ثبت: `main` در commit `d13f0ec47667731a1d897d7d7ef9de52302ed969` و شواهد exact-head مربوط به PR #1022.
+
+- [x] PR #1022 با عنوان «feat(task-runtime): supervise external worker process» در main ادغام شد.
+- [x] Task Runtime اکنون supervisor اختیاری برای اجرای worker خارجی دارد؛ health/readiness نسخه‌دار، بررسی loopback بدون proxy، رد redirect، restart محدود با backoff، shutdown کنترل‌شده و reap فرایندهای فرزند پیاده‌سازی شده‌اند.
+- [x] تست اختصاصی Task Runtime روی Linux و Windows موفق شد.
+- [x] به‌دلیل تغییر workflow مشترک CI، تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده اجرا شدند و همگی موفق بودند.
+- [x] Dependency Audit، Module Isolation Audit، CodeQL، Browser E2E، تست‌های اصلی انتخاب‌شده و Windows storage regressions موفق شدند.
+- [ ] پذیرش supervisor در میزبان واقعی، multi-worker crash/restart، بازیابی lease/checkpoint در شرایط واقعی و پذیرش Windows target-host هنوز باز است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
+- [ ] همه manifestها همچنان `standalone = false` دارند؛ موفقیت clean-install و تست‌های ایزوله به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+- [ ] Full Test Suite و Full Project Acceptance اجرا نشدند و تا پذیرش استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
+
+شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1022 ؛ Tests run `50461877518`؛ Independent Module Tests run `50461877487`؛ Task Runtime Standalone run `50461877548`؛ CodeQL run `50461877566`؛ Browser E2E run `50461877499`؛ Dependency Audit run `50461877474`؛ Module Isolation Audit run `50461877484`.
