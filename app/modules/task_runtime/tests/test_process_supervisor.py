@@ -125,6 +125,11 @@ def test_standalone_health_endpoint_reports_worker_readiness(tmp_path, monkeypat
     }
 
 
+def test_supervisor_rejects_an_explicitly_empty_command():
+    with pytest.raises(ValueError, match="non-empty argument list"):
+        supervisor.run_supervisor(_config(), command=[])
+
+
 def test_supervisor_restarts_unhealthy_process_and_reaps_every_child():
     processes = []
 
