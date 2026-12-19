@@ -1,1 +1,4 @@
-# Optional HTTP API and TestClient dependencies; the core package has no runtime dependencies.\nfastapi>=0.110,<1\npydantic>=2,<3\nhttpx2>=2,<3\n
+# Optional HTTP API and TestClient dependencies; the core package has no runtime dependencies.
+fastapi>=0.110,<1
+pydantic>=2,<3
+httpx2>=2,<3
