@@ -109,3 +109,17 @@ def test_storage_database_backs_up_committed_rows_before_upgrade(tmp_path, monke
         assert "upgraded" not in {
             row[1] for row in backup.execute("PRAGMA table_info(preserved_rows)")
         }
+
+
+def test_storage_schema_version_zero_has_no_registered_catalog_migrations(tmp_path, monkeypatch):
+    path = tmp_path / "empty-schema.sqlite3"
+    monkeypatch.setenv("STORAGE_DB_PATH", str(path))
+    initialize_store()
+    with connection() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM storage_module_migrations").fetchone()[0] == 0
+        tables = {
+            row[0] for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
+    assert tables == {"storage_module_migrations"}
