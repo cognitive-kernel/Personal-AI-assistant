@@ -531,7 +531,6 @@
     "tests/test_ai_learning_host_ui.py": "host",
     "tests/test_ai_learning_queue_recovery.py": "host",
     "tests/test_ai_learning_reset_confirmation.py": "host",
-    "tests/test_ai_learning_source_safety.py": "host",
     "tests/test_answer_quality_dataset.py": "host",
     "tests/test_answer_quality_eval_resilience.py": "host",
     "tests/test_answer_quality_evaluation.py": "host",
