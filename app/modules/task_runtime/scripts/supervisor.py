@@ -100,7 +100,7 @@ class SupervisorConfig:
     @property
     def health_url(self) -> str:
         authority = f"[{self.host}]" if ":" in self.host else self.host
-        return f"http://{authority}:{self.port}/health"
+        return f"http://{authority}:{self.port}/api/tasks/health"
 
 
 def _open_health_request(request: Request, timeout: float):
