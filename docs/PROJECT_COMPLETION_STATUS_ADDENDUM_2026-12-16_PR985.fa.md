@@ -595,3 +595,46 @@ PR #1008 هیچ migration تولیدی یا داده کاربری را تغیی�
 ### سیاست تست بدون تغییر
 
 تا زمان اثبات استقلال عملیاتی همه ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند ماژول و وابستگی مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با دامنه تغییر الزامی باقی می‌مانند. تغییر workflow و ownership manifest به‌عنوان تغییر مشترک، اجرای تمام ماتریس ماژول‌ها و Host compositionهای مربوط را فعال کرد؛ این اجرا Full Test Suite نبود.
+
+
+---
+
+## الحاقیه ۱۷ — وضعیت پس از ادغام PR #1012، 2026-12-19
+
+### پذیرش Quality تکمیل شد
+
+- PR #1012 با عنوان `ci(quality): add Linux and Windows clean-install acceptance` در `main` ادغام شد.
+- Branch: `module/quality-linux-windows-acceptance`.
+- SHA دقیق بررسی‌شده: `8576b7c2ff074b969f961cbfa145fb8f23d4828d`.
+- Merge commit: `db7c3963cedd028135bc53f30251370e994b2325`.
+- سه تست Quality که از importهای `app.modules.quality` استفاده می‌کردند به importهای package-owned `answer_quality` اصلاح شدند.
+- extra تست در `pyproject.toml` اضافه شد و workflow standalone قبلی از Windows-only به Linux و Windows ارتقا یافت.
+- تست‌های اختصاصی Quality: Linux **۶۷ passed** و Windows **۶۷ passed**.
+- core clean-install زیر `python -I -S` در هر دو سیستم‌عامل موفق شد؛ بارگذاری benchmark و persistence دیتابیس خصوصی موقت بررسی شد و نبود Host/HTTP/test dependencies تأیید شد.
+- workflow قدیمی `quality-windows.yml` نیز در PR اجرا و موفق شد؛ این workflow با workflow جدید هم‌پوشانی دارد و حذف/ادغام آن باید جداگانه بررسی شود تا تست تکراری باقی نماند.
+- Independent Module Tests تمام ۱۷ ماژول و Host compositionهای مرتبط موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و تست‌های هدفمند repository موفق شدند.
+- CI selector مقدار `full=false` و `windows=false` را انتخاب کرد؛ Windows Storage Regressions و Full Test Suite اجرا نشدند.
+- هیچ دیتابیس تولیدی یا داده کاربری تغییر نکرد؛ تست‌های persistence از دیتابیس‌های موقت استفاده کردند.
+- `standalone = false` حفظ شد؛ پذیرش clean-install معادل استقلال عملیاتی کامل نیست.
+
+### وضعیت پذیرش clean-install ماژول‌ها
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| دارای پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering، chat، programming، research، quality | ۱۴ ماژول؛ استقلال عملیاتی کامل هنوز صرفاً با این تست‌ها اثبات نشده است |
+| نیازمند تکمیل/بازبینی پذیرش اختصاصی | llm_runtime، platform_adapters، self_improvement | ۳ ماژول |
+
+### کارهای بعدی
+
+1. **Self Improvement:** افزودن پذیرش clean-install Linux در کنار workflow فعلی Windows، اجرای تست‌های package-owned و core smoke با Git/HTTP/Docker boundaryهای mock شده و تأیید قرارداد Host.
+2. **LLM Runtime:** اجرای workflow Linux/Windows موجود روی main جاری، ثبت exact-head acceptance و بازبینی dependency/optional API boundaries و persistence.
+3. **Platform Adapters:** اجرای workflow Linux/Windows موجود روی main جاری و ثبت پذیرش exact-head، CLI، hardware detection و نبود Host imports.
+4. حذف یا ادغام workflow تکراری `.github/workflows/quality-windows.yml` پس از تأیید اینکه هیچ آزمون مستقل دیگری نسبت به workflow جدید Quality ندارد؛ سپس اصلاح ownership manifest.
+5. اصلاح metadata ماژول Research: README هسته را standard-library-only معرفی می‌کند، اما `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را در dependencies اجباری دارد؛ اصلاح در PR مستقل با تفکیک extraهای HTTP و قرارداد `module.toml` انجام شود.
+6. پس از clean-install هر ۱۷ ماژول، ارزیابی استقلال عملیاتی: lifecycle، configuration، shutdown، cancellation، telemetry، persistence، recovery، امنیت، versioned APIs و Host cutover.
+7. ادامه کارهای امنیتی Issue #52، پذیرش محصول Issue #290، انتقال گزینشی موارد مفید Issue #769 و تکمیل schema/migration contracts.
+
+### سیاست تست بدون تغییر
+
+Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی همه ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main` اجرا نمی‌شوند. تست‌های هدفمند هر ماژول و وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با تغییر همچنان الزامی هستند.
