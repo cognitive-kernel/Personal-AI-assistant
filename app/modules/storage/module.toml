@@ -20,6 +20,7 @@ environment = "STORAGE_DB_PATH"
 default = "~/.storage-module/storage.sqlite3"
 owned = true
 migration_table = "storage_module_migrations"
+schema_version = 0
 
 [runtime]
 command = "portable-storage"
