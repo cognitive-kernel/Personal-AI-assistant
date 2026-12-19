@@ -54,7 +54,7 @@ jobs:
         run: |
           target="$RUNNER_TEMP/autonomous-engineering-core-target"
           python -m pip install --no-deps --target "$target" "$RUNNER_TEMP/autonomous-engineering-standalone/autonomous_engineering"
-          TARGET="$target" python -I -S - <<'PY'
+          TARGET="$target" python -I - <<'PY'
           import os
           import sys
 
@@ -117,4 +117,4 @@ jobs:
           assert engineering_module.restore_task
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Autonomous Engineering public API clean-install smoke test passed on Windows.")
-          '@ | python -I -S -
+          '@ | python -I -
