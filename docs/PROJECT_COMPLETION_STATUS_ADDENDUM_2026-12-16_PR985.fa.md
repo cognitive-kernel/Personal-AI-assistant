@@ -679,3 +679,52 @@ Full Test Suite و Full Project Acceptance تا اثبات استقلال عمل
 ### سیاست تست بدون تغییر
 
 تا اثبات استقلال عملیاتی تمام ۱۷ ماژول و ادغام تغییرات نهایی آن‌ها در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند هر ماژول و وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل متناسب با تغییر الزامی باقی می‌مانند.
+
+
+---
+
+## الحاقیه ۱۹ — وضعیت پس از ادغام PR #1016، 2026-12-19
+
+### پذیرش clean-install هر ۱۷ ماژول ثبت شد
+
+- PR #1016 با عنوان `ci: run LLM Runtime and Platform Adapters acceptance on main` در `main` ادغام شد.
+- Branch: `ci/enable-main-standalone-workflows`.
+- SHA دقیق بررسی‌شده: `486871456aeab0bc5fd9ec2f5865421a7364f8df`.
+- Merge commit: `2490618a5c29cc93fc2acdb3023566b49414abe1`.
+- Push trigger دو workflow مستقل LLM Runtime و Platform Adapters علاوه بر integration branch به `main` نیز اضافه شد.
+- LLM Runtime: Linux **۹۹ passed**، Windows **۹۹ passed**؛ core smoke بدون وابستگی‌های اختیاری و بدون Host imports در هر دو سیستم‌عامل موفق شد.
+- Platform Adapters: Linux **۶۲ passed**، Windows **۶۲ passed**؛ core smoke و CLI entry point در هر دو سیستم‌عامل موفق شدند.
+- CodeQL، Dependency Audit و تست‌های CI PR موفق شدند؛ Full Test Suite اجرا نشد.
+- با این PR برای هر ۱۷ ماژول شواهد clean-install اختصاصی Linux/Windows یا پذیرش ثبت‌شده قبلی وجود دارد.
+
+### تفکیک دو مفهوم مهم
+
+**پذیرش clean-install برای ۱۷ ماژول تکمیل شده است؛ استقلال عملیاتی کامل هنوز تکمیل/اثبات نشده است.** مقدار `standalone = false` برای هر ۱۷ ماژول حفظ می‌شود. هیچ ماژولی صرفاً با داشتن تست نصب مستقل، مستقل عملیاتی اعلام نمی‌شود.
+
+### وضعیت فعلی
+
+| موضوع | وضعیت |
+|---|---|
+| clean-install acceptance اختصاصی | ۱۷ از ۱۷ ماژول دارای شواهد ثبت‌شده |
+| استقلال عملیاتی کامل | در حال انجام؛ برای هیچ ماژولی صرفاً بر مبنای clean-install تأیید نشده |
+| Full Test Suite / Full Project Acceptance | عمداً اجرا نشده؛ تا تکمیل استقلال عملیاتی همه ماژول‌ها به تعویق افتاده |
+| CI مبتنی بر دامنه تغییر | PRهای ماژول‌محور تست ماژول و وابستگی‌های مستقیم را اجرا می‌کنند؛ تغییرات مشترک ماتریس قرارداد/ماژول‌ها را فعال می‌کنند |
+
+### کارهای باقی‌مانده برای استقلال عملیاتی
+
+1. تکمیل معیارهای lifecycle مستقل برای هر ماژول: initialize/start/stop/shutdown، cancellation، timeout و recovery.
+2. تثبیت قراردادهای API نسخه‌دار و compatibility policy بین ماژول‌ها و Host.
+3. اثبات configuration و secrets isolation، logging/telemetry و health/readiness بدون وابستگی به Host.
+4. اثبات persistence ownership، migration، schema compatibility، backup/restore، rollback و recovery برای تمام دیتابیس‌های ماژولی.
+5. تکمیل تست‌های امنیتی و مرزبندی مجوزها؛ Issue #52 همچنان نیازمند بازبینی مستقل امنیتی است و CodeQL جایگزین آن نیست.
+6. تکمیل Host cutover و حذف وابستگی‌های legacy فقط پس از اثبات parity و قابلیت بازگشت.
+7. رفع شکاف metadata Research: README هسته را standard-library-only معرفی می‌کند، اما `pyproject.toml` هنوز FastAPI، Pydantic و OpenTelemetry را در dependencies اجباری دارد؛ اصلاح در PR مستقل لازم است.
+8. حذف یا ادغام workflow تکراری `.github/workflows/quality-windows.yml` پس از اثبات اینکه آزمون مستقلی نسبت به Quality Standalone ندارد.
+9. تکمیل پذیرش محصول/UI/UX، resilience و ارزیابی کیفیت در Issue #290.
+10. انتقال گزینشی و بازآزمایی قابلیت‌های مفید PRهای قدیمی ذیل Issue #769؛ PRهای قدیمی بسته‌شده به‌عنوان تغییر ادغام‌شده محسوب نمی‌شوند.
+11. بررسی workflow رویداد push در `.github/workflows/autonomous-codex-engineering.yml` که قبلاً در برخی اجراها بدون job پایان یافته است.
+12. تکمیل مستندات schema version برای ماژول‌هایی که در manifest نسخه صریح ندارند و بازبینی سازگاری migrationها.
+
+### دروازه تست نهایی
+
+تا زمانی که معیارهای استقلال عملیاتی تمام ۱۷ ماژول تکمیل و تغییرات مربوطه در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. پس از آن، پیش از انتشار نهایی، Full Test Suite باید یک بار به‌عنوان دروازه release اجرا شود. تا آن زمان فقط Change-Based Testing اجرا می‌شود و این سیاست پوشش تست را کاهش نمی‌دهد.
