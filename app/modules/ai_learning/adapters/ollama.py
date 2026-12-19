@@ -50,7 +50,7 @@ def _origin() -> str:
             loopback = ipaddress.ip_address(hostname).is_loopback
         except ValueError:
             loopback = hostname.casefold() == "localhost"
-        if parsed.scheme == "http" and not loopback:
+        if not loopback:
             raise ValueError
         return f"{parsed.scheme}://{parsed.netloc}"
     except ValueError as exc:
