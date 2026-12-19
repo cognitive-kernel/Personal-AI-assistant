@@ -160,6 +160,7 @@
 - [x] انتقال maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle ماژول‌های مالک؛ manifest جاری `remaining_host_maintenance_callbacks=[]` را ثبت می‌کند.
 - [x] افزودن supervisor فرایند خارجی با health probe، restart budget/backoff و shutdown/reap.
 - [x] افزودن تست مستقل خروج ناگهانی process، بازیابی checkpoint پس از انقضای lease و رد نوشتن worker قدیمی در `app/modules/task_runtime/tests/test_process_recovery.py`.
+- [x] اجرای تست crash/recovery در Task Runtime clean-install مستقل Linux و Windows و ماتریس وابستگی‌های مستقیم؛ PR #1030 exact-head CI موفق و merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056`.
 - [ ] تکمیل تست end-to-end تمام task typeها از طریق endpointهای نسخه‌دار، شامل timeout، retry، cancellation و checkpoint.
 - [ ] اجرای crash/restart و lease recovery روی Windows target host و ارزیابی چند worker هم‌زمان.
 - [ ] پذیرش Windows service lifecycle، deployment automation، restart و shutdown عملیاتی.
