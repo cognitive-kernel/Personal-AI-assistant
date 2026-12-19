@@ -1,83 +1,79 @@
 # وضعیت جاری پروژه — بازبینی 2026-12-19
 
-> این بخش، snapshot معتبرتر از گزارش‌های تاریخی پایین صفحه است. هر بخش قدیمی‌تر، وضعیت را در زمان ثبت خودش نشان می‌دهد و نباید با وضعیت فعلی main اشتباه گرفته شود.
+> این snapshot وضعیت معتبر فعلی را نشان می‌دهد؛ تاریخچه پایین سند، گزارش زمان وقوع هر تغییر است.
 
-**مبنای کد جاری:** شاخه `main` در commit `5f3a833490ef30764c7beb993b8f0f0314d4d106` (ادغام PR #1040).
+**مبنای کد جاری:** `main` در commit `3666810b09fe67845462548e6f26a5b37bbd4678` (ادغام PR #1042).
 
-**وضعیت کلی:** پروژه هنوز برای انتشار نهایی آماده نیست. استقلال عملیاتی تأییدشده: **۰ از ۱۷ ماژول**. هر ۱۷ manifest همچنان `standalone=false` دارند. ۱۷/۱۷ clean-install مستقل به‌تنهایی معیار استقلال عملیاتی نیست.
+**وضعیت کلی:** استقلال عملیاتی تأییدشده **۰ از ۱۷ ماژول** است. هر ۱۷ manifest همچنان `standalone=false` دارند. تا اثبات استقلال عملیاتی همه ماژول‌ها و ادغام تغییراتشان در main، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند.
 
 ## آخرین تغییرات ادغام‌شده
 
 | PR | تغییر | نتیجه |
 |---|---|---|
-| #1034 | اعتبارسنجی fail-closed ساختار Migration Ledger در Storage و regressionهای آن | ادغام‌شده |
-| #1035 | محدودکردن endpointهای Ollama به loopback برای HTTP و HTTPS | ادغام‌شده |
-| #1036 | تست مستقل کشف PowerShell و capability probe روی Windows/Linux | ادغام‌شده |
-| #1037 | حفظ محیط تزریق‌شده خالی در Platform Adapters | ادغام‌شده |
-| #1038 | سخت‌سازی اعتبارسنجی authority هدر Host در Cloud Quota API | ادغام‌شده |
-| #1039 | regression test برای timeout کلاینت OCI | ادغام‌شده |
-| #1040 | اصلاح newline واقعی در config موقت تست OCI | ادغام‌شده؛ commit بالا |
+| #1034 | اعتبارسنجی fail-closed Migration Ledger در Storage | ادغام‌شده |
+| #1035 | محدودکردن Ollama به endpointهای loopback در HTTP/HTTPS | ادغام‌شده |
+| #1036 | تست کشف PowerShell و capability probe در Linux/Windows | ادغام‌شده |
+| #1037 | اصلاح تزریق محیط خالی در Platform Adapters | ادغام‌شده |
+| #1038 | سخت‌سازی اعتبارسنجی Host authority در Cloud Quota API | ادغام‌شده |
+| #1039 | تست regression برای timeout کلاینت OCI | ادغام‌شده |
+| #1040 | اصلاح newline فایل config تست OCI | ادغام‌شده |
+| #1041 | تست خطای شروع Kaggle CLI و جداسازی environment | ادغام‌شده |
+| #1042 | تست خطای شروع OCI CLI و عدم افشای جزئیات حساس | ادغام‌شده |
 
-## وضعیت CI پس از ادغام PR #1040
+## وضعیت PR #1042 و CI
 
-- Tests: موفق؛ تست‌های Full Test Suite عمداً اجرا نشدند.
-- Independent Module Tests: موفق؛ Cloud Quota، Cloud Resources و Legacy schema registry Host orchestration انتخاب‌شده موفق شدند؛ Full project acceptance عمداً skipped.
-- Cloud Quota Standalone: Linux و Windows موفق.
-- Task Runtime Standalone: Linux و Windows موفق.
-- Dependency Audit: موفق.
-- روی commit کد `5f3a833490ef30764c7beb993b8f0f0314d4d106`، CodeQL و Browser E2E نیز موفق شدند (runهای `50479915638` و `50479915687`). روی commit مستندسازی `0367f4f897eccbbecd9ae9278108718dcbd7588d`، Tests، Dependency Audit و Task Runtime Standalone Linux/Windows موفق‌اند؛ CodeQL مربوط به این commit مستندسازی در آخرین poll هنوز در حال اجرا بود.
-- workflow خودکار `autonomous-codex-engineering` یک failure جداگانه داشت؛ علت از داده‌های قابل دسترس مشخص نشد و به تست‌های پروژه نسبت داده نمی‌شود.
-- Codex review برای PRهای اخیر به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه تأیید review است و نه failure تست کد.
-
-## PR باز فعلی
-
-- [PR #1041 — پوشش خطای شروع CLI در Kaggle و جداسازی محیط](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1041) باز است.
-- تغییر فقط در تست‌های adapter ماژول Cloud Quota است: پوشش تبدیل `OSError` به خطای امن و اثبات انتقال credential مجاز بدون نشت متغیر محیطی نامرتبط.
-- هیچ runtime، schema، migration یا داده پایدار تغییر نکرده است.
-- تست‌های هدفمند PR در حال اجرا هستند؛ تا سبزشدن همه کنترل‌های لازم ادغام نمی‌شود.
+- PR [#1042 — پوشش خطای شروع OCI CLI](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1042) با روش squash ادغام شد.
+- merge commit: `3666810b09fe67845462548e6f26a5b37bbd4678`.
+- فایل تغییرکرده: `app/modules/cloud_quota/tests/domain/test_oci_quota.py`. تست، `OSError` هنگام شروع OCI CLI را شبیه‌سازی می‌کند و تبدیل آن به خطای امن `OciQuotaClientError` را بدون افشای مسیر/میزبان بررسی می‌کند.
+- روی head PR، Cloud Quota standalone Linux/Windows، Cloud Quota isolated، Cloud Resources isolated، Legacy schema registry Host orchestration، Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و تست‌های workflow با scope انتخاب‌شده موفق شدند.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند.
+- Codex review به علت محدودیت سهمیه تکمیل نشد؛ این مورد نه failure تست کد است و نه تأیید بازبینی مستقل.
+- جستجوی workflowهای push روی merge SHA در زمان ثبت این snapshot هیچ run قابل مشاهده‌ای برنگرداند؛ بنابراین CI پس از ادغام **نامشخص/بدون run قابل مشاهده** است و موفق فرض نمی‌شود.
 
 ## وضعیت استقلال و کارهای باقی‌مانده
 
 | ماژول | وضعیت | مهم‌ترین مانع باقیمانده |
 |---|---|---|
-| ai_learning | در حال انجام | Host/legacy schema cutover، recovery مرورگر/worker و بازبینی مستقل امنیت #52 |
-| autonomous_engineering | در حال انجام | استقلال orchestration و lifecycle وضعیت/checkpoint |
+| ai_learning | در حال انجام | Host/legacy schema cutover، browser/worker recovery و بازبینی مستقل امنیت #52 |
+| autonomous_engineering | در حال انجام | استقلال orchestration و state/checkpoint lifecycle |
 | chat | در حال انجام | انتقال مالکیت conversation schema و Host cutover |
-| cloud_quota | در حال انجام | Host consumer، migration rollback و پذیرش کامل provider CLI |
-| cloud_resources | در حال انجام | قراردادهای HTTP بین‌ماژولی و Host consumer cutover |
+| cloud_quota | در حال انجام | Host consumer، migration/rollback و تکمیل پذیرش provider CLI |
+| cloud_resources | در حال انجام | قراردادهای HTTP و Host consumer cutover |
 | experience | در حال انجام | قراردادهای Sandbox/Task Runtime و Host route/DB integration |
 | knowledge | در حال انجام | انتقال داده، migration/rollback و مالکیت task |
-| learning | در حال انجام | Host legacy cutover، task ownership و قرارداد reviewer |
+| learning | در حال انجام | رفع موانع Legacy Schema، task ownership و reviewer contract |
 | llm_runtime | در حال انجام | provider integration، compatibility adapter و امنیت |
-| platform_adapters | در حال انجام | consumer compatibility و پذیرش واقعی PowerShell روی Windows |
-| programming | در حال انجام | قراردادهای مستقل ابزارها و مرز عدم اجرای ناخواسته کد |
-| quality | در حال انجام | Host consumer و پذیرش evaluation/integration |
+| platform_adapters | در حال انجام | consumer compatibility و پذیرش واقعی PowerShell در Windows |
+| programming | در حال انجام | استقلال ابزارها و قراردادهای Sandbox |
+| quality | در حال انجام | Host consumer و evaluation/integration |
 | research | در حال انجام | Host/peer integration و بازبینی SSRF/DNS/redirect/TLS |
-| sandbox | در حال انجام | Task Runtime lease/checkpoint contract و Docker acceptance |
+| sandbox | در حال انجام | Task Runtime lease/checkpoint و Docker acceptance |
 | self_improvement | در حال انجام | جداسازی UI/Host composition و Docker consent/acceptance |
-| storage | در حال انجام | تمرین عملیاتی Backup/Restore/Rollback و پذیرش روی میزبان هدف |
-| task_runtime | در حال انجام | پذیرش Windows واقعی، multi-worker و end-to-end task contracts |
+| storage | در حال انجام | تمرین عملیاتی Backup/Restore/Rollback |
+| task_runtime | در حال انجام | پذیرش Windows واقعی، multi-worker و end-to-end contracts |
 
 ### کارهای سطح پروژه که هنوز بسته نشده‌اند
 
-1. اثبات lifecycle، shutdown/cancellation/timeout و recovery مستقل برای هر ۱۷ ماژول.
-2. تکمیل مالکیت مستقل Schema، Migration، انتقال داده، backup/restore و rollback.
+1. اثبات استقلال عملیاتی، lifecycle، shutdown/cancellation/timeout و recovery برای هر ۱۷ ماژول.
+2. تکمیل مالکیت مستقل Schema، Migration، انتقال داده و rollback.
 3. تکمیل Host cutover و قراردادهای ارتباطی نسخه‌دار و قابل بازگشت.
 4. پذیرش واقعی Windows، multi-worker و crash/restart روی میزبان هدف.
 5. تمرین staging برای Backup/Restore/Rollback.
-6. بازبینی امنیتی مستقل Issue #52؛ اصلاح کد Ollama جایگزین reviewer مستقل نیست.
+6. بازبینی امنیتی مستقل Issue #52؛ اصلاح loopback در #1035 جایگزین reviewer مستقل نیست.
 7. تکمیل UI و بازبینی دستی RTL/LTR، صفحه‌کلید، کنتراست و Screen Reader.
 8. ارزیابی زنده مدل‌ها و داوری انسانی کیفیت پاسخ.
-9. فعال‌سازی و راستی‌آزمایی Branch Protection و Required Status Checks؛ در آخرین snapshot ثبت‌شده `main.protected=false` بوده است.
+9. فعال‌سازی و راستی‌آزمایی Branch Protection و Required Status Checks؛ آخرین وضعیت ثبت‌شده `main.protected=false` است.
 
 ### سیاست تست قطعی
 
 - تغییر ماژول: تست همان ماژول و وابستگی‌های مستقیم.
 - تغییر مشترک: تست تمام مصرف‌کنندگان و قراردادهای ارتباطی مرتبط.
 - تغییر دیتابیس: Migration، سازگاری Schema، انتقال داده و rollback/integration مرتبط.
-- تغییر امنیتی: تست‌های امنیتی و regressionهای همان مرز.
+- تغییر امنیتی: تست امنیتی و regression همان مرز.
 - تست‌های مستقل ماژول‌ها می‌توانند موازی اجرا شوند.
-- **Full Test Suite و Full Project Acceptance تا زمانی که استقلال عملیاتی هر ۱۷ ماژول اثبات و تغییرات مربوطه در main ادغام نشده‌اند اجرا نمی‌شوند.** این سیاست در workflowها نیز رعایت شده است.
+- **Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی هر ۱۷ ماژول و ادغام تغییرات مربوطه در main اجرا نمی‌شوند.**
+
+---
 
 ---
 
