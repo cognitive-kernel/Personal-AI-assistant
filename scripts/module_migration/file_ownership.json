@@ -710,7 +710,6 @@
     "docs/CI_TEST_SELECTION.fa.md": "host",
     "docs/PROJECT_COMPLETION_STATUS_2026-12-16.fa.md": "host",
     ".github/workflows/storage-windows-isolated.yml": "host",
-    ".github/workflows/quality-windows.yml": "host",
     "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16.fa.md": "host",
     ".github/workflows/self-improvement-standalone-windows.yml": "host",
     "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR977.fa.md": "host",
