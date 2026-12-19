@@ -4,12 +4,16 @@ on:
   pull_request:
     paths:
       - "app/modules/quality/**"
+      - "scripts/run_answer_quality_eval.py"
+      - "scripts/create_human_adjudication.py"
       - ".github/workflows/quality-standalone-windows.yml"
   push:
     branches:
       - main
     paths:
       - "app/modules/quality/**"
+      - "scripts/run_answer_quality_eval.py"
+      - "scripts/create_human_adjudication.py"
       - ".github/workflows/quality-standalone-windows.yml"
   workflow_dispatch:
 
