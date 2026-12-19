@@ -44,7 +44,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[http,test]"
-          python -m pip install pytest
       - name: Run Autonomous Engineering-owned tests
         shell: bash
         working-directory: ${{ runner.temp }}/autonomous-engineering-standalone/autonomous_engineering
@@ -92,7 +91,7 @@ jobs:
         working-directory: ${{ runner.temp }}\autonomous-engineering-standalone\autonomous_engineering
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[test]"
+          python -m pip install ".[http,test]"
       - name: Run Autonomous Engineering-owned tests
         shell: pwsh
         working-directory: ${{ runner.temp }}\autonomous-engineering-standalone\autonomous_engineering
