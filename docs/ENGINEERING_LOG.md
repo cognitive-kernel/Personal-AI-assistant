@@ -4,7 +4,9 @@
 - PR #1030 تست بسته مستقل Task Runtime را اضافه می‌کند: child process پس از ثبت checkpoint با `os._exit` خاتمه می‌یابد؛ process جایگزین پس از انقضای lease checkpoint را حفظ می‌کند، lease epoch را افزایش می‌دهد و نوشتن worker قدیمی را رد می‌کند.
 - ساعت تست در هر دو process تزریق و deterministic شده است؛ نیازی به sleep واقعی برای انقضای lease نیست.
 - مستندات Task Runtime اصلاح شدند: task handlerهای فعال از endpointهای نسخه‌دار استفاده می‌کنند و maintenance دوره‌ای در lifecycle ماژول‌های مالک اجرا می‌شود؛ `remaining_in_process_task_families=[]` و `remaining_host_maintenance_callbacks=[]`.
-- PR #1030 در حال CI است؛ نتیجه تست Linux/Windows و بررسی‌های امنیتی تا پایان اجرا تأییدشده محسوب نمی‌شود. هیچ migration یا schema دیتابیسی تغییر نکرده است.
+- PR #1030 با exact head `91be6ddafe2eb18dc99d5e545d9393b1c66b93d7` در merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` ادغام شد.
+- CI exact-head موفق: Task Runtime مستقل Linux/Windows، task_runtime و وابستگی‌های مستقیم cloud_resources/experience و legacy schema registry، Change-Based tests، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Module Isolation Audit.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند. هیچ migration یا schema دیتابیسی تغییر نکرد.
 - Full Test Suite و Full Project Acceptance اجرا نشدند؛ تا استقلال عملیاتی همه ۱۷ ماژول و ادغام آن‌ها در main معوق می‌مانند.
 
 ---

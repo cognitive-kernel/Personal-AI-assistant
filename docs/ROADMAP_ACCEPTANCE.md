@@ -2,10 +2,11 @@
 
 ## 2026-12-19 — PR #1030: Task Runtime cross-process crash recovery
 
-- ممیزی مجدد شاخه main روی `85a9751eb2472a3e5486c789b63300e52552bcad` انجام شد؛ PR #1029 با exact head `74ddbe9309dd48013d7c907bf100a728049678a9` در همین commit ادغام شده است.
-- PR #1030 با exact head فعلی `56e920027d96b6b7b04e720df2b2966417a8cab8` تست مستقل spawn-process اضافه می‌کند: worker پس از checkpoint با `os._exit` متوقف می‌شود؛ worker جایگزین پس از انقضای lease checkpoint را بازیابی می‌کند، epoch را افزایش می‌دهد و نوشتن worker قدیمی را رد می‌کند.
+- PR #1030 با exact head `91be6ddafe2eb18dc99d5e545d9393b1c66b93d7` در merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` در main ادغام شد.
+- PR #1030 با exact head `91be6ddafe2eb18dc99d5e545d9393b1c66b93d7` تست مستقل spawn-process را اضافه کرد: worker پس از checkpoint با `os._exit` متوقف می‌شود؛ worker جایگزین پس از انقضای lease checkpoint را بازیابی می‌کند، epoch را افزایش می‌دهد و نوشتن worker قدیمی را رد می‌کند.
 - زمان تست deterministic است و بدون انتظار واقعی برای انقضای lease اجرا می‌شود.
-- CI هدفمند Task Runtime Linux/Windows، Independent Module Tests، Change-Based checks، CodeQL، Dependency Audit و Module Isolation Audit در حال اجراست؛ تا سبز شدن تمام checkهای لازم merge انجام نمی‌شود.
+- CI exact-head موفق: Task Runtime clean-install/tests در Linux و Windows، task_runtime و وابستگی‌های مستقیم cloud_resources/experience و legacy schema registry در Independent Module Tests، Change-Based tests، Windows storage regressions، Browser E2E، CodeQL، Dependency Audit و Module Isolation Audit.
+- Full Test Suite و Full Project Acceptance عمداً skipped شدند؛ هیچ تست کامل پروژه اجرا نشد.
 - Full Test Suite و Full Project Acceptance عمداً اجرا نمی‌شوند.
 - اصلاح مستندات Task Runtime: task familyهای فعال و maintenanceهای دوره‌ای از Host به endpoint/lifecycle ماژول‌های مالک منتقل شده‌اند؛ manifest جاری هر دو فهرست باقیمانده را خالی اعلام می‌کند. موانع واقعی فعلی recovery چندفرایندی، Windows target-host و end-to-end operational acceptance هستند.
 
@@ -22,7 +23,7 @@
 - تطبیق Issue #769: قرارداد شناسه‌های عددی path در `tests/test_api_contract_inventory.py` بررسی می‌شود و inventory باید صفر پارامتر integer بدون minimum مثبت داشته باشد؛ #738 در سطح OpenAPI یک gap جاری نیست.
 - تکمیل تطبیق #769: #752 با سقف پاسخ Ollama برابر ۸ MiB و تست transport، به‌علاوه تست بازیابی Codex alias پوشش داده شده است؛ #758 در VerifyOnly مسیر read-only دارد و تست guard موجود است؛ #730 adaptive context با تست‌های metadata/hardware پوشش داده شده است؛ #747 و #766 پیاده‌سازی و regression دارند، ولی پذیرش چندworker و Windows target-host در #290 باقی است.
 - PR #1025 هیچ migration/schema دیتابیسی نداشت.
-- code baseline در `main` پس از PR #1028 برابر `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` است؛ PRهای #1026 تا #1028 ادغام شده‌اند، PR بازی وجود ندارد و Issue #769 با completed بسته شده است؛ #52 و #290 باز هستند.
+- code baseline جاری در `main` پس از PR #1030 برابر `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ PRهای #1026 تا #1030 ادغام شده‌اند، PR بازی وجود ندارد و Issue #769 با completed بسته شده است؛ #52 و #290 باز هستند.
 
 ## 2026-12-19 — PR #1023 ادغام شد و snapshot به‌روز شد
 
@@ -33,7 +34,7 @@
 - در زمان این snapshot هیچ PR بازی در مخزن وجود نداشت. Issueهای #290، #52 و #769 همچنان بازند.
 
 
-> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای کد آن main commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9` است؛ PR #1028 با همین code baseline reconciliation را تکمیل کرد. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
+> Snapshot جامع وضعیت پروژه، کارهای انجام‌شده/درحال انجام/باقی‌مانده و سیاست Change-Based Testing در [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md) ثبت شده است. مبنای کد آن main commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` است؛ PR #1030 با همین code baseline بازیابی crash چندفرایندی Task Runtime را تکمیل کرد. این snapshot جایگزین ادعاهای قدیمی درباره PRهای باز یا وضعیت CI قدیمی می‌شود؛ بخش‌های پایین‌تر تاریخچه‌اند.
 
 ## 2026-12-19 — PR #1022 ادغام شد
 

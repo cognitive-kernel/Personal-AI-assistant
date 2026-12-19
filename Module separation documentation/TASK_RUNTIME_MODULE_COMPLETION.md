@@ -55,8 +55,9 @@ PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. 
 - [x] انتقال task handlerهای فعال به endpointهای HTTP نسخه‌دار؛ manifest هیچ task family درون‌پردازه‌ای باقیمانده‌ای ثبت نمی‌کند.
 - [x] انتقال maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle ماژول‌های مالک؛ manifest هیچ Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
 - [ ] تست end-to-end هر task type از طریق endpoint نسخه‌دار، شامل timeout، retry، cancellation و checkpoint.
-- [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows؛ تست جدید `tests/test_process_recovery.py` بازیابی checkpoint و fencing پس از خروج ناگهانی فرایند را در بسته مستقل اضافه می‌کند.
+- [x] تست cross-process crash/restart و lease recovery در بسته مستقل؛ `tests/test_process_recovery.py` خروج ناگهانی فرایند پس از checkpoint، reclaim شدن lease، حفظ checkpoint، افزایش epoch و رد نوشتن worker قدیمی را پوشش می‌دهد. PR #1030 روی Linux و Windows موفق شد.
 - [ ] پذیرش عملیاتی Windows service، restart policy، چند worker هم‌زمان و crash/recovery روی میزبان هدف.
+- [x] تست بسته مستقل cross-process crash/recovery و fencing در PR #1030 روی Linux/Windows؛ merge SHA: `ffe686fdd36cd10dbce007bfdd4400df8dc80056`.
 - [ ] بازبینی نهایی dependency/contract graph و consumerهای Host.
 - [ ] اجرای integration gateهای کل پروژه پس از تکمیل استقلال عملیاتی همه ماژول‌ها.
 - [x] clean-install و تست مستقل Task Runtime در CI روی Windows خارج از checkout
@@ -64,7 +65,7 @@ PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. 
 
 ## محدودیت ادعا
 
-تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. manifest جاری نیز نبود task handler درون‌پردازه‌ای و Host maintenance callback باقیمانده را ثبت می‌کند. تست جدید بازیابی checkpoint پس از خروج ناگهانی فرایند و رد mutation توسط worker قدیمی به بسته مستقل اضافه شده است؛ پذیرش Windows service، multi-worker و recovery عملیاتی روی میزبان هدف همچنان باز است؛ بنابراین `standalone=false` باقی می‌ماند.
+تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. manifest جاری نیز نبود task handler درون‌پردازه‌ای و Host maintenance callback باقیمانده را ثبت می‌کند. تست بازیابی checkpoint پس از خروج ناگهانی فرایند و رد mutation توسط worker قدیمی در PR #1030 روی Linux و Windows CI موفق شد و در merge commit `ffe686fdd36cd10dbce007bfdd4400df8dc80056` ادغام شد؛ این شواهد جایگزین پذیرش Windows service، multi-worker و recovery عملیاتی روی میزبان هدف نیست؛ بنابراین `standalone=false` باقی می‌ماند.
 
 
 ## شواهد ادغام PR #973 — ۲۰۲۶-۱۲-۱۶
