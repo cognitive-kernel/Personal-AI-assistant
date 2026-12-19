@@ -16,6 +16,7 @@ package-dir = { task_runtime = ".", "task_runtime.api" = "api", "task_runtime.ap
 [project.scripts]
 task-runtime = "task_runtime.__main__:main"
 task-runtime-worker = "task_runtime.scripts.external_worker:main"
+task-runtime-supervisor = "task_runtime.scripts.supervisor:main"
 
 [project.optional-dependencies]
 http = ["fastapi>=0.110,<1", "uvicorn>=0.27,<1"]
