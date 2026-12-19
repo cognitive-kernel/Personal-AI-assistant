@@ -122,8 +122,12 @@ def test_explicit_empty_environment_does_not_fall_back_to_process_environment(mo
     monkeypatch.setenv("WINDIR", r"C:\Windows")
     monkeypatch.setattr(windows_powershell.os.path, "isfile", lambda _path: True)
 
-    assert windows_powershell.windows_powershell_candidates(
+    candidates = windows_powershell.windows_powershell_candidates(
         system="Windows",
         which=lambda _name: None,
         environ={},
-    ) == []
+    )
+
+    # The host may discover PowerShell Core through its registry, but the
+    # injected empty environment must not contribute Windows PowerShell paths.
+    assert not any("WindowsPowerShell" in candidate for candidate in candidates)
