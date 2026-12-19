@@ -4,6 +4,7 @@ from __future__ import annotations
 import hmac
 import ipaddress
 import os
+from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
 
@@ -18,10 +19,25 @@ def require_loopback_client(request: Request) -> None:
     except ValueError as exc:
         raise HTTPException(status_code=403, detail="Cloud Quota API is available from localhost only.") from exc
 
+    authority = request.headers.get("host", "")
     try:
-        host = request.url.hostname
+        parsed_authority = urlsplit(f"{request.url.scheme}://{authority}")
+        host = parsed_authority.hostname
+        port = parsed_authority.port
     except ValueError as exc:
         raise HTTPException(status_code=403, detail="Invalid local Host header.") from exc
+    if (
+        not authority
+        or parsed_authority.netloc != authority
+        or parsed_authority.path
+        or parsed_authority.query
+        or parsed_authority.fragment
+        or parsed_authority.username is not None
+        or parsed_authority.password is not None
+        or authority.endswith(":")
+        or (port is not None and not 1 <= port <= 65535)
+    ):
+        raise HTTPException(status_code=403, detail="Invalid local Host header.")
     if not isinstance(host, str) or host.casefold() not in {"localhost", "127.0.0.1", "::1", "testserver"}:
         raise HTTPException(status_code=403, detail="Cloud Quota API is available from localhost only.")
 
