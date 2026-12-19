@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from ..application import manager as task_service
 from ..domain.contracts import TaskManagerError, TaskNotFoundError
