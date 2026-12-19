@@ -728,3 +728,76 @@ Full Test Suite و Full Project Acceptance تا اثبات استقلال عمل
 ### دروازه تست نهایی
 
 تا زمانی که معیارهای استقلال عملیاتی تمام ۱۷ ماژول تکمیل و تغییرات مربوطه در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. پس از آن، پیش از انتشار نهایی، Full Test Suite باید یک بار به‌عنوان دروازه release اجرا شود. تا آن زمان فقط Change-Based Testing اجرا می‌شود و این سیاست پوشش تست را کاهش نمی‌دهد.
+
+
+---
+
+## الحاقیه ۲۰ — وضعیت پس از PRهای #1018 تا #1020، 2026-12-19
+
+### تغییرات ادغام‌شده
+
+- **PR #1018** — [schema versions صریح برای manifestها](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1018)؛ merge commit: `38defe7266b5ed560c1992be768abb1ccca44723`.
+  - برای هر ۱۷ ماژول `schema_version` صریح در بخش database ثبت شد.
+  - Autonomous Engineering و Storage نسخه ۰ دارند؛ Task Runtime نسخه ۱ مطابق migration ثبت‌شده است.
+  - تست‌های fresh-empty schema برای Autonomous Engineering و Storage اضافه شدند؛ Task Runtime migration tests موجود حفظ شدند.
+  - Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E، Independent Module Tests، تست‌های Storage/Task Runtime/Autonomous Engineering و Windows Storage/Runtime regressions موفق شدند.
+  - Windows Storage/Runtime regressions به‌طور کامل موفق شد؛ Full Test Suite عمداً skipped ماند.
+- **PR #1019** — [اختیاری‌کردن وابستگی‌های HTTP در Research](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1019)؛ merge commit: `d67b876c6d181f7a1c38e3bd4c385972e3bc4dc1`.
+  - وابستگی‌های اجباری FastAPI/Pydantic/OpenTelemetry از core حذف شدند؛ FastAPI/Pydantic در extra اختیاری `http` و pytest/FastAPI/Pydantic/httpx2 در extra تست قرار گرفتند.
+  - `module.toml` با core بدون external runtime dependency هم‌راستا شد؛ OpenTelemetry استفاده‌نشده از requirements حذف شد.
+  - تست Research: Linux **۱۰۶ passed** و Windows **۱۰۶ passed**؛ core clean-install بدون optional dependencies و Host import در هر دو سیستم‌عامل موفق شد.
+- **PR #1020** — [حذف workflow تکراری Quality Windows](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1020)؛ merge commit: `1cac7255a5dec20044b24a5ff9754fb989bcc257`.
+  - workflow تکراری `quality-windows.yml` حذف شد؛ path triggerهای دو compatibility script به Quality Standalone Linux/Windows منتقل شدند.
+  - ownership entry فایل حذف‌شده از manifest برداشته شد.
+  - Quality: Linux **۶۷ passed** و Windows **۶۷ passed**؛ core smoke در هر دو موفق شد.
+  - تمام ۱۷ ماژول و Host compositionهای مرتبط در Independent Module Tests موفق شدند؛ Module Isolation Audit، Dependency Audit، CodeQL و Windows Storage/Runtime regressions موفق شدند.
+
+### اصلاح وضعیت legacy schema registry
+
+در snapshotهای قدیمی، blocker با عنوان «۴۰ fingerprint مشاهده‌شده در برابر ۳۸ مورد موردانتظار» ثبت شده بود. این مورد دیگر نباید به‌عنوان شکست CI جاری گزارش شود: در PR #1020، job مستقل **Legacy schema registry Host orchestration** موفق شد و `tests/test_schema_registry.py` را با **۳۰ تست موفق** اجرا کرد. تست‌ها fingerprint fixture، migration، backup، row preservation و schema integrity را پوشش می‌دهند.
+
+این نتیجه، پذیرش خودکار repository-level را ثابت می‌کند؛ جایگزین اجرای migration روی نسخه کپی‌شده از دیتابیس واقعی یا بازبینی مستقل داده‌های عملیاتی نیست. هیچ دیتابیس عملیاتی در این PRها تغییر نکرد.
+
+### وضعیت پذیرش ماژول‌ها
+
+- هر ۱۷ ماژول شواهد clean-install اختصاصی Linux و Windows دارند.
+- مقدار `standalone = false` برای هر ۱۷ ماژول حفظ شده است؛ clean-install با استقلال عملیاتی کامل یکسان نیست.
+- schema_version اکنون برای هر ۱۷ manifest صریح است: ai_learning=7، autonomous_engineering=0، chat=2، cloud_quota=2، cloud_resources=10، experience=7، knowledge=3، learning=6، llm_runtime=1، platform_adapters=0، programming=1، quality=1، research=1، sandbox=1، self_improvement=1، storage=0، task_runtime=1.
+- هیچ migration یا داده عملیاتی در PR #1018 تغییر نکرد؛ تست‌های schema از دیتابیس موقت استفاده کردند.
+
+### موانع استقلال عملیاتی باقی‌مانده
+
+| ماژول | وضعیت/مانع بعدی که باید با شواهد عملیاتی بسته شود |
+|---|---|
+| ai_learning | انتقال کامل legacy schema registry، Host route composition، Ollama/DNS-pinned contracts و browser worker lifecycle/recovery |
+| autonomous_engineering | انتقال orchestration و state/checkpoint ownership از Host به ports و تأیید lifecycle واقعی GitHub/Codex/Ollama |
+| chat | تکمیل انتقال legacy conversation schema و audit data به migration مالک ماژول و پذیرش Host composition |
+| cloud_quota | رفتار واقعی CLI در حالت active/unavailable/timeout، Host consumers، rollback و loopback API security |
+| cloud_resources | قراردادهای عملیاتی Task Runtime/Research/Cloud Quota، Host consumers و migration compatibility |
+| experience | peer HTTP contracts، Sandbox consent/Docker integration، Host route registration و migration/rollback |
+| knowledge | Host task ownership، انتقال/rollback داده factual قدیمی و DNS-pinned HTTPS/freshness integration |
+| learning | Host legacy data/schema cutover، task ownership، Sandbox/Task Runtime injected ports و Learning reviewer HTTP contract |
+| llm_runtime | بازبینی Host consumers مانند app.ollama/app.usage_metrics، legacy migration surface و provider security/integration واقعی |
+| platform_adapters | بازبینی consumerهای app.hardware و اجرای واقعی PowerShell روی Windows، فراتر از mockها |
+| programming | پذیرش Host consumer، LLM Runtime و Task Runtime contractها و تضمین مرز عدم اجرای کد تولیدشده |
+| quality | پذیرش Host consumers و compatibility CLI wrappers/evaluation integration |
+| research | Host composition و peer contracts، SSRF/DNS-pinning/redirect/TLS security review و failure handling واقعی |
+| sandbox | Task Runtime lease/checkpoint contract، Host consent migration و consumer integration |
+| self_improvement | Host UI composition، Sandbox consent و Docker subprocess operational acceptance |
+| storage | backup/restore و migration integration روی دیتابیس‌های مصرف‌کننده، Host scheduler/consumer compatibility |
+| task_runtime | process supervisor، multi-worker crash/restart، lease recovery و Host task-handler cutover |
+
+### کارهای مشترک و release gates
+
+1. تکمیل lifecycle مستقل initialize/start/stop/shutdown، cancellation، timeout و recovery برای هر ماژول.
+2. تثبیت APIهای نسخه‌دار، compatibility policy، error mapping و authentication بین ماژول‌ها و Host.
+3. اثبات configuration/secrets isolation، health/readiness، telemetry و logging بدون state خصوصی Host.
+4. اثبات مالکیت داده، migration upgrade، integrity، backup/restore و rollback برای تمام DBهای ماژولی.
+5. بازبینی مستقل امنیتی Issue #52؛ CodeQL به‌تنهایی جایگزین این بازبینی نیست.
+6. تکمیل UI/UX، accessibility، resilience و benchmark انسانی ذیل Issue #290.
+7. انتقال گزینشی تغییرات مفید Issue #769؛ PRهای قدیمی بسته‌شده به‌عنوان merge شده تلقی نمی‌شوند.
+8. حذف dependency/importهای legacy و تکمیل Host cutover فقط با contract tests و rollback plan.
+
+### سیاست تست
+
+در PR #1020 به‌علت تغییر workflow و ownership manifest، ماتریس ۱۷ ماژول و Host composition اجرا شد؛ این اجرای محافظه‌کارانه Change-Based Testing بود و Full Test Suite نبود. Full Test Suite و Full Project Acceptance تا اثبات استقلال عملیاتی تمام ۱۷ ماژول و ادغام تغییرات مربوطه در `main` اجرا نمی‌شوند.
