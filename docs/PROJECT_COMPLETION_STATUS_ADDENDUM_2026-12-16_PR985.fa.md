@@ -445,3 +445,52 @@ Full Project Acceptance و Full Test Suite کامل عمداً اجرا نشدن
 ### شرط اجرای Full Test Suite
 
 تا وقتی تمام ۱۷ ماژول معیارهای استقلال عملیاتی را پاس نکرده‌اند و تغییرات نهایی آن‌ها در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند. تست‌های هدفمند ماژول، وابستگی مستقیم، قرارداد مشترک، migration، امنیت، clean-install و تست‌های سیستم‌عامل متناسب با تغییر همچنان الزامی هستند.
+
+
+---
+
+## الحاقیه ۱۴ — وضعیت پس از ادغام PR #1006، 2026-12-19
+
+### تغییرات تکمیل‌شده
+
+- PR #1006 با عنوان `ci(chat): add isolated clean-install acceptance` در `main` ادغام شد.
+- Branch: `module/chat-clean-install-acceptance`.
+- SHA دقیق بررسی‌شده: `c0cedfce6dd335b809017626a49e6688c1c6a3db`.
+- Merge commit: `5067eb2d7bd008983c9669ae956d856236f65d54`.
+- Workflow مستقل Chat، ماژول را خارج از checkout کپی می‌کند، تست‌های خودش را اجرا می‌کند و نصب پایه را بدون وابستگی‌های اختیاری HTTP/test اعتبارسنجی می‌کند.
+- سه import وابسته به Host در تست‌های Chat به importهای package-owned اصلاح شدند.
+- تست‌های Chat در Linux و Windows هرکدام ۴۱ مورد موفق داشتند.
+- core smoke test در هر دو سیستم‌عامل موفق شد؛ ذخیره‌سازی conversation و audit نیز بررسی شد.
+- Independent Module Tests برای هر ۱۷ ماژول و Host compositionهای منتخب موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL، Browser E2E و Windows Storage/Runtime regressions موفق شدند.
+- Full Test Suite عمداً اجرا نشد؛ job کامل Windows skipped ماند.
+- پس از ادغام، SHA شاخه main برابر `5067eb2d7bd008983c9669ae956d856236f65d54` تأیید شد و هیچ PR بازی باقی نماند.
+
+### وضعیت به‌روزشده ۱۷ ماژول
+
+| گروه | ماژول‌ها | وضعیت |
+|---|---|---|
+| پذیرش clean-install اختصاصی ثبت‌شده | sandbox، storage، knowledge، learning، ai_learning، task_runtime، cloud_quota، experience، cloud_resources، autonomous_engineering، chat | تست نصب/اجرای مستقل در دامنه‌های مشخص ثبت شده؛ استقلال عملیاتی کامل هنوز تأیید نشده است |
+| نیازمند پذیرش clean-install اختصاصی کامل یا تکمیل شواهد | llm_runtime، platform_adapters، programming، quality، research، self_improvement | باید پذیرش دقیق روی main جاری، مرزها، قرارداد مصرف‌کنندگان و lifecycle تکمیل شود |
+
+**توضیح مهم:** برای LLM Runtime و Platform Adapters فایل workflow مستقل در مخزن وجود دارد؛ بنابراین این دو ماژول فاقد workflow نیستند. با این حال، وجود workflow یا تست‌های موفق تاریخی، به‌تنهایی پذیرش کامل روی head فعلی و استقلال عملیاتی را اثبات نمی‌کند. برای Programming، Quality، Research و Self Improvement نیز باید شواهد workflow و پوشش پذیرش فعلی مجدداً ارزیابی شود.
+
+### وضعیت فعلی CI و ادغام
+
+- PR #1006 تنها PR کدنویسی این مرحله بود و با CI هدفمند سبز ادغام شد.
+- فهرست PRهای باز پس از ادغام خالی بود.
+- Issueهای باز: #52 (بازبینی امنیت مستقل)، #290 (پذیرش محصول و UI)، #769 (انتقال گزینشی و بازآزمایی کارهای PRهای قدیمی).
+- PRهای قدیمی بسته‌شده و ادغام‌نشده همچنان منبع احتمالی قابلیت‌های قابل انتقال‌اند؛ هیچ‌کدام نباید بدون استخراج diff منحصربه‌فرد و تست مجدد وارد main شوند.
+
+### اولویت بعدی
+
+1. تکمیل پذیرش و شواهد فعلی LLM Runtime و Platform Adapters، بدون تغییر `standalone = false` تا زمان اثبات همه معیارها.
+2. تکمیل پذیرش Programming، Quality، Research و Self Improvement.
+3. رفع وابستگی‌های مستقیم باقی‌مانده Host و مصرف‌کنندگان به پیاده‌سازی داخلی ماژول‌ها؛ جایگزینی با قرارداد نسخه‌دار و کلاینت مستقل.
+4. تکمیل migration/schema ownership، lifecycle، shutdown، cancellation، telemetry، persistence و recovery برای همه ماژول‌ها.
+5. انتقال گزینشی قابلیت‌های مفید Issue #769 در PRهای کوچک و مجزا.
+6. بازبینی مستقل امنیتی Issue #52 و گیت‌های محصول Issue #290.
+
+### سیاست تست بدون تغییر
+
+تا زمان تکمیل استقلال عملیاتی تمام ۱۷ ماژول و ادغام تغییراتشان در `main`، Full Test Suite و Full Project Acceptance اجرا نمی‌شوند. تست‌های هدفمند هر تغییر، وابستگی‌های مستقیم، قراردادهای مشترک، migration، امنیت و سیستم‌عامل همچنان الزامی‌اند. دیتابیس‌های تستی می‌توانند برای آزمون fresh-install/upgrade/rollback استفاده شوند؛ هیچ migration یا داده‌ای نباید صرفاً برای سبز کردن تست، بدون قرارداد و آزمون سازگاری حذف شود.
