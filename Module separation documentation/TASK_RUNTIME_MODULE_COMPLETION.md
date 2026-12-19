@@ -34,7 +34,7 @@
 - افزودن AST architecture-boundary test برای منع import از Host و ماژول‌های دیگر.
 - تقویت clean-install test با `pip install --no-deps`، import خارج از checkout و بررسی نبود FastAPI/Pydantic/Uvicorn و `app`.
 - افزودن clean-copy CI اختصاصی Linux و Windows.
-- ثبت مرز واقعی integration در main: task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند؛ debt باقی‌مانده در lifecycle/maintenance و پذیرش عملیاتی است.
+- ثبت مرز واقعی integration در main: تمام task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند و manifest جاری هیچ task family درون‌پردازه‌ای یا Host maintenance callback باقی‌مانده‌ای ثبت نمی‌کند؛ debt جاری در recovery چندپردازه، پذیرش عملیاتی و آزمون میزبان هدف است.
 
 ## شواهد تست
 
@@ -45,28 +45,26 @@ PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. 
 در وضعیت فعلی main، task familyهای فعال در manifestهای Learning، Knowledge، Sandbox، Experience، Cloud Resources، Programming و Research به endpointهای HTTP نسخه‌دار متصل‌اند. ممیزی app/main.py و app/host/module_registry.py نشان می‌دهد discover_task_handlers() فقط تنظیمات endpoint را از manifestها می‌خواند و start_worker_lanes() همان map را به Task Runtime می‌دهد؛ callable handlerها از Host به worker منتقل نمی‌شوند.
 
 موارد نیازمند بررسی چرخه عمر و مالکیت:
-- تابع `_maintain_learning_runtime()` از طریق `_maintain_host_runtime()` در loop متعلق به Host و با فاصله پیش‌فرض ۶۰ ثانیه اجرا می‌شود؛ ownership این maintenance باید به Learning منتقل یا به lifecycle عمومی ماژول تبدیل شود.
-- پاک‌سازی containerهای Sandbox هم هنگام startup و هم در loop نگهداری ۶۰ ثانیه‌ای Host از طریق API عمومی ماژول فراخوانی می‌شود؛ این composition call است، نه task handler درون‌پردازه‌ای، اما scheduling/ownership باید به Sandbox منتقل شود.
-- import قدیمی experience_tasks در app/main.py در همان فایل مصرف نمی‌شود و باید در cleanup بعدی بررسی شود.
+- ممیزی manifest جاری و README ماژول‌ها نشان می‌دهد maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle متعلق به ماژول‌های مالک منتقل شده است؛ `remaining_host_maintenance_callbacks=[]` و `remaining_in_process_task_families=[]` در manifest Task Runtime ثبت شده‌اند.
+- Host فقط composition و انتخاب embedded/external mode را انجام می‌دهد؛ این composition به‌تنهایی blocker استقلال Task Runtime نیست.
 
 مسئولیت Task Runtime فراهم‌کردن صف، lease، checkpoint، worker transport و قرارداد اجرای نسخه‌دار است؛ منطق دامنه در ماژول مالک باقی می‌ماند.
 
 ## موارد باقی‌مانده
 
-- [ ] انتقال ownership تابع maintenance فعال Learning از Host loop به lifecycle متعلق به Learning، همراه با تست‌های schedule/shutdown/recovery
-- [ ] انتقال scheduling و ownership cleanup دوره‌ای Sandbox از Host loop به lifecycle متعلق به Sandbox؛ تست startup/periodic/shutdown لازم است
-- [ ] حذف importهای compatibility بلااستفاده از Host پس از بررسی همه consumerها
-- [ ] تست end-to-end تمام task types از طریق endpointهای نسخه‌دار
-- [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows
-- [ ] بازبینی dependency/contract graph و consumerهای Host
-- [ ] اجرای integration gateهای کل پروژه
+- [x] انتقال task handlerهای فعال به endpointهای HTTP نسخه‌دار؛ manifest هیچ task family درون‌پردازه‌ای باقیمانده‌ای ثبت نمی‌کند.
+- [x] انتقال maintenance دوره‌ای Learning، Knowledge، AI Learning و Sandbox به lifecycle ماژول‌های مالک؛ manifest هیچ Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
+- [ ] تست end-to-end هر task type از طریق endpoint نسخه‌دار، شامل timeout، retry، cancellation و checkpoint.
+- [ ] تست cross-process crash/restart و lease recovery روی Linux و Windows؛ تست جدید `tests/test_process_recovery.py` بازیابی checkpoint و fencing پس از خروج ناگهانی فرایند را در بسته مستقل اضافه می‌کند.
+- [ ] پذیرش عملیاتی Windows service، restart policy، چند worker هم‌زمان و crash/recovery روی میزبان هدف.
+- [ ] بازبینی نهایی dependency/contract graph و consumerهای Host.
+- [ ] اجرای integration gateهای کل پروژه پس از تکمیل استقلال عملیاتی همه ماژول‌ها.
 - [x] clean-install و تست مستقل Task Runtime در CI روی Windows خارج از checkout
-- [ ] پذیرش عملیاتی Windows service، restart policy و crash/recovery واقعی
-- [ ] فقط پس از تکمیل موارد بالا، تصمیم درباره تغییر `standalone` به `true`
+- [ ] فقط پس از تکمیل همه معیارها، تصمیم درباره تغییر `standalone` به `true`
 
 ## محدودیت ادعا
 
-تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. بررسی manifestها و Host composition روی main نیز نشان می‌دهد task handlerهای فعال از endpointهای HTTP نسخه‌دار استفاده می‌کنند. با این حال، این موارد به‌تنهایی پذیرش عملیاتی، recovery چندپردازه، Windows service lifecycle یا تکمیل چرخه عمر maintenance را ثابت نمی‌کنند؛ بنابراین standalone=false باقی می‌ماند.
+تست‌های مستقل ثابت می‌کنند package، queue، worker، migration و API قابل نصب و اجرا بدون Host هستند. manifest جاری نیز نبود task handler درون‌پردازه‌ای و Host maintenance callback باقیمانده را ثبت می‌کند. تست جدید بازیابی checkpoint پس از خروج ناگهانی فرایند و رد mutation توسط worker قدیمی به بسته مستقل اضافه شده است؛ پذیرش Windows service، multi-worker و recovery عملیاتی روی میزبان هدف همچنان باز است؛ بنابراین `standalone=false` باقی می‌ماند.
 
 
 ## شواهد ادغام PR #973 — ۲۰۲۶-۱۲-۱۶
