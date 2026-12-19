@@ -1,4 +1,4 @@
-from app.modules.chat.api.learning_legacy_schema import LEGACY_MIGRATIONS
+from chat.api.learning_legacy_schema import LEGACY_MIGRATIONS
 
 
 def test_chat_owns_only_its_reviewed_legacy_migration_versions():
