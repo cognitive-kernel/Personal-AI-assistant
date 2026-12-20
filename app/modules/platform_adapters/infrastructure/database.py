@@ -131,7 +131,8 @@ def initialize_store(migrations: Iterable[Migration] = ()) -> None:
                 conn.execute(statement)
             conn.execute(f"INSERT INTO {_MIGRATION_TABLE}(version,migration_name,checksum) VALUES(?,?,?)",(migration.version,migration.name,migration.checksum))
             applied[migration.version]=expected
-        if applied and ordered and max(applied)>ordered[-1].version:
+        latest_supported_version = ordered[-1].version if ordered else 0
+        if applied and max(applied) > latest_supported_version:
             raise ModuleDatabaseError("Database schema is newer than this module package.")
         conn.commit()
     except BaseException:
