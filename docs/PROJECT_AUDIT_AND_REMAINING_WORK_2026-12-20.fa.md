@@ -4,9 +4,10 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit مشاهده‌شده: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
-- درخت Git: ۱٬۹۷۹ ورودی؛ شامل ۱۷ بسته ماژولار و ۳۳ workflow در `.github/workflows`.
-- PR باز: صفر (در زمان بازبینی پس از ادغام #1064).
+- آخرین commit شاخه `main` در زمان این snapshot: `ad8704e7709d34f990e0982ef5be8626580cff44` (ادغام PR #1065).
+- commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
+- درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
+- PR باز: صفر (پس از ادغام PR #1065).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
 - استقلال عملیاتی تأییدشده: **۰ از ۱۷**.
 - تمام ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` هستند.
