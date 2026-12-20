@@ -1,0 +1,122 @@
+# ممیزی اجرایی پروژه Personal-AI-assistant — ۲۰۲۶-۱۲-۲۰
+
+## مبنای ممیزی
+
+- مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
+- شاخه: `main`
+- آخرین commit مشاهده‌شده: `bb141e8fe354c5c0fd5da22206fadd6ca52e1ba7`
+- درخت Git: ۱٬۹۷۹ ورودی؛ شامل ۱۷ بسته ماژولار و ۳۳ workflow در `.github/workflows`.
+- PR باز: صفر.
+- Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
+- استقلال عملیاتی تأییدشده: **۰ از ۱۷**.
+- تمام ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` هستند.
+
+این سند snapshot ممیزی را به آخرین main متصل می‌کند. جزئیات معماری و موانع هر ماژول در [گزارش جامع پروژه](PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md)، [نقشه وابستگی‌ها](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md) و [چک‌لیست استقلال](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) نگهداری می‌شوند.
+
+## تفکیک وضعیت
+
+- **انجام‌شده:** قابلیت یا تغییر مشخص در کد main ادغام شده و شواهد تست مربوط به همان تغییر ثبت شده است.
+- **در حال انجام:** پیاده‌سازی و تست‌های قابل‌توجه وجود دارد، اما حداقل یک معیار استقلال یا پذیرش باز است.
+- **باقی‌مانده:** کار یا مدرک لازم برای بستن معیار پذیرش هنوز تکمیل نشده است.
+- **توجه:** هیچ‌یک از ۱۷ ماژول صرفاً به‌خاطر داشتن package، API، migration یا تست مستقل، مستقل عملیاتی محسوب نمی‌شود.
+
+## آخرین تغییرات ادغام‌شده
+
+| PR | وضعیت و نتیجه |
+|---|---|
+| #1053 | اصلاح Platform Adapters برای رد schema جدیدتر از نسخه پشتیبانی‌شده |
+| #1055 | تست قرارداد restart policy در Task Runtime، از جمله `max_restarts=0` |
+| #1056 | تست claim هم‌زمان task توسط چهار process از نوع spawn |
+| #1058 | تست crash recovery با Supervisor واقعی و دو process سیستم‌عامل |
+| #1060 | اصلاح snapshot مستندات Storage و تفکیک قابلیت از پذیرش عملیاتی |
+| #1061 | تست مرز loopback authentication در Storage؛ پذیرش IPv4/IPv6 loopback و رد peer غیرمجاز |
+| #1062 | به‌روزرسانی مستندات وضعیت پس از تغییرات Storage |
+
+تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
+
+## ماتریس ۱۷ ماژول
+
+| ماژول | وضعیت | موارد موجود در main | کارهای اصلی باقی‌مانده |
+|---|---|---|---|
+| ai_learning | در حال انجام | API، بسته، SQLite خصوصی، migration و اعتبارسنجی منبع | Host/legacy schema cutover، browser/worker recovery، پذیرش عملیاتی و بررسی امنیت |
+| autonomous_engineering | در حال انجام | route/API ماژولی، broker، state store، قفل بین‌پردازه‌ای و checkpoint | انتقال کامل orchestration و lifecycle از Host، recovery میزبان واقعی و بررسی workflow صفر-job |
+| chat | در حال انجام | بسته، storage خصوصی و migration checksummed | مالکیت کامل conversation schema و حذف Host coupling |
+| cloud_quota | در حال انجام | API، DB خصوصی، consent/audit و CLIهای اختیاری | انتقال Host consumers، پذیرش CLI و قراردادهای integration |
+| cloud_resources | در حال انجام | DB خصوصی، migration و قراردادهای HTTP | انتقال Host consumers و اثبات peer contracts |
+| experience | در حال انجام | version/snapshot/rollback، consent و قراردادهای نسخه‌دار | جداسازی route/DB در Host و پذیرش peer/lifecycle |
+| knowledge | در حال انجام | retrieval، source pipeline، claim/evidence و schema خصوصی | legacy data cutover، migration/rollback و task ownership |
+| learning | در حال انجام | DB خصوصی، curriculum، review، budget، lease و قراردادها | legacy schema cutover، fencing تمام handlerها و reviewer contract |
+| llm_runtime | در حال انجام | provider transport محدودشده، Ollama/OpenAI-compatible و telemetry | provider integration مستقل، compatibility adapters و بررسی امنیت/پذیرش زنده |
+| platform_adapters | در حال انجام | adapterهای پلتفرم و تست Linux/Windows/PowerShell؛ fail-closed schema fix | consumer compatibility و پذیرش واقعی Windows |
+| programming | در حال انجام | task contract، validation، history خصوصی و HTTP clientها | استقلال ابزارها، Sandbox contract و E2E محیط واقعی |
+| quality | در حال انجام | dataset validation، benchmark، گزارش redacted و داوری انسانی | حذف Host coupling، integration و human evaluation نسخه‌دار |
+| research | در حال انجام | API، DB/migration خصوصی، source transport و peer contracts | Host integration و بازبینی SSRF/DNS/redirect/proxy/TLS |
+| sandbox | در حال انجام | اجرای container محدود، consent/audit، lease/checkpoint و cleanup | پذیرش Docker واقعی و recovery عملیاتی |
+| self_improvement | در حال انجام | proposal ledger، migration، Docker adapter و Sandbox consent client | جداسازی UI/Host و پذیرش Docker/consent |
+| storage | در حال انجام | migration/fingerprint، backup چهار DB، hash/integrity، loopback API و restore staging | تست عملیاتی روی DBهای disposable، concurrent-write/failure injection، retention/cleanup و تمرین cutover/rollback |
+| task_runtime | در حال انجام | SQLite queue، lease/fencing، checkpoint، API، external worker و supervisor؛ تست restart/concurrency/crash recovery | multi-worker soak، پذیرش میزبان هدف، lifecycle مستقل از Host و بستن integration gates |
+
+**نتیجه ماتریس:** ۱۷ مورد در حال انجام؛ صفر مورد با استقلال عملیاتی تأییدشده؛ هیچ موردی نباید به‌عنوان ۱۰۰٪ تکمیل‌شده گزارش شود.
+
+## وضعیت تست و CI
+
+Workflow اصلی `.github/workflows/tests.yml` دامنه تست را از diff انتخاب می‌کند و مقدار `full` را تا پذیرش استقلال همه ماژول‌ها false نگه می‌دارد. Workflow مستقل ماژول‌ها نیز وضعیت manifestها را بررسی می‌کند و Full Acceptance را فقط پس از push به main و آماده بودن تمام manifestها مجاز می‌داند.
+
+سیاست الزامی:
+
+1. تغییر یک ماژول: تست همان ماژول، clean-install و وابستگی‌های مستقیم.
+2. تغییر مشترک/قرارداد: تست مصرف‌کنندگان متأثر و contract/integration tests.
+3. تغییر دیتابیس: migration، schema compatibility/fingerprint، integrity، rollback و integration مرتبط.
+4. تغییر امنیتی: regression امنیتی مرز مربوط، به‌همراه CodeQL/Dependency Audit در scope مرتبط.
+5. تغییر UI: Browser E2E و تست accessibility/RTL/LTR مرتبط.
+6. تست‌های مستقل فقط در صورت استقلال fixture و منابع موازی شوند.
+7. مسیر ناشناخته یا مشترک باید scope محافظه‌کارانه‌تری بگیرد.
+8. **Full Test Suite و Full Project Acceptance تا زمانی که هر ۱۷ ماژول معیار استقلال عملیاتی را پاس نکرده و تغییرات آن‌ها در main ادغام نشده‌اند، اجرا نشوند.**
+
+Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه passed. هیچ تستی از scope لازم صرفاً برای سریع‌تر شدن حذف نشود.
+
+## کارهای باقی‌مانده در سطح پروژه
+
+### P0 — موانع استقلال و مرزهای معماری
+- تکمیل Host cutover و حذف import/callback مستقیم بین implementation ماژول‌ها.
+- انتقال کامل route، repository، task lifecycle، config، secrets، assets و dependencies به ماژول مالک.
+- تثبیت قراردادهای نسخه‌دار HTTP، CLI/subprocess یا file exchange.
+- مالکیت کامل schema و migration ledger در هر ماژول؛ ایجاد تازه، ارتقای ترتیبی، rollback و fail-closed.
+- ثبت dependency/consumer map و شواهد clean-install خارج از checkout اصلی برای هر ماژول.
+
+### P1 — پذیرش عملیاتی
+- Windows target-host و PowerShell واقعی.
+- multi-process/multi-worker soak، crash/restart، lease/fencing و checkpoint recovery.
+- Docker/Sandbox acceptance.
+- Storage backup/restore staging، concurrent writes، failure injection، retention و cleanup؛ سپس تمرین cutover/rollback.
+- بررسی workflow مستقل Autonomous Engineering که در اجراهای قبلی صفر job داشته؛ علت هنوز قطعی نیست.
+
+### P1 — امنیت و کیفیت محصول
+- Issue #52: بازبینی مستقل loopback/Ollama، DNS rebinding، redirect/proxy، Origin/Host، SSRF، TLS، sandbox و secret redaction؛ ثبت reviewer، commit، یافته‌ها و retest.
+- Issue #290: feature-to-test mapping، Browser E2E، accessibility/keyboard/screen reader/contrast، RTL/LTR، benchmark مدل نسخه‌دار، live-model evaluation و human adjudication.
+- راستی‌آزمایی branch protection و Required Status Checks از تنظیمات مدیریتی GitHub؛ وضعیت فعال بودن آن‌ها از snapshot کد قابل استنتاج نیست.
+
+### P2 — پذیرش نهایی
+- فقط پس از پاس شدن checklist استقلال هر ۱۷ ماژول و ادغام همه تغییرات در main، Full Test Suite و Full Project Acceptance اجرا شود.
+- سپس post-merge evidence روی exact main SHA ثبت و release gate بررسی شود.
+
+## معیار بستن هر ماژول
+
+برای تغییر `standalone=false` به `standalone=true` تمام موارد زیر باید روی exact commit اثبات شوند:
+
+- clean install خارج از checkout و بدون import از Host یا implementation ماژول دیگر؛
+- اجرای مستقل API/CLI و lifecycle شامل startup، shutdown، cancellation، timeout و health؛
+- مالکیت persistence، migration، integrity، backup/restore و rollback؛
+- ارتباط بین ماژول‌ها فقط از طریق قراردادهای نسخه‌دار؛
+- config، secrets، assets و dependencies متعلق به بسته؛
+- concurrency/recovery چندپردازه‌ای روی پلتفرم‌های پشتیبانی‌شده؛
+- تست مستقل و contract/integration در CI روی exact head و post-merge؛
+- پذیرش عملیاتی Windows/Docker/provider در صورت نیاز؛
+- نبود boundary violation و ثبت مالکیت فایل‌ها.
+
+## قاعده گزارش پیشرفت
+
+در گزارش‌های بعدی، پیشرفت فقط با شواهد قابل بازبینی تغییر می‌کند: PR ادغام‌شده، commit، تست exact-SHA، وضعیت manifest و مدرک پذیرش. تعداد تست‌های موفق یا تعداد PRها به‌تنهایی درصد تکمیل پروژه را تعیین نمی‌کند.
+
+---
+آخرین بازبینی این سند: ۲۰۲۶-۱۲-۲۰؛ مبنای main: `bb141e8fe354c5c0fd5da22206fadd6ca52e1ba7`.
