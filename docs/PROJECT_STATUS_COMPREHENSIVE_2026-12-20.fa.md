@@ -4,11 +4,12 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه مبنا: `main`
-- آخرین commit مبنا: `2aff5bc83ce1b8756993ddad2a5556decd54d4e5`
-- آخرین تغییر کد در این snapshot: ادغام PR #1058.
+- commit مبنای ممیزی فنی: `2aff5bc83ce1b8756993ddad2a5556decd54d4e5` (پیش از ادغام به‌روزرسانی مستندات).
+- آخرین commit شاخه `main` هنگام این بازبینی: `bad4791e4496ae670e9408358cb8f505f51d9e05`.
+- آخرین تغییر کد ثبت‌شده در این سند: ادغام PR #1058؛ PR #1059 فقط مستندات را اصلاح کرده است.
 - تعداد ماژول‌های مستقل از نظر عملیاتی تأییدشده: **۰ از ۱۷**.
 - وضعیت manifestها: هر ۱۷ فایل `app/modules/*/module.toml` مقدار `standalone = false` دارند.
-- در snapshot اولیه این سند، فهرست PRهای باز مخزن خالی بود؛ در به‌روزرسانی حاضر PRهای #1058 و #1059 به‌ترتیب ادغام‌شده و در انتظار CI هستند.
+- PR #1058 و PR #1059 هر دو ادغام شده‌اند؛ PR #1059 با merge commit `bad4791e4496ae670e9408358cb8f505f51d9e05` سند وضعیت را به‌روزرسانی کرد. در زمان این بازبینی PR باز دیگری مشاهده نشد.
 - Issueهای اصلی باز و مرتبط با پذیرش: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
 
 **نتیجه:** پروژه دارای ۱۷ بسته ماژولار، قراردادها، تست‌های مستقل و CI هدفمند است؛ اما استقلال عملیاتی هیچ‌یک از ۱۷ ماژول هنوز به‌طور کامل تأیید نشده است. موفقیت تست clean-install یا اجرای تست مستقل به‌تنهایی اثبات استقلال عملیاتی نیست. این سند ادعای تکمیل ۱۰۰٪ پروژه ندارد.
@@ -57,7 +58,7 @@
 | `research` | در حال انجام | API، DB/migration خصوصی، HTTP source transport و قراردادهای Knowledge/Experience/Task Runtime موجود است. | تکمیل peer/Host integration و بازبینی مستقل SSRF، DNS pinning، redirect، proxy و TLS؛ پذیرش Windows/multi-worker. |
 | `sandbox` | در حال انجام | اجرای container محدود، consent/audit، HTTP endpoint، lease/checkpoint client و lifecycle cleanup وجود دارد. | پذیرش Docker واقعی، اثبات recovery و قراردادهای Task Runtime در اجرای عملیاتی. |
 | `self_improvement` | در حال انجام | proposal ledger خصوصی، migration checksummed، Docker adapter و Sandbox consent HTTP client دارد. | جداسازی کامل UI/Host composition و پذیرش Docker/consent و چرخه proposal روی میزبان هدف. |
-| `storage` | در حال انجام | migration، schema fingerprint، backup/restore engine و API loopback وجود دارد. | اجرای staging واقعی Backup/Restore/Rollback و ثبت شواهد صحت، سازگاری و بازیابی. |
+| `storage` | در حال انجام | migration تراکنشی و schema fingerprint؛ Backup چهار DB با manifest v3؛ خواندن قالب‌های قدیمی v1/v2؛ SHA-256، SQLite integrity و foreign-key checks؛ API محدود به loopback؛ Restore تأییدشده فقط در دایرکتوری staging؛ retention/prune با محدودیت نگهداری. | پذیرش عملیاتی روی میزبان هدف و دیتابیس‌های disposable؛ آزمون قطع فرایند/خرابی دیسک و بازیابی؛ بررسی backupهای هم‌زمان با write؛ آزمون retention و staging cleanup؛ طراحی و تمرین cutover/rollback خارج از API فعلی. Restore مستقیم روی DB زنده عمداً پیاده‌سازی نشده است. |
 | `task_runtime` | در حال انجام | صف SQLite خصوصی، lease fencing، checkpoint، mutation lock، HTTP API، external worker و supervisor؛ تست restart policy، claim هم‌زمان چهار process و crash recovery با Supervisor واقعی و دو process سیستم‌عامل در PRهای #1055، #1056 و #1058 اضافه شده‌اند. | multi-worker soak طولانی‌مدت، پذیرش عملیاتی روی میزبان هدف، اثبات lifecycle مستقل از Host و بستن تمام integration gates؛ تست crash/restart خودکار Linux و Windows موفق است اما به‌تنهایی پذیرش عملیاتی کامل نیست. |
 
 ## ۴. دستاوردهای فنی سطح پروژه
@@ -68,7 +69,7 @@
 2. برای ماژول‌های متعدد DB خصوصی، migration ledger، checksum/schema validation و fail-closed behavior توسعه یافته است.
 3. قراردادهای HTTP نسخه‌دار و file-exchange برای ارتباط برخی ماژول‌ها پیاده‌سازی شده‌اند.
 4. Task Runtime دارای صف پایدار، lease/fencing، checkpoint، mutation guard، external worker و supervisor است.
-5. Storage دارای backup/restore engine و migration validation است.
+5. Storage دارای backup/restore engine و migration validation است؛ قرارداد فعلی Restore فقط خروجی را در staging منتشر می‌کند و دیتابیس زنده را تغییر نمی‌دهد.
 6. مسیرهای Ollama/HTTP دارای محدودیت‌های شبکه/transport و تست‌های regression هستند؛ این موارد جایگزین بازبینی مستقل امنیتی نیستند.
 7. تست‌های مستقل Linux/Windows، Browser E2E، CodeQL، Dependency Audit، Module Isolation Audit و Windows storage regressions در CI حفظ شده‌اند؛ PR #1058 پوشش crash recovery واقعی بین processها را نیز اضافه کرده است.
 8. Change-Based CI برای انتخاب تست‌های متناسب با تغییر و وابستگی‌های مستقیم به کار می‌رود.
@@ -86,7 +87,7 @@
 
 ### Autonomous Engineering workflow با صفر Job
 
-در اجرای workflow مستقل `.github/workflows/autonomous-codex-engineering.yml` در سابقه اخیر، GitHub failure با صفر job گزارش کرده است. اجراهای پیشین نیز همین الگو را نشان داده‌اند. علت ریشه‌ای از شواهد موجود قطعی نشده است؛ نباید آن را به خطای کد یا تنظیم مشخصی نسبت داد. بررسی event filters، شرایط workflow و قابلیت اجرا/دسترسی آن باقی است.
+در اجراهای قبلی workflow مستقل `.github/workflows/autonomous-codex-engineering.yml`، GitHub failure با صفر job گزارش کرده است. علت ریشه‌ای هنوز از شواهد قطعی نشده؛ بررسی باید بر مبنای metadata همان run، event/ref، workflow revision و job conditions انجام شود. تا زمان اثبات علت، این مورد یک مانع باز است و نباید به خطای مشخصی نسبت داده شود.
 
 ### GitHub branch protection
 
@@ -128,7 +129,7 @@
 ## ۸. ترتیب اجرایی پیشنهادی برای بستن باقیمانده‌ها
 
 1. **Task Runtime:** تست خودکار restart policy، claim هم‌زمان چندپردازشی و crash/restart با Supervisor واقعی در PRهای #1055، #1056 و #1058 ادغام شده‌اند. باقی‌مانده: soak طولانی‌مدت multi-worker، پذیرش عملیاتی روی میزبان هدف و بستن وابستگی‌های Host.
-2. **Storage:** اجرای staging backup/restore/rollback و آزمون integrity روی دیتابیس‌های disposable؛ ثبت نتیجه و محدودیت‌ها.
+2. **Storage:** اجرای پذیرش عملیاتی backup و staging-restore روی چهار دیتابیس disposable، شامل concurrent writes، crash/failure injection، hash/integrity، retention و cleanup؛ سپس تدوین و تمرین cutover/rollback جداگانه. API فعلی قابلیت restore مستقیم به دیتابیس زنده ندارد.
 3. **Host cutover:** برای هر ماژول، فهرست consumerها، schemaهای legacy، lifecycle callbacks و importهای مستقیم را استخراج و انتقال را به PRهای کوچک تقسیم کنید.
 4. **قراردادها:** هر peer call را به قرارداد نسخه‌دار HTTP/CLI/file exchange تبدیل کنید و تست consumer/provider را هم‌زمان اضافه کنید.
 5. **امنیت:** Issue #52 را به reviewer مستقل بسپارید و تمام یافته‌ها را با regression و retest ببندید.
@@ -147,4 +148,4 @@
 - [Issue #290 — Project acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
 
 ---
-آخرین به‌روزرسانی این snapshot: ۲۰۲۶-۱۲-۲۰؛ مبنای main برابر `2aff5bc83ce1b8756993ddad2a5556decd54d4e5` است. PR #1058 ادغام شده است. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.
+آخرین بازبینی: ۲۰۲۶-۱۲-۲۰. مبنای ممیزی فنی `2aff5bc83ce1b8756993ddad2a5556decd54d4e5` و آخرین main بررسی‌شده `bad4791e4496ae670e9408358cb8f505f51d9e05` است. PRهای #1058 و #1059 ادغام شده‌اند. وضعیت پذیرش عملیاتی Storage و سایر ماژول‌ها همچنان باز است. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.
