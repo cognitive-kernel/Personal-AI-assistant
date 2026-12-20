@@ -1,0 +1,147 @@
+# وضعیت جامع پروژه Personal-AI-assistant — ۲۰۲۶-۱۲-۲۰
+
+## ۱. مبنای ممیزی و وضعیت کلی
+
+- مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
+- شاخه مبنا: `main`
+- آخرین commit مبنا: `8f2bf2dcf6820e330ff2d54855c2c0b2281f7d37`
+- آخرین تغییر کد در این snapshot: ادغام PR #1056.
+- تعداد ماژول‌های مستقل از نظر عملیاتی تأییدشده: **۰ از ۱۷**.
+- وضعیت manifestها: هر ۱۷ فایل `app/modules/*/module.toml` مقدار `standalone = false` دارند.
+- در زمان تهیه این سند، فهرست PRهای باز مخزن خالی بود.
+- Issueهای اصلی باز و مرتبط با پذیرش: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
+
+**نتیجه:** پروژه دارای ۱۷ بسته ماژولار، قراردادها، تست‌های مستقل و CI هدفمند است؛ اما استقلال عملیاتی هیچ‌یک از ۱۷ ماژول هنوز به‌طور کامل تأیید نشده است. موفقیت تست clean-install یا اجرای تست مستقل به‌تنهایی اثبات استقلال عملیاتی نیست. این سند ادعای تکمیل ۱۰۰٪ پروژه ندارد.
+
+## ۲. تغییرات اخیر ادغام‌شده
+
+| PR | وضعیت | تغییر و شواهد |
+|---|---|---|
+| #1053 | ادغام‌شده | اصلاح Platform Adapters برای رد دیتابیس دارای schema جدیدتر از نسخه پشتیبانی‌شده بسته؛ merge commit برابر `5936ec1a4f090de3984bc2cdf0b8cd44708865fc`. |
+| #1055 | ادغام‌شده | تست deterministic برای قرارداد `max_restarts=0` در Task Runtime؛ backoff محدود و توقف مرتب بررسی می‌شود. همچنین مالکیت فایل سند قبلی در registry ثبت شد. Merge commit: `819e6959f507c62e26891704dd260478d75830b6`. |
+| #1056 | ادغام‌شده | تست چندپردازشی با چهار process از نوع `spawn` که هم‌زمان چهار task متمایز را از صف SQLite مشترک claim می‌کنند؛ یکتایی task ID، lease epoch معتبر، خطای process و timeout بررسی می‌شوند. فقط تست اضافه شده و production code یا schema تغییر نکرده است. Merge commit: `8f2bf2dcf6820e330ff2d54855c2c0b2281f7d37`. |
+
+### CI مربوط به PR #1056
+
+روی head دقیق `88afe437a19fd6ab75caa57632b7e1f61052d9ca`:
+
+- Task Runtime clean-install و تست‌های مستقل در Linux و Windows: موفق.
+- Task Runtime و وابستگی‌های مستقیم انتخاب‌شده از جمله Cloud Resources و Experience: موفق.
+- Legacy schema registry Host orchestration و Module Isolation Audit: موفق.
+- Tests، Windows storage regressions، Browser E2E، CodeQL و Dependency Audit: موفق.
+- Full Test Suite ویندوز و Full Project Acceptance: عمداً skipped.
+
+هیچ نتیجه‌ای از یک SHA قدیمی به SHA جدید تعمیم داده نشده است. Full Test Suite در این بازه اجرا نشده است.
+
+## ۳. ماتریس وضعیت ۱۷ ماژول
+
+وضعیت «در حال انجام» یعنی قابلیت‌ها و تست‌های قابل‌توجهی وجود دارند، اما gate استقلال عملیاتی هنوز بسته نشده است. «باقی‌مانده» در هر ردیف موانع اصلی شناخته‌شده است، نه فهرست تمام وظایف خرد.
+
+| ماژول | وضعیت | انجام‌شده/موجود | موانع و کارهای باقی‌مانده |
+|---|---|---|---|
+| `ai_learning` | در حال انجام | بسته و API، SQLite خصوصی با migration نسخه‌دار، اعتبارسنجی منبع و تست‌های browser/learning موجود است. | Host و legacy-schema cutover، بازیابی browser/worker، پذیرش عملیاتی و بازبینی مستقل امنیتی #52. |
+| `autonomous_engineering` | در حال انجام | route/API ماژولی، broker و state store، قفل cross-process، checkpoint و recovery adapters وجود دارند. | انتقال کامل orchestration و state/checkpoint lifecycle از Host، recovery واقعی روی میزبان هدف و رفع/تشخیص workflow مستقل صفر-job. |
+| `chat` | در حال انجام | بسته مستقل، ذخیره‌سازی خصوصی و migrationهای checksummed و قراردادهای اختیاری دارد. | تکمیل مالکیت conversation schema، حذف وابستگی‌های باقی‌مانده به Host و اثبات cutover. |
+| `cloud_quota` | در حال انجام | API و DB خصوصی، ثبت consent/audit، CLIهای اختیاری Kaggle/OCI و migrationهای نسخه‌دار دارد. | انتقال مصرف‌کنندگان Host، تکمیل پذیرش CLI روی میزبان هدف و بستن integration contracts. |
+| `cloud_resources` | در حال انجام | DB خصوصی، migrationهای checksummed، API و قراردادهای HTTP با Task Runtime و ماژول‌های مرتبط دارد. | انتقال کامل Host consumers و اثبات قراردادهای بین‌ماژولی در اجرای مستقل. |
+| `experience` | در حال انجام | داده/version/snapshot/rollback و consent در مالکیت ماژول؛ API و قراردادهای نسخه‌دار با Research، LLM Runtime و Task Runtime. | تکمیل جداسازی route/DB integration در Host و پذیرش کامل peer contracts و lifecycle. |
+| `knowledge` | در حال انجام | retrieval، factual-source pipeline، claim/evidence lifecycle و schema/migration خصوصی موجود است. | تکمیل legacy data transfer/cutover، migration/rollback عملیاتی و مالکیت کامل task lifecycle. |
+| `learning` | در حال انجام | DB خصوصی، curriculum، candidate review، budget، worker lease و قراردادهای نسخه‌دار دارد. | تکمیل legacy schema cutover، task ownership/fencing برای تمام handlerها و reviewer contract. |
+| `llm_runtime` | در حال انجام | provider transport محدودشده، انتخاب context سخت‌افزاری، Ollama/OpenAI-compatible و usage telemetry موجود است. | تکمیل provider integration مستقل، compatibility adapterهای مصرف‌کنندگان و بازبینی امنیتی/پذیرش زنده. |
+| `platform_adapters` | در حال انجام | adapterهای پلتفرم و تست‌های PowerShell/Linux/Windows؛ اصلاح fail-closed برای schema جدیدتر در #1053 ادغام شده است. | consumer compatibility، مالکیت/نیاز واقعی DB در lifecycle مستقل و پذیرش عملیاتی PowerShell روی Windows هدف. |
+| `programming` | در حال انجام | task contract، اعتبارسنجی ورودی، history خصوصی و HTTP clientهای LLM Runtime و Task Runtime موجود است. | تکمیل استقلال ابزارها، قرارداد Sandbox و تست end-to-end در محیط واقعی. |
+| `quality` | در حال انجام | dataset validation، benchmark runner، گزارش redacted، run history و worksheet داوری انسانی موجود است. | حذف Host consumer coupling، تکمیل integration/evaluation و اجرای داوری انسانی نسخه‌دار. |
+| `research` | در حال انجام | API، DB/migration خصوصی، HTTP source transport و قراردادهای Knowledge/Experience/Task Runtime موجود است. | تکمیل peer/Host integration و بازبینی مستقل SSRF، DNS pinning، redirect، proxy و TLS؛ پذیرش Windows/multi-worker. |
+| `sandbox` | در حال انجام | اجرای container محدود، consent/audit، HTTP endpoint، lease/checkpoint client و lifecycle cleanup وجود دارد. | پذیرش Docker واقعی، اثبات recovery و قراردادهای Task Runtime در اجرای عملیاتی. |
+| `self_improvement` | در حال انجام | proposal ledger خصوصی، migration checksummed، Docker adapter و Sandbox consent HTTP client دارد. | جداسازی کامل UI/Host composition و پذیرش Docker/consent و چرخه proposal روی میزبان هدف. |
+| `storage` | در حال انجام | migration، schema fingerprint، backup/restore engine و API loopback وجود دارد. | اجرای staging واقعی Backup/Restore/Rollback و ثبت شواهد صحت، سازگاری و بازیابی. |
+| `task_runtime` | در حال انجام | صف SQLite خصوصی، lease fencing، checkpoint، mutation lock، HTTP API، external worker و supervisor؛ تست restart و concurrency process نیز اضافه شده‌اند. | پذیرش Windows واقعی و end-to-end، multi-worker soak/crash recovery و اثبات lifecycle مستقل از Host. |
+
+## ۴. دستاوردهای فنی سطح پروژه
+
+موارد زیر در مخزن پیاده‌سازی یا در CI پوشش داده شده‌اند؛ این فهرست به معنی بسته‌شدن تمام gateهای پذیرش نیست:
+
+1. ۱۷ ماژول دارای manifest و ساختار بسته‌بندی هستند.
+2. برای ماژول‌های متعدد DB خصوصی، migration ledger، checksum/schema validation و fail-closed behavior توسعه یافته است.
+3. قراردادهای HTTP نسخه‌دار و file-exchange برای ارتباط برخی ماژول‌ها پیاده‌سازی شده‌اند.
+4. Task Runtime دارای صف پایدار، lease/fencing، checkpoint، mutation guard، external worker و supervisor است.
+5. Storage دارای backup/restore engine و migration validation است.
+6. مسیرهای Ollama/HTTP دارای محدودیت‌های شبکه/transport و تست‌های regression هستند؛ این موارد جایگزین بازبینی مستقل امنیتی نیستند.
+7. تست‌های مستقل Linux/Windows، Browser E2E، CodeQL، Dependency Audit، Module Isolation Audit و Windows storage regressions در CI حفظ شده‌اند.
+8. Change-Based CI برای انتخاب تست‌های متناسب با تغییر و وابستگی‌های مستقیم به کار می‌رود.
+9. PRهای #1055 و #1056 پوشش Task Runtime را در restart policy و هم‌زمانی processها افزایش داده‌اند.
+
+## ۵. موانع و Issues باز
+
+### Issue #52 — بازبینی مستقل امنیتی
+
+باقی‌مانده: بازبینی مستقل مرز loopback-only Ollama و transportهای مرتبط. محدوده بازبینی باید حداقل شامل parsing URL، IPv4/IPv6 loopback، DNS rebinding، redirect/proxy، Origin/Host/Fetch Metadata، SSRF، TLS، byte/time limits، sandbox boundary و secret redaction باشد. نتیجه باید شامل reviewer مستقل، commit دقیق، یافته‌ها و retest باشد. CodeQL و تست‌های خودکار به‌تنهایی این gate را نمی‌بندند.
+
+### Issue #290 — پذیرش کل پروژه و UI
+
+باقی‌مانده: feature-to-test mapping، CI روی exact SHA، browser E2E، دسترس‌پذیری و RTL/LTR، benchmark مدل نسخه‌دار، ارزیابی زنده و داوری انسانی، target-host load/recovery، staging restore/rollback و release gate مستند. پذیرش واقعی Windows/Docker و عملیات میزبان باید جدا از تست CI ثبت شود.
+
+### Autonomous Engineering workflow با صفر Job
+
+در اجرای workflow مستقل `.github/workflows/autonomous-codex-engineering.yml` در سابقه اخیر، GitHub failure با صفر job گزارش کرده است. اجراهای پیشین نیز همین الگو را نشان داده‌اند. علت ریشه‌ای از شواهد موجود قطعی نشده است؛ نباید آن را به خطای کد یا تنظیم مشخصی نسبت داد. بررسی event filters، شرایط workflow و قابلیت اجرا/دسترسی آن باقی است.
+
+### GitHub branch protection
+
+وضعیت enforce شدن Required Status Checks باید از تنظیمات مدیریتی مخزن دوباره راستی‌آزمایی شود. snapshotهای قبلی مقدار `main.protected=false` را گزارش کرده‌اند؛ در این سند ادعای تغییر یا فعال بودن protection مطرح نمی‌شود.
+
+## ۶. سیاست قطعی Change-Based Testing
+
+| نوع تغییر | حداقل تست الزامی |
+|---|---|
+| تغییر یک ماژول | تست‌های همان ماژول، clean-install و وابستگی‌های مستقیم آن |
+| تغییر مشترک یا قرارداد | تست تمام مصرف‌کنندگان متأثر، contract tests و مرزهای integration |
+| تغییر دیتابیس | migration از نسخه‌های پشتیبانی‌شده، schema compatibility/fingerprint، integrity، rollback و integration مرتبط |
+| تغییر امنیتی | regression و تست‌های امنیتی همان مرز؛ CodeQL و Dependency Audit در scope مرتبط |
+| تغییر UI/browser | Browser E2E مرتبط، مسیرهای خطا/بارگذاری و تست‌های accessibility/RTL/LTR مربوط |
+| پذیرش نهایی | Full Test Suite و Full Project Acceptance فقط بعد از استقلال عملیاتی همه ۱۷ ماژول و ادغام آن‌ها در `main` |
+
+- تست‌های مستقل ماژول‌ها در صورت مستقل بودن fixture و منابع می‌توانند موازی اجرا شوند.
+- تست‌های مشترک باید وابستگی‌ها را صریحاً گسترش دهند؛ تستی به‌دلیل سرعت از scope حذف نمی‌شود.
+- مسیرهای ناشناخته یا مشترک باید به‌صورت محافظه‌کارانه scope وسیع‌تری بگیرند.
+- skipped شدن Full Suite تا قبل از تحقق شرط استقلال، سیاست آگاهانه است و نباید به‌عنوان موفقیت Full Suite گزارش شود.
+- **تا زمانی که همه ۱۷ ماژول مستقل و تغییرات آن‌ها در main ادغام نشده‌اند، Full Test Suite اجرا نشود.**
+
+## ۷. معیار پذیرش استقلال هر ماژول
+
+برای تغییر وضعیت هر ماژول از `standalone=false` به `standalone=true`، همه موارد زیر باید با شواهد روی commit دقیق تأیید شوند:
+
+1. نصب تمیز بسته خارج از checkout اصلی و بدون import از Host یا implementation ماژول دیگر.
+2. اجرای API/CLI و lifecycle مستقل؛ startup، shutdown، cancellation، timeout و health.
+3. مالکیت کامل schema، migration ledger، backup/restore/rollback و fail-closed schema validation.
+4. ارتباط با سایر ماژول‌ها فقط از طریق HTTP، CLI/subprocess یا file exchange نسخه‌دار؛ بدون import مستقیم implementation.
+5. مدیریت config، secrets، assets، dependencies و مسیرهای داده در مالکیت بسته.
+6. recovery و concurrency چندپردازشی، lease/fencing و checkpoint در پلتفرم‌های پشتیبانی‌شده.
+7. تست‌های مستقل و integration قراردادها در CI روی exact head و post-merge.
+8. پذیرش عملیاتی میزبان هدف، در موارد نیازمند Windows/Docker/provider، با گزارش قابل بازتولید.
+9. ثبت مالکیت فایل‌ها و نبود boundary violation در Module Isolation Audit.
+
+تکمیل یک تست یا ادغام یک PR، به‌تنهایی برای تأیید استقلال ماژول کافی نیست.
+
+## ۸. ترتیب اجرایی پیشنهادی برای بستن باقیمانده‌ها
+
+1. **Task Runtime:** تکمیل پذیرش multi-worker/Windows و crash/restart عملیاتی با توسعه تست‌های دامنه‌دار؛ PRهای #1055 و #1056 بخشی از پوشش خودکار را فراهم کرده‌اند.
+2. **Storage:** اجرای staging backup/restore/rollback و آزمون integrity روی دیتابیس‌های disposable؛ ثبت نتیجه و محدودیت‌ها.
+3. **Host cutover:** برای هر ماژول، فهرست consumerها، schemaهای legacy، lifecycle callbacks و importهای مستقیم را استخراج و انتقال را به PRهای کوچک تقسیم کنید.
+4. **قراردادها:** هر peer call را به قرارداد نسخه‌دار HTTP/CLI/file exchange تبدیل کنید و تست consumer/provider را هم‌زمان اضافه کنید.
+5. **امنیت:** Issue #52 را به reviewer مستقل بسپارید و تمام یافته‌ها را با regression و retest ببندید.
+6. **UI و کیفیت AI:** gateهای Issue #290 را با شواهد browser، accessibility، benchmark و human adjudication تکمیل کنید.
+7. **پذیرش نهایی:** فقط بعد از تأیید استقلال هر ۱۷ ماژول و ادغام تغییرات در main، Full Test Suite و Full Project Acceptance را اجرا کنید.
+
+## ۹. منابع داخلی برای جزئیات بیشتر
+
+- [PROJECT_STATUS.md](PROJECT_STATUS.md)
+- [PROJECT_STATUS_2026-12-19.fa.md](PROJECT_STATUS_2026-12-19.fa.md)
+- [PROJECT_STATUS_ADDENDUM_2026-12-20_PR1053.fa.md](PROJECT_STATUS_ADDENDUM_2026-12-20_PR1053.fa.md)
+- [ROADMAP_ACCEPTANCE.md](ROADMAP_ACCEPTANCE.md)
+- [ACCEPTANCE_SCORECARD.md](ACCEPTANCE_SCORECARD.md)
+- [ARCHITECTURE.md](ARCHITECTURE.md)
+- [Issue #52 — Security review](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52)
+- [Issue #290 — Project acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
+
+---
+آخرین به‌روزرسانی این snapshot: ۲۰۲۶-۱۲-۲۰. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.

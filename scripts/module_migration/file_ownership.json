@@ -730,6 +730,7 @@
     "tests/test_ui_contrast.py": "host",
     "tests/test_ui_semantics.py": "host",
     "tests/test_usage_metrics.py": "host",
-    "tests/test_web_sources.py": "host"
+    "tests/test_web_sources.py": "host",
+    "docs/PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md": "host"
   }
 }
