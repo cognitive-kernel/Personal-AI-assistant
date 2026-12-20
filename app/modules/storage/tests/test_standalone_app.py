@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import sqlite3
 
+import pytest
+from fastapi import HTTPException, Request
 from fastapi.testclient import TestClient
 
 from storage.api.app import create_app
@@ -68,3 +70,44 @@ def test_storage_manifest_keeps_standalone_disabled_until_all_gates_pass():
     assert 'authentication = "module_owned_loopback_peer_check"' in manifest
     assert "[optional_dependencies.application_databases]" in manifest
     assert "contract_version = 3" in manifest
+
+
+
+def _request_with_client(host):
+    return Request({
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/healthz",
+        "raw_path": b"/healthz",
+        "query_string": b"",
+        "headers": [],
+        "client": (host, 54321) if host is not None else None,
+        "server": ("127.0.0.1", 8013),
+    })
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.2", "::1"])
+def test_storage_loopback_auth_accepts_ipv4_and_ipv6_loopback(host):
+    from storage.api.security import require_loopback_client
+
+    assert require_loopback_client(_request_with_client(host)) is None
+
+
+@pytest.mark.parametrize("host", ["192.168.1.10", "2001:db8::1", "localhost", ""])
+def test_storage_loopback_auth_rejects_non_ip_and_non_loopback_clients(host):
+    from storage.api.security import require_loopback_client
+
+    with pytest.raises(HTTPException) as error:
+        require_loopback_client(_request_with_client(host))
+    assert error.value.status_code == 403
+
+
+def test_storage_loopback_auth_rejects_missing_client():
+    from storage.api.security import require_loopback_client
+
+    with pytest.raises(HTTPException) as error:
+        require_loopback_client(_request_with_client(None))
+    assert error.value.status_code == 403
