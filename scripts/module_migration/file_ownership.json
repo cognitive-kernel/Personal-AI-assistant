@@ -401,6 +401,7 @@
     "docs/operations/REPAIR_LEGACY_REJECTED_CANDIDATES.md": "host",
     "docs/operations/SQLITE_BACKUP_RESTORE.md": "host",
     "docs/PORTABILITY_CONTRACT.md": "host",
+    "docs/PROJECT_AUDIT_AND_REMAINING_WORK_2026-12-20.fa.md": "host",
     "docs/PROJECT_COMPLETION_STATUS_2026-12-15.fa.md": "host",
     "docs/PROJECT_COMPLETION_STATUS_2026-12-16.fa.md": "host",
     "docs/PROJECT_COMPLETION_STATUS_ADDENDUM_2026-12-16_PR977.fa.md": "host",
@@ -411,6 +412,7 @@
     "docs/PROJECT_STATUS_2026-12-19.fa.md": "host",
     "docs/PROJECT_STATUS_ADDENDUM_2026-12-19_PR1048.fa.md": "host",
     "docs/PROJECT_STATUS_ADDENDUM_2026-12-20_PR1053.fa.md": "host",
+    "docs/PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md": "host",
     "docs/PROJECT_STATUS.md": "host",
     "docs/ROADMAP_ACCEPTANCE.md": "host",
     "docs/security/EXTERNAL_REVIEWER_NETWORK_BOUNDARY.md": "host",
@@ -730,7 +732,6 @@
     "tests/test_ui_contrast.py": "host",
     "tests/test_ui_semantics.py": "host",
     "tests/test_usage_metrics.py": "host",
-    "tests/test_web_sources.py": "host",
-    "docs/PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md": "host"
+    "tests/test_web_sources.py": "host"
   }
 }
