@@ -8,7 +8,7 @@
 - آخرین تغییر کد در این snapshot: ادغام PR #1058.
 - تعداد ماژول‌های مستقل از نظر عملیاتی تأییدشده: **۰ از ۱۷**.
 - وضعیت manifestها: هر ۱۷ فایل `app/modules/*/module.toml` مقدار `standalone = false` دارند.
-- در زمان تهیه این سند، فهرست PRهای باز مخزن خالی بود.
+- در snapshot اولیه این سند، فهرست PRهای باز مخزن خالی بود؛ در به‌روزرسانی حاضر PRهای #1058 و #1059 به‌ترتیب ادغام‌شده و در انتظار CI هستند.
 - Issueهای اصلی باز و مرتبط با پذیرش: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
 
 **نتیجه:** پروژه دارای ۱۷ بسته ماژولار، قراردادها، تست‌های مستقل و CI هدفمند است؛ اما استقلال عملیاتی هیچ‌یک از ۱۷ ماژول هنوز به‌طور کامل تأیید نشده است. موفقیت تست clean-install یا اجرای تست مستقل به‌تنهایی اثبات استقلال عملیاتی نیست. این سند ادعای تکمیل ۱۰۰٪ پروژه ندارد.
@@ -58,7 +58,7 @@
 | `sandbox` | در حال انجام | اجرای container محدود، consent/audit، HTTP endpoint، lease/checkpoint client و lifecycle cleanup وجود دارد. | پذیرش Docker واقعی، اثبات recovery و قراردادهای Task Runtime در اجرای عملیاتی. |
 | `self_improvement` | در حال انجام | proposal ledger خصوصی، migration checksummed، Docker adapter و Sandbox consent HTTP client دارد. | جداسازی کامل UI/Host composition و پذیرش Docker/consent و چرخه proposal روی میزبان هدف. |
 | `storage` | در حال انجام | migration، schema fingerprint، backup/restore engine و API loopback وجود دارد. | اجرای staging واقعی Backup/Restore/Rollback و ثبت شواهد صحت، سازگاری و بازیابی. |
-| `task_runtime` | در حال انجام | صف SQLite خصوصی، lease fencing، checkpoint، mutation lock، HTTP API، external worker و supervisor؛ تست restart و concurrency process نیز اضافه شده‌اند. | پذیرش عملیاتی روی میزبان هدف و multi-worker soak طولانی‌مدت، اثبات lifecycle مستقل از Host و بستن تمام integration gates؛ تست خودکار crash/restart بین دو process روی Linux و Windows در PR #1058 موفق است اما به‌تنهایی پذیرش عملیاتی کامل نیست. |
+| `task_runtime` | در حال انجام | صف SQLite خصوصی، lease fencing، checkpoint، mutation lock، HTTP API، external worker و supervisor؛ تست restart policy، claim هم‌زمان چهار process و crash recovery با Supervisor واقعی و دو process سیستم‌عامل در PRهای #1055، #1056 و #1058 اضافه شده‌اند. | multi-worker soak طولانی‌مدت، پذیرش عملیاتی روی میزبان هدف، اثبات lifecycle مستقل از Host و بستن تمام integration gates؛ تست crash/restart خودکار Linux و Windows موفق است اما به‌تنهایی پذیرش عملیاتی کامل نیست. |
 
 ## ۴. دستاوردهای فنی سطح پروژه
 
