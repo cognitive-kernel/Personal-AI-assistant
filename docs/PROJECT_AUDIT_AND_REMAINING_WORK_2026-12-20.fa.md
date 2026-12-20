@@ -33,6 +33,7 @@
 | #1062 | به‌روزرسانی مستندات وضعیت پس از تغییرات Storage |
 | #1063 | افزودن ممیزی اجرایی و فهرست وضعیت/کارهای باقی‌مانده پروژه |
 | #1064 | افزودن تست soak چندپردازه‌ای Task Runtime؛ شش worker مستقل، ۴۸ وظیفه و بررسی تکمیل بدون تکرار؛ اصلاح ثبت مالکیت سند ممیزی |
+| #1065 | به‌روزرسانی همین سند پس از ادغام #1063 و #1064؛ ثبت شواهد تست soak و تفکیک نتایج CI از استقلال عملیاتی |
 
 تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
 
@@ -121,7 +122,7 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 در گزارش‌های بعدی، پیشرفت فقط با شواهد قابل بازبینی تغییر می‌کند: PR ادغام‌شده، commit، تست exact-SHA، وضعیت manifest و مدرک پذیرش. تعداد تست‌های موفق یا تعداد PRها به‌تنهایی درصد تکمیل پروژه را تعیین نمی‌کند.
 
 ---
-آخرین بازبینی این سند: ۲۰۲۶-۱۲-۲۰؛ مبنای main: `337eb8c98325bfb93c34bf13ef1faf50661594e8`.
+آخرین بازبینی این سند: ۲۰۲۶-۱۲-۲۰؛ commit مبنای فنی: `337eb8c98325bfb93c34bf13ef1faf50661594e8`؛ آخرین main هنگام بازبینی: `ad8704e7709d34f990e0982ef5be8626580cff44`.
 
 ## الحاقیه پس از ادغام PR #1064
 
@@ -131,12 +132,14 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - تمام ۱۷ تست ماژول مستقل و ۵ تست Host Composition در workflow مربوط موفق شدند. تست‌های Windows Storage Regression، CodeQL، Browser E2E، Dependency Audit و تست‌های هدفمند workflow اصلی نیز موفق شدند.
 - Full Test Suite ویندوز و Full Project Acceptance عمداً `skipped` ماندند؛ هیچ اجرای کامل پروژه انجام نشده است.
 - وضعیت استقلال عملیاتی بدون تغییر است: صفر از ۱۷ ماژول؛ هر ۱۷ manifest همچنان `standalone = false` هستند.
-- PR باز پس از ادغام: صفر. Issueهای اصلی باز: #52 (بازبینی مستقل امنیتی) و #290 (پذیرش محصول/UI/عملیاتی/کیفیت مدل).
+- PR #1065 نیز با موفقیت در `main` ادغام شد؛ merge commit برابر `ad8704e7709d34f990e0982ef5be8626580cff44` است. در زمان این snapshot هیچ PR بازی وجود ندارد.
+- Issueهای اصلی باز: #52 (بازبینی مستقل امنیتی) و #290 (پذیرش محصول/UI/عملیاتی/کیفیت مدل).
 
 ### شواهد و لینک‌ها
 - PR #1063: https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1063
 - PR #1064: https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1064
-- Commit main: https://github.com/cognitive-kernel/Personal-AI-assistant/commit/337eb8c98325bfb93c34bf13ef1faf50661594e8
+- Commit فنی PR #1064: https://github.com/cognitive-kernel/Personal-AI-assistant/commit/337eb8c98325bfb93c34bf13ef1faf50661594e8
+- Commit ادغام PR #1065 و آخرین main هنگام snapshot: https://github.com/cognitive-kernel/Personal-AI-assistant/commit/ad8704e7709d34f990e0982ef5be8626580cff44
 - Workflow هدفمند: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50629400854
 
 یادآوری: سبز بودن تست‌های ایزوله و ممیزی مرزها جایگزین پذیرش عملیاتی، بازبینی مستقل امنیتی، ارزیابی انسانی مدل و اثبات استقلال end-to-end نیست.
