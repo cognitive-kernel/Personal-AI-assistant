@@ -51,6 +51,16 @@ def test_platform_adapters_migration_checksum_is_enforced(tmp_path, monkeypatch)
         )),))
 
 
+def test_platform_adapters_rejects_applied_schema_when_package_has_no_migrations(tmp_path, monkeypatch):
+    monkeypatch.setenv("PLATFORM_ADAPTERS_DB_PATH", str(tmp_path / "future-schema.sqlite3"))
+    initialize_store((Migration(1, "platform_adapters-initial", (
+        "CREATE TABLE module_probe (id INTEGER PRIMARY KEY)",
+    )),))
+
+    with pytest.raises(ModuleDatabaseError, match="newer than this module package"):
+        initialize_store()
+
+
 def test_platform_adapters_default_path_is_module_scoped(monkeypatch):
     monkeypatch.delenv("PLATFORM_ADAPTERS_DB_PATH", raising=False)
     assert database_path().name == "platform_adapters.sqlite3"
