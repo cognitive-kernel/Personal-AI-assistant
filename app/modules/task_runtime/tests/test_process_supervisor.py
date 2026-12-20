@@ -165,6 +165,40 @@ def test_supervisor_restarts_unhealthy_process_and_reaps_every_child():
     assert all(process.poll() is not None for process in processes)
 
 
+def test_supervisor_treats_zero_restart_budget_as_unlimited_with_bounded_backoff():
+    stop_event = threading.Event()
+    spawned = []
+    delays = []
+
+    class ExitedChild:
+        def poll(self):
+            return 1
+
+    def spawn(_command):
+        child = ExitedChild()
+        spawned.append(child)
+        return child
+
+    def wait(delay):
+        delays.append(delay)
+        if len(delays) == 3:
+            stop_event.set()
+        return stop_event.is_set()
+
+    result = supervisor.run_supervisor(
+        _config(max_restarts=0),
+        command=[sys.executable, "-c", "raise SystemExit(1)"],
+        popen_factory=spawn,
+        health_probe=lambda _config: False,
+        stop_event=stop_event,
+        wait=wait,
+    )
+
+    assert result == 0
+    assert len(spawned) == 3
+    assert delays == [0.1, 0.2, 0.2]
+
+
 def test_supervisor_stops_child_when_shutdown_is_requested():
     stop_event = threading.Event()
 
