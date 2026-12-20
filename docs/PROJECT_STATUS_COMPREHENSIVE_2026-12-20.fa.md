@@ -4,12 +4,12 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه مبنا: `main`
-- commit مبنای ممیزی فنی: `2aff5bc83ce1b8756993ddad2a5556decd54d4e5` (پیش از ادغام به‌روزرسانی مستندات).
-- آخرین commit شاخه `main` هنگام این بازبینی: `bad4791e4496ae670e9408358cb8f505f51d9e05`.
-- آخرین تغییر کد ثبت‌شده در این سند: ادغام PR #1058؛ PR #1059 فقط مستندات را اصلاح کرده است.
+- commit مبنای ممیزی فنی اولیه: `2aff5bc83ce1b8756993ddad2a5556decd54d4e5`.
+- آخرین commit شاخه `main` در این بازبینی: `2bd83d58377ecb7f4899264585474b131a41b3af`.
+- PR #1059، #1060 و #1061 ادغام شده‌اند؛ #1060 ویرایش مستندات و #1061 افزودن تست مرز احراز هویت Loopback در Storage بوده‌اند.
 - تعداد ماژول‌های مستقل از نظر عملیاتی تأییدشده: **۰ از ۱۷**.
 - وضعیت manifestها: هر ۱۷ فایل `app/modules/*/module.toml` مقدار `standalone = false` دارند.
-- PR #1058 و PR #1059 هر دو ادغام شده‌اند؛ PR #1059 با merge commit `bad4791e4496ae670e9408358cb8f505f51d9e05` سند وضعیت را به‌روزرسانی کرد. در زمان این بازبینی PR باز دیگری مشاهده نشد.
+- PRهای #1058، #1059، #1060 و #1061 ادغام شده‌اند. PR #1061 با merge commit `2bd83d58377ecb7f4899264585474b131a41b3af` تست‌های loopback را به Storage افزود. در زمان بازبینی هیچ PR بازی مشاهده نشد.
 - Issueهای اصلی باز و مرتبط با پذیرش: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
 
 **نتیجه:** پروژه دارای ۱۷ بسته ماژولار، قراردادها، تست‌های مستقل و CI هدفمند است؛ اما استقلال عملیاتی هیچ‌یک از ۱۷ ماژول هنوز به‌طور کامل تأیید نشده است. موفقیت تست clean-install یا اجرای تست مستقل به‌تنهایی اثبات استقلال عملیاتی نیست. این سند ادعای تکمیل ۱۰۰٪ پروژه ندارد.
@@ -22,6 +22,8 @@
 | #1055 | ادغام‌شده | تست deterministic برای قرارداد `max_restarts=0` در Task Runtime؛ backoff محدود و توقف مرتب بررسی می‌شود. همچنین مالکیت فایل سند قبلی در registry ثبت شد. Merge commit: `819e6959f507c62e26891704dd260478d75830b6`. |
 | #1056 | ادغام‌شده | تست چندپردازشی با چهار process از نوع `spawn` که هم‌زمان چهار task متمایز را از صف SQLite مشترک claim می‌کنند؛ یکتایی task ID، lease epoch معتبر، خطای process و timeout بررسی می‌شوند. فقط تست اضافه شده و production code یا schema تغییر نکرده است. Merge commit: `8f2bf2dcf6820e330ff2d54855c2c0b2281f7d37`. |
 | #1058 | ادغام‌شده | تست end-to-end بازیابی crash با Supervisor واقعی و دو فرایند سیستم‌عامل: claim و checkpoint پایدار، خروج ناگهانی worker اول، restart، reclaim پس از انقضای lease، تداوم checkpoint، افزایش lease epoch، ثبت evidence و shutdown/reap مرتب. فقط تست اضافه شده و production code یا schema تغییر نکرده است. Merge commit: `2aff5bc83ce1b8756993ddad2a5556decd54d4e5`. |
+| #1060 | ادغام‌شده | اصلاح snapshot مستندات و تفکیک قابلیت‌های موجود Storage از پذیرش عملیاتی باقی‌مانده. Merge commit: `a72dd5e920fbac261f7b1ba7e95aa7b438287e64`. |
+| #1061 | ادغام‌شده | افزودن تست مرز امنیتی Storage: پذیرش IPv4/IPv6 loopback و رد peerهای غیر loopback، hostname/non-IP و peer مفقود با HTTP 403. فقط تست تغییر کرد؛ کد اجرایی و Schema تغییر نکرد. Merge commit: `2bd83d58377ecb7f4899264585474b131a41b3af`. |
 
 ### CI مربوط به PR #1058
 
@@ -32,6 +34,7 @@
 - Legacy schema registry Host orchestration: موفق؛ ماژول‌های Host composition که در این تغییر متأثر نبودند skipped شدند.
 - Tests، Windows storage regressions، dashboard browser smoke، CodeQL، audit و pip-audit: موفق.
 - تست مستقل Task Runtime، چهار ماژول/قرارداد انتخاب‌شده و تست crash recovery end-to-end: موفق.
+- PR #1061: Storage isolated، clean-install Linux/Windows، Windows Storage regressions، CodeQL، audit و pip-audit موفق؛ تست‌های Full Test Suite و Full Project Acceptance skipped ماندند.
 - Full Test Suite ویندوز و Full Project Acceptance: عمداً skipped.
 - تمام checkهای PR #1058 روی head دقیق بالا پیش از ادغام به وضعیت نهایی success یا skipped مجاز رسیدند.
 
@@ -148,4 +151,4 @@
 - [Issue #290 — Project acceptance](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290)
 
 ---
-آخرین بازبینی: ۲۰۲۶-۱۲-۲۰. مبنای ممیزی فنی `2aff5bc83ce1b8756993ddad2a5556decd54d4e5` و آخرین main بررسی‌شده `bad4791e4496ae670e9408358cb8f505f51d9e05` است. PRهای #1058 و #1059 ادغام شده‌اند. وضعیت پذیرش عملیاتی Storage و سایر ماژول‌ها همچنان باز است. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.
+آخرین بازبینی: ۲۰۲۶-۱۲-۲۰. آخرین main بررسی‌شده `2bd83d58377ecb7f4899264585474b131a41b3af` است. PRهای #1058، #1059، #1060 و #1061 ادغام شده‌اند. استقلال عملیاتی همچنان ۰ از ۱۷ است و پذیرش عملیاتی Storage و سایر ماژول‌ها باز است. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.
