@@ -4,9 +4,9 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit مشاهده‌شده: `bb141e8fe354c5c0fd5da22206fadd6ca52e1ba7`
+- آخرین commit مشاهده‌شده: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۷۹ ورودی؛ شامل ۱۷ بسته ماژولار و ۳۳ workflow در `.github/workflows`.
-- PR باز: صفر.
+- PR باز: صفر (در زمان بازبینی پس از ادغام #1064).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
 - استقلال عملیاتی تأییدشده: **۰ از ۱۷**.
 - تمام ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` هستند.
@@ -31,6 +31,8 @@
 | #1060 | اصلاح snapshot مستندات Storage و تفکیک قابلیت از پذیرش عملیاتی |
 | #1061 | تست مرز loopback authentication در Storage؛ پذیرش IPv4/IPv6 loopback و رد peer غیرمجاز |
 | #1062 | به‌روزرسانی مستندات وضعیت پس از تغییرات Storage |
+| #1063 | افزودن ممیزی اجرایی و فهرست وضعیت/کارهای باقی‌مانده پروژه |
+| #1064 | افزودن تست soak چندپردازه‌ای Task Runtime؛ شش worker مستقل، ۴۸ وظیفه و بررسی تکمیل بدون تکرار؛ اصلاح ثبت مالکیت سند ممیزی |
 
 تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
 
@@ -54,7 +56,7 @@
 | sandbox | در حال انجام | اجرای container محدود، consent/audit، lease/checkpoint و cleanup | پذیرش Docker واقعی و recovery عملیاتی |
 | self_improvement | در حال انجام | proposal ledger، migration، Docker adapter و Sandbox consent client | جداسازی UI/Host و پذیرش Docker/consent |
 | storage | در حال انجام | migration/fingerprint، backup چهار DB، hash/integrity، loopback API و restore staging | تست عملیاتی روی DBهای disposable، concurrent-write/failure injection، retention/cleanup و تمرین cutover/rollback |
-| task_runtime | در حال انجام | SQLite queue، lease/fencing، checkpoint، API، external worker و supervisor؛ تست restart/concurrency/crash recovery | multi-worker soak، پذیرش میزبان هدف، lifecycle مستقل از Host و بستن integration gates |
+| task_runtime | در حال انجام | SQLite queue، lease/fencing، checkpoint، API، external worker و supervisor؛ تست restart/concurrency/crash recovery | پذیرش میزبان هدف، lifecycle مستقل از Host و بستن integration gates؛ تست شش worker/۴۸ وظیفه در CI روی Windows و Linux ادغام شده است |
 
 **نتیجه ماتریس:** ۱۷ مورد در حال انجام؛ صفر مورد با استقلال عملیاتی تأییدشده؛ هیچ موردی نباید به‌عنوان ۱۰۰٪ تکمیل‌شده گزارش شود.
 
@@ -119,4 +121,22 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 در گزارش‌های بعدی، پیشرفت فقط با شواهد قابل بازبینی تغییر می‌کند: PR ادغام‌شده، commit، تست exact-SHA، وضعیت manifest و مدرک پذیرش. تعداد تست‌های موفق یا تعداد PRها به‌تنهایی درصد تکمیل پروژه را تعیین نمی‌کند.
 
 ---
-آخرین بازبینی این سند: ۲۰۲۶-۱۲-۲۰؛ مبنای main: `bb141e8fe354c5c0fd5da22206fadd6ca52e1ba7`.
+آخرین بازبینی این سند: ۲۰۲۶-۱۲-۲۰؛ مبنای main: `337eb8c98325bfb93c34bf13ef1faf50661594e8`.
+
+## الحاقیه پس از ادغام PR #1064
+
+- PR #1063 (مستند ممیزی اجرایی) و PR #1064 در `main` ادغام شده‌اند.
+- تست جدید `app/modules/task_runtime/tests/test_process_soak.py` شش پردازه مستقل `spawn` را روی یک SQLite queue اجرا می‌کند؛ ۴۸ وظیفه باید دقیقاً یک‌بار claim و تکمیل شوند. تست مستقل Task Runtime روی Windows و Linux موفق شد.
+- در exact head مربوط به PR #1064، Module Isolation Audit موفق بود: صفر فایل بدون مالک، صفر import edge بین ماژول‌ها، صفر legacy module-to-host edge و صفر boundary violation؛ این نتیجه صرفاً ممیزی ایستا است و به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+- تمام ۱۷ تست ماژول مستقل و ۵ تست Host Composition در workflow مربوط موفق شدند. تست‌های Windows Storage Regression، CodeQL، Browser E2E، Dependency Audit و تست‌های هدفمند workflow اصلی نیز موفق شدند.
+- Full Test Suite ویندوز و Full Project Acceptance عمداً `skipped` ماندند؛ هیچ اجرای کامل پروژه انجام نشده است.
+- وضعیت استقلال عملیاتی بدون تغییر است: صفر از ۱۷ ماژول؛ هر ۱۷ manifest همچنان `standalone = false` هستند.
+- PR باز پس از ادغام: صفر. Issueهای اصلی باز: #52 (بازبینی مستقل امنیتی) و #290 (پذیرش محصول/UI/عملیاتی/کیفیت مدل).
+
+### شواهد و لینک‌ها
+- PR #1063: https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1063
+- PR #1064: https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1064
+- Commit main: https://github.com/cognitive-kernel/Personal-AI-assistant/commit/337eb8c98325bfb93c34bf13ef1faf50661594e8
+- Workflow هدفمند: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50629400854
+
+یادآوری: سبز بودن تست‌های ایزوله و ممیزی مرزها جایگزین پذیرش عملیاتی، بازبینی مستقل امنیتی، ارزیابی انسانی مدل و اثبات استقلال end-to-end نیست.
