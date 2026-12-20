@@ -111,3 +111,141 @@ def test_abrupt_external_process_exit_recovers_checkpoint_and_fences_old_worker(
             {"phase": "stale-write"},
             lease_epoch=old_epoch,
         )
+
+
+def test_process_supervisor_restarts_crashed_worker_and_recovers_persisted_checkpoint(
+    tmp_path, monkeypatch
+):
+    """Exercise the real supervisor, OS child processes, SQLite lease expiry and recovery."""
+    import json
+    import sys
+    import threading
+    import textwrap
+
+    from task_runtime.scripts import supervisor
+
+    database_path = str(tmp_path / "supervised-recovery.sqlite3")
+    lock_path = str(tmp_path / "supervised-recovery.lock")
+    marker_path = tmp_path / "first-worker-crashed.json"
+    evidence_path = tmp_path / "recovered-worker.json"
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", database_path)
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", lock_path)
+    initialize_task_store()
+    task = create_task(
+        "research.supervised-recovery",
+        {"question": "recover after supervised process crash"},
+        max_attempts=2,
+    )
+
+    worker_script = tmp_path / "crash_then_recover_worker.py"
+    worker_script.write_text(
+        textwrap.dedent(
+            """
+            import json
+            import os
+            import sys
+            import time
+            from pathlib import Path
+
+            database_path, lock_path, task_id, marker_path, evidence_path = sys.argv[1:]
+            os.environ["TASK_RUNTIME_DB_PATH"] = database_path
+            os.environ["TASK_RUNTIME_LOCK_PATH"] = lock_path
+
+            from task_runtime import claim_next_task, initialize_task_store, save_checkpoint
+
+            initialize_task_store()
+            marker = Path(marker_path)
+            if not marker.exists():
+                claimed = claim_next_task("supervised-worker-before-crash", lease_seconds=1)
+                if claimed is None or claimed["id"] != int(task_id):
+                    os._exit(71)
+                save_checkpoint(
+                    int(task_id),
+                    "supervised-worker-before-crash",
+                    {"phase": "recoverable", "cursor": 7},
+                    lease_epoch=claimed["lease_epoch"],
+                )
+                marker.write_text(
+                    json.dumps({"lease_epoch": claimed["lease_epoch"]}),
+                    encoding="utf-8",
+                )
+                os._exit(23)
+
+            time.sleep(1.5)
+            recovered = claim_next_task("supervised-worker-after-restart", lease_seconds=30)
+            if (
+                recovered is None
+                or recovered["id"] != int(task_id)
+                or recovered["attempts"] != 2
+                or recovered["checkpoint"] != {"phase": "recoverable", "cursor": 7}
+            ):
+                os._exit(72)
+            old_epoch = json.loads(marker.read_text(encoding="utf-8"))["lease_epoch"]
+            if recovered["lease_epoch"] <= old_epoch:
+                os._exit(73)
+            Path(evidence_path).write_text(
+                json.dumps(
+                    {
+                        "task_id": recovered["id"],
+                        "attempts": recovered["attempts"],
+                        "lease_owner": recovered["lease_owner"],
+                        "lease_epoch": recovered["lease_epoch"],
+                        "old_lease_epoch": old_epoch,
+                        "checkpoint": recovered["checkpoint"],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            time.sleep(30)
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    stop_event = threading.Event()
+    config = supervisor.SupervisorConfig(
+        host="127.0.0.1",
+        port=8081,
+        probe_interval=0.1,
+        startup_timeout=8.0,
+        shutdown_timeout=2.0,
+        restart_initial_delay=0.1,
+        restart_max_delay=0.2,
+        max_restarts=2,
+        failure_threshold=2,
+    )
+
+    def health_probe(_config):
+        if evidence_path.exists():
+            stop_event.set()
+            return True
+        return False
+
+    result = supervisor.run_supervisor(
+        config,
+        command=[
+            sys.executable,
+            str(worker_script),
+            database_path,
+            lock_path,
+            str(task["id"]),
+            str(marker_path),
+            str(evidence_path),
+        ],
+        health_probe=health_probe,
+        stop_event=stop_event,
+    )
+
+    assert result == 0
+    assert marker_path.exists(), "The first OS process did not reach its crash point."
+    assert evidence_path.exists(), "The restarted OS process did not recover the task."
+    evidence = json.loads(evidence_path.read_text(encoding="utf-8"))
+    assert evidence["task_id"] == task["id"]
+    assert evidence["attempts"] == 2
+    assert evidence["lease_owner"] == "supervised-worker-after-restart"
+    assert evidence["lease_epoch"] > evidence["old_lease_epoch"]
+    assert evidence["checkpoint"] == {"phase": "recoverable", "cursor": 7}
+    persisted = get_task(task["id"])
+    assert persisted is not None
+    assert persisted["lease_owner"] == "supervised-worker-after-restart"
+    assert persisted["lease_epoch"] == evidence["lease_epoch"]
