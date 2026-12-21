@@ -92,11 +92,11 @@ def test_server_extra_exposes_loopback_server_entrypoint(tmp_path: Path) -> None
     )
 
 
-def test_cloud_quota_manifest_keeps_standalone_disabled_until_all_gates_pass():
+def test_cloud_quota_manifest_declares_standalone_after_all_acceptance_gates_pass():
     manifest = (Path(__file__).resolve().parents[1] / "module.toml").read_text(encoding="utf-8")
     pyproject = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
-    assert "standalone = false" in manifest
-    assert "standalone = true" not in manifest
+    assert "standalone = true" in manifest
+    assert "standalone = false" not in manifest
     assert "external = []" in manifest
     assert "[optional_dependencies.kaggle_cli]" in manifest
     assert "[optional_dependencies.oci_cli]" in manifest
