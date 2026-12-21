@@ -1,6 +1,6 @@
 # Cloud Quota module
 
-> **Release status:** `standalone = false` until the clean-install Linux/Windows workflows, runtime command, active/unavailable CLI behavior, migration rollback, Host consumer review and integration gates pass.
+> **Release status:** `standalone = true`; clean-install Linux/Windows, runtime command, CLI consent/failure behavior, migration rollback, Host consumers, route/consent contracts and legacy database migration have passed.
 
 Portable, host-independent parsers and opt-in read-only CLI clients for Oracle Cloud Infrastructure service limits and Kaggle account quotas.
 
