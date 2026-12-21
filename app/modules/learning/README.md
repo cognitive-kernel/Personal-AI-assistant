@@ -1,6 +1,6 @@
 # Learning module
 
-A portable Learning package containing its built-in curriculum catalog and deterministic curriculum expansion, deterministic rubric scoring, Persian/Arabic normalization, advisory semantic assessment review, retained-knowledge access contracts, and module-owned persistence.
+**Release status: `standalone = true`.** A portable Learning package containing its built-in curriculum catalog and deterministic curriculum expansion, deterministic rubric scoring, Persian/Arabic normalization, advisory semantic assessment review, retained-knowledge access contracts, and module-owned persistence.
 
 ## Package layout
 
@@ -44,7 +44,7 @@ The module's package tests run in an isolated environment with only Learning dep
 
 ## Recommendation service ownership
 
-The deterministic, non-autonomous recommendation policy lives in `application/recommendations.py`. Semantic review evidence and path/topic/job records are read through Learning-owned services and its private database. The Host adapter is a compatibility alias only. `standalone=false` remains until all optional-service and clean-copy acceptance tests pass.
+The deterministic, non-autonomous recommendation policy lives in `application/recommendations.py`. Semantic review evidence and path/topic/job records are read through Learning-owned services and its private database. The Host adapter is a compatibility alias only. `standalone=true` is accepted after Linux/Windows clean-install, module-owned tests, Host consumer and migration integration, and dependency-boundary checks pass.
 
 
 ## Browser learning worker ownership
