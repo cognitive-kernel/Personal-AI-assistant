@@ -164,6 +164,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+          python -m pip install -e app/modules/task_runtime
       - name: Verify queue, API, worker lifecycle, lease fencing and Host facade
         run: python -m pytest -q tests/test_task_runtime.py tests/test_task_manager.py tests/test_task_worker.py tests/test_task_routes.py tests/test_task_lease_fencing.py tests/test_task_mutation_guard.py tests/test_host_task_manager_facade.py tests/test_external_worker_service.py
       - name: Verify direct Learning, Research, Programming, Sandbox and Experience task consumers
