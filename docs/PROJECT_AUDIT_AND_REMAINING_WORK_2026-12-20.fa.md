@@ -4,13 +4,13 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit شاخه `main` در زمان این snapshot: `ad8704e7709d34f990e0982ef5be8626580cff44` (ادغام PR #1065).
+- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `806455313c315a802eec1a32788edd71664a921f` (ادغام PR #1096).
 - commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
 - PR باز: صفر (پس از ادغام PR #1065).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
-- استقلال عملیاتی تأییدشده: **۰ از ۱۷**.
-- تمام ۱۷ فایل `app/modules/*/module.toml` همچنان `standalone = false` هستند.
+- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۳ از ۱۷**.
+- از ۱۷ فایل manifest، تعداد ۱۳ مورد `standalone = true` و چهار مورد `standalone = false` هستند.
 
 این سند snapshot ممیزی را به آخرین main متصل می‌کند. جزئیات معماری و موانع هر ماژول در [گزارش جامع پروژه](PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md)، [نقشه وابستگی‌ها](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md) و [چک‌لیست استقلال](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) نگهداری می‌شوند.
 
@@ -35,6 +35,8 @@
 | #1063 | افزودن ممیزی اجرایی و فهرست وضعیت/کارهای باقی‌مانده پروژه |
 | #1064 | افزودن تست soak چندپردازه‌ای Task Runtime؛ شش worker مستقل، ۴۸ وظیفه و بررسی تکمیل بدون تکرار؛ اصلاح ثبت مالکیت سند ممیزی |
 | #1065 | به‌روزرسانی همین سند پس از ادغام #1063 و #1064؛ ثبت شواهد تست soak و تفکیک نتایج CI از استقلال عملیاتی |
+| #1091 | پذیرش مستقل Chat پس از تست‌های clean-install و مصرف‌کنندگان Host؛ ادغام در main |
+| #1096 | تکمیل Knowledge: انتقال و بازنشست legacy factual tables از Learning، اعتبارسنجی row-count، backup و retry؛ ادغام در main |
 
 تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
 
@@ -44,11 +46,11 @@
 |---|---|---|---|
 | ai_learning | در حال انجام | API، بسته، SQLite خصوصی، migration و اعتبارسنجی منبع | Host/legacy schema cutover، browser/worker recovery، پذیرش عملیاتی و بررسی امنیت |
 | autonomous_engineering | در حال انجام | route/API ماژولی، broker، state store، قفل بین‌پردازه‌ای و checkpoint | انتقال کامل orchestration و lifecycle از Host، recovery میزبان واقعی و بررسی workflow صفر-job |
-| chat | در حال انجام | بسته، storage خصوصی و migration checksummed | مالکیت کامل conversation schema و حذف Host coupling |
+| chat | انجام‌شده | بسته مستقل، storage خصوصی، migration checksummed و تست مصرف‌کنندگان Host؛ PR #1091 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ پذیرش استقلال انجام شده است |
 | cloud_quota | در حال انجام | API، DB خصوصی، consent/audit و CLIهای اختیاری | انتقال Host consumers، پذیرش CLI و قراردادهای integration |
 | cloud_resources | در حال انجام | DB خصوصی، migration و قراردادهای HTTP | انتقال Host consumers و اثبات peer contracts |
 | experience | در حال انجام | version/snapshot/rollback، consent و قراردادهای نسخه‌دار | جداسازی route/DB در Host و پذیرش peer/lifecycle |
-| knowledge | در حال انجام | retrieval، source pipeline، claim/evidence و schema خصوصی | legacy data cutover، legacy factual-table cutover، cleanup migration و rollback verification |
+| knowledge | انجام‌شده | schema خصوصی، انتقال factual data، row-count validation، backup قابل rollback و حذف legacy factual tables پس از انتقال؛ PR #1096 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ پذیرش استقلال انجام شده است |
 | learning | در حال انجام | DB خصوصی، curriculum، review، budget، lease و قراردادها | legacy schema cutover، fencing تمام handlerها و reviewer contract |
 | llm_runtime | در حال انجام | provider transport محدودشده، Ollama/OpenAI-compatible و telemetry | provider integration مستقل، compatibility adapters و بررسی امنیت/پذیرش زنده |
 | platform_adapters | در حال انجام | adapterهای پلتفرم و تست Linux/Windows/PowerShell؛ fail-closed schema fix | consumer compatibility و پذیرش واقعی Windows |
@@ -60,7 +62,7 @@
 | storage | در حال انجام | migration/fingerprint، backup چهار DB، hash/integrity، loopback API و restore staging | تست عملیاتی روی DBهای disposable، concurrent-write/failure injection، retention/cleanup و تمرین cutover/rollback |
 | task_runtime | در حال انجام | SQLite queue، lease/fencing، checkpoint، API، external worker و supervisor؛ تست restart/concurrency/crash recovery | پذیرش میزبان هدف، lifecycle مستقل از Host و بستن integration gates؛ تست شش worker/۴۸ وظیفه در CI روی Windows و Linux ادغام شده است |
 
-**نتیجه ماتریس:** ۱۷ مورد در حال انجام؛ صفر مورد با استقلال عملیاتی تأییدشده؛ هیچ موردی نباید به‌عنوان ۱۰۰٪ تکمیل‌شده گزارش شود.
+**نتیجه ماتریس در آخرین بررسی:** ۱۳ ماژول مستقل و ادغام‌شده؛ چهار ماژول باقی‌مانده: `ai_learning`، `autonomous_engineering`، `learning` و `research`.
 
 ## وضعیت تست و CI
 
@@ -429,3 +431,15 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - [ ] Knowledge هنوز `standalone = false` است؛ legacy factual tables در Learning برای rollback باقی‌اند و باید cutover/cleanup migration نسخه‌دار با حفظ rollback و تطبیق داده‌ها تکمیل شود.
 - [ ] شمار مستقل‌ها بدون تغییر: **۱۲/۱۷**. پنج ماژول باقیمانده: ai_learning، autonomous_engineering، knowledge، learning و research.
 - [ ] Full Test Suite و Full Project Acceptance همچنان تا ۱۷/۱۷ اجرا نمی‌شوند.
+
+
+## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱، پس از PR #1096
+
+- مبنای main: `806455313c315a802eec1a32788edd71664a921f`.
+- PR #1091، پذیرش Chat، ادغام شد: `10ae8e02f9615965a58dff4cec9765d7d4110c47`.
+- PR #1096، پذیرش Knowledge و انتقال/پاک‌سازی legacy factual schema، ادغام شد: `806455313c315a802eec1a32788edd71664a921f`.
+- شمارش مستقیم manifestها: **۱۳/۱۷ مستقل و ادغام‌شده**.
+- چهار ماژول باقی‌مانده: `ai_learning`، `autonomous_engineering`، `learning` و `research`.
+- تست‌های هدفمند Knowledge، مصرف‌کنندگان مستقیم، migration/rollback، Module Isolation Audit، Dependency Audit، CodeQL، Windows storage regressions و dashboard smoke موفق شدند.
+- Full Test Suite و Full Project Acceptance اجرا نشدند؛ طبق سیاست تا ۱۷/۱۷ deferred می‌مانند.
+- گام بعدی: تکمیل واقعی ماژول بعدی بر اساس موانع اجرایی و dependency graph، نه صرفاً تغییر manifest.
