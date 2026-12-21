@@ -1,6 +1,6 @@
 # Sandbox runner module
 
-> **Release status:** `standalone = false` until the clean-install Linux/Windows workflows, Host consumer review, task-runtime contract review, and full integration gates pass.
+> **Release status:** `standalone = true`; clean-install Linux/Windows, Host route/task/consumer contracts, consent/legacy schema checks, and real-Docker isolation integration have passed.
 
 Portable bounded container execution, consent persistence/audit history, task-handler factory and versioned HTTP boundary. The runner uses digest-pinned images, no network, read-only source mounts where applicable, bounded stdin/output/timeouts, and fails closed when Docker is unavailable. It never falls back to host execution.
 
