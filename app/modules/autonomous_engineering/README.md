@@ -18,15 +18,17 @@ Former root import paths remain compatibility aliases; implementations live in t
 
 Run `python -m pip install .` from this directory. The package requires `pydantic>=2` and `psutil>=5.9`; the optional `http` extra adds FastAPI. Import from `engineering_module`.
 
-## Current migration boundary
+## Standalone acceptance
 
-This is not yet the full Autonomous Engineering module. Core state-directory policy, broker protocol/server, broker provisioning and health verification, checkpoint/dispatch/execution locks, state store, native migration/recovery, and native runner/transport now live inside this package. The Autonomous Engineering HTML/CSS/JavaScript bundle is owned by `assets/ui/` and is served by a thin Host mount only when the main dashboard menu opens `/autonomous-engineering`. High-level orchestration, GitHub/Codex integrations, the remaining Ollama runtime operations, and Host lifecycle wiring still need to move behind module-owned ports before this package can be marked standalone. Ollama status diagnostics and model-pull orchestration are now module-owned; the Host injects only its configured endpoint provider.
+**Release status: `standalone = true`.** The package owns its orchestration, workflow and PR preflight, GitHub/Codex adapters, run diagnostics/history, pending-task lifecycle, durable broker/state store, native migration/recovery, Ollama status/model-pull services, API routes, and UI assets. The Host is a composition adapter only: it mounts the public router/UI, supplies explicit status providers and broker setup, and registers the versioned task-execution endpoint from `module.toml`. Task execution is dispatched over the Task Runtime HTTP contract; Host does not inject TaskContext or business-logic callbacks into the module.
+
+The module package has passed isolated clean-install and owned tests on Linux/Windows, Host router/bootstrap and lifecycle integration tests on Linux/Windows, and the repository module/dependency/security audits.
 
 The package owns its SQLite path through `AUTONOMOUS_ENGINEERING_DB_PATH` (default: `~/.autonomous-engineering/autonomous_engineering.sqlite3`). Its local adapter owns connection lifecycle, transactions, checksummed migration history, and fail-closed schema validation. It does not import the Storage module or Host database code.
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.build_autonomous_engineering_router`. The route factory receives facade, authentication, and broker-setup ports explicitly; the package does not import the Host facade or broker implementation.
+Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.build_autonomous_engineering_router`. The route factory receives a dependency resolver, authentication, status providers, and broker-setup ports explicitly; the package does not import the Host facade or broker implementation.
 
 ## Tests
 
