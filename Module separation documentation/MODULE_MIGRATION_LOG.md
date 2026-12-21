@@ -230,3 +230,14 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - [x] شمار ماژول‌های مستقل و ادغام‌شده به **۱۲/۱۷** رسید.
 - [ ] پنج ماژول باقیمانده: ai_learning، autonomous_engineering، knowledge، learning و research.
 - [ ] Full Test Suite اجرا نشد و تا ۱۷/۱۷ deferred می‌ماند.
+
+
+### 2026-12-21 — Knowledge owner-side factual write fencing / PR #1094
+
+- [x] Learning now forwards task ID, worker ID, lease epoch, expected task type, and expected payload over the versioned Knowledge persistence contract.
+- [x] Knowledge owns the factual-write transaction and performs the final Task Runtime lease check before the transaction commits; lease loss rolls back the Knowledge transaction.
+- [x] Removed Learning's separate-database transaction as a proxy guard for the Knowledge commit.
+- [x] Knowledge and Learning clean-install tests passed on Linux/Windows; Learning Host integration, legacy schema registry Host orchestration, Module Isolation Audit, dashboard smoke, Dependency Audit, and CodeQL passed.
+- [x] PR #1094 merged to main; merge SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
+- [ ] Knowledge remains `standalone = false`: legacy factual tables remain in Learning as rollback data; a versioned cleanup/cutover migration and rollback verification remain.
+- [ ] Module count remains ۱۲/۱۷; Full Test Suite remains deferred until all 17 modules are independent and merged.
