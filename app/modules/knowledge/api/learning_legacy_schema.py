@@ -376,21 +376,24 @@ LEGACY_MIGRATIONS = (
 
 
 )
-LEGACY_MIGRATIONS = tuple(sorted(LEGACY_MIGRATIONS, key=lambda item: item[0])
-    (
-        60,
-        "knowledge-factual-legacy-learning-cutover",
+LEGACY_MIGRATIONS = tuple(sorted(
+    LEGACY_MIGRATIONS + (
         (
-            "DROP TABLE IF EXISTS factual_source_checks",
-            "DROP TABLE IF EXISTS factual_oracle_reviews",
-            "DROP TABLE IF EXISTS factual_knowledge_manual_reviews",
-            "DROP TABLE IF EXISTS factual_knowledge_review_events",
-            "DROP TABLE IF EXISTS factual_claim_revisions",
-            "DROP TABLE IF EXISTS knowledge_relations",
-            "DROP TABLE IF EXISTS factual_tests",
-            "DROP TABLE IF EXISTS factual_evidence",
-            "DROP TABLE IF EXISTS factual_review_cache",
-            "DROP TABLE IF EXISTS factual_knowledge",
+            60,
+            "knowledge-factual-legacy-learning-cutover",
+            (
+                "DROP TABLE IF EXISTS factual_source_checks",
+                "DROP TABLE IF EXISTS factual_oracle_reviews",
+                "DROP TABLE IF EXISTS factual_knowledge_manual_reviews",
+                "DROP TABLE IF EXISTS factual_knowledge_review_events",
+                "DROP TABLE IF EXISTS factual_claim_revisions",
+                "DROP TABLE IF EXISTS knowledge_relations",
+                "DROP TABLE IF EXISTS factual_tests",
+                "DROP TABLE IF EXISTS factual_evidence",
+                "DROP TABLE IF EXISTS factual_review_cache",
+                "DROP TABLE IF EXISTS factual_knowledge",
+            ),
         ),
     ),
-)
+    key=lambda item: item[0],
+))
