@@ -14,8 +14,8 @@
 - Optional extras: `hardware`, `http`, `server`, `test`
 - API contract: `/api/llm/v1`, version 1
 - Private database: SQLite schema version 1; table `model_usage_events`
-- وضعیت پذیرش: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`
-- `standalone=false` تا تکمیل بازبینی consumerها و integration gates
+- وضعیت پذیرش: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_PASS`
+- `standalone=true` پس از پذیرش consumerها، قراردادها و migration integration
 
 ## مرز مسئولیت
 
@@ -65,19 +65,28 @@ LLM Runtime مالک این قابلیت‌هاست:
 - Dedicated workflow شامل تست نصب server extra و بررسی API factory/console entrypoint است.
 - Independent Module Tests: job `llm_runtime (isolated)` موفق با **100 passed** در [run #48118556821](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556821).
 - Dependency Audit موفق در [run #48118556750](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556750).
-- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل LLM Runtime جداست.
+- پذیرش Host روی SHA جاری در PR #1082 با تست‌های settings bridge، Ollama compatibility/security، usage telemetry privacy، schema registry/migration و Programming HTTP integration انجام شد.
 - Full Test Suite طبق سیاست استقلال ۱۷ ماژول عمداً deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
-- [ ] بازبینی consumerهای واقعی Host و compatibility adapters، به‌ویژه `app.ollama` و `app.usage_metrics`.
-- [ ] تأیید تمام consumerها که از public API یا HTTP contract استفاده می‌کنند و به private implementation وابسته نیستند.
-- [ ] بازبینی migration fragment قدیمی Learning و ترتیب اجرای آن در Host.
-- [ ] بررسی امنیت API remote و provider transport در integration واقعی.
-- [ ] full-project integration suite پس از رفع blockerهای Learning schema registry.
-- [ ] local Windows validation.
-- [ ] بازبینی نهایی diff و PR.
-- [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
+- [ ] اجرای smoke test با provider واقعی فقط در محیطی که Ollama یا OpenAI-compatible endpoint عملیاتی و در دسترس باشد؛ تست‌های قراردادی و امنیتی خود ماژول پاس شده‌اند.
+- [ ] Full Test Suite و Full Project Acceptance پس از استقلال و ادغام همه ۱۷ ماژول.
+- [ ] پایش سازگاری consumerها در توسعه بعدی؛ هر تغییر در Host adapters/settings/schema باید job هدفمند Host integration را اجرا کند.
+
+## پذیرش نهایی — PR #1082
+
+- Linux clean-install و تمام تست‌های مالکیتی LLM Runtime: موفق.
+- Windows clean-install و تمام تست‌های مالکیتی LLM Runtime: موفق.
+- core smoke بدون Host و بدون optional dependencies: موفق در Linux و Windows.
+- Host settings bridge: موفق.
+- Host Ollama compatibility و provider security policy: موفق.
+- usage telemetry ownership/privacy: موفق.
+- Host legacy schema registry و migration compatibility: موفق.
+- Programming به‌عنوان consumer از API نسخه‌دار HTTP: موفق.
+- CI هدفمند و Dependency Audit: موفق.
+- Full Test Suite عمداً skipped باقی ماند؛ این وضعیت Passed محسوب نمی‌شود.
+- PR: [#1082](https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1082)؛ ادغام پس از تکمیل CodeQL انجام می‌شود.
 
 ## محدودیت ادعا
 
