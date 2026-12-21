@@ -1,5 +1,3 @@
-[object Object]
-
 ### 2026-12-08 — Knowledge / PR #921
 
 - وضعیت: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`.
@@ -134,3 +132,10 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - PR #1075 پذیرش عملیاتی ماژول را تکمیل کرد: تست مستقل Linux/Windows، نصب clean خارج از Host، CLI، PowerShell واقعی Windows و compatibility aliasهای Host.
 - پس از موفقیت این گیت‌ها، manifest ماژول به `standalone = true` تغییر یافت.
 - این وضعیت فقط برای Platform Adapters است؛ Full Test Suite همچنان تا استقلال و ادغام ۱۷/۱۷ اجرا نمی‌شود.
+
+
+### 2026-12-21 — Cloud Quota / PR #1076
+
+- پذیرش مستقل Linux/Windows، clean install بدون Host، Host compatibility facades، route/consent contracts و legacy database migration موفق شد.
+- پس از موفقیت تست‌های دامنه تغییر، manifest به `standalone = true` تغییر یافت.
+- Full Test Suite تا استقلال و ادغام همه ۱۷ ماژول deferred باقی می‌ماند.
