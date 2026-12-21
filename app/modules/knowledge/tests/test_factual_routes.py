@@ -269,11 +269,10 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
     from contextlib import contextmanager
     from fastapi.testclient import TestClient
     from knowledge.api import factual_routes
-    from knowledge.api import task_execution
 
     connection = sqlite3.connect(":memory:")
     connection.execute("CREATE TABLE writes (claim TEXT NOT NULL)")
-    commits = {"lease_checks": 0}
+    guard_calls = {"count": 0}
 
     @contextmanager
     def owned_connection():
@@ -284,19 +283,21 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
             connection.rollback()
             raise
 
-    def current_task(_task_id):
-        commits["lease_checks"] += 1
-        status = "running" if commits["lease_checks"] == 1 else "queued"
-        return {
-            "status": status,
-            "worker_id": "worker-a",
-            "lease_epoch": 4,
-            "task_type": "learning.generate",
-            "payload": {"job_id": 9},
-        }
+    class ExpiringLeaseContext:
+        def __init__(self, _request):
+            pass
+
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            assert expected_task_type == "learning.generate"
+            assert expected_payload == {"job_id": 9}
+            guard_calls["count"] += 1
+            yield
+            guard_calls["count"] += 1
+            raise factual_routes.KnowledgeTaskInterrupted("lease expired")
 
     monkeypatch.setattr(factual_routes.knowledge_repository, "connection", owned_connection)
-    monkeypatch.setattr(task_execution.task_runtime_client, "get_task", current_task)
+    monkeypatch.setattr(factual_routes, "RemoteTaskContext", ExpiringLeaseContext)
     monkeypatch.setattr(
         factual_routes.factual_knowledge,
         "create_claim",
@@ -334,7 +335,7 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
             "expected_payload": {"job_id": 9},
         },
     })
-    assert commits["lease_checks"] == 2, response.text
     assert response.status_code == 409, response.text
+    assert guard_calls["count"] == 2
     assert connection.execute("SELECT COUNT(*) FROM writes").fetchone()[0] == 0
     connection.close()
