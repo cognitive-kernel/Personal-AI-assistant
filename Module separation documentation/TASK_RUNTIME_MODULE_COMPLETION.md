@@ -76,3 +76,19 @@ PR #973 در commit `6e1baebab5d02bd41334df894da5a13377d8454b` ادغام شد. 
 - Full Test Suite و Full Project Acceptance Suite اجرا نشدند و skipped ماندند.
 - هیچ دیتابیس، schema یا migration در این PR تغییر نکرد.
 - `standalone=false` باقی است؛ جداسازی launcher خارجی به معنی پذیرش supervisor یا default external mode نیست.
+
+
+---
+
+## الحاقیه تست قراردادهای HTTP — PR #1071، ۲۰۲۶-۱۲-۲۱
+
+PR #1071 با موفقیت در main ادغام شد. تست‌های جدید در `app/modules/task_runtime/tests/test_worker.py` رفتار dispatch و اعتبارسنجی پاسخ worker را پوشش می‌دهند:
+
+- checkpoint و worker identity به درخواست HTTP منتقل می‌شوند.
+- پاسخ‌های HTTP 404، 429 و 503 قابل retry هستند.
+- پاسخ HTTP 400 به‌عنوان خطای دائمی شناخته می‌شود.
+- JSON نامعتبر، contract version نادرست و result envelope با نوع نامعتبر fail-closed می‌شوند.
+
+تست مستقل Task Runtime روی Linux و Windows و تست مصرف‌کنندگان مستقیم Cloud Resources و Experience و Host schema registry موفق شدند. Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E نیز موفق شدند. اجرای Full Test Suite عمداً skipped ماند.
+
+**محدودیت پذیرش:** این تست‌ها قرارداد dispatch را تقویت می‌کنند؛ تست end-to-end تمام task typeها، cancellation/timeout در میزبان واقعی، بازیابی عملیاتی Windows و پذیرش کامل multi-worker همچنان باز است. `standalone = false` حفظ می‌شود. PR #1071 منطق تولیدی و schema دیتابیس را تغییر نداد.
