@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "app/modules/platform_adapters/**"
+      - "tests/test_hardware.py"
       - ".github/workflows/platform-adapters-standalone.yml"
   push:
     branches:
@@ -149,3 +150,19 @@ jobs:
         shell: pwsh
         working-directory: ${{ runner.temp }}
         run: platform-adapters --help
+
+  platform-adapters-host-compatibility:
+    name: Platform Adapters Host compatibility contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify legacy Host imports resolve to module-owned implementations
+        run: python -m pytest -q tests/test_hardware.py -k host_compatibility_aliases
