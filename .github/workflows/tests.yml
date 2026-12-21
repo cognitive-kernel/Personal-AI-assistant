@@ -103,11 +103,8 @@ jobs:
               "autonomous_engineering", "platform_adapters", "storage",
               "task_runtime", "sandbox", "llm_runtime",
           }
-          # The repository is still integrating its module packages. Keep full
-          # project execution deferred until the independent-module acceptance
-          # workflow proves that every module is ready. Pushes and PRs still run
-          # focused common checks, the affected module matrix, and relevant
-          # Windows/database/security contracts.
+          # Ordinary pushes and PRs remain change-based. The complete Windows
+          # suite is enabled only by an explicit workflow_dispatch checkpoint.
           full = event == "workflow_dispatch" and os.environ.get("RUN_FULL_TEST_SUITE") == "true"
           if full:
               windows = True
@@ -136,7 +133,7 @@ jobs:
                   path.startswith(windows_sensitive_prefixes) or path in windows_sensitive_files
                   for path in changed
               )
-              reason = "shared, cross-module, database, security, workflow, or unmapped change; all affected module and contract checks run; Windows regressions run only for Windows-sensitive paths; full project suite deferred until module integration is complete"
+              reason = "shared, cross-module, database, security, workflow, or unmapped change; all affected module and contract checks run; Windows regressions run only for Windows-sensitive paths; full suite deferred until an explicit final acceptance checkpoint"
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write(f"full={str(full).lower()}\n")
