@@ -25,11 +25,11 @@ def test_quality_source_has_no_host_or_repository_internal_imports():
     assert violations == []
 
 
-def test_quality_manifest_and_distribution_metadata_agree():
+def test_quality_manifest_and_distribution_metadata_agree_after_standalone_acceptance():
     manifest = (ROOT / "module.toml").read_text(encoding="utf-8")
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     assert 'package = "portable-answer-quality-primitives"' in manifest
-    assert "standalone = false" in manifest
+    assert "standalone = true" in manifest
     assert 'name = "portable-answer-quality-primitives"' in project
     assert 'quality-evaluate = "answer_quality.cli:main"' in project
     assert 'quality-adjudicate = "answer_quality.adjudication_cli:main"' in project
