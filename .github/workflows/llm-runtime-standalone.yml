@@ -160,5 +160,7 @@ jobs:
         run: python -m pytest -q tests/test_ollama_policy.py
       - name: Verify usage telemetry ownership and privacy
         run: python -m pytest -q tests/test_usage_metrics.py
+      - name: Verify Host legacy schema registry and migration compatibility
+        run: python -m pytest -q tests/test_schema_registry.py
       - name: Verify Programming consumes LLM Runtime over versioned HTTP
         run: python -m pytest -q tests/test_programming_llm_runtime_http.py
