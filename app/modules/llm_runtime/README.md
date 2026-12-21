@@ -1,6 +1,6 @@
 # LLM Runtime module
 
-> **Release status:** `standalone = false` in `module.toml`. The module has passed isolated clean-copy tests on Linux and Windows. The release flag remains false until Host integration and full repository acceptance are verified.
+> **Release status:** `standalone = true` in `module.toml`. The module has passed isolated clean-copy tests on Linux and Windows and focused Host integration acceptance. Full-project acceptance remains deferred until all 17 modules are independent.
 
 This package contains portable LLM Runtime primitives and the Ollama/OpenAI-compatible inference service: model metadata and hardware-aware context-window selection, provider URL security policies, bounded provider HTTP transport, conservative model-memory estimation, and a JSON CLI bridge. `ollama.py` owns health checks, model inventory/metadata, chat, embeddings, provider selection, runtime diagnostics and inference dispatch.
 
