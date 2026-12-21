@@ -259,3 +259,25 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - `knowledge/module.toml` در main برابر `standalone = true` است؛ شمارش مستقیم manifestها: **۱۳/۱۷**.
 - چهار ماژول باقی‌مانده: ai_learning، autonomous_engineering، learning و research.
 - Full Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال/ادغام همه ۱۷ ماژول deferred باقی می‌مانند.
+
+
+### 2026-12-21 — Research standalone acceptance / PR #1104
+
+- Research clean-install و تست‌های مستقل Linux/Windows موفق شدند.
+- Host task composition، route/HTTP integration، Research planning، Chat audit و source-network security tests در Linux/Windows موفق شدند.
+- AST boundary test، Module Isolation Audit، Dependency Audit و CodeQL موفق شدند.
+- PR #1104 در main ادغام شد؛ merge SHA: `12019174b1ee4ed7639ebd79a05b978d7257c8f6`; `research/module.toml` برابر `standalone=true` شد.
+
+### 2026-12-21 — Autonomous Engineering standalone acceptance / PR #1105
+
+- Autonomous Engineering clean-install و تست‌های مستقل Linux/Windows موفق شدند.
+- Host router, model-pull, broker setup, task ownership, workflow recovery, native runner provisioning و platform-import tests در Linux/Windows موفق شدند.
+- Windows LocalService broker، named-pipe client، ACL، native recovery، PowerShell compatibility و package attestation regressions موفق شدند.
+- Autonomous Engineering Host composition، Module Isolation Audit، Dependency Audit، CodeQL و legacy schema registry tests موفق شدند.
+- PR #1105 در main ادغام شد؛ merge SHA: `78eb5d25442f9a0191e73704325bd2fb669bbf70`; `autonomous_engineering/module.toml` برابر `standalone=true` شد.
+
+### 2026-12-21 — Final module count
+
+- تمام ۱۷ manifest در main برابر `standalone=true` هستند؛ شمارش مستقیم: **۱۷/۱۷**.
+- Full Project Acceptance Suite پس از عبور تمام ماژول‌ها از isolated/Host gates فعال شد و هنگام ثبت این بخش در حال اجرا بود.
+- Issue #52 و #290 به‌عنوان gateهای سراسری امنیت و کیفیت محصول همچنان باز هستند.
