@@ -38,3 +38,14 @@ def test_research_package_installs_and_uses_private_plan_history(tmp_path):
 def test_research_core_distribution_has_no_mandatory_runtime_dependencies():
     requirements = distribution("portable-research-sources").requires or []
     assert all("; extra ==" in requirement for requirement in requirements)
+
+
+def test_research_manifest_declares_verified_standalone_contract():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert 'standalone = true' in manifest
+    assert 'standalone = false' not in manifest
+    assert 'external = []' in manifest
+    assert 'owned = true' in manifest
+    assert 'transport = "http"' in manifest
+    assert 'contract = "module-task-execution"' in manifest
