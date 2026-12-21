@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - "app/modules/ai_learning/**"
+      - "tests/test_ai_learning_host_ui.py"
+      - "tests/test_ai_learning_queue_recovery.py"
+      - "tests/test_ai_learning_reset_confirmation.py"
       - ".github/workflows/ai-learning-standalone.yml"
   push:
     branches:
