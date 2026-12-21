@@ -692,6 +692,7 @@ jobs:
           tests/test_schema_registry.py::test_legacy_learning_migration_failure_preserves_original_database_bytes
           tests/test_schema_registry.py::test_application_database_initializer_migrates_observed_legacy_learning_store
           tests/test_schema_registry.py::test_restore_backup_requires_opt_in_to_replace_and_restores_verified_file
+          tests/test_knowledge_legacy_cutover.py
           tests/test_storage_routes.py::test_restore_staging_cleanup_previews_and_deletes_only_old_verified_snapshots
 
   commit-broker-package:
