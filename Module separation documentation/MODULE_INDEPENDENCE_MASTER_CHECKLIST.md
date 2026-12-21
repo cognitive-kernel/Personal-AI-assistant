@@ -800,3 +800,20 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] PR #1094 در main ادغام شد؛ SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
 - [ ] `knowledge/module.toml` همچنان `standalone = false` است. legacy factual tables در Learning باقی‌اند و cleanup/cutover migration و اثبات rollback هنوز لازم است.
 - [ ] پیشرفت کل همچنان ۱۲/۱۷ است؛ Full Test Suite اجرا نشده است.
+
+
+---
+
+## وضعیت شمارش قطعی main — ۲۰۲۶-۱۲-۲۱ / پس از PR #1096
+
+مبنای وضعیت: 806455313c315a802eec1a32788edd71664a921f.
+
+**۱۳/۱۷ ماژول مستقل و ادغام‌شده:** chat، cloud_quota، cloud_resources، experience، knowledge، llm_runtime، platform_adapters، programming، quality، sandbox، self_improvement، storage، task_runtime.
+
+**۴ ماژول باقی‌مانده:** ai_learning، autonomous_engineering، learning و research.
+
+- [x] PR #1096: Knowledge standalone acceptance و migration نسخه ۶۰ برای transfer/retirement جدول‌های factual قدیمی.
+- [x] انتقال فقط پس از تطبیق row count پذیرفته می‌شود؛ backup تأییدشده باقی می‌ماند؛ شکست انتقال منبع را حفظ می‌کند.
+- [x] تست‌های Knowledge Linux/Windows، Host migration/rollback Linux/Windows، تمام تست‌های isolated ماژول‌ها، Module Isolation Audit، Dependency Audit و CodeQL موفق.
+- [ ] تکمیل چهار ماژول باقی‌مانده و ادغام آن‌ها در main.
+- [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ اجرا نمی‌شوند.
