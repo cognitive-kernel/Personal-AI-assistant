@@ -65,8 +65,8 @@ LLM Runtime مالک این قابلیت‌هاست:
 - Dedicated workflow شامل تست نصب server extra و بررسی API factory/console entrypoint است.
 - Independent Module Tests: job `llm_runtime (isolated)` موفق با **100 passed** در [run #48118556821](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556821).
 - Dependency Audit موفق در [run #48118556750](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556750).
-- در همان Independent Module Tests، job جداگانه Legacy schema registry Host orchestration شکست خورده است: 40 fingerprint یکتای Learning در برابر انتظار 38، و باقی‌ماندن جدول `self_improvement_proposals` در schema Learning. این خطاها خارج از job مستقل LLM Runtime هستند.
-- Full-project acceptance suite به علت شکست gate جداگانه Legacy schema registry اجرا نشده است.
+- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل LLM Runtime جداست.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول عمداً deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
