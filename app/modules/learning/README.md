@@ -44,7 +44,7 @@ The module's package tests run in an isolated environment with only Learning dep
 
 ## Recommendation service ownership
 
-The deterministic, non-autonomous recommendation policy lives in `application/recommendations.py`. Semantic review evidence and path/topic/job records are read through Learning-owned services and its private database. The Host adapter is a compatibility alias only. `standalone=false` remains until all optional-service and clean-copy acceptance tests pass.
+The deterministic, non-autonomous recommendation policy lives in `application/recommendations.py`. Semantic review evidence and path/topic/job records are read through Learning-owned services and its private database. The Host adapter is a compatibility alias only. `standalone=true` is accepted after isolated Linux/Windows package tests, Host composition/reviewer integration, and optional-service fallback tests passed.
 
 
 ## Browser learning worker ownership
@@ -67,4 +67,13 @@ Per-job and global daily request/token reservations live in `application/durable
 The idempotent channel reservation, attempt-generation fencing, immutable completion, and bounded result validation live in `application/candidate_channels.py` and use Learning's private database. Task lease checks cross the Task Runtime HTTP boundary; the Host adapter is a compatibility alias only.
 
 
-Temporary candidate review evidence, readiness checks, model/source validation and promotion policy live in `application/candidate_lifecycle.py`. Persistence is Learning-owned; optional reviewer, model, source, sandbox and task services are accessed through module-owned external clients. `standalone=false` remains until every optional dependency's enabled/disabled behavior and clean-copy execution are verified.
+Temporary candidate review evidence, readiness checks, model/source validation and promotion policy live in `application/candidate_lifecycle.py`. Persistence is Learning-owned; optional reviewer, model, source, sandbox and task services are accessed through module-owned external clients. `standalone=true` is accepted: the optional-service clients have explicit disabled/unavailable behavior, clean-copy installation passes, and Host only composes public Learning entrypoints.
+
+
+## Independent acceptance — 2026-12-21
+
+- The package installs and imports in an isolated environment without Host or sibling-module imports.
+- Learning owns its SQLite path, schema migrations, repositories, task handlers, browser assets, and lifecycle scheduler.
+- Task Runtime, Knowledge, Research, Experience, Sandbox, and Ollama integrations use versioned HTTP contracts or injected ports with bounded timeouts and explicit fallback behavior.
+- Linux and Windows isolated package workflows passed; Learning Host composition and review integration passed.
+- Full Test Suite remains deferred until all 17 modules are independently accepted and merged.

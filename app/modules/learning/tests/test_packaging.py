@@ -72,3 +72,14 @@ assert not any(
         text=True,
         env=env,
     )
+
+
+def test_learning_manifest_declares_verified_standalone_contract():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert "standalone = true" in manifest
+    assert "standalone = false" not in manifest
+    assert 'external = []' in manifest
+    assert "schema_version = 6" in manifest
+    assert "LEARNING_MODULE_DB_PATH" in manifest
+    assert 'transport = "http"' in manifest
