@@ -4,13 +4,13 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `806455313c315a802eec1a32788edd71664a921f` (ادغام PR #1096).
+- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `1a88a3ee55370972c4161842e16d62a04ff15825` (ادغام PR #1100).
 - commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
 - PR باز: صفر (پس از ادغام PR #1065).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
-- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۳ از ۱۷**.
-- از ۱۷ فایل manifest، تعداد ۱۳ مورد `standalone = true` و چهار مورد `standalone = false` هستند.
+- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۵ از ۱۷**.
+- از ۱۷ فایل manifest، تعداد ۱۵ مورد `standalone = true` و دو مورد `standalone = false` هستند.
 
 این سند snapshot ممیزی را به آخرین main متصل می‌کند. جزئیات معماری و موانع هر ماژول در [گزارش جامع پروژه](PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md)، [نقشه وابستگی‌ها](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md) و [چک‌لیست استقلال](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) نگهداری می‌شوند.
 
@@ -44,14 +44,14 @@
 
 | ماژول | وضعیت | موارد موجود در main | کارهای اصلی باقی‌مانده |
 |---|---|---|---|
-| ai_learning | در حال انجام | API، بسته، SQLite خصوصی، migration و اعتبارسنجی منبع | Host/legacy schema cutover، browser/worker recovery، پذیرش عملیاتی و بررسی امنیت |
+| ai_learning | انجام‌شده | بسته مستقل، SQLite خصوصی، migration، API و lifecycle؛ تست‌های clean-install و Host consumers در Linux/Windows؛ PR #1099 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ browser E2E واقعی و بازبینی امنیتی سراسری در پیگیری محصول باقی است |
 | autonomous_engineering | در حال انجام | route/API ماژولی، broker، state store، قفل بین‌پردازه‌ای و checkpoint | انتقال کامل orchestration و lifecycle از Host، recovery میزبان واقعی و بررسی workflow صفر-job |
 | chat | انجام‌شده | بسته مستقل، storage خصوصی، migration checksummed و تست مصرف‌کنندگان Host؛ PR #1091 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ پذیرش استقلال انجام شده است |
 | cloud_quota | در حال انجام | API، DB خصوصی، consent/audit و CLIهای اختیاری | انتقال Host consumers، پذیرش CLI و قراردادهای integration |
 | cloud_resources | در حال انجام | DB خصوصی، migration و قراردادهای HTTP | انتقال Host consumers و اثبات peer contracts |
 | experience | در حال انجام | version/snapshot/rollback، consent و قراردادهای نسخه‌دار | جداسازی route/DB در Host و پذیرش peer/lifecycle |
 | knowledge | انجام‌شده | schema خصوصی، انتقال factual data، row-count validation، backup قابل rollback و حذف legacy factual tables پس از انتقال؛ PR #1096 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ پذیرش استقلال انجام شده است |
-| learning | در حال انجام | DB خصوصی، curriculum، review، budget، lease و قراردادها | legacy schema cutover، fencing تمام handlerها و reviewer contract |
+| learning | انجام‌شده | DB خصوصی، migration، curriculum/review/budget، HTTP contracts و task fencing؛ clean-install، Host composition و legacy schema registry tests موفق در Linux/Windows؛ PR #1100 ادغام شده و `standalone=true` | نگهداری و توسعه معمول؛ بازبینی امنیتی سراسری و تست‌های توسعه‌ای بعدی |
 | llm_runtime | در حال انجام | provider transport محدودشده، Ollama/OpenAI-compatible و telemetry | provider integration مستقل، compatibility adapters و بررسی امنیت/پذیرش زنده |
 | platform_adapters | در حال انجام | adapterهای پلتفرم و تست Linux/Windows/PowerShell؛ fail-closed schema fix | consumer compatibility و پذیرش واقعی Windows |
 | programming | در حال انجام | task contract، validation، history خصوصی و HTTP clientها | استقلال ابزارها، Sandbox contract و E2E محیط واقعی |
@@ -443,3 +443,14 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - تست‌های هدفمند Knowledge، مصرف‌کنندگان مستقیم، migration/rollback، Module Isolation Audit، Dependency Audit، CodeQL، Windows storage regressions و dashboard smoke موفق شدند.
 - Full Test Suite و Full Project Acceptance اجرا نشدند؛ طبق سیاست تا ۱۷/۱۷ deferred می‌مانند.
 - گام بعدی: تکمیل واقعی ماژول بعدی بر اساس موانع اجرایی و dependency graph، نه صرفاً تغییر manifest.
+
+
+## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱، پس از PR #1100
+
+- مبنای main: `1a88a3ee55370972c4161842e16d62a04ff15825`.
+- PR #1099: AI Learning پذیرفته و ادغام شد؛ SHA: `91637a37ae8938de068149307a6cfdbb8650b144`.
+- PR #1100: Learning پذیرفته و ادغام شد؛ SHA: `1a88a3ee55370972c4161842e16d62a04ff15825`.
+- شمارش مستقیم تمام ۱۷ manifest: **۱۵/۱۷ مستقل و ادغام‌شده**.
+- فقط دو ماژول باقی‌مانده: `autonomous_engineering` و `research`.
+- Learning: clean-install و تست‌های مستقل Linux/Windows، Host composition/review integration، Legacy schema registry، Module Isolation Audit، Dependency Audit و CodeQL موفق شدند.
+- Full Test Suite و Full Project Acceptance اجرا نشدند و تا ۱۷/۱۷ deferred می‌مانند.
