@@ -4,7 +4,7 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `78eb5d25442f9a0191e73704325bd2fb669bbf70` (ادغام PR #1105).
+- آخرین commit کد شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `7991e095015219bc4c8e604992b27be6dbd897af` (ادغام PR #1108).
 - commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
 - PR باز: صفر (پس از ادغام PR #1065).
@@ -456,17 +456,41 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 | وضعیت | ماژول‌ها |
 |---|---|
 | انجام‌شده و ادغام‌شده | ai_learning، autonomous_engineering، chat، cloud_quota، cloud_resources، experience، knowledge، learning، llm_runtime، platform_adapters، programming، quality، research، sandbox، self_improvement، storage، task_runtime |
-| در حال انجام | Full Project Acceptance Suite روی آخرین main؛ منتظر نتیجه نهایی CI |
+| انجام‌شده | Full Project Acceptance Suite روی آخرین main؛ ۲۵۶۷ تست موفق |
 | باقی‌مانده در هدف استقلال ماژول‌ها | هیچ‌کدام |
 
 - [x] AI Learning — PR #1099، Linux/Windows isolated + Host consumers.
 - [x] Learning — PR #1100، Linux/Windows isolated + Host composition + legacy schema registry.
 - [x] Research — PR #1104، Linux/Windows isolated + Host/task/security consumers.
 - [x] Autonomous Engineering — PR #1105، Linux/Windows isolated + Host lifecycle, broker, recovery and runner integration.
-- [ ] Full Test Suite / Full Project Acceptance: پس از تکمیل ۱۷/۱۷ فعال شد و در زمان ثبت این به‌روزرسانی در حال اجرا است.
+- [x] Full Project Acceptance Suite پس از تکمیل ۱۷/۱۷ اجرا و موفق شد: ۲۵۶۷ passed، ۱۷ skipped، ۸ warnings، ۸۳ deselected؛ مدت ۲۶۳٫۸۸ ثانیه.
+- [x] تولید artifactهای Learning، بررسی ۱۷۸ فایل Markdown، کنترل import-cycle، benchmark بازیابی واژگانی و benchmark پوشش claim-to-test موفق شدند.
+- [x] تست کامل Linux موفق؛ Full Test Suite ویندوز طبق سیاست workflow اجرا نشد و تست‌های هدفمند Windows برای هر ۱۷ ماژول/مصرف‌کننده اجرا شدند.
 
 ## کارهای سراسری خارج از معیار استقلال ۱۷ ماژول
 
 - Issue #52 باز است: بازبینی امنیتی مستقل مرز شبکه Ollama و ثبت نتیجه reviewer.
 - Issue #290 باز است: تکمیل پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication.
 - این دو مورد مانع شمارش ۱۷/۱۷ استقلال ماژول‌ها نیستند، اما برای پذیرش نهایی محصول باید بسته شوند.
+
+
+
+## نتیجه نهایی پذیرش — ۲۰۲۶-۱۲-۲۱
+
+- آخرین main کد: `7991e095015219bc4c8e604992b27be6dbd897af`.
+- استقلال عملیاتی: **۱۷/۱۷**؛ تمام manifestها در main برابر `standalone=true`.
+- Full Project Acceptance Suite: **موفق** — ۲۵۶۷ passed، ۱۷ skipped، ۸ warnings، ۸۳ deselected، زمان ۲۶۳٫۸۸ ثانیه.
+- artifact verification، Markdown link check (۱۷۸ فایل)، import-cycle boundary، lexical retrieval benchmark و fail-closed claim-to-test coverage benchmark همگی موفق شدند.
+- تست‌های هدفمند Linux/Windows برای ماژول‌ها و مصرف‌کنندگان مستقیم موفق‌اند؛ Full Test Suite ویندوز به‌صورت کامل اجرا نشد و در CI skipped است.
+- PR #1107، اصلاح test fixtureهای قدیمی Knowledge و قرارداد HTTP Learning→Knowledge؛ ادغام شد.
+- PR #1108، افزودن CI هدفمند Linux/Windows برای قراردادهای Knowledge/Learning و ثبت ownership فایل workflow؛ ادغام شد.
+
+## باقی‌مانده‌های سراسری محصول
+
+| وضعیت | مورد |
+|---|---|
+| باقی‌مانده | Issue #52: بازبینی امنیتی مستقل مرز شبکه Ollama |
+| باقی‌مانده | Issue #290: UI/accessibility، RTL/LTR، benchmark و human adjudication |
+| باقی‌مانده | Full Test Suite ویندوز به‌صورت کامل اجرا نشده؛ تست‌های هدفمند ویندوز موفق‌اند |
+
+**نتیجه:** هدف اصلی استقلال و ادغام همه ۱۷ ماژول و Full Project Acceptance در Linux تکمیل شده است. موارد باقی‌مانده، gateهای سراسری محصول و اجرای کامل suite در Windows هستند، نه استقلال ماژول‌ها.
