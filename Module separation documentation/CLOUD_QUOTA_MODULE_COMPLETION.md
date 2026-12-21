@@ -58,8 +58,8 @@ Cloud Quota مالک:
 - در هر دو سیستم‌عامل فقط پوشه Cloud Quota خارج از checkout کپی، نصب و تست شد.
 - Independent Module Tests: job `cloud_quota (isolated)` موفق در [run #48124165253](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48124165253).
 - Dependency Audit موفق در [run #48124165025](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48124165025).
-- در همان Independent Module Tests، job جداگانه Legacy schema registry Host orchestration شکست خورده است: 40 fingerprint یکتا در برابر انتظار 38 و باقی‌ماندن جدول `self_improvement_proposals` در Learning schema. job مستقل Cloud Quota موفق است.
-- Full-project acceptance suite به علت شکست gate جداگانه Legacy schema registry اجرا نشده است.
+- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Cloud Quota جداست.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول عمداً deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
@@ -67,7 +67,7 @@ Cloud Quota مالک:
 - [ ] بررسی migration از consent/snapshotهای legacy و ترتیب اجرای upgrade.
 - [ ] تست عملی active/unavailable/timeout/malformed behavior با executableهای واقعی، بدون استفاده از credentialهای کاربر.
 - [ ] بازبینی loopback API security و token configuration در deployment.
-- [ ] full-project integration پس از رفع blockerهای Learning schema registry.
+- [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
 - [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
