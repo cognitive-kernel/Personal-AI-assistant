@@ -332,15 +332,8 @@ jobs:
                   standalone_states[module] = False
           standalone_ready = bool(modules) and all(standalone_states.values())
 
-          # Run the final acceptance matrix only after every module has been
-          # marked standalone and that state has reached main. A PR or the
-          # integration branch must never trigger the full project suite.
-          if (
-              event_name == "push"
-              and os.environ.get("GITHUB_REF_NAME") == "main"
-              and standalone_ready
-          ):
-              selected = modules
+          # Full acceptance is explicitly dispatched after module and Host checks.
+          # Ordinary pushes retain the change-based module selection above.
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("modules=" + json.dumps(selected) + chr(10))
