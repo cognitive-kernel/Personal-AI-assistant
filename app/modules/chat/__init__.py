@@ -24,6 +24,7 @@ from .audit import (
     source_metadata,
 )
 from .feedback import set_message_feedback
+from .infrastructure.database import import_legacy_research_audit_database
 
 __all__ = [
     "configure",
@@ -38,6 +39,7 @@ __all__ = [
     "list_conversations",
     "list_messages",
     "import_research_audit_export",
+    "import_legacy_research_audit_database",
     "get_research_run_metadata",
     "record_research_run",
     "set_message_feedback",

@@ -761,18 +761,8 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
 
         if chat_audit_count:
-            chat_columns = (
-                "id","query_sha256","answer_sha256","route","source_count","sources_json",
-                "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
-            )
-            chat_rows, chat_sequence = _read_legacy_table_export(
-                target, "chat_research_runs", chat_columns
-            )
-            from app.modules.chat import import_research_audit_export
-            imported_chat_audit = _import_legacy_module_export(target.parent, {
-                "format": "chat-research-audit-export", "version": 1,
-                "records": chat_rows, "sequence": chat_sequence,
-            }, import_research_audit_export)
+            from app.modules.chat import import_legacy_research_audit_database
+            imported_chat_audit = import_legacy_research_audit_database(str(target))
             if imported_chat_audit != chat_audit_count:
                 raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
 
