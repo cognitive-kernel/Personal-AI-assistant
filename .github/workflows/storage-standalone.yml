@@ -4,6 +4,16 @@ on:
   pull_request:
     paths:
       - "app/modules/storage/**"
+      - "app/host/adapters/db_backup.py"
+      - "app/host/adapters/backup_scheduler.py"
+      - "app/host/adapters/storage_routes.py"
+      - "app/db_backup.py"
+      - "app/backup_scheduler.py"
+      - "app/storage_routes.py"
+      - "app/main.py"
+      - "tests/test_db_backup.py"
+      - "tests/test_storage_routes.py"
+      - "tests/test_backup_scheduler.py"
       - ".github/workflows/storage-standalone.yml"
   push:
     branches:
@@ -11,6 +21,16 @@ on:
       - module/storage-clean-install-mainline
     paths:
       - "app/modules/storage/**"
+      - "app/host/adapters/db_backup.py"
+      - "app/host/adapters/backup_scheduler.py"
+      - "app/host/adapters/storage_routes.py"
+      - "app/db_backup.py"
+      - "app/backup_scheduler.py"
+      - "app/storage_routes.py"
+      - "app/main.py"
+      - "tests/test_db_backup.py"
+      - "tests/test_storage_routes.py"
+      - "tests/test_backup_scheduler.py"
       - ".github/workflows/storage-standalone.yml"
   workflow_dispatch:
 
@@ -122,3 +142,24 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Storage core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+
+  storage-host-integration:
+    name: Storage Host backup, restore and scheduler integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify Host backup/restore of all module databases and failure safety
+        run: python -m pytest -q tests/test_db_backup.py
+      - name: Verify Host storage routes, explicit confirmation, staged restore and cleanup
+        run: python -m pytest -q tests/test_storage_routes.py
+      - name: Verify Host backup scheduler lifecycle and failure recovery
+        run: python -m pytest -q tests/test_backup_scheduler.py
