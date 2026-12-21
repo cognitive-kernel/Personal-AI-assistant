@@ -4,13 +4,13 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `806455313c315a802eec1a32788edd71664a921f` (ادغام PR #1096).
+- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `91637a37ae8938de068149307a6cfdbb8650b144` (ادغام PR #1099).
 - commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
 - PR باز: صفر (پس از ادغام PR #1065).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
-- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۳ از ۱۷**.
-- از ۱۷ فایل manifest، تعداد ۱۳ مورد `standalone = true` و چهار مورد `standalone = false` هستند.
+- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۴ از ۱۷**.
+- از ۱۷ فایل manifest، تعداد ۱۴ مورد `standalone = true` و سه مورد `standalone = false` هستند.
 
 این سند snapshot ممیزی را به آخرین main متصل می‌کند. جزئیات معماری و موانع هر ماژول در [گزارش جامع پروژه](PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md)، [نقشه وابستگی‌ها](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md) و [چک‌لیست استقلال](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) نگهداری می‌شوند.
 
@@ -37,6 +37,7 @@
 | #1065 | به‌روزرسانی همین سند پس از ادغام #1063 و #1064؛ ثبت شواهد تست soak و تفکیک نتایج CI از استقلال عملیاتی |
 | #1091 | پذیرش مستقل Chat پس از تست‌های clean-install و مصرف‌کنندگان Host؛ ادغام در main |
 | #1096 | تکمیل Knowledge: انتقال و بازنشست legacy factual tables از Learning، اعتبارسنجی row-count، backup و retry؛ ادغام در main |
+| #1099 | پذیرش مستقل AI Learning پس از تست‌های clean-install و Host consumers در Linux/Windows؛ ادغام در main |
 
 تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
 
@@ -443,3 +444,14 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - تست‌های هدفمند Knowledge، مصرف‌کنندگان مستقیم، migration/rollback، Module Isolation Audit، Dependency Audit، CodeQL، Windows storage regressions و dashboard smoke موفق شدند.
 - Full Test Suite و Full Project Acceptance اجرا نشدند؛ طبق سیاست تا ۱۷/۱۷ deferred می‌مانند.
 - گام بعدی: تکمیل واقعی ماژول بعدی بر اساس موانع اجرایی و dependency graph، نه صرفاً تغییر manifest.
+
+
+## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱، پس از PR #1099
+
+- مبنای main: `91637a37ae8938de068149307a6cfdbb8650b144`.
+- PR #1099، پذیرش مستقل AI Learning، ادغام شد.
+- شمارش مستقیم تمام ۱۷ manifest: **۱۴/۱۷ مستقل و ادغام‌شده**.
+- سه ماژول باقی‌مانده: `autonomous_engineering`، `learning` و `research`.
+- AI Learning: clean-install، ۲۲۵ تست مستقل و core smoke در Linux/Windows موفق؛ Host consumer tests برای route، queue recovery و reset در Linux/Windows موفق؛ Module Isolation Audit، Dependency Audit و CodeQL موفق.
+- تست‌های قدیمی Host maintenance که پس از انتقال مسئولیت به lifecycle ماژول‌ها دیگر معتبر نبودند حذف شدند؛ تست‌های lifecycle مالک‌محور AI Learning حفظ و در CI اجرا می‌شوند.
+- Full Test Suite و Full Project Acceptance اجرا نشدند و تا ۱۷/۱۷ deferred می‌مانند.
