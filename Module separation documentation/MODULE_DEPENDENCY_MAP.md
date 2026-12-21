@@ -280,3 +280,72 @@
 **شواهد PR #975:** head دقیق `27dfafbd8f67f5628cfe413e576a2efdee173a30`؛ تست Host startup/lifecycle، Sandbox clean-install/module tests، ماتریس مستقل ۱۷ ماژول، Sandbox real-Docker integration، Windows regressions، Browser smoke، CodeQL، Module Isolation Audit و Dependency Audit موفق شدند. Full Test Suite و Full Project Acceptance Suite عمداً skipped ماندند.
 
 **محدوده شواهد:** انتقال زمان‌بندی cleanup به Sandbox انجام شده است؛ این تغییر supervisor عملیاتی، health-based restart، process crash/recovery یا پذیرش کامل Sandbox را اثبات نمی‌کند. Learning maintenance همچنان در Host هر ۶۰ ثانیه اجرا می‌شود و انتقال مالکیت آن باقی است.
+
+
+## نقشه استخراج‌شده از کد — ممیزی CI در 2026-12-21
+
+**منبع:** خروجی module-isolation-audit از اجرای workflow شماره [50736085499](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50736085499)، روی commit شاخه PR #1074 (`5b2f3c446c5d6c01495ea9ecf4330c032bcb7979`). این گزارش از AST و فهرست فایل‌های Git استخراج شده و هیچ فایل یا دیتابیس برنامه را تغییر نداده است.
+
+### خلاصه شواهد
+
+| شاخص | نتیجه |
+|---|---:|
+| فایل‌های Python ممیزی‌شده | 1,453 |
+| فایل‌های tracked با مالک نامشخص | 0 |
+| فایل‌های tracked ماژولی خارج از پوشه مالک | 0 |
+| یال‌های Import استخراج‌شده | 7,507 |
+| خطای Parse | 0 |
+| Import مستقیم بین دو مالک ماژول | 0 |
+| Importهای Host به ماژول‌ها (شامل app، tests و scripts) | 349 |
+| یال‌های ماژول به Host در محدوده legacy detector | 0 |
+| نقض مرز Import ماژول | 0 |
+| نقض مرز UI بین ماژول‌ها | 0 |
+| نقض قرارداد مالکیت دیتابیس در 17 ماژول | 0 |
+| فراخوانی‌های dynamic import شناسایی‌شده | 120 |
+| فراخوانی‌های dynamic import بدون target استاتیک | 29 |
+| dynamic file load شناسایی‌شده | 0 |
+| فایل‌های دارای marker حساس به مسیر/فایل‌سیستم | 628 |
+
+### اتصال‌های مستقیم Host به ماژول‌ها
+
+تعداد زیر از یال‌های Import استاتیک استخراج شده است. شمارش شامل فایل‌های app/، tests/ و scripts/ است و نباید به‌عنوان تعداد وابستگی‌های production-only تفسیر شود.
+
+| ماژول مقصد | تعداد Import از Host |
+|---|---:|
+| learning | 85 |
+| knowledge | 40 |
+| task_runtime | 40 |
+| autonomous_engineering | 32 |
+| experience | 32 |
+| research | 21 |
+| chat | 16 |
+| llm_runtime | 15 |
+| cloud_quota | 10 |
+| cloud_resources | 10 |
+| ai_learning | 9 |
+| programming | 8 |
+| quality | 8 |
+| sandbox | 8 |
+| self_improvement | 8 |
+| storage | 4 |
+| platform_adapters | 3 |
+| **جمع** | **349** |
+
+### تفسیر و محدودیت ممیزی
+
+- صفر بودن Import مستقیم بین ماژول‌ها فقط درباره Importهای Python قابل‌تشخیص با AST در این snapshot صدق می‌کند؛ قراردادهای HTTP، CLI، فایل، process، environment، DB، queue و lifecycle را پوشش نمی‌دهد.
+- صفر بودن legacy module-to-host edges به معنی حذف تمام وابستگی‌های عملیاتی به Host نیست؛ این شاخص فقط محدوده detector فعلی را گزارش می‌کند.
+- 29 فراخوانی dynamic import بدون target استاتیک در کل محدوده اسکن وجود دارد. بررسی دستی و تعیین اینکه کدام مورد به ماژول‌ها مربوط است همچنان لازم است.
+- 628 فایل دارای markerهایی مانند __file__، Path.cwd()، SQLite، lock، lease یا checkpoint هستند؛ وجود marker به‌تنهایی خطا نیست، اما نیازمند ارزیابی portability و مالکیت است.
+- گزارش audit_gate_passed=true و بدون blocker بود؛ این Gate صرفاً کنترل‌های پیاده‌سازی‌شده در audit.py را تأیید می‌کند و جایگزین پذیرش استقلال عملیاتی نیست.
+- هر 17 قرارداد دیتابیس از نظر وجود adapter، test و تنظیم مسیر اختصاصی در این ممیزی بدون خطا بودند؛ با این حال هر 17 manifest همچنان standalone=false هستند.
+
+### اقدامات بعدی بر مبنای این شواهد
+
+1. تفکیک 349 اتصال Host به سه گروه production، test و tooling و ثبت مصرف‌کننده‌های واقعی هر ماژول.
+2. تکمیل فهرست قراردادهای HTTP/CLI/file و نسخه‌بندی آن‌ها؛ به‌خصوص ارتباط Task Runtime با task ownerها.
+3. بازبینی 29 dynamic import حل‌نشده و ثبت موارد مجاز/غیرمجاز با دلیل.
+4. بررسی 628 مورد path-sensitive و انتخاب مواردی که واقعاً مانع نصب و اجرای clean-copy هستند.
+5. تکمیل ممیزی‌های جداگانه DB، lifecycle، worker recovery، Windows و امنیت پیش از تغییر standalone=true.
+
+**وضعیت:** این بخش نقشه Import استاتیک را از حالت فرضیه خارج می‌کند؛ نقشه کامل وابستگی‌های عملیاتی و تأیید استقلال 17 ماژول هنوز باز است.
