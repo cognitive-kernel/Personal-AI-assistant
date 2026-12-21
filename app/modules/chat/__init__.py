@@ -24,9 +24,11 @@ from .audit import (
     source_metadata,
 )
 from .feedback import set_message_feedback
+from .infrastructure.legacy_learning_migration import migrate_legacy_learning_audit
 
 __all__ = [
     "configure",
+    "migrate_legacy_learning_audit",
     "hooks",
     "configure_learning_client",
     "append_assistant_message",
