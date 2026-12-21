@@ -819,3 +819,22 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [ ] learning: تکمیل legacy schema cutover، fencing تمام handlerها و reviewer contract.
 - [ ] research: تکمیل Host/peer integration و بازبینی SSRF/DNS/redirect/proxy/TLS.
 - [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ اجرا نشوند.
+
+
+## وضعیت اجرایی — ۲۰۲۶-۱۲-۲۱، پس از ادغام AI Learning
+
+**۱۴/۱۷ ماژول مستقل و ادغام‌شده در main.**
+
+| وضعیت | ماژول‌ها |
+|---|---|
+| پذیرفته‌شده در main | ai_learning، chat، cloud_quota، cloud_resources، experience، knowledge، llm_runtime، platform_adapters، programming، quality، sandbox، self_improvement، storage، task_runtime |
+| باقی‌مانده | autonomous_engineering، learning، research |
+
+- [x] AI Learning: PR #1099 ادغام شد؛ merge SHA: `91637a37ae8938de068149307a6cfdbb8650b144`.
+- [x] Clean-install، ۲۲۵ تست مستقل و core smoke در Linux/Windows موفق.
+- [x] Host consumer tests برای route، queue recovery و reset در Linux/Windows موفق.
+- [x] Module Isolation Audit، Dependency Audit و CodeQL موفق.
+- [ ] autonomous_engineering: تکمیل Host orchestration/lifecycle و recovery؛ بررسی workflow صفر-job.
+- [ ] learning: تکمیل legacy schema cutover، fencing تمام handlerها و reviewer contract.
+- [ ] research: تکمیل Host/peer integration و بازبینی SSRF/DNS/redirect/proxy/TLS.
+- [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ اجرا نشوند.
