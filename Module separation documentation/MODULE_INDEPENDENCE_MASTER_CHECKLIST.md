@@ -36,20 +36,20 @@
 | `ai-learning` | `portable-ai-learning` | بررسی dependencies، extras، clean install، import و تست مستقل |
 | `autonomous-engineering` | `portable-autonomous-engineering-primitives` | طبق بررسی قبلی `standalone=false`؛ انتقال orchestration و GitHub/Codex/Ollama/Host lifecycle به ports؛ رفع هشدارهای package-data |
 | `chat` | `portable-chat-module` | بررسی مرز Host، public API و dependencies |
-| `cloud-quota` | `portable-cloud-quota-module` | بررسی runtime dependencies و قراردادهای quota |
-| `cloud-resources` | `portable-cloud-resource-primitives` | بررسی adapters و مالکیت منابع |
+| `cloud-quota` | `portable-cloud-quota-module` | PR #1076 در main ادغام شد؛ clean install Linux/Windows، Host quota routes/consent و legacy DB migration موفق؛ standalone=true |
+| `cloud-resources` | `portable-cloud-resource-primitives` | PR #1077 در main ادغام شد؛ Host consumers و versioned HTTP integration موفق؛ standalone=true |
 | `experience` | `portable-experience` | PR #1079 در main ادغام شد؛ clean-install Linux/Windows، schema v7، Host routes/lifecycle، Task Runtime/Research/Learning/Sandbox peer integration موفق؛ `standalone=true` |
 | `knowledge` | `portable-knowledge-primitives` | بررسی storage ports و قراردادهای داده دانش |
 | `learning` | `portable-learning` | بررسی مرز مسئولیت با `ai-learning` |
-| `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
-| `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
-| `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
+| `llm-runtime` | `portable-llm-runtime` | PR #1082 در main ادغام شد؛ Linux/Windows، Host settings/provider security، usage telemetry و schema registry موفق؛ standalone=true |
+| `platform-adapters` | `portable-platform-adapters` | PR #1075 در main ادغام شد؛ Windows PowerShell واقعی و Host compatibility موفق؛ standalone=true |
+| `programming` | `portable-programming-assistance` | PR #1083 در main ادغام شد؛ Task Runtime/LLM Runtime HTTP و Host task/router integration موفق؛ standalone=true |
 | `quality` | `portable-answer-quality-primitives` | PR #1078 در main ادغام شد؛ clean-install و تست‌های مستقل Linux/Windows، CLIهای مستقل، Host runner compatibility و Dependency Audit موفق؛ `standalone=true` |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
-| `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
-| `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
+| `sandbox` | `portable-sandbox-runner` | PR #1080 در main ادغام شد؛ clean install Linux/Windows، Host consumers و real Docker pinned image موفق؛ standalone=true |
+| `self-improvement` | `portable-self-improvement-ledger` | PR #1085 در حال پذیرش؛ Host routes، GitHub lifecycle، legacy migration و Linux/Windows tests موفق؛ manifest در PR standalone=true |
 | `storage` | `portable-storage-primitives` | بسته مستقل و API loopback در main؛ Linux/Windows isolated tests و core smoke evidence موجود؛ backup v3 چهارپایگاهی و restore مرحله‌ای پیاده‌سازی شده؛ `standalone=false` تا پذیرش عملیاتی، staging restore/rollback و integration نهایی |
-| `task-runtime` | `portable-task-runtime-contracts` | package core و API/worker مستقل؛ همه task handlerهای فعال از HTTP نسخه‌دار استفاده می‌کنند و manifest هیچ Host maintenance callback یا in-process task family باقی‌مانده‌ای ندارد؛ recovery چندفرایندی و پذیرش عملیاتی Windows هنوز باز است |
+| `task-runtime` | `portable-task-runtime-contracts` | PR #1081 در main ادغام شد؛ Host lifecycle، external mode، versioned HTTP، lease/checkpoint و crash/restart recovery روی Linux/Windows موفق؛ standalone=true |
 
 ## برگه پیگیری مستقل هر ماژول
 
@@ -568,7 +568,7 @@
 - [ ] security review و authorization/network boundaries
 - [ ] مستندات نصب، اجرا، upgrade و recovery
 
-**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** هفت ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience، sandbox، task_runtime) دارای standalone = true و در main ادغام شده‌اند. Programming پس از PR #1083 در انتظار merge است. ۹ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
+**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** ۹ ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience، sandbox، llm_runtime، task_runtime، programming) دارای standalone=true و در main ادغام شده‌اند. Self Improvement در PR #1085 پس از موفقیت تست‌های Linux/Windows، Host route/GitHub و legacy migration در انتظار تکمیل CI و merge است. ۷ ماژول دیگر هنوز وارد پذیرش نهایی نشده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
 
 ## وضعیت PRهای قدیمی
 
@@ -726,3 +726,34 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] app/modules/programming/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
 - [x] PR #1083 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۸/۱۷ خواهد شد.
 - [ ] ۹ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — LLM Runtime / PR #1082
+
+- [x] Linux/Windows clean install، core smoke و تست‌های مالکیتی موفق.
+- [x] Host settings bridge، Ollama/provider security، usage telemetry privacy، schema registry و Programming HTTP consumer tests موفق.
+- [x] Module Isolation Audit، Independent Module Tests، Dependency Audit و CodeQL موفق؛ Full Test Suite skipped ماند.
+- [x] PR #1082 در main ادغام شد؛ merge SHA: 699d08fe683f613692922414ab8307dad8075bfb. شمار ماژول‌های مستقل در آن نقطه ۷/۱۷ بود.
+
+## پیشرفت اجرایی — Task Runtime / PR #1081
+
+- [x] Host queue/API/worker lifecycle، lease fencing، mutation guard و external mode موفق.
+- [x] Crash/restart، checkpoint recovery و fencing روی Linux/Windows موفق.
+- [x] Independent Module Tests برای ۱۷ ماژول، Module Isolation Audit، Dependency Audit، CodeQL و تست‌های هدفمند موفق.
+- [x] PR #1081 در main ادغام شد؛ merge SHA: 328275f4a571952cc68b239c7c8642fd4413a361. شمار ماژول‌های مستقل ۸/۱۷ بود.
+
+## پیشرفت اجرایی — Programming / PR #1083
+
+- [x] Linux/Windows clean install، package/core smoke و تست‌های مالکیتی موفق.
+- [x] Host task handler، route registration، LLM Runtime HTTP و Task Runtime/Learning contracts موفق.
+- [x] Module Isolation Audit، Dependency Audit، CodeQL و تست‌های هدفمند موفق.
+- [x] PR #1083 در main ادغام شد؛ merge SHA: 3a2de81b3154ef0a4ede46218661d78f0cf2deef. شمار ماژول‌های مستقل ۹/۱۷ است.
+
+## در حال انجام — Self Improvement / PR #1085
+
+- [x] Linux/Windows clean-copy install، تست‌های مالکیتی و core smoke موفق.
+- [x] Host proposal routes، review-only GitHub lifecycle و legacy Learning schema cutover موفق.
+- [x] Docker/Sandbox consent contract، fail-closed، output cap، timeout و process termination tests موفق.
+- [x] standalone=true در branch PR؛ Module Isolation Audit پس از اصلاح ownership مستندات موفق.
+- [ ] تکمیل CI جاری و merge PR #1085.
+- [ ] پس از merge: ۱۰/۱۷ مستقل و ۷ ماژول دیگر باقی می‌ماند.
