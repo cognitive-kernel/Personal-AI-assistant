@@ -59,7 +59,7 @@ Cloud Resources مالک:
 - در هر دو سیستم‌عامل، فقط پوشه Cloud Resources خارج از checkout کپی، نصب و تست شد.
 - Independent Module Tests: job `cloud_resources (isolated)` موفق با **64 passed** در [run #48122298091](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122298091).
 - Dependency Audit موفق در [run #48122297954](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122297954).
-- job جداگانه Legacy schema registry Host orchestration شکست خورده است؛ شکست مربوط به Learning migration fingerprint و ownership جدول Self Improvement است، نه Cloud Resources isolated job.
+- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Cloud Resources جداست.
 - Full-project suite در زمان ثبت این گزارش به‌عنوان gate جداگانه در حال اجراست.
 
 ## موارد باقی‌مانده
@@ -69,7 +69,7 @@ Cloud Resources مالک:
 - [ ] بررسی Research discover/fetch source contract و provenance handling.
 - [ ] بررسی Cloud Quota read/consent contract و اطمینان از عدم mutation foreign state.
 - [ ] بررسی migration/legacy history adoption در upgrade واقعی.
-- [ ] full-project integration پس از رفع blockerهای Learning schema registry.
+- [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
 - [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
