@@ -144,3 +144,48 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - Workflow هدفمند: https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/50629400854
 
 یادآوری: سبز بودن تست‌های ایزوله و ممیزی مرزها جایگزین پذیرش عملیاتی، بازبینی مستقل امنیتی، ارزیابی انسانی مدل و اثبات استقلال end-to-end نیست.
+
+
+## الحاقیه وضعیت جاری — ۲۰۲۶-۱۲-۲۱
+
+این الحاقیه وضعیت snapshot تاریخی بالا را به‌روزرسانی می‌کند؛ مقادیر تاریخی آن حذف نشده‌اند.
+
+### وضعیت مخزن و PRها
+- آخرین commit شاخه `main`: `65aba826be9360d5f0f544b03bc1396374c05180`.
+- PR #1066 با موفقیت ادغام شد: اصلاح مستند ممیزی و ثبت تمایز SHA مبنای فنی و SHA شاخه main.
+- PR #1067 با موفقیت ادغام شد: افزودن تست `test_backup_snapshots_only_committed_wal_state_while_writer_transaction_is_open` برای اطمینان از اینکه Backup در زمان باز بودن تراکنش نویسنده، فقط داده commit‌شده WAL را snapshot می‌کند.
+- بررسی‌های مرتبط PR #1067 شامل Storage isolated، clean-install و تست‌های مستقل Linux/Windows، Windows Storage Regression، CodeQL، dashboard smoke، audit و pip-audit همگی موفق شدند.
+- بررسی‌های Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ هیچ‌کدام اجرا نشده‌اند.
+- در زمان این الحاقیه PR بازی وجود ندارد.
+- Issueهای باز مرتبط با پذیرش همچنان #52 و #290 هستند.
+
+### وضعیت استقلال
+- استقلال عملیاتی تأییدشده: **۰ از ۱۷**.
+- هر ۱۷ manifest همچنان `standalone = false` است.
+- PR #1067 فقط شواهد تست Storage را گسترش داده و به‌تنهایی استقلال عملیاتی Storage را اثبات نمی‌کند.
+- هیچ ماژولی صرفاً به‌دلیل سبز بودن تست‌های ایزوله یا clean-install، مستقل اعلام نمی‌شود.
+
+### تفکیک کارها پس از این به‌روزرسانی
+**انجام‌شده و ادغام‌شده**
+- ممیزی اجرایی و ماتریس ۱۷ ماژول (#1063 تا #1065).
+- تست soak شش worker/۴۸ task برای Task Runtime (#1064).
+- تست snapshot سازگار WAL هنگام تراکنش باز در Storage (#1067).
+- اصلاح snapshot SHA و فهرست PRهای ادغام‌شده (#1066).
+- Change-Based CI و اجرای تست‌های هدفمند مطابق scope تغییر؛ Full Suite همچنان تا تحقق دروازه نهایی اجرا نمی‌شود.
+
+**در حال انجام**
+- هر ۱۷ ماژول: بسته‌ها، APIها، migrationها و تست‌های مستقل وجود دارند، اما معیار استقلال عملیاتی کامل نشده است.
+- Storage: تست WAL اضافه شده؛ پذیرش عملیاتی backup/restore، failure injection، retention/cleanup و cutover/rollback همچنان باز است.
+- Task Runtime: تست‌های restart، concurrency، crash recovery و soak ادغام شده‌اند؛ پذیرش میزبان هدف، lifecycle عملیاتی Windows و end-to-end تمام task typeها همچنان باز است.
+
+**باقی‌مانده**
+- تکمیل Host cutover و حذف couplingهای باقی‌مانده برای تمام ماژول‌ها.
+- اثبات clean-install، اجرا، lifecycle، persistence و ارتباط نسخه‌دار مستقل برای هر ماژول.
+- تکمیل consumer/contract integration و پذیرش Windows/Docker/provider متناسب با هر ماژول.
+- بررسی مستقل امنیتی Issue #52؛ این gate به reviewer مستقل و retest مستند نیاز دارد.
+- تکمیل پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و ارزیابی انسانی Issue #290.
+- بررسی ریشه‌ای workflow Autonomous Engineering که قبلاً با صفر job گزارش شده است.
+- پس از استقلال و ادغام همه ۱۷ ماژول: اجرای Full Test Suite و Full Project Acceptance روی main و ثبت شواهد exact-SHA.
+
+### سیاست تست
+تا زمانی که تمام ۱۷ ماژول معیار استقلال را پاس نکرده و تغییراتشان در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند. برای هر PR فقط تست ماژول/وابستگی‌های مستقیم یا قراردادهای واقعاً متأثر اجرا شود؛ تغییرات DB و امنیتی باید تست‌های تخصصی خود را داشته باشند. وضعیت `skipped` هرگز به‌عنوان `passed` گزارش نشود.
