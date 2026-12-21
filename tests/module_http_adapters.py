@@ -36,6 +36,32 @@ def bridge_learning_knowledge(monkeypatch: Any, learning_module: Any) -> None:
     )
 
     def persist_reviewed_claims(**payload: Any) -> int:
+        # Mirror Learning's real HTTP client: task ownership is one nested,
+        # versioned contract field, never three optional top-level extras.
+        task_context = payload.pop("task_context", None)
+        expected_task_type = payload.pop("expected_task_type", None)
+        expected_payload = payload.pop("expected_payload", None)
+        if task_context is not None:
+            task_id = getattr(task_context, "task_id", None)
+            worker_id = getattr(task_context, "worker_id", None)
+            lease_epoch = getattr(task_context, "lease_epoch", None)
+            if (
+                isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1
+                or not isinstance(worker_id, str) or not worker_id.strip()
+                or isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1
+                or not isinstance(expected_task_type, str) or not expected_task_type.strip()
+                or not isinstance(expected_payload, dict)
+            ):
+                return 0
+            payload["task"] = {
+                "task_id": task_id,
+                "worker_id": worker_id,
+                "lease_epoch": lease_epoch,
+                "expected_task_type": expected_task_type,
+                "expected_payload": expected_payload,
+            }
+        elif expected_task_type is not None or expected_payload is not None:
+            return 0
         request = FactualReviewedClaimsPersistRequest(
             contract_version=1,
             **payload,

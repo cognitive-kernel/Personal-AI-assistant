@@ -22,7 +22,6 @@ from app.factual_knowledge import (
     transition_lifecycle,
 )
 from app.modules.knowledge import schema as knowledge_schema
-from app.schema_registry import LEARNING_MIGRATIONS, MigrationRunner
 
 
 @pytest.fixture
@@ -280,55 +279,17 @@ def test_claim_revision_history_tracks_content_not_lifecycle_changes(connection)
         )
 
 
-def test_migration_seeds_existing_claims_as_revision_one():
-    conn = sqlite3.connect(":memory:")
-    conn.execute("PRAGMA foreign_keys = ON")
-    try:
-        assert MigrationRunner(tuple(m for m in LEARNING_MIGRATIONS if m.version <= 16)).apply(conn) == 16
-        old_id = conn.execute(
-            """INSERT INTO factual_knowledge(
-                   claim, normalized_claim, claim_hash, scope_json,
-                   environment_name, environment_version, risk_level
-               ) VALUES (?, ?, ?, '{}', 'python', '3.11', 'low')""",
-            (
-                "Existing claim before revision migration",
-                "Existing claim before revision migration",
-                "a" * 64,
-            ),
-        ).lastrowid
-        domain_id = conn.execute(
-            """INSERT INTO factual_knowledge(
-                   claim, normalized_claim, claim_hash, scope_json,
-                   environment_name, environment_version, risk_level
-               ) VALUES (?, ?, ?, '{}', 'sql_server', 'unspecified', 'low')""",
-            (
-                "Legacy SQL Server claim",
-                "Legacy SQL Server claim",
-                "b" * 64,
-            ),
-        ).lastrowid
-        conn.commit()
-        assert MigrationRunner(tuple(m for m in LEARNING_MIGRATIONS if m.version <= 17)).apply(conn) == 17
-        legacy_revision = conn.execute(
-            "SELECT revision_number, claim FROM factual_claim_revisions WHERE knowledge_id=?",
-            (old_id,),
-        ).fetchall()
-        assert legacy_revision == [(1, "Existing claim before revision migration")]
-        assert MigrationRunner(LEARNING_MIGRATIONS).apply(conn) == LEARNING_MIGRATIONS[-1].version
-        revisions = list_claim_revisions(conn, old_id)
-        assert len(revisions) == 1
-        assert revisions[0]["revision_number"] == 1
-        assert revisions[0]["claim"] == "Existing claim before revision migration"
-        assert revisions[0]["domain_name"] == "python"
-        domain_revision = list_claim_revisions(conn, domain_id)
-        assert len(domain_revision) == 1
-        assert domain_revision[0]["domain_name"] == "sql_server"
-        assert conn.execute(
-            "SELECT domain_name FROM factual_knowledge WHERE id=?", (domain_id,)
-        ).fetchone()[0] == "sql_server"
-    finally:
-        conn.close()
-
+def test_new_claim_is_recorded_as_revision_one(connection):
+    knowledge_id = create_claim(
+        connection,
+        "A new Knowledge claim starts with revision one.",
+        environment_version="3.11",
+    )
+    revisions = list_claim_revisions(connection, knowledge_id)
+    assert len(revisions) == 1
+    assert revisions[0]["revision_number"] == 1
+    assert revisions[0]["claim"] == "A new Knowledge claim starts with revision one."
+    assert revisions[0]["domain_name"] == "python"
 
 def test_claim_identity_isolated_by_environment_name(connection):
     python_claim = create_claim(

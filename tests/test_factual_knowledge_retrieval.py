@@ -12,7 +12,7 @@ from app.factual_knowledge import (
     transition_lifecycle,
 )
 from app.schema_migrations import MigrationRunner
-from app.schema_registry import LEARNING_MIGRATIONS
+from app.modules.knowledge import schema as knowledge_schema
 
 
 @pytest.fixture
@@ -20,7 +20,7 @@ def connection():
     conn = sqlite3.connect(":memory:")
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    assert MigrationRunner(LEARNING_MIGRATIONS).apply(conn) == LEARNING_MIGRATIONS[-1].version
+    assert MigrationRunner(knowledge_schema.MIGRATIONS).apply(conn) == knowledge_schema.MIGRATIONS[-1].version
     yield conn
     conn.close()
 
