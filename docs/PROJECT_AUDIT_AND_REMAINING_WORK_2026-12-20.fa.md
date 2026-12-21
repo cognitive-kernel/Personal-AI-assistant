@@ -151,12 +151,12 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 این الحاقیه وضعیت snapshot تاریخی بالا را به‌روزرسانی می‌کند؛ مقادیر تاریخی آن حذف نشده‌اند.
 
 ### وضعیت مخزن و PRها
-- آخرین commit شاخه `main`: `65aba826be9360d5f0f544b03bc1396374c05180`.
+- آخرین commit شاخه `main` پس از ادغام PR #1068: `a08edb6c2da940f14935a850a1b7bbe21bd078d2`.
 - PR #1066 با موفقیت ادغام شد: اصلاح مستند ممیزی و ثبت تمایز SHA مبنای فنی و SHA شاخه main.
 - PR #1067 با موفقیت ادغام شد: افزودن تست `test_backup_snapshots_only_committed_wal_state_while_writer_transaction_is_open` برای اطمینان از اینکه Backup در زمان باز بودن تراکنش نویسنده، فقط داده commit‌شده WAL را snapshot می‌کند.
 - بررسی‌های مرتبط PR #1067 شامل Storage isolated، clean-install و تست‌های مستقل Linux/Windows، Windows Storage Regression، CodeQL، dashboard smoke، audit و pip-audit همگی موفق شدند.
 - بررسی‌های Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ هیچ‌کدام اجرا نشده‌اند.
-- در زمان این الحاقیه PR بازی وجود ندارد.
+- PR #1068 (به‌روزرسانی همین سند) با موفقیت ادغام شد؛ merge commit برابر `a08edb6c2da940f14935a850a1b7bbe21bd078d2` است. در زمان ثبت این اصلاح، PR بازی وجود ندارد.
 - GitHub شاخه `main` را با `protected=false` گزارش می‌کند؛ خواندن endpoint جزئیات branch protection برای اتصال فعلی مجاز نیست. بنابراین فعال بودن Required Status Checks تأیید نشده و باید توسط مدیر مخزن تنظیم شود.
 - Issueهای باز مرتبط با پذیرش همچنان #52 و #290 هستند.
 
