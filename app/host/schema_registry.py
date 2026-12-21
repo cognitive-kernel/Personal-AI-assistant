@@ -61,8 +61,6 @@ _MODULE_EXPORTED_LEGACY_TABLES = frozenset((
     "self_improvement_events",
 ))
 
-_KNOWLEDGE_FACTUAL_TRANSFERRED: set[tuple[str, str]] = set()
-
 
 SETTINGS_MIGRATIONS = tuple(
     Migration(version, name, statements)
@@ -1043,19 +1041,12 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                         factual_domain_counts = {}
 
                 if factual_domain_counts and any(factual_domain_counts.values()):
-                    from app.modules.knowledge import database as knowledge_database
-                    transfer_key = (
-                        str(target.resolve()),
-                        str(knowledge_database.database_path()),
-                    )
-                    if transfer_key not in _KNOWLEDGE_FACTUAL_TRANSFERRED:
-                        from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
-                        imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
-                        if imported_factual != factual_domain_counts:
-                            raise RuntimeError(
-                                "Learning-to-Knowledge factual-domain transfer failed row-count validation."
-                            )
-                        _KNOWLEDGE_FACTUAL_TRANSFERRED.add(transfer_key)
+                    from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
+                    imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
+                    if imported_factual != factual_domain_counts:
+                        raise RuntimeError(
+                            "Learning-to-Knowledge factual-domain transfer failed row-count validation."
+                        )
 
             # The migration retires the source tables only after the Knowledge
             # owner has confirmed the complete copy. A failed transfer leaves
