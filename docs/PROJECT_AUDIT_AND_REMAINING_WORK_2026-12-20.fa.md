@@ -48,7 +48,7 @@
 | cloud_quota | در حال انجام | API، DB خصوصی، consent/audit و CLIهای اختیاری | انتقال Host consumers، پذیرش CLI و قراردادهای integration |
 | cloud_resources | در حال انجام | DB خصوصی، migration و قراردادهای HTTP | انتقال Host consumers و اثبات peer contracts |
 | experience | در حال انجام | version/snapshot/rollback، consent و قراردادهای نسخه‌دار | جداسازی route/DB در Host و پذیرش peer/lifecycle |
-| knowledge | در حال انجام | retrieval، source pipeline، claim/evidence و schema خصوصی | legacy data cutover، migration/rollback و task ownership |
+| knowledge | در حال انجام | retrieval، source pipeline، claim/evidence و schema خصوصی | legacy data cutover، legacy factual-table cutover، cleanup migration و rollback verification |
 | learning | در حال انجام | DB خصوصی، curriculum، review، budget، lease و قراردادها | legacy schema cutover، fencing تمام handlerها و reviewer contract |
 | llm_runtime | در حال انجام | provider transport محدودشده، Ollama/OpenAI-compatible و telemetry | provider integration مستقل، compatibility adapters و بررسی امنیت/پذیرش زنده |
 | platform_adapters | در حال انجام | adapterهای پلتفرم و تست Linux/Windows/PowerShell؛ fail-closed schema fix | consumer compatibility و پذیرش واقعی Windows |
@@ -316,7 +316,7 @@ Artifact مربوط به Module Isolation Audit برای commit بالا این 
 - `ai_learning`: Host و legacy-schema cutover، browser/worker recovery و پذیرش امنیتی/عملیاتی.
 - `autonomous_engineering`: انتقال کامل orchestration و lifecycle از Host، recovery واقعی و تشخیص workflow صفر-job.
 - `chat`: تکمیل مالکیت conversation schema و حذف Host coupling.
-- `knowledge`: legacy data cutover، migration/rollback و task ownership.
+- `knowledge`: legacy data cutover، legacy factual-table cutover، cleanup migration و rollback verification.
 - `learning`: legacy schema cutover، fencing تمام handlerها و reviewer contract.
 - `research`: تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS.
 - `self_improvement`: جداسازی UI/Host و پذیرش Docker/consent.
@@ -367,7 +367,7 @@ Artifact مربوط به Module Isolation Audit برای commit بالا این 
 | `ai_learning` | Host و legacy-schema cutover، بازیابی browser/worker، تست‌های امنیتی و پذیرش عملیاتی |
 | `autonomous_engineering` | انتقال orchestration و lifecycle از Host، recovery واقعی و تشخیص workflow خودکار |
 | `chat` | تکمیل مالکیت conversation schema و حذف Host coupling |
-| `knowledge` | legacy data cutover، migration/rollback و task ownership |
+| `knowledge` | legacy data cutover، legacy factual-table cutover، cleanup migration و rollback verification |
 | `learning` | legacy schema cutover، fencing تمام handlerها و reviewer contract |
 | `research` | تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS |
 | `storage` | تست عملیاتی backup/restore روی DBهای disposable، failure injection، retention/cleanup و تمرین cutover/rollback |
@@ -415,3 +415,17 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - Issue #52: بازبینی امنیتی مستقل.
 - Issue #290: پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication.
 - تست هر PR بر اساس دامنه تغییر و وابستگی‌های مستقیم؛ تست DB و امنیت در صورت تغییر همان حوزه.
+
+
+---
+
+## پیشرفت Knowledge — PR #1094 / ۲۰۲۶-۱۲-۲۱
+
+- [x] نوشتن factual claim از Learning از طریق HTTP نسخه‌دار انجام می‌شود و شناسه task، worker، lease epoch، task type و payload به Knowledge منتقل می‌شود.
+- [x] Knowledge مالک تراکنش نوشتن است؛ Task Runtime lease را پیش و پس از mutation بررسی می‌کند و در صورت از دست رفتن lease، تراکنش Knowledge rollback می‌شود.
+- [x] transaction محلی Learning دیگر به‌عنوان guard تراکنش جداگانه Knowledge استفاده نمی‌شود.
+- [x] تست‌های Knowledge و Learning clean-install روی Linux/Windows، تست‌های API و Host composition/migration، Module Isolation Audit، dashboard smoke، Dependency Audit و CodeQL موفق شدند.
+- [x] PR #1094 در main ادغام شد؛ merge SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
+- [ ] Knowledge هنوز `standalone = false` است؛ legacy factual tables در Learning برای rollback باقی‌اند و باید cutover/cleanup migration نسخه‌دار با حفظ rollback و تطبیق داده‌ها تکمیل شود.
+- [ ] شمار مستقل‌ها بدون تغییر: **۱۲/۱۷**. پنج ماژول باقیمانده: ai_learning، autonomous_engineering، knowledge، learning و research.
+- [ ] Full Test Suite و Full Project Acceptance همچنان تا ۱۷/۱۷ اجرا نمی‌شوند.
