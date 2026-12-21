@@ -47,7 +47,7 @@
 | `quality` | `portable-answer-quality-primitives` | PR #1078 در main ادغام شد؛ clean-install و تست‌های مستقل Linux/Windows، CLIهای مستقل، Host runner compatibility و Dependency Audit موفق؛ `standalone=true` |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | PR #1080 در main ادغام شد؛ clean install Linux/Windows، Host consumers و real Docker pinned image موفق؛ standalone=true |
-| `self-improvement` | `portable-self-improvement-ledger` | PR #1085 در حال پذیرش؛ Host routes، GitHub lifecycle، legacy migration و Linux/Windows tests موفق؛ manifest در PR standalone=true |
+| `self-improvement` | `portable-self-improvement-ledger` | PR #1086 در main ادغام شد؛ Host routes، GitHub lifecycle، legacy migration و Linux/Windows tests موفق؛ standalone=true |
 | `storage` | `portable-storage-primitives` | بسته مستقل و API loopback در main؛ Linux/Windows isolated tests و core smoke evidence موجود؛ backup v3 چهارپایگاهی و restore مرحله‌ای پیاده‌سازی شده؛ `standalone=false` تا پذیرش عملیاتی، staging restore/rollback و integration نهایی |
 | `task-runtime` | `portable-task-runtime-contracts` | PR #1081 در main ادغام شد؛ Host lifecycle، external mode، versioned HTTP، lease/checkpoint و crash/restart recovery روی Linux/Windows موفق؛ standalone=true |
 
@@ -757,3 +757,12 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] standalone=true در branch PR؛ Module Isolation Audit پس از اصلاح ownership مستندات موفق.
 - [ ] تکمیل CI جاری و merge PR #1085.
 - [ ] پس از merge: ۱۰/۱۷ مستقل و ۷ ماژول دیگر باقی می‌ماند.
+
+
+## وضعیت جاری پس از ادغام Self Improvement — ۲۰۲۶-۱۲-۲۱
+
+- [x] PR #1086 ادغام شد؛ merge commit: `da14898e6bfebfe651868c116d83dc35c70fbef2`.
+- [x] شمارش مستقیم تمام ۱۷ manifest در main: **۱۰/۱۷ standalone=true**.
+- [ ] ۷ ماژول مستقل نشده: ai_learning، autonomous_engineering، chat، knowledge، learning، research، storage.
+- [ ] workflow مربوط به Autonomous Engineering روی main با failure و بدون job قابل مشاهده است؛ علت ریشه‌ای هنوز اثبات نشده و نیازمند بررسی check-suite و metadata است.
+- [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ و ادغام همه ماژول‌ها deferred می‌مانند.
