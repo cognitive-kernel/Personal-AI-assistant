@@ -1,6 +1,6 @@
 # Task Runtime
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+> **Release status:** `standalone = true`. Linux/Windows clean install, Host lifecycle and external-mode contracts, cross-process recovery, direct consumer integration, and CI acceptance have passed. Embedded mode remains a backwards-compatible deployment choice; it does not create a Host dependency inside the module.
 
 Standard-library-only durable task queue, event history, lease/fencing, checkpoint, task controls, serialization contracts, and worker-thread scheduler.
 
@@ -68,4 +68,4 @@ Supervisor settings:
 
 Install the HTTP extra first with `python -m pip install '.[http]'`, then run `task-runtime-supervisor` in the worker environment instead of launching `task-runtime-worker` directly. The supervisor and worker use the same explicit Task Runtime environment and database/lock paths.
 
-This closes the module-owned process restart and external health-probe implementation gap. Deployment automation, Windows service registration, and end-to-end multi-process crash/recovery acceptance remain required before external mode can become the default.
+This closes the module-owned process restart and external health-probe implementation gap. Deployment automation and Windows service registration remain deployment-level follow-up work before external mode becomes the default; they are not package-independence blockers. Cross-process crash/restart, lease recovery and checkpoint fencing are covered by Linux/Windows process tests.
