@@ -242,13 +242,14 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.
 
 
-## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱
+## وضعیت اجرایی جاری — ۲۰۲۶-۱۲-۲۱
 
-این بخش وضعیت snapshot قبلی را supersede می‌کند:
+آخرین main: `3a2de81b3154ef0a4ede46218661d78f0cf2deef`.
 
-- در main ادغام‌شده: Platform Adapters (#1075)، Cloud Quota (#1076)، Cloud Resources (#1077)، Quality (#1078)، Experience (#1079)، Sandbox (#1080)، Task Runtime (#1081)؛ مجموع ۷/۱۷.
-- در حال انجام: Programming (#1083)؛ clean-install Linux/Windows، Host task handler، route registration، LLM Runtime HTTP و قراردادهای Task Runtime/Learning موفق؛ در انتظار merge.
-- باقی‌مانده: ۹ ماژول دیگر؛ اولویت با استقلال عملیاتی و ادغام مرحله‌ای است.
-- Independent Module Tests برای ۱۷ ماژول موفق است؛ این مورد Full Test Suite نیست.
-- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نمی‌شوند.
-- Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.
+- **ادغام‌شده و مستقل: ۹/۱۷** — Platform Adapters (#1075)، Cloud Quota (#1076)، Cloud Resources (#1077)، Quality (#1078)، Experience (#1079)، Sandbox (#1080)، LLM Runtime (#1082)، Task Runtime (#1081)، Programming (#1083).
+- **در حال انجام: Self Improvement (#1085)** — Linux/Windows clean-copy install، تست‌های مالکیتی، Host proposal/GitHub integration و legacy schema cutover موفق؛ Module Isolation Audit پس از اصلاح ownership مستندات موفق؛ CI نهایی در حال اجرا.
+- **باقی‌مانده: ۸ ماژول تا ادغام** — Self Improvement در حال پذیرش؛ ۷ ماژول دیگر: AI Learning، Autonomous Engineering، Chat، Knowledge، Learning، Research و Storage.
+- Independent Module Tests و تست‌های هدفمند هر ماژول جدا از Full Test Suite هستند؛ موفقیت آن‌ها به معنی استقلال عملیاتی همه ۱۷ ماژول نیست.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نخواهند شد.
+- Autonomous Engineering workflow همچنان با failure و jobs خالی دیده می‌شود؛ این failure به‌عنوان تست موفق گزارش نمی‌شود و علت آن هنوز باز است.
+- Issueهای #52 (بازبینی امنیت مستقل) و #290 (پذیرش محصول، دسترس‌پذیری و ارزیابی انسانی) همچنان در فهرست پذیرش نهایی هستند.
