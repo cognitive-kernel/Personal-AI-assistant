@@ -228,3 +228,15 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - باقی‌مانده: ۱۱ ماژول دیگر؛ اولویت با استقلال عملیاتی و ادغام مرحله‌ای است.
 - Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نمی‌شوند.
 - Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.
+
+
+## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱
+
+این بخش وضعیت snapshot قبلی را supersede می‌کند:
+
+- در main ادغام‌شده: Platform Adapters (#1075)، Cloud Quota (#1076)، Cloud Resources (#1077)، Quality (#1078)، Experience (#1079)، Sandbox (#1080)؛ مجموع ۶/۱۷.
+- در حال انجام: Task Runtime (#1081)؛ Host lifecycle، external mode، direct consumer contracts، cross-process recovery و تست‌های Linux/Windows موفق؛ در انتظار merge.
+- باقی‌مانده: ۱۰ ماژول دیگر؛ اولویت با استقلال عملیاتی و ادغام مرحله‌ای است.
+- Independent Module Tests برای ۱۷ ماژول موفق است؛ این مورد Full Test Suite نیست.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نمی‌شوند.
+- Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.

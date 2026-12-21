@@ -171,3 +171,13 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - Real Docker integration with pinned official image is triggered by the manifest change and must pass before merge.
 - After Host and isolated acceptance, manifest was set to standalone = true.
 - Full Test Suite remains deferred until all 17 modules are independent and merged.
+
+
+### 2026-12-21 — Task Runtime / PR #1081
+
+- Linux/Windows clean install and package tests passed.
+- Host queue/API/worker lifecycle, lease fencing, mutation guard, Host facade, external mode and versioned HTTP contracts passed.
+- Direct Learning, Research, Programming, Sandbox and Experience consumer tests passed.
+- Real OS process crash/restart, checkpoint recovery and fencing tests passed on Linux/Windows.
+- Independent Module Tests for all 17 modules, Module Isolation Audit, Dependency Audit and CodeQL passed; Full Test Suite remained deferred.
+- Manifest was set to standalone = true; Windows service registration and deployment automation remain deployment-level follow-up, not a package dependency.

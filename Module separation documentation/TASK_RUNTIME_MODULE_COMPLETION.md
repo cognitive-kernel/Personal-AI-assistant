@@ -92,3 +92,14 @@ PR #1071 با موفقیت در main ادغام شد. تست‌های جدید �
 تست مستقل Task Runtime روی Linux و Windows و تست مصرف‌کنندگان مستقیم Cloud Resources و Experience و Host schema registry موفق شدند. Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E نیز موفق شدند. اجرای Full Test Suite عمداً skipped ماند.
 
 **محدودیت پذیرش:** این تست‌ها قرارداد dispatch را تقویت می‌کنند؛ تست end-to-end تمام task typeها، cancellation/timeout در میزبان واقعی، بازیابی عملیاتی Windows و پذیرش کامل multi-worker همچنان باز است. `standalone = false` حفظ می‌شود. PR #1071 منطق تولیدی و schema دیتابیس را تغییر نداد.
+
+
+## پذیرش نهایی — ۲۰۲۶-۱۲-۲۱ / PR #1081
+
+- clean-install و تست‌های مالکیتی Task Runtime روی Linux و Windows موفق شدند؛ core smoke بدون Host و optional HTTP dependencies نیز موفق بود.
+- Host lifecycle tests برای queue، API، worker start/stop، lease fencing، mutation guard و compatibility facade موفق شدند.
+- Host external mode، versioned module HTTP integration و direct consumers در Learning، Research، Programming، Sandbox و Experience تست شدند.
+- تست‌های واقعی OS process برای crash/restart، checkpoint recovery و fencing در Linux/Windows موفق شدند.
+- Independent Module Tests برای ۱۷ ماژول، Module Isolation Audit، Dependency Audit، CodeQL و تست‌های هدفمند موفق شدند؛ Full Test Suite عمداً skipped ماند.
+- embedded mode همچنان default سازگار با نسخه‌های قبل است؛ external mode به‌صورت مستقل و با process supervisor قابل اجراست. ثبت Windows service و deployment automation پیگیری سطح deployment است، نه وابستگی درون‌ماژول.
+- پس از موفقیت این گیت‌ها، app/modules/task_runtime/module.toml به standalone = true تغییر کرد.
