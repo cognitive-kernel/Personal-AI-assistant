@@ -241,3 +241,14 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - [x] PR #1094 merged to main; merge SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
 - [ ] Knowledge remains `standalone = false`: legacy factual tables remain in Learning as rollback data; a versioned cleanup/cutover migration and rollback verification remain.
 - [ ] Module count remains ۱۲/۱۷; Full Test Suite remains deferred until all 17 modules are independent and merged.
+
+
+### 2026-12-21 — Knowledge standalone acceptance / PR #1096
+
+- [x] Added Knowledge-owned migration version 60 to retire the ten legacy factual tables from Learning only after the Knowledge import succeeds and row counts match.
+- [x] A verified pre-migration backup is retained; failed imports abort before cleanup, preserve source tables, and are retryable.
+- [x] Knowledge manifest changed to standalone = true; the Host schema registry retains only one-time migration orchestration, not a runtime dependency.
+- [x] Knowledge Linux/Windows clean-install tests passed; Host schema registry + Knowledge legacy transfer/rollback tests passed on Linux and Windows; all 17 isolated module tests and relevant Host compositions passed.
+- [x] Module Isolation Audit, Dependency Audit, CodeQL, dashboard smoke, and targeted test workflow passed.
+- [x] PR #1096 merged to main: 806455313c315a802eec1a32788edd71664a921f; total standalone modules: **13/17**.
+- [ ] Remaining modules: ai_learning, autonomous_engineering, learning, research. Full Test Suite remains deferred until all 17 are standalone and merged.
