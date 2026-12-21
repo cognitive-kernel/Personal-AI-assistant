@@ -169,7 +169,7 @@
 - [ ] full-project integration پس از تکمیل استقلال عملیاتی همه ماژول‌ها.
 - [ ] بازبینی نهایی و تعیین وضعیت `standalone`.
 
-**قاعده Task Runtime:** هیچ task handler درون‌پردازه‌ای یا Host maintenance callback باقیمانده‌ای در manifest جاری وجود ندارد؛ بااین‌حال تا اثبات recovery چندفرایندی، پذیرش عملیاتی Windows، end-to-end contracts و همه دروازه‌های استقلال، `standalone=false` باقی می‌ماند.
+**وضعیت Task Runtime:** `standalone=true`؛ Host lifecycle، external mode، versioned HTTP contracts، lease/checkpoint، crash/restart و recovery روی Linux/Windows پذیرفته شده‌اند؛ PR #1081 در main ادغام شده است.
 
 
 ## پیگیری جاری — Platform Adapters
@@ -246,7 +246,7 @@
 - [ ] local Windows validation
 - [ ] بازبینی نهایی PR #918 و تعیین وضعیت `standalone`
 
-**قاعده Sandbox:** نصب مستقل Linux/Windows و real-Docker integration موفق‌اند؛ اما تا بازبینی consumerها و migration compatibility، `standalone=false` باقی می‌ماند.
+**وضعیت Sandbox:** `standalone=true`؛ clean install Linux/Windows، Host consumer contracts، consent/migration و real-Docker isolation پذیرفته شده‌اند؛ PR #1080 در main ادغام شده است.
 
 
 ## پیگیری جاری — Cloud Resources
@@ -568,7 +568,7 @@
 - [ ] security review و authorization/network boundaries
 - [ ] مستندات نصب، اجرا، upgrade و recovery
 
-**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** شش ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience، sandbox) دارای standalone = true و در main ادغام شده‌اند. Task Runtime پس از PR #1081 در انتظار merge است. ۱۰ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
+**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** هفت ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience، sandbox، task_runtime) دارای standalone = true و در main ادغام شده‌اند. Programming پس از PR #1083 در انتظار merge است. ۹ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
 
 ## وضعیت PRهای قدیمی
 
@@ -587,7 +587,7 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] به‌دلیل تغییر workflow مشترک CI، تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده اجرا شدند و همگی موفق بودند.
 - [x] Dependency Audit، Module Isolation Audit، CodeQL، Browser E2E، تست‌های اصلی انتخاب‌شده و Windows storage regressions موفق شدند.
 - [ ] پذیرش supervisor در میزبان واقعی، multi-worker crash/restart، بازیابی lease/checkpoint در شرایط واقعی و پذیرش Windows target-host هنوز باز است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
-- [ ] همه manifestها standalone = false نیستند؛ سه ماژول پذیرفته‌شده در main دارای standalone = true هستند. سایر ماژول‌ها باید گیت‌های عملیاتی خود را طی کنند.
+- [ ] همه manifestها standalone = false نیستند؛ هفت ماژول پذیرفته‌شده در main دارای standalone = true هستند. سایر ماژول‌ها باید گیت‌های عملیاتی خود را طی کنند.
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند و تا پذیرش استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
 شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1022 ؛ Tests run `50461877518`؛ Independent Module Tests run `50461877487`؛ Task Runtime Standalone run `50461877548`؛ CodeQL run `50461877566`؛ Browser E2E run `50461877499`؛ Dependency Audit run `50461877474`؛ Module Isolation Audit run `50461877484`.
@@ -715,3 +715,14 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] app/modules/task_runtime/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
 - [x] PR #1081 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۷/۱۷ خواهد شد.
 - [ ] ۱۰ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — Programming / ۲۰۲۶-۱۲-۲۱
+
+- [x] Programming clean-install و تست‌های مالکیتی Linux/Windows و core smoke موفق.
+- [x] Host task handler، route registration و LLM Runtime HTTP فعال تست شدند.
+- [x] Task Runtime و optional Learning HTTP contracts در تست‌های ماژول موفق.
+- [x] Programming هیچ کد تولیدشده‌ای را اجرا نمی‌کند؛ اجرای کد خارج از scope این ماژول است و در صورت نیاز فقط از Sandbox استفاده می‌کند.
+- [x] app/modules/programming/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
+- [x] PR #1083 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۸/۱۷ خواهد شد.
+- [ ] ۹ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
