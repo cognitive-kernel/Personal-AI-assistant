@@ -59,17 +59,25 @@ Knowledge مالک:
 - گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Knowledge جداست.
 - Full Test Suite طبق سیاست استقلال ۱۷ ماژول عمداً deferred است؛ وضعیت skipped به معنی passed نیست.
 
-## موارد باقی‌مانده
+## وضعیت نهایی پذیرش standalone — PR #1096
 
-- [ ] بازبینی legacy Learning factual-data transfer، copy verification و rollback.
-- [ ] تکمیل Host task-ownership cutover و حذف dependencyهای قدیمی به shared Learning DB.
-- [ ] بازبینی injected Sandbox/Task Runtime ports، consent و lease/checkpoint fencing.
-- [ ] بازبینی Learning reviewer HTTP contract و opt-in behavior.
-- [ ] بررسی source-index DNS-pinned HTTPS و freshness behavior در integration واقعی.
-- [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
-- [ ] local Windows validation.
-- [ ] بازبینی نهایی diff و PR.
-- [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
+**standalone = true** در module.toml ثبت شده و PR #1096 در main ادغام شده است.
+
+- [x] Learning factual data از دیتابیس قدیمی به دیتابیس خصوصی Knowledge منتقل می‌شود.
+- [x] row count همه جدول‌های factual پیش از retirement تطبیق داده می‌شود.
+- [x] migration نسخه ۶۰ جدول‌های legacy را فقط پس از import موفق حذف می‌کند.
+- [x] backup تأییدشده پیش از migration نگه داشته می‌شود.
+- [x] تست rollback ثابت می‌کند شکست import جداول منبع را حفظ می‌کند و اجرای مجدد می‌تواند انتقال را کامل کند.
+- [x] Task Runtime lease fencing در مرز Knowledge انجام می‌شود؛ تراکنش خصوصی Knowledge تا بررسی نهایی lease باز می‌ماند و در صورت lease loss rollback می‌شود.
+- [x] Linux/Windows clean-install و تست‌های مستقل Knowledge موفق شدند.
+- [x] Host schema registry و تست‌های انتقال/rollback روی Linux و Windows موفق شدند.
+- [x] Module Isolation Audit، تست‌های مستقل هر ۱۷ ماژول، Dependency Audit، CodeQL و dashboard smoke موفق شدند.
+- [x] PR #1096 در main ادغام شد؛ merge SHA: 806455313c315a802eec1a32788edd71664a921f.
+
+### گیت‌های سطح پروژه که همچنان باز هستند
+- Issue #52: بازبینی امنیتی مستقل کل پروژه.
+- Issue #290: UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication.
+- Full Test Suite و Full Project Acceptance تا استقلال همه ۱۷ ماژول اجرا نمی‌شوند.
 
 ## محدودیت ادعا
 
