@@ -164,6 +164,6 @@ jobs:
       - name: Verify legacy Kaggle and OCI Host compatibility facades
         run: python -m pytest -q tests/test_kaggle_quota.py tests/test_kaggle_quota_client.py tests/test_oci_quota.py
       - name: Verify Host quota routes and consent contracts
-        run: python -m pytest -q tests/test_cloud_resource_routes.py -k "kaggle_quota or oci_quota"
+        run: python -m pytest -q tests/test_cloud_resource_routes.py -k "kaggle_quota or oci_limit"
       - name: Verify legacy quota data migrates into the Cloud Quota-owned database
         run: python -m pytest -q tests/test_cloud_resources.py -k provider_consent_and_quota_rows_move_to_cloud_quota_database
