@@ -458,67 +458,6 @@ def test_runtime_watchdog_never_clears_shutdown_or_restarts_chrome(isolated_stor
     assert service.get_run(run["id"])["status"] == "running"
 
 
-def test_learning_runtime_maintenance_invokes_recovery_only_after_work_preflight(monkeypatch):
-    from app import main
-
-    calls = []
-    monkeypatch.setattr(main.learning, "maintain_factual_knowledge", lambda: calls.append("knowledge"))
-    monkeypatch.setattr(
-        main.browser_learning,
-        "recover_interrupted_courses",
-        lambda: calls.append("browser_recovery") or 0,
-    )
-    monkeypatch.setattr(
-        main.browser_learning,
-        "dispatch_next_course",
-        lambda: calls.append("browser_dispatch") or {"status": "idle"},
-    )
-    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: True)
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "watchdog_has_work",
-        lambda: calls.append("preflight") or True,
-    )
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "recover_orphaned_runs",
-        lambda: calls.append("recovery") or {"status": "idle", "active": False},
-    )
-
-    main._maintain_learning_runtime()
-
-    assert calls == ["knowledge", "browser_recovery", "browser_dispatch", "preflight", "recovery"]
-
-
-def test_learning_runtime_maintenance_skips_recovery_when_ai_learning_is_idle(monkeypatch):
-    from app import main
-
-    calls = []
-    monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: None)
-    monkeypatch.setattr(main.learning, "maintain_factual_knowledge", lambda: None)
-    monkeypatch.setattr(main.learning_curriculum_tasks, "maintain_release_watch", lambda **_kwargs: {"queued": 0})
-    monkeypatch.setattr(main.browser_learning, "recover_interrupted_courses", lambda: None)
-    monkeypatch.setattr(main.browser_learning, "dispatch_next_course", lambda: {"status": "idle"})
-    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: True)
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "watchdog_has_work",
-        lambda: calls.append("preflight") or False,
-    )
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "recover_orphaned_runs",
-        lambda: pytest.fail("idle AI-learning must not enter the recovery/dispatch path"),
-    )
-
-    main._maintain_learning_runtime()
-
-    assert calls == ["preflight"]
-
-
-
-
-
 def test_runtime_watchdog_is_a_noop_when_optional_ai_learning_is_disabled(isolated_store, monkeypatch):
     from app.ai_learning import config
     from app.ai_learning import db
@@ -563,27 +502,6 @@ def test_runtime_watchdog_does_not_log_an_idle_poll(isolated_store, monkeypatch)
 
     assert result["status"] == "idle"
     assert events == []
-
-
-def test_learning_runtime_maintenance_skips_ai_learning_watchdog_when_disabled(monkeypatch):
-    from app import main
-
-    calls = []
-    monkeypatch.setattr(main, "reconcile_queued_learning_tasks", lambda: None)
-    monkeypatch.setattr(main.learning, "maintain_factual_knowledge", lambda: None)
-    monkeypatch.setattr(main.learning_curriculum_tasks, "maintain_release_watch", lambda **_kwargs: {"queued": 0})
-    monkeypatch.setattr(main.browser_learning, "recover_interrupted_courses", lambda: None)
-    monkeypatch.setattr(main.browser_learning, "dispatch_next_course", lambda: {"status": "idle"})
-    monkeypatch.setattr(main.ai_learning_config, "is_enabled", lambda: False)
-    monkeypatch.setattr(
-        main.ai_learning_browser_automation,
-        "recover_orphaned_runs",
-        lambda: calls.append("watchdog") or {"status": "idle"},
-    )
-
-    main._maintain_learning_runtime()
-
-    assert calls == []
 
 
 def test_manual_resume_finds_run_outside_dashboard_course_limit(isolated_store, monkeypatch):

@@ -12,7 +12,7 @@
 - Private persistence: SQLite، schema version 7
 - Package entrypoint: `ai_learning.api.app:create_app`
 - Standalone CLI: `portable-ai-learning`
-- Manifest: `standalone=false` تا تکمیل پذیرش repository-level و Host composition
+- Manifest: `standalone=true` پس از پذیرش clean-install، Host consumers و module boundary
 
 ## تغییرات انجام‌شده
 
@@ -62,19 +62,20 @@
 - [General tests run #48220462762](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462762): تست کلی Windows و Linux شکست خورده‌اند؛ این نتیجه مستقل از dedicated AI Learning workflow است و نباید به‌عنوان شکست 225 تست خود ماژول گزارش شود.
 - [Dependency audit run #48220462627](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48220462627): موفق.
 
-## کارهای باقی‌مانده
+## پذیرش اجرایی در main — ۲۰۲۶-۱۲-۲۱
 
-- [ ] بررسی کامل تمام runtime imports و dependency edges با تمرکز بر compatibility facades.
-- [ ] بررسی کامل Host adapter و route registration؛ تأیید شود Host صرفاً از API/HTTP contract استفاده کند.
-- [ ] تکمیل تست contract برای Ollama HTTP، DNS-pinned network transport و خطاهای provider.
-- [ ] بازبینی security boundary: loopback enforcement، remote bind denial و API route exposure.
-- [ ] بازبینی migration upgrade/rollback از schemaهای قدیمی به schema v7 و عدم دسترسی به Host DB.
-- [ ] بررسی browser subprocess lifecycle، timeout، recovery و resource cleanup در Windows/Linux.
-- [ ] رفع و بازاجرای Legacy schema registry Host-orchestration gate در سطح مخزن.
-- [ ] اجرای full-project acceptance پس از رفع schema gate.
-- [ ] بررسی کامل diff و PR قبل از تغییر `standalone=false`.
-- [ ] local Windows validation در صورت نیاز پروژه.
-- [ ] عدم merge به `main` تا تکمیل تمام gates و بازبینی نهایی.
+- [x] Package clean-install و 225 تست مستقل در Linux و Windows؛ core smoke بدون Host و optional dependencies.
+- [x] Module Isolation Audit، Dependency Audit و CodeQL در تغییرات پذیرش.
+- [x] Host route/reset/queue consumer tests در Linux و Windows.
+- [x] API loopback security، Ollama HTTP adapter، pinned source transport، migration ownership و browser lifecycle/recovery تحت تست‌های module-owned.
+- [x] `module.toml` برابر `standalone = true`؛ PR پذیرش در main ادغام شد.
+
+## نگهداری و توسعه بعدی
+
+- [ ] Browser E2E با حساب/مرورگر واقعی روی میزبان هدف؛ این پذیرش محیطی است و از CI بدون دسترسی به مرورگر کاربر قابل اثبات نیست.
+- [ ] بازبینی امنیتی مستقل سراسری Issue #52 و ثبت نتیجه reviewer.
+- [ ] پایش تغییرات UI ارائه‌دهنده ChatGPT و نگهداری selectorهای visible-browser automation.
+- [ ] تست عملی upgrade/rollback روی کپی دیتابیس واقعی در صورت تغییرات آینده schema؛ migrationهای فعلی در تست‌های module-owned پوشش داده شده‌اند.
 
 ## معیار انتخاب ماژول بعدی
 

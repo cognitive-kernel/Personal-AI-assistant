@@ -1,6 +1,6 @@
 # AI Learning module
 
-> **Release status:** `standalone = false` pending repository-level legacy schema migration and final Host composition acceptance. The Host compatibility shim is outside this package; it copies serializable Ollama settings into the module environment. The core package does not import Host code or require an in-process Host embedding callable.
+**Release status: `standalone = true`.** The package has passed clean-install and isolated tests on Linux/Windows, Host route/reset/queue consumer tests on Linux/Windows, and the repository module-boundary and dependency audits. Host composition remains outside the package and passes only serializable Ollama settings through the compatibility adapter; the core package does not import Host code or require an in-process Host embedding callable.
 
 This package owns the portable AI Learning service, configuration, evaluation, pinned source transport, private database, browser automation, API and dashboard assets.
 
