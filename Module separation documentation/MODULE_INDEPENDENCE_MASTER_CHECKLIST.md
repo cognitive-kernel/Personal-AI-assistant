@@ -38,13 +38,13 @@
 | `chat` | `portable-chat-module` | بررسی مرز Host، public API و dependencies |
 | `cloud-quota` | `portable-cloud-quota-module` | بررسی runtime dependencies و قراردادهای quota |
 | `cloud-resources` | `portable-cloud-resource-primitives` | بررسی adapters و مالکیت منابع |
-| `experience` | `portable-experience` | بررسی API و runtime dependencies |
+| `experience` | `portable-experience` | PR #1079: clean-install و تست‌های مستقل Linux/Windows، schema v7، Host routes/lifecycle، Task Runtime/Research/Learning/Sandbox peer integration موفق؛ `standalone=true` |
 | `knowledge` | `portable-knowledge-primitives` | بررسی storage ports و قراردادهای داده دانش |
 | `learning` | `portable-learning` | بررسی مرز مسئولیت با `ai-learning` |
 | `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
 | `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
 | `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
-| `quality` | `portable-answer-quality-primitives` | PR #1078: clean-install و تست‌های مستقل Linux/Windows، CLIهای مستقل، Host runner compatibility و Dependency Audit موفق؛ `standalone=true` |
+| `quality` | `portable-answer-quality-primitives` | PR #1078 در main ادغام شد؛ clean-install و تست‌های مستقل Linux/Windows، CLIهای مستقل، Host runner compatibility و Dependency Audit موفق؛ `standalone=true` |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
@@ -568,7 +568,7 @@
 - [ ] security review و authorization/network boundaries
 - [ ] مستندات نصب، اجرا، upgrade و recovery
 
-**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** سه ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources) دارای standalone = true و در main ادغام شده‌اند. Quality پس از PR #1078 در انتظار merge است. ۱۳ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
+**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** چهار ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality) دارای standalone = true و در main ادغام شده‌اند. Experience پس از PR #1079 در انتظار merge است. ۱۲ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
 
 ## وضعیت PRهای قدیمی
 
@@ -682,5 +682,14 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] Quality clean-install و تست‌های مالکیتی Linux/Windows موفق.
 - [x] Host runner compatibility برای Chat/Ollama موفق.
 - [x] app/modules/quality/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
-- [x] PR #1078 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۴/۱۷ خواهد شد.
+- [x] PR #1078 در main ادغام شد؛ merge SHA: 820e78c6499a1a6bcee724668d2f8b2ca6061c2a. شمار ماژول‌های مستقل ۴/۱۷ است.
 - [ ] ۱۳ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — Experience / ۲۰۲۶-۱۲-۲۱
+
+- [x] clean-install و تست‌های مالکیتی Linux/Windows و core smoke schema v7 موفق.
+- [x] Host routes، lifecycle، lease/checkpoint، Research، Learning، Sandbox، consent و UI integration موفق.
+- [x] app/modules/experience/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
+- [x] PR #1079 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۵/۱۷ خواهد شد.
+- [ ] ۱۲ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
