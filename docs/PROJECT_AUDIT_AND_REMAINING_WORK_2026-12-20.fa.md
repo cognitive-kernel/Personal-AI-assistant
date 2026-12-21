@@ -190,3 +190,30 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 
 ### سیاست تست
 تا زمانی که تمام ۱۷ ماژول معیار استقلال را پاس نکرده و تغییراتشان در `main` ادغام نشده‌اند، Full Test Suite و Full Project Acceptance اجرا نشوند. برای هر PR فقط تست ماژول/وابستگی‌های مستقیم یا قراردادهای واقعاً متأثر اجرا شود؛ تغییرات DB و امنیتی باید تست‌های تخصصی خود را داشته باشند. وضعیت `skipped` هرگز به‌عنوان `passed` گزارش نشود.
+
+
+---
+
+## الحاقیه وضعیت جاری — پس از ادغام PR #1072
+
+مبنای وضعیت: `main` در commit `b5aa078dbd94b903215276cf97336ad1cec2794b` (۲۰۲۶-۱۲-۲۱).
+
+### تغییرات جدید ادغام‌شده
+- PR #1070: اصلاح ۸ مستند ماژول/معماری برای حذف وضعیت‌های منسوخ درباره schema registry، fingerprintها و legacy cutover؛ Full Project Suite به‌درستی deferred ثبت شد. تغییر مستنداتی بود و schema یا داده‌ای را تغییر نداد.
+- PR #1071: گسترش تست قرارداد HTTP در Task Runtime؛ انتقال checkpoint و worker identity، سیاست retry برای HTTP 404/429/503، رد دائمی HTTP 400 و fail-closed برای JSON نامعتبر، contract version اشتباه و envelope با نوع نادرست. کد تولیدی و schema دیتابیس تغییر نکرد.
+- PR #1072: محدود کردن triggerهای Browser E2E به Host/API/route/assets/templates/UI و تست‌های مرورگر؛ تغییرات صرفاً داخلی ماژول دیگر باعث اجرای نامرتبط Browser E2E نمی‌شوند. تست‌های ماژولی و workflowهای مالک آن‌ها همچنان فعال‌اند. PR با موفقیت ادغام شد.
+
+### شواهد CI و سیاست اجرا
+- در PR #1072، Browser E2E، CodeQL، Dependency Audit، dashboard smoke و تست‌های عمومی مرتبط موفق شدند؛ Full Test Suite عمداً skipped ماند.
+- در PR #1071، تست‌های مستقل Task Runtime روی Linux و Windows و تست مصرف‌کنندگان مستقیم Cloud Resources و Experience و Host schema registry موفق شدند؛ Module Isolation Audit، Dependency Audit، CodeQL و Browser E2E نیز موفق شدند.
+- استقلال عملیاتی همچنان **۰ از ۱۷** است؛ تمام manifestها `standalone = false` باقی می‌مانند.
+- هیچ تغییر دیتابیس یا داده‌ای در PRهای #1070 تا #1072 انجام نشد.
+- هیچ Full Test Suite یا Full Project Acceptance اجرا نشده است؛ اجرای آن‌ها تا استقلال و ادغام همه ۱۷ ماژول ممنوع/معوق باقی می‌ماند.
+
+### وضعیت کارها
+**انجام‌شده و ادغام‌شده:** اصلاح مستندات stale در #1070؛ تست‌های قرارداد HTTP در Task Runtime در #1071؛ اصلاح scope اجرای Browser E2E در #1072.
+
+**در حال انجام:** تفکیک و پذیرش مستقل ۱۷ ماژول؛ توسعه و تست‌های مستقل موجود است اما معیار عملیاتی نهایی برای هیچ ماژولی تأیید نشده است.
+
+**باقی‌مانده:** Host cutover و حذف couplingها؛ مالکیت کامل schema/migration و lifecycle؛ پذیرش واقعی Windows/Docker/provider؛ بازیابی چندworker و failure injection؛ بررسی مستقل امنیتی #52؛ پذیرش محصول و ارزیابی انسانی #290؛ بررسی علت workflow صفر-job در Autonomous Engineering؛ سپس Full Test Suite و Full Project Acceptance فقط در gate نهایی.
+
