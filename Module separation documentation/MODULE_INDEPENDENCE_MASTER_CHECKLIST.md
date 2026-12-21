@@ -44,7 +44,7 @@
 | `llm-runtime` | `portable-llm-runtime` | بررسی provider abstraction و lifecycle مدل |
 | `platform-adapters` | `portable-platform-adapters` | تثبیت قرارداد adapterها و جلوگیری از وابستگی معکوس |
 | `programming` | `portable-programming-assistance` | بررسی ابزارها، sandbox و coupling با Host |
-| `quality` | `portable-answer-quality-primitives` | PR #969: Linux و Windows هرکدام **۶۷ passed**؛ clean-install خارج از checkout؛ CLI مستقل `quality-adjudicate`؛ Dependency Audit و Module Isolation Audit موفق؛ runner زنده Host adapter خارج از distribution است؛ `standalone=false` تا پذیرش مصرف‌کنندگان و integration |
+| `quality` | `portable-answer-quality-primitives` | PR #1078: clean-install و تست‌های مستقل Linux/Windows، CLIهای مستقل، Host runner compatibility و Dependency Audit موفق؛ `standalone=true` |
 | `research` | `portable-research` | بررسی API، telemetry و اتصال ابزارها |
 | `sandbox` | `portable-sandbox-runner` | بررسی isolation، permissions و اجرای مستقل |
 | `self-improvement` | `portable-self-improvement-ledger` | بررسی ledger persistence و مالکیت داده |
@@ -194,7 +194,7 @@
 - [ ] full-project integration و local Windows validation
 - [ ] بازبینی نهایی PR #916 و تعیین وضعیت `standalone`
 
-**قاعده Platform Adapters:** تست مستقل Linux/Windows موفق است؛ با این حال `standalone=false` تا پایان بازبینی consumerها و integration gateها باقی می‌ماند.
+**وضعیت Platform Adapters:** `standalone=true`؛ Linux/Windows، Host alias contract و PowerShell واقعی Windows پذیرفته شده‌اند؛ PR #1075 در main ادغام شده است.
 
 
 ## پیگیری جاری — LLM Runtime
@@ -271,7 +271,7 @@
 - [ ] local Windows validation
 - [ ] بازبینی نهایی PR #919 و تعیین وضعیت `standalone`
 
-**قاعده Cloud Resources:** package مستقل در Linux/Windows تست شده؛ تا بازبینی peer contracts و Host integration، `standalone=false` باقی می‌ماند.
+**وضعیت Cloud Resources:** `standalone=true`؛ Linux/Windows، Task Runtime/Research/Cloud Quota contracts، Host composition و migration پذیرفته شده‌اند؛ PR #1077 در main ادغام شده است.
 
 
 ## پیگیری جاری — Cloud Quota
@@ -298,7 +298,7 @@
 - [ ] local Windows validation
 - [ ] بازبینی نهایی PR #920 و تعیین وضعیت `standalone`
 
-**قاعده Cloud Quota:** تست مستقل Linux/Windows موفق است؛ تا بازبینی Host migration/consumerها و integration، `standalone=false` باقی می‌ماند.
+**وضعیت Cloud Quota:** `standalone=true`؛ Linux/Windows، Host facade/route/consent و legacy database migration پذیرفته شده‌اند؛ PR #1076 در main ادغام شده است.
 
 
 ## پیگیری جاری — Knowledge
@@ -568,7 +568,7 @@
 - [ ] security review و authorization/network boundaries
 - [ ] مستندات نصب، اجرا، upgrade و recovery
 
-**تصمیم فعلی:** همه ۱۷ مقدار `standalone = false` باقی می‌مانند. ۱۷/۱۷ clean-install پذیرش شده‌اند، اما استقلال عملیاتی نهایی برای هیچ ماژولی فقط بر اساس این شواهد اعلام نمی‌شود. Full Test Suite و Full Project Acceptance تا تکمیل این چک‌لیست و ادغام همه تغییرات در `main` اجرا نخواهند شد.
+**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** سه ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources) دارای standalone = true و در main ادغام شده‌اند. Quality پس از PR #1078 در انتظار merge است. ۱۳ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
 
 ## وضعیت PRهای قدیمی
 
@@ -587,7 +587,7 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] به‌دلیل تغییر workflow مشترک CI، تست‌های مستقل هر ۱۷ ماژول و Host Compositionهای انتخاب‌شده اجرا شدند و همگی موفق بودند.
 - [x] Dependency Audit، Module Isolation Audit، CodeQL، Browser E2E، تست‌های اصلی انتخاب‌شده و Windows storage regressions موفق شدند.
 - [ ] پذیرش supervisor در میزبان واقعی، multi-worker crash/restart، بازیابی lease/checkpoint در شرایط واقعی و پذیرش Windows target-host هنوز باز است؛ manifest جاری task family in-process و Host maintenance callback باقیمانده‌ای ثبت نمی‌کند.
-- [ ] همه manifestها همچنان `standalone = false` دارند؛ موفقیت clean-install و تست‌های ایزوله به‌تنهایی استقلال عملیاتی را اثبات نمی‌کند.
+- [ ] همه manifestها standalone = false نیستند؛ سه ماژول پذیرفته‌شده در main دارای standalone = true هستند. سایر ماژول‌ها باید گیت‌های عملیاتی خود را طی کنند.
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند و تا پذیرش استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
 شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1022 ؛ Tests run `50461877518`؛ Independent Module Tests run `50461877487`؛ Task Runtime Standalone run `50461877548`؛ CodeQL run `50461877566`؛ Browser E2E run `50461877499`؛ Dependency Audit run `50461877474`؛ Module Isolation Audit run `50461877484`.
@@ -605,7 +605,7 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] Module Isolation Audit موفق: tracked_unassigned=0، parse_errors=0، candidate_cross_module_edges=0، module_boundary_violations=0 و database_contract_failures=0 برای ۱۷ قرارداد.
 - [x] CodeQL، Dependency Audit، Browser E2E، Windows storage regressions و Change-Based test job موفق شدند.
 - [ ] Issue #52 همچنان به independent security review نیاز دارد؛ CI سبز جایگزین reviewer مستقل نیست.
-- [ ] تمام ماژول‌ها `standalone = false` باقی می‌مانند تا lifecycle، recovery، API contract، persistence ownership، Host cutover و سایر معیارهای checklist به‌صورت عملی اثبات شوند.
+- [ ] ماژول‌های باقی‌مانده تا اثبات lifecycle، recovery، API contract، persistence ownership، Host cutover و سایر معیارهای checklist در standalone = false باقی می‌مانند.
 - [ ] Full Test Suite و Full Project Acceptance اجرا نشدند؛ تا استقلال عملیاتی همه ماژول‌ها و ادغام تغییرات مربوطه در main معوق می‌مانند.
 
 شواهد: PR https://github.com/cognitive-kernel/Personal-AI-assistant/pull/1025 ؛ AI Learning Standalone run `50464632460`؛ Independent Module Tests run `50464632414`؛ tests run `50464632441`؛ Module Isolation Audit run `50464632351`؛ CodeQL run `50464632364`؛ Browser E2E run `50464632412`؛ Dependency Audit run `50464632424`.
@@ -631,7 +631,7 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [x] #745: API contract inventory و اجرای تست در PR CI وجود دارد.
 - [ ] operational acceptance چندworker، recovery، Windows target-host، benchmark و ارزیابی انسانی در Issue #290 ادامه دارد؛ independent security review در #52 جداگانه باز است.
 
-Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با state reason `completed` بسته شد (merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9`). تمام ماژول‌ها همچنان `standalone = false` می‌مانند تا checklist استقلال عملیاتی آن‌ها واقعاً پاس شود.
+Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با state reason completed بسته شد (merge commit 2501c7cb08d938e879ba385e8e5c6b1b02d57cc9). وضعیت جاری manifestها در addendum اجرایی انتهای این فایل ثبت می‌شود.
 
 
 ---
@@ -675,3 +675,12 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] قراردادهای HTTP با Task Runtime، Research و Cloud Quota در تست‌های ماژول و consumerهای مستقیم موفق شدند.
 - [x] `app/modules/cloud_resources/module.toml`: پس از پذیرش گیت‌ها، `standalone = true` شد.
 - [ ] ۱۴ ماژول دیگر باقی‌اند؛ Full Test Suite اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — Quality / ۲۰۲۶-۱۲-۲۱
+
+- [x] Quality clean-install و تست‌های مالکیتی Linux/Windows موفق.
+- [x] Host runner compatibility برای Chat/Ollama موفق.
+- [x] app/modules/quality/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
+- [x] PR #1078 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۴/۱۷ خواهد شد.
+- [ ] ۱۳ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.

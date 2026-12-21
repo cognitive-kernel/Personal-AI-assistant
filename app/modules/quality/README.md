@@ -4,7 +4,7 @@
 
 Quality is an independently installable Python package. It owns versioned Persian/English benchmark data, strict dataset validation, lexical answer-surface diagnostics, deterministic lesson-structure diagnostics, a portable benchmark runner, versioned HTTP adapters, and private redacted SQLite run history.
 
-The core package has no third-party runtime dependencies (Python >=3.10; standard library only). Its source does not import the application Host or sibling modules. The module manifest deliberately keeps `standalone = false` until the new CLI, HTTP boundary, Host consumers, and integration acceptance are verified on the current main-based branch.
+The core package has no third-party runtime dependencies (Python >=3.10; standard library only). Its source does not import the application Host or sibling modules. The module manifest is `standalone = true` after the independent CLI/HTTP boundary, Linux/Windows clean install, Host runner compatibility and integration acceptance passed on the current main-based branch.
 
 The module does not claim semantic or factual verification. Lexical diagnostics are triage signals only and must never be represented as a model-quality score.
 
@@ -60,7 +60,7 @@ The repository-level `scripts/run_answer_quality_eval.py` remains a Host orchest
 
 ## Acceptance
 
-Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other repository modules. Independent Linux/Windows tests, Host consumer review, and full-project integration are separate acceptance gates. Do not set `standalone = true` based on package tests alone.
+Packaging tests install into an isolated target and import from Python isolated mode. Architecture tests reject imports of Host or other repository modules. Independent Linux/Windows tests and the focused Host runner compatibility test are complete. Full-project integration remains deferred until all 17 modules are independently accepted and merged.
 
 
 ## Human adjudication

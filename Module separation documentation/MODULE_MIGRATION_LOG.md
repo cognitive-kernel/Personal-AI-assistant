@@ -146,3 +146,11 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - پذیرش مستقل Linux/Windows، Host composition، discovery lifecycle، Task Runtime lease/checkpoint، Research/Cloud Quota peer contracts، route contracts و migration tests موفق شد.
 - پس از موفقیت تست‌های دامنه تغییر، manifest به `standalone = true` تغییر یافت.
 - Full Test Suite تا استقلال و ادغام همه ۱۷ ماژول deferred باقی می‌ماند.
+
+
+### 2026-12-21 — Quality / PR #1078
+
+- Host answer-quality runner و Chat/Ollama adapter tests موفق شدند.
+- Clean install و تست‌های مالکیتی Quality روی Linux و Windows و core smoke بدون Host/optional dependencies موفق شدند.
+- پس از موفقیت گیت‌ها، manifest به standalone = true تغییر یافت.
+- Full Test Suite همچنان تا استقلال و ادغام همه ۱۷ ماژول deferred است.

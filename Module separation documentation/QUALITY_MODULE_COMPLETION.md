@@ -101,3 +101,14 @@ PR #913 به‌صورت draft ساخته شد و سپس برای اجرای CI �
 - ماتریس تست مستقل ۱۷ ماژول: **۱۷ از ۱۷ موفق**؛ Host composition و schema checks نیز موفق شدند. Module Isolation Audit، CodeQL، Dependency Audit و Browser smoke موفق بودند.
 - Full project acceptance suite و Full Windows test suite هر دو `skipped` ماندند.
 - `standalone=false` حفظ شد؛ پذیرش Host consumers، process/lifecycle و integration عملیاتی هنوز باقی است.
+
+
+## پذیرش نهایی — ۲۰۲۶-۱۲-۲۱ / PR #1078
+
+- PR #1078 گیت Host orchestration را اضافه کرد.
+- تست Host runner برای scripts/run_answer_quality_eval.py و اتصال‌های Chat/Ollama موفق شد.
+- تست clean-install و تمام تست‌های مالکیتی Quality روی Linux و Windows موفق شدند؛ core smoke بدون Host و optional dependencies نیز موفق بود.
+- Dependency Audit موفق؛ Full Test Suite عمداً skipped باقی ماند.
+- پس از موفقیت این گیت‌ها، app/modules/quality/module.toml به standalone = true تغییر کرد.
+- Human adjudication worksheet و Host runner مسئولیت‌های جدا هستند؛ worksheet امتیاز کیفیت محاسبه نمی‌کند و runner فقط orchestration مربوط به Host است.
+- Quality مستقل و آماده merge به main است؛ این ادعا به معنی تکمیل integration کل پروژه نیست.
