@@ -334,7 +334,7 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
             "expected_payload": {"job_id": 9},
         },
     })
+    assert commits["lease_checks"] == 2, response.text
     assert response.status_code == 409, response.text
-    assert commits["lease_checks"] == 2
     assert connection.execute("SELECT COUNT(*) FROM writes").fetchone()[0] == 0
     connection.close()
