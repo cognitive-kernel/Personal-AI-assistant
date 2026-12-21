@@ -4,6 +4,19 @@ on:
   pull_request:
     paths:
       - "app/modules/learning/**"
+      - "app/host/adapters/learning/**"
+      - "tests/test_schema_registry.py"
+      - "tests/test_learning_database_composition.py"
+      - "tests/test_learning_task_runtime_http.py"
+      - "tests/test_learning_review_channels.py"
+      - "tests/test_learning_candidate_staging.py"
+      - "tests/test_learning_candidate_channels.py"
+      - "tests/test_learning_candidate_routes.py"
+      - "tests/test_learning_factual_api_e2e.py"
+      - "tests/test_learning_factual_api_integration.py"
+      - "tests/test_learning_curriculum_tasks.py"
+      - "tests/test_learning_escalations.py"
+      - "tests/test_learning_tasks.py"
       - ".github/workflows/learning-standalone.yml"
   push:
     branches:
@@ -11,6 +24,19 @@ on:
       - module/learning-clean-install-mainline
     paths:
       - "app/modules/learning/**"
+      - "app/host/adapters/learning/**"
+      - "tests/test_schema_registry.py"
+      - "tests/test_learning_database_composition.py"
+      - "tests/test_learning_task_runtime_http.py"
+      - "tests/test_learning_review_channels.py"
+      - "tests/test_learning_candidate_staging.py"
+      - "tests/test_learning_candidate_channels.py"
+      - "tests/test_learning_candidate_routes.py"
+      - "tests/test_learning_factual_api_e2e.py"
+      - "tests/test_learning_factual_api_integration.py"
+      - "tests/test_learning_curriculum_tasks.py"
+      - "tests/test_learning_escalations.py"
+      - "tests/test_learning_tasks.py"
       - ".github/workflows/learning-standalone.yml"
   workflow_dispatch:
 
@@ -139,3 +165,35 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Learning core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+  learning-host-consumers:
+    name: Learning Host consumers and legacy migration integration (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install repository test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Test Learning Host consumers, peer contracts, and legacy migrations
+        run: >-
+          python -m pytest -q
+          app/host/adapters/learning/tests/test_service.py
+          tests/test_schema_registry.py
+          tests/test_learning_database_composition.py
+          tests/test_learning_task_runtime_http.py
+          tests/test_learning_review_channels.py
+          tests/test_learning_candidate_staging.py
+          tests/test_learning_candidate_channels.py
+          tests/test_learning_candidate_routes.py
+          tests/test_learning_factual_api_e2e.py
+          tests/test_learning_factual_api_integration.py
+          tests/test_learning_curriculum_tasks.py
+          tests/test_learning_escalations.py
+          tests/test_learning_tasks.py
