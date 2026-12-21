@@ -183,15 +183,29 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - Manifest was set to standalone = true; Windows service registration and deployment automation remain deployment-level follow-up, not a package dependency.
 
 
+### 2026-12-21 — LLM Runtime / PR #1082
+
+- Linux/Windows clean install, core smoke and module-owned tests passed.
+- Host settings bridge, provider security, usage telemetry privacy, schema registry and Programming HTTP consumer tests passed.
+- Module Isolation Audit, Independent Module Tests, Dependency Audit and CodeQL passed; Full Test Suite remained deferred.
+- PR #1082 merged to main: 699d08fe683f613692922414ab8307dad8075bfb; count at that point: 7/17.
+
 ### 2026-12-21 — Task Runtime / PR #1081
 
-- PR #1081 با merge SHA 328275f4a571952cc68b239c7c8642fd4413a361 در main ادغام شد.
 - Host lifecycle, external mode, direct consumer contracts, process recovery and Linux/Windows acceptance passed.
-- شمار ماژول‌های مستقل و ادغام‌شده پس از این merge برابر ۷/۱۷ است.
+- Independent Module Tests for all 17 modules, Module Isolation Audit, Dependency Audit, CodeQL and focused tests passed.
+- PR #1081 merged to main: 328275f4a571952cc68b239c7c8642fd4413a361; count: 8/17.
 
 ### 2026-12-21 — Programming / PR #1083
 
 - Programming Linux/Windows clean install, package tests and core smoke passed.
-- Host task handler, route registration and active LLM Runtime HTTP integration passed.
-- Task Runtime and optional Learning HTTP contracts passed; generated code is never executed by this module.
-- Manifest was set to standalone = true; merge is pending.
+- Host task handler, route registration, LLM Runtime HTTP, Task Runtime and optional Learning HTTP contracts passed.
+- Module Isolation Audit, Dependency Audit, CodeQL and focused tests passed.
+- PR #1083 merged to main: 3a2de81b3154ef0a4ede46218661d78f0cf2deef; count: 9/17.
+
+### 2026-12-21 — Self Improvement / PR #1085
+
+- Linux/Windows clean-copy install, module-owned tests and core smoke passed.
+- Host proposal routes, review-only GitHub lifecycle, legacy Learning schema cutover and Sandbox consent/Docker adapter contracts passed.
+- Module Isolation Audit passed after classifying the new module completion report as Host documentation.
+- Manifest is standalone=true on the PR branch; CI and merge are pending. Full Test Suite remains deferred.
