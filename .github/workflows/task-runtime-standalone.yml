@@ -13,6 +13,8 @@ on:
       - "tests/test_host_task_manager_facade.py"
       - "tests/test_learning_task_runtime_http.py"
       - "tests/test_external_worker_service.py"
+      - "tests/test_main_startup.py"
+      - "tests/test_module_http_integration.py"
       - "tests/test_experience_tasks.py"
       - "tests/test_sandbox_tasks.py"
       - "app/host/adapters/research/tests/test_plan_tasks.py"
@@ -166,6 +168,6 @@ jobs:
           python -m pip install -e ".[dev]"
           python -m pip install -e app/modules/task_runtime
       - name: Verify queue, API, worker lifecycle, lease fencing and Host facade
-        run: python -m pytest -q tests/test_task_runtime.py tests/test_task_manager.py tests/test_task_worker.py tests/test_task_routes.py tests/test_task_lease_fencing.py tests/test_task_mutation_guard.py tests/test_host_task_manager_facade.py tests/test_external_worker_service.py
+        run: python -m pytest -q tests/test_task_runtime.py tests/test_task_manager.py tests/test_task_worker.py tests/test_task_routes.py tests/test_task_lease_fencing.py tests/test_task_mutation_guard.py tests/test_host_task_manager_facade.py tests/test_external_worker_service.py tests/test_main_startup.py tests/test_module_http_integration.py
       - name: Verify direct Learning, Research, Programming, Sandbox and Experience task consumers
         run: python -m pytest -q tests/test_learning_task_runtime_http.py tests/test_learning_tasks.py tests/test_learning_curriculum_tasks.py app/host/adapters/research/tests/test_plan_tasks.py tests/test_programming_tasks.py tests/test_sandbox_tasks.py tests/test_experience_tasks.py tests/test_factual_verification_tasks.py
