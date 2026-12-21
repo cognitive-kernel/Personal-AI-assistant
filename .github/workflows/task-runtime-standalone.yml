@@ -4,7 +4,23 @@ on:
   pull_request:
     paths:
       - "app/modules/task_runtime/**"
+      - "app/host/module_registry.py"
+      - "app/task_manager.py"
+      - "app/task_worker.py"
+      - "app/task_routes.py"
       - "scripts/run_external_workers.py"
+      - "tests/test_task*.py"
+      - "tests/test_host_task_manager_facade.py"
+      - "tests/test_learning_task_runtime_http.py"
+      - "tests/test_external_worker_service.py"
+      - "tests/test_experience_tasks.py"
+      - "tests/test_sandbox_tasks.py"
+      - "tests/test_research_tasks.py"
+      - "tests/test_programming_tasks.py"
+      - "tests/test_learning_tasks.py"
+      - "tests/test_learning_curriculum_tasks.py"
+      - "tests/test_ai_learning_queue_recovery.py"
+      - "tests/test_factual_verification_tasks.py"
       - ".github/workflows/task-runtime-standalone.yml"
   push:
     branches:
@@ -134,3 +150,21 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Task Runtime core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+  task-runtime-host-integration:
+    name: Task Runtime Host lifecycle and direct consumer contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify queue, API, worker lifecycle, lease fencing and Host facade
+        run: python -m pytest -q tests/test_task_runtime.py tests/test_task_manager.py tests/test_task_worker.py tests/test_task_routes.py tests/test_task_lease_fencing.py tests/test_task_mutation_guard.py tests/test_host_task_manager_facade.py tests/test_external_worker_service.py
+      - name: Verify direct Learning, Research, Programming, Sandbox and Experience task consumers
+        run: python -m pytest -q tests/test_learning_task_runtime_http.py tests/test_learning_tasks.py tests/test_learning_curriculum_tasks.py tests/test_research_tasks.py tests/test_programming_tasks.py tests/test_sandbox_tasks.py tests/test_experience_tasks.py tests/test_ai_learning_queue_recovery.py tests/test_factual_verification_tasks.py
