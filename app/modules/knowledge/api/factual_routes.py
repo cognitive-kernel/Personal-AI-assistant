@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sqlite3
+from contextlib import nullcontext
 from typing import Any
 from urllib.parse import urlparse
 
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt
 
 from ..domain import factual_knowledge
 from ..infrastructure import repository as knowledge_repository
+from .task_execution import KnowledgeTaskExecutionRequest, KnowledgeTaskInterrupted, RemoteTaskContext
 
 
 class FactualSourceReviewRequest(BaseModel):
@@ -94,6 +96,16 @@ class FactualReviewedClaimPersistence(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class FactualTaskOwnership(BaseModel):
+    task_id: StrictInt = Field(ge=1)
+    worker_id: str = Field(min_length=1, max_length=200)
+    lease_epoch: StrictInt = Field(ge=1)
+    expected_task_type: str = Field(min_length=1, max_length=160)
+    expected_payload: dict[str, Any]
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class FactualReviewedClaimsPersistRequest(BaseModel):
     contract_version: StrictInt = 1
     topic: str = Field(min_length=1, max_length=300)
@@ -103,6 +115,7 @@ class FactualReviewedClaimsPersistRequest(BaseModel):
     reviewer: str = Field(default="unknown", max_length=120)
     sources: list[FactualReviewedClaimSource] = Field(min_length=1, max_length=3)
     claims: list[FactualReviewedClaimPersistence] = Field(default_factory=list, max_length=30)
+    task: FactualTaskOwnership | None = None
 
     model_config = ConfigDict(extra="forbid")
 
@@ -327,7 +340,7 @@ def create_factual_router(
     def persist_reviewed_factual_claims(
         request: FactualReviewedClaimsPersistRequest,
     ) -> dict[str, Any]:
-        """Persist only reviewed claims with exact quotes from supplied source snapshots."""
+        """Persist reviewed claims in Knowledge under its own lease-fenced transaction."""
         if request.contract_version != 1:
             raise HTTPException(status_code=422, detail="Unsupported factual-persistence contract version.")
         if request.environment_name not in {"sql_server", "windows_server", "mikrotik_routeros", "vmware_esxi", "mysql", "sqlite", "rust", "javascript", "python", "docker", "linux", "cisco_networking", "android", "ios", "forex_metatrader"}:
@@ -341,54 +354,77 @@ def create_factual_router(
             "docs.kernel.org", "cisco.com", "metatrader5.com", "metatrader4.com",
         )
         persisted = 0
+        task_context = None
+        if request.task is not None:
+            task_context = RemoteTaskContext(KnowledgeTaskExecutionRequest(
+                contract_version=1,
+                task_type=request.task.expected_task_type,
+                task_id=request.task.task_id,
+                worker_id=request.task.worker_id,
+                lease_epoch=request.task.lease_epoch,
+                payload=request.task.expected_payload,
+            ))
         try:
             with knowledge_repository.connection() as connection:
-                for item in request.claims:
-                    claim_text = item.claim.strip()
-                    if not claim_text:
-                        continue
-                    knowledge_id = factual_knowledge.create_claim(
-                        connection, claim_text,
-                        environment_name=request.environment_name,
-                        environment_version=request.environment_version,
-                        scope={"topic": request.topic, "version_specificity": request.version_specificity},
-                        risk_level="low",
+                # The Knowledge transaction stays open through the final lease check.
+                # A stale worker therefore rolls back its writes before commit.
+                connection.execute("BEGIN IMMEDIATE")
+                guard = (
+                    task_context.mutation_guard(
+                        expected_task_type=request.task.expected_task_type,
+                        expected_payload=request.task.expected_payload,
                     )
-                    persisted += 1
-                    quotes_by_url: dict[str, str] = {}
-                    for quote_item in item.evidence_quotes:
-                        if not isinstance(quote_item, dict):
+                    if task_context is not None else nullcontext()
+                )
+                with guard:
+                    for item in request.claims:
+                        claim_text = item.claim.strip()
+                        if not claim_text:
                             continue
-                        quote_url = quote_item.get("url")
-                        source = sources.get(quote_url) if isinstance(quote_url, str) else None
-                        if source is None or quote_url not in item.evidence_urls:
-                            continue
-                        quote = quote_item.get("quote")
-                        if not isinstance(quote, str) or not 20 <= len(quote.strip()) <= 1000:
-                            continue
-                        if re.sub(r"\s+", " ", quote.strip()) not in re.sub(r"\s+", " ", source.content).strip():
-                            continue
-                        quotes_by_url[quote_url] = quote.strip()
-                    for url in item.evidence_urls:
-                        source = sources.get(url)
-                        quote = quotes_by_url.get(url)
-                        if source is None or quote is None:
-                            continue
-                        host = (urlparse(url).hostname or "").lower().rstrip(".")
-                        source_type = "official_docs" if any(host == domain or host.endswith("." + domain) for domain in official_domains) else "other"
-                        source_hash = hashlib.sha256(source.content.encode("utf-8")).hexdigest()
-                        factual_knowledge.add_evidence(
-                            connection, knowledge_id,
-                            source_type=source_type, source_ref=url, source_hash=source_hash,
-                            excerpt=quote,
-                            applicability={
-                                "topic": request.topic, "reviewer": request.reviewer[:120],
-                                "review_verdict": item.verdict,
-                                "review_reason": item.reason,
-                                "quote_match": "whitespace_normalized_exact_substring",
-                                "model_assisted_review_only": True, "independent_verification": False,
-                            },
+                        knowledge_id = factual_knowledge.create_claim(
+                            connection, claim_text,
+                            environment_name=request.environment_name,
+                            environment_version=request.environment_version,
+                            scope={"topic": request.topic, "version_specificity": request.version_specificity},
+                            risk_level="low",
                         )
+                        persisted += 1
+                        quotes_by_url: dict[str, str] = {}
+                        for quote_item in item.evidence_quotes:
+                            if not isinstance(quote_item, dict):
+                                continue
+                            quote_url = quote_item.get("url")
+                            source = sources.get(quote_url) if isinstance(quote_url, str) else None
+                            if source is None or quote_url not in item.evidence_urls:
+                                continue
+                            quote = quote_item.get("quote")
+                            if not isinstance(quote, str) or not 20 <= len(quote.strip()) <= 1000:
+                                continue
+                            if re.sub(r"\\s+", " ", quote.strip()) not in re.sub(r"\\s+", " ", source.content).strip():
+                                continue
+                            quotes_by_url[quote_url] = quote.strip()
+                        for url in item.evidence_urls:
+                            source = sources.get(url)
+                            quote = quotes_by_url.get(url)
+                            if source is None or quote is None:
+                                continue
+                            host = (urlparse(url).hostname or "").lower().rstrip(".")
+                            source_type = "official_docs" if any(host == domain or host.endswith("." + domain) for domain in official_domains) else "other"
+                            source_hash = hashlib.sha256(source.content.encode("utf-8")).hexdigest()
+                            factual_knowledge.add_evidence(
+                                connection, knowledge_id,
+                                source_type=source_type, source_ref=url, source_hash=source_hash,
+                                excerpt=quote,
+                                applicability={
+                                    "topic": request.topic, "reviewer": request.reviewer[:120],
+                                    "review_verdict": item.verdict,
+                                    "review_reason": item.reason,
+                                    "quote_match": "whitespace_normalized_exact_substring",
+                                    "model_assisted_review_only": True, "independent_verification": False,
+                                },
+                            )
+        except KnowledgeTaskInterrupted as exc:
+            raise HTTPException(status_code=409, detail="Factual claim persistence task lease is no longer current.") from exc
         except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError, sqlite3.Error) as exc:
             raise HTTPException(status_code=503, detail="Reviewed factual claims could not be persisted.") from exc
         return {"contract_version": 1, "persisted_claim_count": persisted}
