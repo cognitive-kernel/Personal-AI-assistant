@@ -27,7 +27,7 @@ Set `EXPERIENCE_DB_PATH`; default `~/.experience/experience.sqlite3`. Experience
 
 ## Host composition
 
-Host discovers the manifest, supplies primitive endpoint/configuration values, mounts the documented API, and registers the task execution endpoint from `[task_handlers]`. Task execution is dispatched over HTTP. Host must not inject service objects, callables, repositories, task contexts, database connections, LLM providers, or Sandbox providers.
+Standalone Experience uses its module-owned HTTP clients and Docker adapter. When embedded in the application, the separate Host composition adapter may supply in-process implementations through the module's explicit ports for Task Runtime, Research, LLM Runtime, Learning and Sandbox. The Experience package itself imports no Host or sibling implementation and always owns its database, migrations and validation.
 
 ## Tests
 

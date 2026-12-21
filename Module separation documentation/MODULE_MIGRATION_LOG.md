@@ -154,3 +154,11 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - Clean install و تست‌های مالکیتی Quality روی Linux و Windows و core smoke بدون Host/optional dependencies موفق شدند.
 - پس از موفقیت گیت‌ها، manifest به standalone = true تغییر یافت.
 - Full Test Suite همچنان تا استقلال و ادغام همه ۱۷ ماژول deferred است.
+
+
+### 2026-12-21 — Experience / PR #1079
+
+- Host routes/lifecycle, Task Runtime lease/checkpoint, Research, Learning relationship, Sandbox consent/harness, feedback and UI integration tests passed.
+- Linux/Windows clean install, package tests and schema v7 core smoke passed.
+- After acceptance, manifest was set to standalone = true.
+- Full Test Suite remains deferred until all 17 modules are independent and merged.
