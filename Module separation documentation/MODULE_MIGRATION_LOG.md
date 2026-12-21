@@ -281,3 +281,16 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - تمام ۱۷ manifest در main برابر `standalone=true` هستند؛ شمارش مستقیم: **۱۷/۱۷**.
 - Full Project Acceptance Suite پس از عبور تمام ماژول‌ها از isolated/Host gates فعال شد و هنگام ثبت این بخش در حال اجرا بود.
 - Issue #52 و #290 به‌عنوان gateهای سراسری امنیت و کیفیت محصول همچنان باز هستند.
+
+
+
+### 2026-12-21 — Full Project Acceptance Suite passed after Knowledge/Learning test fixes
+
+- اولین Full Suite پس از ۱۷/۱۷: ۲۵۵۵ passed، ۱۲ failed، ۱۷ skipped؛ خطاها فقط test fixtures قدیمی بودند (Learning-owned factual tables و top-level task-context kwargs).
+- PR #1107: تست‌های factual از Knowledge-owned schema استفاده کردند؛ in-process HTTP adapter به nested `task` contract v1 تغییر کرد.
+- PR #1108: fixture retrieval به‌جای Storage MigrationRunner از Knowledge-owned migration statements استفاده کرد؛ CI هدفمند Knowledge/Learning factual contracts در Linux/Windows افزوده شد؛ workflow به Host ownership registry اضافه شد.
+- تست‌های هدفمند Knowledge/Learning factual contracts در Linux و Windows موفق شدند.
+- Full Project Acceptance Suite مجدد روی main موفق شد: **۲۵۶۷ passed، ۱۷ skipped، ۸ warnings، ۸۳ deselected** در ۲۶۳٫۸۸ ثانیه.
+- Learning artifacts، ۱۷۸ Markdown links، module import-cycle boundary، lexical retrieval benchmark و fail-closed claim-to-test coverage benchmark موفق شدند.
+- Full Test Suite کامل Windows skipped باقی ماند؛ تست‌های هدفمند Windows موفق بودند.
+- Issue #52 و #290 به‌عنوان gateهای سراسری محصول باز مانده‌اند.
