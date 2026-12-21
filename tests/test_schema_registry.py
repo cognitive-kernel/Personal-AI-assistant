@@ -215,7 +215,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
 
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
         assert MigrationRunner(LEARNING_MIGRATIONS).apply(connection) == LEARNING_MIGRATIONS[-1].version
-        assert LEARNING_MIGRATIONS[-1].version == 59
+        assert LEARNING_MIGRATIONS[-1].version == 60
         retired_tables = {
             row[0] for row in connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
@@ -232,6 +232,7 @@ def test_learning_schema_migrates_from_v1_without_losing_rows():
         assert not {"model_usage_events", "chat_research_runs", "knowledge_sources", "knowledge_chunks"} & retired_tables
         assert {"candidate_id", "candidate_sha256", "review_kind", "verdict", "reviewer_id", "note"} <= candidate_review_columns
         assert not {"learning_experiences", "learning_experience_versions"} & retired_tables
+        assert not {"factual_knowledge", "factual_evidence", "factual_tests", "knowledge_relations", "factual_claim_revisions", "factual_knowledge_review_events", "factual_knowledge_manual_reviews", "factual_source_checks", "factual_oracle_reviews", "factual_review_cache"} & retired_tables
         assert {"source_knowledge_id", "target_knowledge_id", "relation_type", "source_url", "source_sha256", "status"} <= graph_columns
         assert {"topic", "cdp_url", "max_lessons", "status"} <= browser_columns
         assert {"applicability_json", "source_urls_json", "hierarchy_path", "depth"} <= topic_columns
