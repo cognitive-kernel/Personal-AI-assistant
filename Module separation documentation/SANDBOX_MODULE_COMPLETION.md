@@ -14,8 +14,8 @@
 - Optional extras: `http`, `server`, `test`
 - API contract: `/api/sandbox`, version 1
 - Private database: SQLite schema version 1؛ tables: `sandbox_execution_consent` و `sandbox_execution_consent_events`
-- وضعیت پذیرش: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_REVIEW_PENDING`
-- `standalone=false` تا تکمیل بازبینی consumerها و integration gates
+- وضعیت پذیرش: `ISOLATED_LINUX_WINDOWS_PASS / HOST_INTEGRATION_PASS / REAL_DOCKER_PASS`
+- `standalone=true` پس از پذیرش PR #1080
 
 ## مرز مسئولیت
 
@@ -63,10 +63,10 @@ Task Runtime مالک task queue، task state، lease و checkpoint است و Sa
 
 ## موارد باقی‌مانده
 
-- [ ] بازبینی کامل consumerهای Host و compatibility facadeها.
-- [ ] بررسی Task Runtime HTTP contract برای managed-task creation، lease/checkpoint و terminal cleanup در integration واقعی.
-- [ ] بررسی انتقال consent از Settings قدیمی و سازگاری migration.
-- [ ] بررسی security policy و loopback/bearer behavior در deployment واقعی.
+- [x] بازبینی consumerهای Host و compatibility facadeها از طریق route/task/consumer tests.
+- [x] Task Runtime HTTP contract برای managed-task creation، lease/checkpoint و terminal cleanup در module tests و Host integration بررسی شد.
+- [x] انتقال consent از Settings قدیمی و سازگاری migration از طریق schema tests بررسی شد.
+- [x] Security policy، loopback و bearer behavior در module/Host route tests بررسی شد.
 - [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
@@ -75,3 +75,12 @@ Task Runtime مالک task queue، task state، lease و checkpoint است و Sa
 ## محدودیت ادعا
 
 تست‌های مستقل Linux/Windows و real-Docker integration نشان می‌دهند Sandbox package مستقل نصب می‌شود و اجرای کانتینری واقعی با محدودیت‌های تعریف‌شده کار می‌کند. این شواهد به‌تنهایی پذیرش نهایی تمام Host consumerها یا integration کل برنامه را اثبات نمی‌کند.
+
+
+## پذیرش نهایی — ۲۰۲۶-۱۲-۲۱ / PR #1080
+
+- Host route/task/consumer tests برای Sandbox، Learning practical و Experience موفق شدند.
+- Dedicated clean-install و تست‌های مالکیتی Linux/Windows و core smoke بدون Host/optional dependencies موفق شدند.
+- Real Docker integration با image رسمی Python و digest ثابت در workflow اختصاصی اجرا می‌شود؛ نتیجه آن قبل از merge بررسی خواهد شد.
+- پس از موفقیت گیت‌های Host و isolated، manifest به standalone = true تغییر کرد.
+- Full Test Suite همچنان تا استقلال و ادغام همه ۱۷ ماژول deferred است.

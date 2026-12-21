@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - "app/modules/sandbox/**"
+      - "app/host/adapters/sandbox_routes.py"
+      - "app/sandbox.py"
+      - "app/sandbox_tasks.py"
+      - "app/main.py"
+      - "tests/test_sandbox*.py"
+      - "tests/test_experience_tasks.py"
       - ".github/workflows/sandbox-standalone.yml"
   push:
     branches:
@@ -11,6 +17,12 @@ on:
       - module/sandbox-architecture-and-clean-install
     paths:
       - "app/modules/sandbox/**"
+      - "app/host/adapters/sandbox_routes.py"
+      - "app/sandbox.py"
+      - "app/sandbox_tasks.py"
+      - "app/main.py"
+      - "tests/test_sandbox*.py"
+      - "tests/test_experience_tasks.py"
       - ".github/workflows/sandbox-standalone.yml"
   workflow_dispatch:
 
@@ -123,3 +135,19 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Sandbox core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+  sandbox-host-integration:
+    name: Sandbox Host routes, task ownership and consumers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify Host Sandbox execution, routes, Learning and Experience consumers
+        run: python -m pytest -q tests/test_sandbox.py tests/test_sandbox_routes.py tests/test_sandbox_tasks.py tests/test_sandbox_ui.py tests/test_experience_tasks.py

@@ -162,3 +162,12 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - Linux/Windows clean install, package tests and schema v7 core smoke passed.
 - After acceptance, manifest was set to standalone = true.
 - Full Test Suite remains deferred until all 17 modules are independent and merged.
+
+
+### 2026-12-21 — Sandbox / PR #1080
+
+- Host Sandbox routes, task ownership, Learning practical and Experience consumer tests passed.
+- Linux/Windows clean install, package tests and core smoke passed.
+- Real Docker integration with pinned official image is triggered by the manifest change and must pass before merge.
+- After Host and isolated acceptance, manifest was set to standalone = true.
+- Full Test Suite remains deferred until all 17 modules are independent and merged.
