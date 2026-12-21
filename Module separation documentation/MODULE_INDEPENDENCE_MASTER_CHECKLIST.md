@@ -632,3 +632,18 @@ PRهای قدیمی #914، #918، #919، #920، #921، #922، #923 و #925 بس�
 - [ ] operational acceptance چندworker، recovery، Windows target-host، benchmark و ارزیابی انسانی در Issue #290 ادامه دارد؛ independent security review در #52 جداگانه باز است.
 
 Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با state reason `completed` بسته شد (merge commit `2501c7cb08d938e879ba385e8e5c6b1b02d57cc9`). تمام ماژول‌ها همچنان `standalone = false` می‌مانند تا checklist استقلال عملیاتی آن‌ها واقعاً پاس شود.
+
+
+---
+
+## وضعیت ثبت‌شده پس از PR #1072 — ۲۰۲۶-۱۲-۲۱
+
+- [x] PR #1070: اصلاح مستندات stale مربوط به migration fingerprint، legacy schema cutover و وضعیت Full Project Suite؛ بدون تغییر کد تولیدی یا دیتابیس.
+- [x] PR #1071: تست‌های قرارداد HTTP در Task Runtime برای checkpoint/worker identity، retry statusها، permanent failure و fail-closed response validation؛ تست Task Runtime روی Linux/Windows و consumerهای مستقیم موفق.
+- [x] PR #1072: محدودسازی triggerهای Browser E2E به تغییرات Host/API/UI و تست مرورگر؛ تست‌های ماژولی همچنان توسط workflowهای مستقل خود اجرا می‌شوند.
+- [x] CI هدفمند PR #1072: Browser E2E، CodeQL، Dependency Audit، dashboard smoke و تست‌های عمومی مرتبط موفق.
+- [ ] استقلال عملیاتی: **۰/۱۷**؛ همه manifestها همچنان `standalone = false` هستند.
+- [ ] پذیرش عملیاتی، Host cutover، امنیت مستقل #52 و پذیرش محصول #290 همچنان باز هستند.
+- [ ] Full Test Suite و Full Project Acceptance تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در `main` اجرا نشوند.
+
+مبنای main: `b5aa078dbd94b903215276cf97336ad1cec2794b`.
