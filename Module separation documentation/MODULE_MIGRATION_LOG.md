@@ -139,3 +139,10 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - پذیرش مستقل Linux/Windows، clean install بدون Host، Host compatibility facades، route/consent contracts و legacy database migration موفق شد.
 - پس از موفقیت تست‌های دامنه تغییر، manifest به `standalone = true` تغییر یافت.
 - Full Test Suite تا استقلال و ادغام همه ۱۷ ماژول deferred باقی می‌ماند.
+
+
+### 2026-12-21 — Cloud Resources / PR #1077
+
+- پذیرش مستقل Linux/Windows، Host composition، discovery lifecycle، Task Runtime lease/checkpoint، Research/Cloud Quota peer contracts، route contracts و migration tests موفق شد.
+- پس از موفقیت تست‌های دامنه تغییر، manifest به `standalone = true` تغییر یافت.
+- Full Test Suite تا استقلال و ادغام همه ۱۷ ماژول deferred باقی می‌ماند.
