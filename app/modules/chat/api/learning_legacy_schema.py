@@ -4,6 +4,8 @@ The Host composes these versioned statements during backward-compatible legacy
 database upgrades. Runtime module code uses its own private database and does
 not import the shared legacy schema.
 """
+CHAT_AUDIT_RETIREMENT_VERSION = 51
+
 LEGACY_MIGRATIONS = (
 (
         7,
