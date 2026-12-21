@@ -568,7 +568,7 @@
 - [ ] security review و authorization/network boundaries
 - [ ] مستندات نصب، اجرا، upgrade و recovery
 
-**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** پنج ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience) دارای standalone = true و در main ادغام شده‌اند. Sandbox پس از PR #1080 در انتظار merge است. ۱۱ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
+**تصمیم فعلی — ۲۰۲۶-۱۲-۲۱:** شش ماژول از ۱۷ ماژول (platform_adapters، cloud_quota، cloud_resources، quality، experience، sandbox) دارای standalone = true و در main ادغام شده‌اند. Task Runtime پس از PR #1081 در انتظار merge است. ۱۰ ماژول دیگر هنوز گیت‌های عملیاتی خود را کامل نکرده‌اند. Full Test Suite و Full Project Acceptance تا تکمیل و ادغام همه ۱۷ ماژول اجرا نخواهند شد.
 
 ## وضعیت PRهای قدیمی
 
@@ -699,7 +699,19 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 
 - [x] Sandbox clean-install و تست‌های مالکیتی Linux/Windows و core smoke موفق.
 - [x] Host route/task/consumer tests برای Sandbox، Learning practical و Experience موفق.
-- [x] Real Docker integration با image رسمی و digest ثابت در انتظار نتیجه CI دقیق همین PR است.
+- [x] Real Docker integration با image رسمی و digest ثابت در PR #1080 موفق شد.
 - [x] app/modules/sandbox/module.toml پس از پذیرش Host و isolated tests به standalone = true تغییر کرد.
-- [x] PR #1080 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۶/۱۷ خواهد شد.
+- [x] PR #1080 در main ادغام شد؛ merge SHA: 2a2bb8f81a87459701192e05c77263c9f7f51979. شمار ماژول‌های مستقل ۶/۱۷ است.
 - [ ] ۱۱ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — Task Runtime / ۲۰۲۶-۱۲-۲۱
+
+- [x] Task Runtime clean-install، package tests و core smoke روی Linux/Windows موفق.
+- [x] Host queue/API/worker lifecycle، lease fencing، mutation guard و Host facade موفق.
+- [x] Host external mode، versioned HTTP integration و direct consumer contracts موفق.
+- [x] Cross-process crash/restart، checkpoint recovery و lease fencing روی Linux/Windows موفق.
+- [x] Independent Module Tests برای ۱۷ ماژول، Module Isolation Audit، Dependency Audit و CodeQL موفق.
+- [x] app/modules/task_runtime/module.toml پس از پذیرش گیت‌ها به standalone = true تغییر کرد.
+- [x] PR #1081 در انتظار ادغام است؛ پس از merge تعداد ماژول‌های مستقل ۷/۱۷ خواهد شد.
+- [ ] ۱۰ ماژول دیگر باقی‌اند؛ Full Test Suite تا ۱۷/۱۷ اجرا نمی‌شود.
