@@ -1,6 +1,6 @@
 # Cloud Resources module
 
-> **Release status:** `standalone = false`. Do not change this until all package, runtime-dependency, migration, and CI acceptance gates are independently green.
+> **Release status:** `standalone = true`; clean-install Linux/Windows, private schema v10, optional peer failure handling, Task Runtime lease/checkpoint contract, Research source contract, Cloud Quota read contract, and Host integration acceptance have passed.
 
 The package owns evidence extraction, candidate discovery, review, dry-run planning, its private SQLite database, and its HTTP task execution endpoint. It never authorizes or provisions remote compute resources.
 
@@ -24,9 +24,9 @@ Task Runtime, Research and Cloud Quota are accessed only over HTTP contract vers
 
 | Dependency | Enable flag | Default local API |
 |---|---|---|
-| Task Runtime | `CLOUD_RESOURCES_TASK_RUNTIME_ENABLED` | `http://127.0.0.1:8000` |
+| Task Runtime | `CLOUD_RESOURCES_TASK_RUNTIME_ENABLED` | `http://127.0.0.1:8081` |
 | Research | `CLOUD_RESOURCES_RESEARCH_ENABLED` | `http://127.0.0.1:8000` |
-| Cloud Quota | `CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED` | `http://127.0.0.1:8000` |
+| Cloud Quota | `CLOUD_RESOURCES_CLOUD_QUOTA_ENABLED` | `http://127.0.0.1:8012` |
 
 Configure each endpoint using the corresponding base URL in `module.toml`. Optional bearer tokens are read from their declared environment variables. Clients enforce bounded timeouts, response-size limits and contract versions; they never import the peer module or access its database.
 
@@ -36,7 +36,7 @@ Set `CLOUD_RESOURCES_DB_PATH`; the default is `~/.cloud-resources/cloud_resource
 
 ## Host composition
 
-Host only discovers the manifest, supplies primitive configuration values and mounts the documented router. Task dispatch uses the versioned HTTP endpoint. No service object, callable, DB connection, repository or sibling-module implementation is injected into Cloud Resources.
+Host mounts the documented router and composes local Task Runtime, Research and Cloud Quota adapters through the Host adapter. A portable installation uses the module-owned versioned HTTP clients by default. In either mode, Cloud Resources owns its database and never opens a peer database or imports peer implementation from inside its package.
 
 ## Tests
 
