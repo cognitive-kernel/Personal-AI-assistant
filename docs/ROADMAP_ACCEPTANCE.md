@@ -1,3 +1,23 @@
+# Current authoritative snapshot — 2026-12-21
+
+> This snapshot supersedes older point-in-time status statements below. Historical sections are retained as engineering history; they are not current status.
+
+- Current `main`: `505698a27e541babecc965cd2e7a32a1dd7e9a1c` (PR #1111 merged).
+- All 17 module manifests are `standalone = true` on current main; the module-independence objective is complete.
+- PR #1089 is closed as superseded; its relevant legacy audit migration capability already exists in main.
+- Full Project Acceptance Suite passed on the preceding main commit `705d853f73dde6f3dd5d84441dc6bb88b9d8f88e`: 2,567 passed, 17 skipped, 83 deselected, 8 warnings. This was the Linux acceptance suite, not the complete Windows suite.
+- PR #1111 changed CI so ordinary PRs/pushes remain change-based and full acceptance / full Windows suite require explicit workflow-dispatch inputs. PR #1111 focused validation passed; its Full Project Acceptance and Full Windows Suite jobs were intentionally skipped.
+- Post-merge CI on current main was still running when this snapshot was prepared: Independent Module Tests run 50794614676, Task Runtime Standalone run 50794614675, CodeQL run 50794614708, Dependency Audit run 50794614710. Do not treat these as passed until their conclusions are recorded.
+- Full Windows Test Suite remains outstanding; targeted Windows tests do not replace it.
+- Autonomous Engineering workflow has repeated push runs with failure and zero reported jobs. Root cause is not established and remains unresolved.
+- Issues #52 (independent security review) and #290 (product/UI/operations acceptance) remain open.
+- GitHub reports `main.protected=false`; required status checks need repository-admin configuration.
+- No database changes were made in this work period.
+
+See [the authoritative Persian project status](PROJECT_STATUS_FINAL_2026-12-21.fa.md) for the current done / in-progress / remaining checklist and Change-Based Testing policy.
+
+---
+
 # وضعیت جاری پروژه — 2026-12-19
 
 ## 2026-12-19 — ممیزی مجدد main و تکمیل تست‌های Storage
