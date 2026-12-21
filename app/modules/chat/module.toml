@@ -21,6 +21,17 @@ verification = ["schema-shape", "row-count", "sha256", "sqlite-sequence"]
 target_must_be_empty = true
 fallback = "missing source: start with an empty private store; unknown schema or target conflict: fail closed and leave both databases unchanged"
 
+[migration.legacy_learning_audit]
+contract_version = 1
+source_mode = "read-only"
+source_schema_contract = "Learning schema v7 before Chat audit retirement migration v51"
+source_table = "chat_research_runs"
+source_path_argument = "source_path"
+retirement_version = 51
+target_database_env = "CHAT_MODULE_AUDIT_DB_PATH"
+verification = ["exact-columns", "row-count", "row-content", "sqlite-sequence", "idempotent", "source-read-only"]
+fallback = "missing source table: no-op; unknown schema or post-retirement table: fail closed without modifying source"
+
 [database]
 engine = "sqlite"
 owned = true
