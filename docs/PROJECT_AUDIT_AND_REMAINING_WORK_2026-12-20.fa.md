@@ -157,6 +157,7 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - بررسی‌های مرتبط PR #1067 شامل Storage isolated، clean-install و تست‌های مستقل Linux/Windows، Windows Storage Regression، CodeQL، dashboard smoke، audit و pip-audit همگی موفق شدند.
 - بررسی‌های Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ هیچ‌کدام اجرا نشده‌اند.
 - در زمان این الحاقیه PR بازی وجود ندارد.
+- GitHub شاخه `main` را با `protected=false` گزارش می‌کند؛ خواندن endpoint جزئیات branch protection برای اتصال فعلی مجاز نیست. بنابراین فعال بودن Required Status Checks تأیید نشده و باید توسط مدیر مخزن تنظیم شود.
 - Issueهای باز مرتبط با پذیرش همچنان #52 و #290 هستند.
 
 ### وضعیت استقلال
