@@ -124,8 +124,12 @@ def test_knowledge_client_persists_reviewed_claims_through_versioned_contract(mo
             return Response()
 
     monkeypatch.setattr(knowledge_client, "build_opener", lambda *_args: Opener())
+    from types import SimpleNamespace
     count = knowledge_client.persist_reviewed_claims(
         topic="SQLite transactions", environment_name="sqlite", environment_version="3",
+        task_context=SimpleNamespace(task_id=17, worker_id="worker-a", lease_epoch=4),
+        expected_task_type="learning.generate",
+        expected_payload={"job_id": 9},
         version_specificity="explicit_topic_version", reviewer="review-model",
         sources=[{"url": "https://sqlite.org/transactions", "title": "Docs", "content": "A sufficiently long source excerpt describing SQLite transaction behavior."}],
         claims=[{"claim": "SQLite transaction claim", "evidence_urls": [], "evidence_quotes": []}],
@@ -133,7 +137,28 @@ def test_knowledge_client_persists_reviewed_claims_through_versioned_contract(mo
     assert count == 1
     assert captured["url"].endswith("/api/factual-knowledge/v1/claims/persist-reviewed")
     assert captured["payload"]["contract_version"] == 1
+    assert captured["payload"]["task"] == {
+        "task_id": 17,
+        "worker_id": "worker-a",
+        "lease_epoch": 4,
+        "expected_task_type": "learning.generate",
+        "expected_payload": {"job_id": 9},
+    }
     assert captured["timeout"] == 4.0
+
+
+def test_knowledge_client_rejects_incomplete_task_ownership_contract(monkeypatch):
+    from types import SimpleNamespace
+    from learning_module.infrastructure import knowledge_client
+
+    monkeypatch.setenv("KNOWLEDGE_API_BASE_URL", "http://127.0.0.1:8123")
+    assert knowledge_client.persist_reviewed_claims(
+        topic="SQLite", environment_name="sqlite", environment_version="3",
+        version_specificity="explicit_topic_version", reviewer="review-model",
+        sources=[{"url": "https://sqlite.org/transactions", "content": "A sufficiently long source excerpt describing SQLite transaction behavior."}],
+        claims=[{"claim": "SQLite transaction claim"}],
+        task_context=SimpleNamespace(task_id=17, worker_id="worker-a", lease_epoch=4),
+    ) == 0
 
 
 def test_knowledge_client_persistence_falls_back_when_disabled(monkeypatch):
