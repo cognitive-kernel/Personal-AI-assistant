@@ -90,7 +90,24 @@ def test_worker_dispatches_to_a_versioned_http_module_endpoint(tmp_path, monkeyp
         token_env="RESEARCH_API_TOKEN",
         timeout_seconds=12,
     )
-    worker = TaskWorker("http-module-worker", {"research.answer": endpoint})
+    from app.modules.task_runtime import manager as task_manager
+
+    class QueueProxy:
+        def __getattr__(self, name):
+            return getattr(task_manager, name)
+
+        def claim_next_task(self, worker_id, **kwargs):
+            claimed = task_manager.claim_next_task(worker_id, **kwargs)
+            if claimed is not None:
+                claimed["checkpoint"] = {"phase": "source_fetch", "cursor": 3}
+            return claimed
+
+    queue_api = QueueProxy()
+    worker = TaskWorker(
+        "http-module-worker",
+        {"research.answer": endpoint},
+        queue_api=queue_api,
+    )
     assert worker.run_once() is True
 
     completed = get_task(task["id"])
@@ -103,7 +120,9 @@ def test_worker_dispatches_to_a_versioned_http_module_endpoint(tmp_path, monkeyp
     assert body["contract_version"] == 1
     assert body["task_type"] == "research.answer"
     assert body["task_id"] == task["id"]
+    assert body["worker_id"] == worker.worker_id
     assert body["payload"] == {"message": "find source"}
+    assert body["checkpoint"] == {"phase": "source_fetch", "cursor": 3}
     assert body["lease_epoch"] == completed["lease_epoch"]
 
 
@@ -137,3 +156,101 @@ def test_worker_retries_when_an_external_module_endpoint_is_unavailable(tmp_path
     retried = get_task(task["id"])
     assert retried["status"] == "queued"
     assert retried["attempts"] == 1
+
+
+
+@pytest.mark.parametrize(
+    ("status_code", "expected_status"),
+    [
+        (404, "queued"),
+        (429, "queued"),
+        (503, "queued"),
+        (400, "failed"),
+    ],
+)
+def test_worker_maps_module_http_status_to_retry_policy(
+    tmp_path, monkeypatch, status_code, expected_status
+):
+    import io
+    from urllib.error import HTTPError
+    from app.modules.task_runtime import worker as worker_module
+    from app.modules.task_runtime.worker import HTTPTaskEndpoint
+
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / f"http-{status_code}.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / f"http-{status_code}.lock"))
+    initialize_store()
+    task = create_task(
+        "research.answer",
+        {"message": "status mapping"},
+        max_attempts=3,
+    )
+    endpoint = HTTPTaskEndpoint(
+        "http://127.0.0.1:8000/api/research/v1/tasks/execute"
+    )
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            raise HTTPError(
+                endpoint.url,
+                status_code,
+                "module response",
+                {},
+                io.BytesIO(b'{"detail":"module response"}'),
+            )
+
+    monkeypatch.setattr(worker_module, "build_opener", lambda *_args: Opener())
+    worker = TaskWorker("http-status-worker", {"research.answer": endpoint})
+
+    assert worker.run_once() is True
+    settled = get_task(task["id"])
+    assert settled["status"] == expected_status
+    assert settled["attempts"] == 1
+
+
+@pytest.mark.parametrize(
+    "response_body",
+    [
+        b"not-json",
+        b'{"contract_version":2,"result":{}}',
+        b'{"contract_version":1,"result":[]}',
+    ],
+)
+def test_worker_fails_closed_on_invalid_module_result_envelope(
+    tmp_path, monkeypatch, response_body
+):
+    from app.modules.task_runtime import worker as worker_module
+    from app.modules.task_runtime.worker import HTTPTaskEndpoint
+
+    monkeypatch.setenv("TASK_RUNTIME_DB_PATH", str(tmp_path / "http-invalid.sqlite3"))
+    monkeypatch.setenv("TASK_RUNTIME_LOCK_PATH", str(tmp_path / "http-invalid.lock"))
+    initialize_store()
+    task = create_task(
+        "research.answer",
+        {"message": "invalid envelope"},
+        max_attempts=3,
+    )
+    endpoint = HTTPTaskEndpoint(
+        "http://127.0.0.1:8000/api/research/v1/tasks/execute"
+    )
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _limit=-1):
+            return response_body
+
+    class Opener:
+        def open(self, *_args, **_kwargs):
+            return Response()
+
+    monkeypatch.setattr(worker_module, "build_opener", lambda *_args: Opener())
+    worker = TaskWorker("http-invalid-worker", {"research.answer": endpoint})
+
+    assert worker.run_once() is True
+    settled = get_task(task["id"])
+    assert settled["status"] == "failed"
+    assert settled["attempts"] == 1
