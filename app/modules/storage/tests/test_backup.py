@@ -199,3 +199,38 @@ def test_failed_backup_cleans_temporary_directory_and_does_not_publish(tmp_path)
         backup_databases(settings, learning, destination)
     assert not destination.exists()
     assert not list(tmp_path.glob(".backup.tmp-*"))
+
+
+
+def test_backup_snapshots_only_committed_wal_state_while_writer_transaction_is_open(tmp_path):
+    paths = _four_databases(tmp_path)
+    settings_path = paths["settings"]
+
+    with sqlite3.connect(settings_path, timeout=10) as setup:
+        assert setup.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() == "wal"
+
+    writer = sqlite3.connect(settings_path, timeout=10)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        writer.execute("INSERT INTO settings(value) VALUES ('uncommitted')")
+        backup = tmp_path / "wal-backup"
+
+        manifest = _complete_backup(paths, backup)
+        assert manifest["format_version"] == 3
+
+        writer.commit()
+    finally:
+        writer.close()
+
+    with sqlite3.connect(settings_path) as source:
+        source_values = {
+            row[0] for row in source.execute("SELECT value FROM settings")
+        }
+    with sqlite3.connect(backup / "settings.sqlite3") as snapshot:
+        snapshot_values = {
+            row[0] for row in snapshot.execute("SELECT value FROM settings")
+        }
+        assert snapshot.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+    assert source_values == {"verified", "uncommitted"}
+    assert snapshot_values == {"verified"}
