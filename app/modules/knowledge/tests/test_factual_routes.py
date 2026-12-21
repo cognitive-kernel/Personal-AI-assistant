@@ -339,3 +339,42 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
     assert guard_calls["count"] == 2
     assert connection.execute("SELECT COUNT(*) FROM writes").fetchone()[0] == 0
     connection.close()
+
+
+def test_remote_knowledge_task_context_validates_exact_task_runtime_lease(monkeypatch):
+    from knowledge.api import task_execution
+
+    request = task_execution.KnowledgeTaskExecutionRequest(
+        contract_version=1,
+        task_type="learning.generate",
+        task_id=17,
+        worker_id="worker-a",
+        lease_epoch=4,
+        payload={"job_id": 9},
+    )
+    context = task_execution.RemoteTaskContext(request)
+    monkeypatch.setattr(task_execution.task_runtime_client, "get_task", lambda _task_id: {
+        "status": "running",
+        "worker_id": "worker-a",
+        "lease_epoch": 4,
+        "task_type": "learning.generate",
+        "payload": {"job_id": 9},
+    })
+    assert context.assert_current(
+        expected_task_type="learning.generate",
+        expected_payload={"job_id": 9},
+    )["status"] == "running"
+
+    monkeypatch.setattr(task_execution.task_runtime_client, "get_task", lambda _task_id: {
+        "status": "running",
+        "worker_id": "worker-a",
+        "lease_epoch": 5,
+        "task_type": "learning.generate",
+        "payload": {"job_id": 9},
+    })
+    import pytest
+    with pytest.raises(task_execution.KnowledgeTaskInterrupted):
+        context.assert_current(
+            expected_task_type="learning.generate",
+            expected_payload={"job_id": 9},
+        )
