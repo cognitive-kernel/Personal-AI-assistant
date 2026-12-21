@@ -60,7 +60,7 @@ Cloud Resources مالک:
 - Independent Module Tests: job `cloud_resources (isolated)` موفق با **64 passed** در [run #48122298091](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122298091).
 - Dependency Audit موفق در [run #48122297954](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122297954).
 - گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Cloud Resources جداست.
-- Full-project suite در زمان ثبت این گزارش به‌عنوان gate جداگانه در حال اجراست.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
