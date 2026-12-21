@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 import sys
 
@@ -8,47 +9,49 @@ import pytest
 
 MODULE_ROOT = Path(__file__).resolve().parents[1] / "app" / "modules"
 sys.path.insert(0, str(MODULE_ROOT))
-from task_runtime.scripts import external_worker as service
+
+from app.modules.task_runtime.api import worker_service
+from task_runtime.scripts import external_worker
 
 
-def test_external_service_composes_manifest_http_handlers_into_isolated_lanes(monkeypatch):
-    def discover(*, module_names):
-        name = next(iter(module_names))
-        return {f"{name}.task": {"url": f"http://127.0.0.1:8000/{name}/execute"}}
+def test_external_service_starts_worker_lanes_from_explicit_endpoint_configuration(monkeypatch):
+    captured = []
+    lanes = [{
+        "handlers": {"chat.task": {"url": "http://127.0.0.1:8000/chat/execute"}},
+        "worker_count": 2,
+        "worker_prefix": "chat-worker",
+        "restrict_task_types": True,
+    }]
+    monkeypatch.setenv("TASK_RUNTIME_TASK_LANES_JSON", json.dumps(lanes))
+    monkeypatch.delenv("TASK_RUNTIME_TASK_HANDLERS_JSON", raising=False)
+    monkeypatch.setattr(worker_service, "start_worker_lanes", lambda value: captured.extend(value))
 
-    monkeypatch.setattr(service, "discover_task_handlers", discover)
-    monkeypatch.setenv("CHAT_MAX_CONCURRENT_JOBS", "2")
-    monkeypatch.setenv("LEARNING_MAX_CONCURRENT_JOBS", "3")
-    monkeypatch.setenv("PROGRAMMING_MAX_CONCURRENT_JOBS", "4")
-
-    lanes = service.build_worker_lanes()
-
-    assert [lane["worker_prefix"] for lane in lanes] == [
-        "chat-worker", "learning-worker", "system-worker", "autonomous-engineering-worker", "application-worker"
-    ]
-    assert [lane["worker_count"] for lane in lanes] == [2, 3, 1, 1, 4]
-    assert all(lane["restrict_task_types"] is True for lane in lanes)
-    assert all(
-        isinstance(handler, dict) and "url" in handler
-        for lane in lanes
-        for handler in lane["handlers"].values()
-    )
+    assert worker_service.start_workers_from_environment() is True
+    assert captured == lanes
 
 
-@pytest.mark.parametrize("value", ["0", "9", "invalid"])
-def test_external_service_rejects_invalid_worker_counts(monkeypatch, value):
-    monkeypatch.setenv("CHAT_MAX_CONCURRENT_JOBS", value)
-    with pytest.raises(ValueError, match="CHAT_MAX_CONCURRENT_JOBS"):
-        service._worker_count("CHAT_MAX_CONCURRENT_JOBS")
+def test_external_service_rejects_invalid_lane_json(monkeypatch):
+    monkeypatch.setenv("TASK_RUNTIME_TASK_LANES_JSON", "{")
+    with pytest.raises(ValueError, match="TASK_RUNTIME_TASK_LANES_JSON"):
+        worker_service.start_workers_from_environment()
 
 
-def test_external_service_rejects_non_loopback_bind_addresses(monkeypatch):
-    monkeypatch.setenv("TASK_RUNTIME_SERVICE_HOST", "0.0.0.0")
-    monkeypatch.setenv("TASK_RUNTIME_SERVICE_PORT", "8081")
-    monkeypatch.setattr(service, "build_worker_lanes", lambda: [])
-    monkeypatch.setattr(service, "start_worker_lanes", lambda _lanes: None)
+def test_external_service_returns_false_without_explicit_handler_configuration(monkeypatch):
+    monkeypatch.delenv("TASK_RUNTIME_TASK_LANES_JSON", raising=False)
+    monkeypatch.delenv("TASK_RUNTIME_TASK_HANDLERS_JSON", raising=False)
+    assert worker_service.start_workers_from_environment() is False
+
+
+@pytest.mark.parametrize("host", ["0.0.0.0", "::", "192.168.1.10"])
+def test_external_service_rejects_non_loopback_bind_addresses(host):
     with pytest.raises(ValueError, match="loopback"):
-        service.main()
+        external_worker._loopback_host(host)
+
+
+@pytest.mark.parametrize("port", ["0", "65536", "invalid"])
+def test_external_service_rejects_invalid_ports(port):
+    with pytest.raises(ValueError, match="TASK_RUNTIME_SERVICE_PORT"):
+        external_worker._port(port)
 
 
 def test_legacy_script_exports_only_the_public_worker_entrypoint():
@@ -57,5 +60,5 @@ def test_legacy_script_exports_only_the_public_worker_entrypoint():
     assert spec is not None and spec.loader is not None
     wrapper = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wrapper)
-    assert wrapper.main is service.main
+    assert wrapper.main is external_worker.main
     assert not hasattr(wrapper, "build_worker_lanes")
