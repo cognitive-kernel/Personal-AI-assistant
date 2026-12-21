@@ -4,13 +4,13 @@
 
 - مخزن: [cognitive-kernel/Personal-AI-assistant](https://github.com/cognitive-kernel/Personal-AI-assistant)
 - شاخه: `main`
-- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `806455313c315a802eec1a32788edd71664a921f` (ادغام PR #1096).
+- آخرین commit شاخه `main` در به‌روزرسانی ۲۰۲۶-۱۲-۲۱: `78eb5d25442f9a0191e73704325bd2fb669bbf70` (ادغام PR #1105).
 - commit مبنای ممیزی فنی و تست‌های PR #1064: `337eb8c98325bfb93c34bf13ef1faf50661594e8`
 - درخت Git: ۱٬۹۸۱ ورودی؛ شامل ۱۷ بسته ماژولار و workflowهای CI در `.github/workflows`.
 - PR باز: صفر (پس از ادغام PR #1065).
 - Issueهای باز اصلی: [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) و [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290).
-- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۳ از ۱۷**.
-- از ۱۷ فایل manifest، تعداد ۱۳ مورد `standalone = true` و چهار مورد `standalone = false` هستند.
+- استقلال عملیاتی تأییدشده و ادغام‌شده در main: **۱۷ از ۱۷**.
+- از ۱۷ فایل manifest، تعداد ۱۷ مورد `standalone = true` و صفر مورد `standalone = false` هستند.
 
 این سند snapshot ممیزی را به آخرین main متصل می‌کند. جزئیات معماری و موانع هر ماژول در [گزارش جامع پروژه](PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md)، [نقشه وابستگی‌ها](../Module%20separation%20documentation/MODULE_DEPENDENCY_MAP.md) و [چک‌لیست استقلال](../Module%20separation%20documentation/MODULE_INDEPENDENCE_MASTER_CHECKLIST.md) نگهداری می‌شوند.
 
@@ -37,6 +37,10 @@
 | #1065 | به‌روزرسانی همین سند پس از ادغام #1063 و #1064؛ ثبت شواهد تست soak و تفکیک نتایج CI از استقلال عملیاتی |
 | #1091 | پذیرش مستقل Chat پس از تست‌های clean-install و مصرف‌کنندگان Host؛ ادغام در main |
 | #1096 | تکمیل Knowledge: انتقال و بازنشست legacy factual tables از Learning، اعتبارسنجی row-count، backup و retry؛ ادغام در main |
+| #1099 | پذیرش مستقل AI Learning و Host consumers در Linux/Windows؛ ادغام در main |
+| #1100 | پذیرش مستقل Learning و Host composition/legacy schema integration؛ ادغام در main |
+| #1104 | پذیرش مستقل Research، تست‌های Host/peer/security در Linux/Windows؛ ادغام در main |
+| #1105 | پذیرش مستقل Autonomous Engineering، تست‌های Host lifecycle/broker/recovery در Linux/Windows؛ ادغام در main |
 
 تغییرات #1055، #1056، #1058 و #1061 عمدتاً پوشش تست را گسترش داده‌اند؛ آن‌ها به‌تنهایی موانع استقلال عملیاتی را رفع نکرده‌اند.
 
@@ -443,3 +447,26 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - تست‌های هدفمند Knowledge، مصرف‌کنندگان مستقیم، migration/rollback، Module Isolation Audit، Dependency Audit، CodeQL، Windows storage regressions و dashboard smoke موفق شدند.
 - Full Test Suite و Full Project Acceptance اجرا نشدند؛ طبق سیاست تا ۱۷/۱۷ deferred می‌مانند.
 - گام بعدی: تکمیل واقعی ماژول بعدی بر اساس موانع اجرایی و dependency graph، نه صرفاً تغییر manifest.
+
+
+## وضعیت نهایی استقلال ماژول‌ها — ۲۰۲۶-۱۲-۲۱
+
+**۱۷/۱۷ ماژول مستقل و در main ادغام شده‌اند.** آخرین main: `78eb5d25442f9a0191e73704325bd2fb669bbf70`.
+
+| وضعیت | ماژول‌ها |
+|---|---|
+| انجام‌شده و ادغام‌شده | ai_learning، autonomous_engineering، chat، cloud_quota، cloud_resources، experience، knowledge، learning، llm_runtime، platform_adapters، programming، quality، research، sandbox، self_improvement، storage، task_runtime |
+| در حال انجام | Full Project Acceptance Suite روی آخرین main؛ منتظر نتیجه نهایی CI |
+| باقی‌مانده در هدف استقلال ماژول‌ها | هیچ‌کدام |
+
+- [x] AI Learning — PR #1099، Linux/Windows isolated + Host consumers.
+- [x] Learning — PR #1100، Linux/Windows isolated + Host composition + legacy schema registry.
+- [x] Research — PR #1104، Linux/Windows isolated + Host/task/security consumers.
+- [x] Autonomous Engineering — PR #1105، Linux/Windows isolated + Host lifecycle, broker, recovery and runner integration.
+- [ ] Full Test Suite / Full Project Acceptance: پس از تکمیل ۱۷/۱۷ فعال شد و در زمان ثبت این به‌روزرسانی در حال اجرا است.
+
+## کارهای سراسری خارج از معیار استقلال ۱۷ ماژول
+
+- Issue #52 باز است: بازبینی امنیتی مستقل مرز شبکه Ollama و ثبت نتیجه reviewer.
+- Issue #290 باز است: تکمیل پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication.
+- این دو مورد مانع شمارش ۱۷/۱۷ استقلال ماژول‌ها نیستند، اما برای پذیرش نهایی محصول باید بسته شوند.

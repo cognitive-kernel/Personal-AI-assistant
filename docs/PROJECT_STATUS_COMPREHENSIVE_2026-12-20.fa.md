@@ -152,3 +152,25 @@
 
 ---
 آخرین بازبینی: ۲۰۲۶-۱۲-۲۰. آخرین main بررسی‌شده `2bd83d58377ecb7f4899264585474b131a41b3af` است. PRهای #1058، #1059، #1060 و #1061 ادغام شده‌اند. استقلال عملیاتی همچنان ۰ از ۱۷ است و پذیرش عملیاتی Storage و سایر ماژول‌ها باز است. هر تغییر وضعیت باید با commit، PR، تست exact-SHA و شواهد پذیرش جدید ثبت شود.
+
+
+## به‌روزرسانی نهایی وضعیت — ۲۰۲۶-۱۲-۲۱
+
+این بخش آخرین وضعیت اجرایی را ثبت می‌کند و snapshotهای قدیمی‌تر همین سند را supersede می‌کند.
+
+- آخرین main: `78eb5d25442f9a0191e73704325bd2fb669bbf70`.
+- استقلال عملیاتی: **۱۷/۱۷**؛ تمام manifestها در main برابر `standalone=true` هستند.
+- ماژول‌های پذیرفته‌شده: ai_learning، autonomous_engineering، chat، cloud_quota، cloud_resources، experience، knowledge، learning، llm_runtime، platform_adapters، programming، quality، research، sandbox، self_improvement، storage و task_runtime.
+- PRهای نهایی این مرحله: #1099 (AI Learning)، #1100 (Learning)، #1104 (Research)، #1105 (Autonomous Engineering)؛ همگی در main ادغام شده‌اند.
+- تست‌های مستقل و Host integration مرتبط هر ۱۷ ماژول قبل از ادغام موفق شدند. Full Test Suite فقط پس از ۱۷/۱۷ فعال شد و در زمان این ثبت هنوز در حال اجراست.
+
+### وضعیت باقی‌مانده سراسری
+
+| وضعیت | مورد |
+|---|---|
+| در حال انجام | Full Project Acceptance Suite و بررسی نتیجه نهایی CI روی main |
+| باقی‌مانده | Issue #52: بازبینی امنیتی مستقل مرز شبکه Ollama |
+| باقی‌مانده | Issue #290: UI/accessibility، RTL/LTR، benchmark و human adjudication |
+| باقی‌مانده | رفع هرگونه regression که Full Test Suite نهایی گزارش کند |
+
+هدف استقلال و ادغام هر ۱۷ ماژول تکمیل شده است؛ این موضوع به‌معنای بسته‌شدن تمام gateهای امنیتی و کیفیت محصول نیست.
