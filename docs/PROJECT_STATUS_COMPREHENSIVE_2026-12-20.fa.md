@@ -174,3 +174,22 @@
 | باقی‌مانده | رفع هرگونه regression که Full Test Suite نهایی گزارش کند |
 
 هدف استقلال و ادغام هر ۱۷ ماژول تکمیل شده است؛ این موضوع به‌معنای بسته‌شدن تمام gateهای امنیتی و کیفیت محصول نیست.
+
+
+
+## نتیجه نهایی Full Project Acceptance — ۲۰۲۶-۱۲-۲۱
+
+- مبنای کد main: `7991e095015219bc4c8e604992b27be6dbd897af`.
+- تمام ۱۷ ماژول مستقل و ادغام‌شده‌اند؛ هر ۱۷ manifest برابر `standalone=true` است.
+- Full Project Acceptance Suite روی Linux موفق شد: **۲۵۶۷ passed، ۱۷ skipped، ۸ warnings، ۸۳ deselected** در ۲۶۳٫۸۸ ثانیه.
+- Learning artifact verification، Markdown links برای ۱۷۸ فایل، import-cycle boundary، lexical retrieval benchmark و fail-closed claim-to-test coverage benchmark موفق شدند.
+- Full Test Suite کامل ویندوز skipped باقی ماند؛ تست‌های هدفمند ویندوز برای ماژول‌ها و قراردادهای مستقیم اجرا شدند.
+- خطاهای اولیه ۱۲ تست قدیمی با PR #1107 و #1108 اصلاح شدند: تست‌های factual از Knowledge-owned schema استفاده می‌کنند و test HTTP adapter شکل nested task ownership را مطابق contract v1 می‌فرستد.
+
+### موارد باقی‌مانده سراسری
+
+- Issue #52: بازبینی امنیتی مستقل Ollama network boundary.
+- Issue #290: UI/accessibility/RTL/LTR/benchmark/human adjudication.
+- اجرای Full Test Suite کامل در Windows در workflow فعلی انجام نشده است.
+
+این موارد از معیار استقلال ۱۷ ماژول جدا هستند.
