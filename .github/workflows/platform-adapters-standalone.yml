@@ -127,6 +127,24 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Platform Adapters core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+      - name: Verify real Windows PowerShell discovery and required capabilities
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          $env:PLATFORM_ADAPTERS_CORE_TARGET = Join-Path $env:RUNNER_TEMP "platform-adapters-core-target"
+          @'
+          import os
+          import sys
+          sys.path.insert(0, os.environ["PLATFORM_ADAPTERS_CORE_TARGET"])
+          from platform_module import find_compatible_powershell, windows_powershell_candidates
+          candidates = windows_powershell_candidates()
+          if not candidates:
+              raise SystemExit("No real Windows PowerShell executable was discovered.")
+          compatible = find_compatible_powershell(candidates)
+          if compatible is None:
+              raise SystemExit(f"No discovered PowerShell host passed the capability probe: {candidates!r}")
+          print(f"Live Windows PowerShell acceptance passed: {compatible[1]} ({compatible[0]})")
+          '@ | python -
       - name: Verify installed CLI entry points
         shell: pwsh
         working-directory: ${{ runner.temp }}
