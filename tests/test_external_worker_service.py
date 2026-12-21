@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
+import sys
 
 import pytest
 
+MODULE_ROOT = Path(__file__).resolve().parents[1] / "app" / "modules"
+sys.path.insert(0, str(MODULE_ROOT))
 from task_runtime.scripts import external_worker as service
 
 
