@@ -293,7 +293,10 @@ def import_legacy_research_audit_database(source_path: str) -> int:
     """
     import tempfile
 
-    source_file = Path(source_path).expanduser().resolve(strict=True)
+    source_candidate = Path(source_path).expanduser()
+    if source_candidate.is_symlink():
+        raise ValueError("Legacy Learning database must not be a symbolic link.")
+    source_file = source_candidate.resolve(strict=True)
     if not source_file.is_file():
         raise ValueError("Legacy Learning database must be a regular file.")
     uri = source_file.as_uri() + "?mode=ro"
