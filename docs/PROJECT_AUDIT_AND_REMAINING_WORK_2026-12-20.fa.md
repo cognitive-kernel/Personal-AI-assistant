@@ -429,3 +429,36 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 - [ ] Knowledge هنوز `standalone = false` است؛ legacy factual tables در Learning برای rollback باقی‌اند و باید cutover/cleanup migration نسخه‌دار با حفظ rollback و تطبیق داده‌ها تکمیل شود.
 - [ ] شمار مستقل‌ها بدون تغییر: **۱۲/۱۷**. پنج ماژول باقیمانده: ai_learning، autonomous_engineering، knowledge، learning و research.
 - [ ] Full Test Suite و Full Project Acceptance همچنان تا ۱۷/۱۷ اجرا نمی‌شوند.
+
+
+---
+
+## وضعیت قطعی main پس از پذیرش Knowledge — ۲۰۲۶-۱۲-۲۱
+
+مبنای شمارش: main در commit 806455313c315a802eec1a32788edd71664a921f؛ شمارش مستقیم ۱۷ فایل module.toml انجام شد.
+
+- [x] PR #1096 در main ادغام شد؛ Knowledge اکنون standalone = true است.
+- [x] Migration نسخه ۶۰، انتقال factual data را پیش از حذف جدول‌های legacy انجام می‌دهد؛ row countها تطبیق داده می‌شوند و backup تأییدشده پیش از migration نگه داشته می‌شود.
+- [x] در صورت شکست import، migration متوقف می‌شود، جداول منبع حذف نمی‌شوند و اجرای بعدی می‌تواند انتقال را تکرار کند.
+- [x] PR #1094 کنترل lease نوشتن factual را به مرز Knowledge منتقل کرد.
+- [x] تعداد ماژول‌های مستقل و ادغام‌شده: **۱۳/۱۷**.
+
+### ماژول‌های مستقل در main
+
+chat، cloud_quota، cloud_resources، experience، knowledge، llm_runtime، platform_adapters، programming، quality، sandbox، self_improvement، storage و task_runtime.
+
+### چهار ماژول باقیمانده
+- ai_learning: تکمیل legacy/Host migration و browser/worker recovery.
+- autonomous_engineering: Host orchestration/lifecycle cutover و recovery؛ علت workflow failure با صفر job باید با metadata واقعی اثبات شود.
+- learning: legacy schema cutover، fencing تمام handlerها و reviewer contract.
+- research: بازبینی مستقل امنیت SSRF/DNS/redirect/proxy/TLS و پذیرش Host/peer integration.
+
+### تست‌های این مرحله
+- Knowledge clean install و تست‌های مستقل Linux/Windows موفق.
+- تست‌های migration و rollback Knowledge در Host schema registry موفق.
+- تست‌های migration هدفمند Windows موفق.
+- هر ۱۷ تست مستقل ماژول و Host compositionهای مرتبط موفق.
+- Module Isolation Audit، Dependency Audit، CodeQL و dashboard smoke موفق.
+- Full Test Suite و Full Project Acceptance عمداً skipped ماندند؛ تا ۱۷/۱۷ اجرا نمی‌شوند.
+
+Issue #52 (بازبینی امنیتی مستقل) و Issue #290 (UI/accessibility/RTL/LTR/benchmark/human adjudication) همچنان گیت‌های سطح پروژه هستند.
