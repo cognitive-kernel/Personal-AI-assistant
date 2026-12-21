@@ -4,7 +4,7 @@ version = "0.2.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "experience.api:create_app"
-standalone = false
+standalone = true
 package = "portable-experience"
 
 [dependencies]
