@@ -56,8 +56,8 @@ Knowledge مالک:
 - Acceptance benchmark: **10/10 cases passed** در نصب مستقل.
 - Independent Module Tests: job `knowledge (isolated)` موفق در [run #48125787218](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787218).
 - Dependency Audit موفق در [run #48125787081](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787081).
-- job جداگانه Legacy schema registry Host orchestration شکست خورده است: 40 fingerprint یکتا در برابر انتظار 38 و باقی‌ماندن جدول `self_improvement_proposals` در Learning schema. job مستقل Knowledge موفق است.
-- Full-project acceptance suite به علت شکست gate جداگانه Legacy schema registry skip شده است؛ full project test workflow جداگانه هنوز در حال اجراست.
+- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Knowledge جداست.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول عمداً deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
@@ -66,7 +66,7 @@ Knowledge مالک:
 - [ ] بازبینی injected Sandbox/Task Runtime ports، consent و lease/checkpoint fencing.
 - [ ] بازبینی Learning reviewer HTTP contract و opt-in behavior.
 - [ ] بررسی source-index DNS-pinned HTTPS و freshness behavior در integration واقعی.
-- [ ] full-project integration پس از رفع blockerهای Learning schema registry.
+- [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
 - [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
