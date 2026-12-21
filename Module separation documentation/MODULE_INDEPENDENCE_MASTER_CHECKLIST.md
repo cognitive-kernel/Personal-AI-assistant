@@ -819,3 +819,22 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [ ] learning: تکمیل legacy schema cutover، fencing تمام handlerها و reviewer contract.
 - [ ] research: تکمیل Host/peer integration و بازبینی SSRF/DNS/redirect/proxy/TLS.
 - [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ اجرا نشوند.
+
+
+## وضعیت نهایی — ۲۰۲۶-۱۲-۲۱
+
+**۱۷/۱۷ ماژول مستقل و ادغام‌شده در main.**
+
+| وضعیت | ماژول‌ها |
+|---|---|
+| انجام‌شده | ai_learning، autonomous_engineering، chat، cloud_quota، cloud_resources، experience، knowledge، learning، llm_runtime، platform_adapters، programming، quality، research، sandbox، self_improvement، storage، task_runtime |
+| در حال انجام | Full Project Acceptance Suite روی main |
+| باقی‌مانده | هیچ ماژولی در معیار استقلال باقی نمانده است |
+
+- [x] AI Learning — PR #1099.
+- [x] Learning — PR #1100.
+- [x] Research — PR #1104.
+- [x] Autonomous Engineering — PR #1105.
+- [x] تمام ۱۷ manifest در main برابر `standalone=true`.
+- [ ] ثبت نتیجه Full Test Suite پس از تکمیل اجرای فعلی.
+- [ ] بستن Issue #52 (security review) و Issue #290 (UI/accessibility/benchmark/human adjudication) در مسیر پذیرش کلی محصول.
