@@ -4,12 +4,34 @@ on:
   pull_request:
     paths:
       - "app/modules/chat/**"
+      - "app/host/schema_registry.py"
+      - "app/host/adapters/chat_history.py"
+      - "app/main.py"
+      - "tests/test_schema_registry.py"
+      - "tests/test_db_schema.py"
+      - "tests/test_chat_audit.py"
+      - "tests/test_chat_feedback.py"
+      - "tests/test_chat_feedback_ui.py"
+      - "tests/test_chat_history.py"
+      - "tests/test_chat_learning_http_contract.py"
+      - "tests/test_chat_research.py"
       - ".github/workflows/chat-standalone.yml"
   push:
     branches:
       - main
     paths:
       - "app/modules/chat/**"
+      - "app/host/schema_registry.py"
+      - "app/host/adapters/chat_history.py"
+      - "app/main.py"
+      - "tests/test_schema_registry.py"
+      - "tests/test_db_schema.py"
+      - "tests/test_chat_audit.py"
+      - "tests/test_chat_feedback.py"
+      - "tests/test_chat_feedback_ui.py"
+      - "tests/test_chat_history.py"
+      - "tests/test_chat_learning_http_contract.py"
+      - "tests/test_chat_research.py"
       - ".github/workflows/chat-standalone.yml"
   workflow_dispatch:
 
@@ -145,3 +167,22 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Chat core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+
+  chat-host-integration:
+    name: Chat Host routes, legacy schema and consumer integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify Chat Host history, feedback, Research audit and Learning HTTP contracts
+        run: python -m pytest -q tests/test_chat_audit.py tests/test_chat_feedback.py tests/test_chat_feedback_ui.py tests/test_chat_history.py tests/test_chat_learning_http_contract.py tests/test_chat_research.py
+      - name: Verify module-owned legacy audit migration and Host schema cutover
+        run: python -m pytest -q tests/test_schema_registry.py tests/test_db_schema.py
