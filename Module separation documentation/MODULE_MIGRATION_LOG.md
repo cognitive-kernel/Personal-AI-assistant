@@ -220,3 +220,28 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - `self_improvement/module.toml` در main برابر `standalone = true` است؛ شمارش مستقیم manifestها پس از merge برابر **۱۰/۱۷** است.
 - Full Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال/ادغام همه ۱۷ ماژول deferred باقی می‌مانند.
 - در push مربوط به main، workflow خودکار Autonomous Engineering با failure و بدون job قابل مشاهده گزارش شد؛ علت ریشه‌ای هنوز تعیین نشده است.
+
+
+---
+
+### 2026-12-21 — Storage / PR #1087
+
+- Host backup/restore acceptance، migration/schema validation و clean-install/isolated acceptance روی Linux و Windows موفق شدند.
+- `storage/module.toml` در main برابر `standalone = true` است.
+- PR #1087 در main ادغام شد؛ merge SHA: `f9f4ebec7ee39c77358ae3f2729e82bb1738b7ab`.
+- شمار manifestهای مستقل پس از ادغام Storage برابر ۱۱/۱۷ شد.
+
+### 2026-12-21 — Chat legacy audit migration / PR #1090
+
+- انتقال read-only جدول قدیمی `chat_research_runs` و export/import نسخه‌دار به API عمومی Chat منتقل شد؛ Host فقط orchestration مهاجرت سازگاری را انجام می‌دهد.
+- تست‌های Chat Linux/Windows، Host migration/contracts، Self Improvement Host regressions، LLM Runtime consumers، Windows Storage regressions، Module Isolation Audit، Dependency Audit و CodeQL موفق شدند.
+- Full Test Suite عمداً skipped ماند.
+- PR #1090 در main ادغام شد؛ merge SHA: `50c04fea155ab8fc631f97358438b4a28dafccc8`.
+- این تغییر مرز مالکیت Chat را تکمیل‌تر کرد، اما manifest Chat هنوز false است و این PR به‌عنوان پذیرش مستقل Chat شمرده نمی‌شود.
+
+### 2026-12-21 — Chat standalone acceptance / PR #1091
+
+- PR باز است و manifest برابر `standalone = true` را همراه با گیت‌های اضافه‌شده برای Host consumers و migration contracts پیشنهاد می‌کند.
+- تست‌های جدید روی Linux و Windows اجرا می‌شوند: Chat history، audit، feedback، UI feedback، Learning HTTP contract، Research integration و migration/audit APIs.
+- نتیجه پذیرش تا تکمیل CI مشخص نیست؛ Chat تا merge و post-merge verification در شمار مستقل‌ها وارد نمی‌شود.
+- Full Test Suite اجرا نمی‌شود.
