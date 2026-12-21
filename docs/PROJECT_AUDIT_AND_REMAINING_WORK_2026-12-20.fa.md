@@ -294,7 +294,7 @@ Artifact مربوط به Module Isolation Audit برای commit بالا این 
 - سه dynamic import بررسی‌شده در دو package؛ هیچ مورد تأییدنشده‌ای خارج از allowlist وجود ندارد.
 - تنها مانع audit gate در این اجرا یک مسیر مستندات بدون مالک بود: `Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md`.
 
-این مورد در شاخه `fix/module-audit-ownership-20261221` با مالکیت `programming` اصلاح شده است. این اصلاح هنوز نیازمند اجرای مجدد Module Isolation Audit روی head شاخه است؛ تا سبز شدن آن، audit gate را موفق اعلام نکنید.
+این مورد در شاخه `fix/module-audit-ownership-20261221` به‌عنوان مستندات سطح مخزن و با مالکیت `host` ثبت شد؛ فایل مستندات خارج از بسته اجرایی Programming قرار دارد و نباید به‌عنوان فایل متعلق به بسته مستقل آن شمرده شود. اجرای مجدد Module Isolation Audit روی head شاخه لازم است؛ تا سبز شدن آن، audit gate را موفق اعلام نکنید.
 
 ### وضعیت CI در main
 
