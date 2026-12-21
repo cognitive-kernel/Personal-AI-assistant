@@ -335,3 +335,58 @@ Artifact مربوط به Module Isolation Audit برای commit بالا این 
 
 در این snapshot پیشرفت استقلال ماژول‌ها **۹/۱۷** بر اساس manifestهای main است؛ نه تعداد PRها، نه تعداد تست‌ها و نه تعداد گزارش‌ها. ماژول جدید فقط وقتی به شمارنده اضافه می‌شود که manifest، تست‌های مستقل و قراردادهای وابسته، clean-install و پذیرش عملیاتی موردنیاز آن روی commit دقیق موفق باشند و تغییر در `main` ادغام شده باشد. Full Test Suite تا رسیدن به ۱۷/۱۷ اجرا نشود.
 
+
+
+## وضعیت اجرایی به‌روز — پس از ادغام Self Improvement / ۲۰۲۶-۱۲-۲۱
+
+مبنای این وضعیت: `main` در commit `da14898e6bfebfe651868c116d83dc35c70fbef2`. این بخش بر تمام snapshotهای قدیمی‌تر همین سند اولویت دارد.
+
+### شمارش واقعی ماژول‌ها
+
+هر ۱۷ فایل `app/modules/*/module.toml` مستقیماً از `main` خوانده شد:
+
+**۱۰/۱۷ با `standalone = true`:**
+`cloud_quota`، `cloud_resources`، `experience`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `sandbox`، `self_improvement`، `task_runtime`.
+
+**۷/۱۷ با `standalone = false` و استقلال تأییدنشده:**
+`ai_learning`، `autonomous_engineering`، `chat`، `knowledge`، `learning`، `research`، `storage`.
+
+تغییر manifest به‌تنهایی معیار پذیرش نیست؛ برای هر ماژول باید clean-install، تست‌های مستقل، قراردادهای مستقیم، Host integration و پذیرش عملیاتی متناسب با قابلیت‌هایش روی commit دقیق ثبت شود.
+
+### انجام‌شده و ادغام‌شده
+
+- PR #1086، پذیرش Self Improvement، در main ادغام شد؛ commit اصلی فعلی همین سند است.
+- Self Improvement: Linux و Windows clean-copy install، تست‌های مالکیتی، Host proposal routes، GitHub review lifecycle، legacy schema migration و قراردادهای Sandbox consent/Docker در CI مربوط به PR موفق شدند.
+- در push مربوط به main: Self Improvement Standalone، Task Runtime Standalone، Independent Module Tests، Module Isolation Audit، Dependency Audit، CodeQL و workflow اصلی tests موفق گزارش شدند.
+- Full Test Suite عمداً اجرا نشده است.
+
+### در حال انجام / استقلال تأییدنشده
+
+| ماژول | کارهای باز اصلی |
+|---|---|
+| `ai_learning` | Host و legacy-schema cutover، بازیابی browser/worker، تست‌های امنیتی و پذیرش عملیاتی |
+| `autonomous_engineering` | انتقال orchestration و lifecycle از Host، recovery واقعی و تشخیص workflow خودکار |
+| `chat` | تکمیل مالکیت conversation schema و حذف Host coupling |
+| `knowledge` | legacy data cutover، migration/rollback و task ownership |
+| `learning` | legacy schema cutover، fencing تمام handlerها و reviewer contract |
+| `research` | تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS |
+| `storage` | تست عملیاتی backup/restore روی DBهای disposable، failure injection، retention/cleanup و تمرین cutover/rollback |
+
+### مانع اجرایی شناسایی‌شده
+
+Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس از push به main با conclusion برابر `failure` ثبت شده است. دو اجرای مشاهده‌شده برای commit جاری، در API فهرست job خالی برگرداندند؛ بنابراین هنوز هیچ خطای مرحله‌ای یا علت ریشه‌ای قابل استناد نیست. این مورد باز می‌ماند و نباید با حدس اصلاح شود. گام بعدی: بررسی check-suite و metadata رویداد/تعریف workflow و سپس اجرای دستی کنترل‌شده فقط پس از اثبات علت.
+
+### وضعیت Change-Based Testing
+
+- تست‌های مستقل ماژول‌ها و تست‌های هدفمند PR #1086 موفق بودند.
+- تست‌های مشترک، ممیزی مرزها، Dependency Audit و CodeQL در تغییرات مربوط اجرا شدند.
+- Full Test Suite و Full Project Acceptance همچنان deferred هستند؛ تا استقلال و ادغام هر ۱۷ ماژول نباید اجرا شوند.
+- نتیجه `skipped` به‌هیچ‌وجه `passed` محسوب نمی‌شود.
+
+### گام‌های بعدی
+
+1. بررسی ریشه‌ای workflow Autonomous Engineering که failure با صفر job گزارش کرده است.
+2. انتخاب ماژول بعدی بر اساس dependency graph و Host consumerهای واقعی؛ پیاده‌سازی موانع در کد، نه صرفاً تغییر manifest.
+3. اجرای تست‌های دقیقاً متناسب با diff و وابستگی‌های مستقیم؛ تست‌های DB و امنیتی در صورت تغییر آن حوزه.
+4. ادغام هر ماژول پس از سبز شدن کنترل‌های لازم و به‌روزرسانی شمارنده از روی manifestهای main.
+5. اجرای Full Test Suite فقط پس از رسیدن به ۱۷/۱۷ و ادغام همه ماژول‌ها.
