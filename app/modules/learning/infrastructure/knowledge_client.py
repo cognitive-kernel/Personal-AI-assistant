@@ -140,8 +140,11 @@ def persist_reviewed_claims(
     reviewer: str,
     sources: list[dict[str, Any]],
     claims: list[dict[str, Any]],
+    task_context: Any | None = None,
+    expected_task_type: str | None = None,
+    expected_payload: dict[str, Any] | None = None,
 ) -> int:
-    """Persist reviewed claims through Knowledge's versioned HTTP contract."""
+    """Persist reviewed claims through Knowledge's versioned, lease-fenced HTTP contract."""
     base_url = _loopback_origin(os.environ.get("KNOWLEDGE_API_BASE_URL", "").strip())
     if base_url is None or not isinstance(topic, str) or not topic.strip() or len(topic) > 300:
         return 0
@@ -172,6 +175,28 @@ def persist_reviewed_claims(
         "version_specificity": version_specificity, "reviewer": str(reviewer or "unknown")[:120],
         "sources": safe_sources, "claims": safe_claims,
     }
+    if task_context is not None:
+        task_id = getattr(task_context, "task_id", None)
+        worker_id = getattr(task_context, "worker_id", None)
+        lease_epoch = getattr(task_context, "lease_epoch", None)
+        if (
+            isinstance(task_id, bool) or not isinstance(task_id, int) or task_id < 1
+            or not isinstance(worker_id, str) or not worker_id.strip() or len(worker_id) > 200
+            or isinstance(lease_epoch, bool) or not isinstance(lease_epoch, int) or lease_epoch < 1
+            or not isinstance(expected_task_type, str) or not expected_task_type.strip()
+            or len(expected_task_type) > 160
+            or not isinstance(expected_payload, dict)
+        ):
+            return 0
+        payload["task"] = {
+            "task_id": task_id,
+            "worker_id": worker_id,
+            "lease_epoch": lease_epoch,
+            "expected_task_type": expected_task_type,
+            "expected_payload": expected_payload,
+        }
+    elif expected_task_type is not None or expected_payload is not None:
+        return 0
     token = os.environ.get("KNOWLEDGE_API_TOKEN", "").strip()
     request = Request(
         base_url + "/api/factual-knowledge/v1/claims/persist-reviewed",

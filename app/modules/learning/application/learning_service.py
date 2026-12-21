@@ -504,29 +504,30 @@ def _persist_factual_review_claims(
     if not sources:
         return 0
 
-    with learning_connection() as source_connection:
-        if task_context is not None:
-            source_connection.execute("BEGIN IMMEDIATE")
-            task_context.assert_current(
-                source_connection,
-                expected_task_type=expected_task_type,
-                expected_payload=expected_payload,
-            )
-        stored = knowledge_client.persist_reviewed_claims(
-            topic=topic,
-            environment_name=environment_name,
-            environment_version=environment_version,
-            version_specificity=version_specificity,
-            reviewer=str(review.get("reviewer", "unknown"))[:120],
-            sources=sources[:3],
-            claims=claims[:30],
+    if task_context is not None:
+        # Validate before dispatch, then let Knowledge hold its own database
+        # transaction open through the authoritative post-write lease check.
+        task_context.assert_current(
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
         )
-        if task_context is not None:
-            task_context.assert_current(
-                source_connection,
-                expected_task_type=expected_task_type,
-                expected_payload=expected_payload,
-            )
+    stored = knowledge_client.persist_reviewed_claims(
+        topic=topic,
+        environment_name=environment_name,
+        environment_version=environment_version,
+        version_specificity=version_specificity,
+        reviewer=str(review.get("reviewer", "unknown"))[:120],
+        sources=sources[:3],
+        claims=claims[:30],
+        task_context=task_context,
+        expected_task_type=expected_task_type,
+        expected_payload=expected_payload,
+    )
+    if task_context is not None:
+        task_context.assert_current(
+            expected_task_type=expected_task_type,
+            expected_payload=expected_payload,
+        )
     return stored
 
 

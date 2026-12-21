@@ -132,7 +132,7 @@ def test_persist_reviewed_claims_requires_exact_source_quote_and_uses_knowledge_
 
     @contextmanager
     def connection():
-        yield object()
+        yield SimpleNamespace(execute=lambda *_args: None)
 
     monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
     monkeypatch.setattr(factual_routes.factual_knowledge, "create_claim", lambda *_args, **kwargs: 42)
@@ -179,7 +179,7 @@ def test_persist_reviewed_claims_does_not_attach_unmatched_quotes(monkeypatch):
 
     @contextmanager
     def connection():
-        yield object()
+        yield SimpleNamespace(execute=lambda *_args: None)
 
     monkeypatch.setattr(factual_routes.knowledge_repository, "connection", connection)
     monkeypatch.setattr(factual_routes.factual_knowledge, "create_claim", lambda *_args, **kwargs: 7)
@@ -262,3 +262,119 @@ def test_factual_maintenance_skips_network_revalidation_when_port_is_disabled(mo
     assert response.json()["source_checks"] == 0
     assert response.json()["deadline_reviews"] == 1
     assert response.json()["source_revalidation_enabled"] is False
+
+
+def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_commit(monkeypatch):
+    import sqlite3
+    from contextlib import contextmanager
+    from fastapi.testclient import TestClient
+    from knowledge.api import factual_routes
+
+    connection = sqlite3.connect(":memory:", check_same_thread=False)
+    connection.execute("CREATE TABLE writes (claim TEXT NOT NULL)")
+    guard_calls = {"count": 0}
+
+    @contextmanager
+    def owned_connection():
+        try:
+            yield connection
+            connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
+
+    class ExpiringLeaseContext:
+        def __init__(self, _request):
+            pass
+
+        @contextmanager
+        def mutation_guard(self, *, expected_task_type, expected_payload):
+            assert expected_task_type == "learning.generate"
+            assert expected_payload == {"job_id": 9}
+            guard_calls["count"] += 1
+            yield
+            guard_calls["count"] += 1
+            raise factual_routes.KnowledgeTaskInterrupted("lease expired")
+
+    monkeypatch.setattr(factual_routes.knowledge_repository, "connection", owned_connection)
+    monkeypatch.setattr(factual_routes, "RemoteTaskContext", ExpiringLeaseContext)
+    monkeypatch.setattr(
+        factual_routes.factual_knowledge,
+        "create_claim",
+        lambda conn, claim, **_kwargs: conn.execute("INSERT INTO writes(claim) VALUES (?)", (claim,)).lastrowid,
+    )
+
+    services = {
+        "factual_source_checks": SimpleNamespace(),
+        "factual_verification_tasks": SimpleNamespace(),
+        "sandbox_consent": SimpleNamespace(),
+        "sandbox_tasks": SimpleNamespace(),
+        "task_manager": SimpleNamespace(),
+        "active_claim_ids_provider": lambda: set(),
+        "get_settings": lambda: {},
+        "require_client": lambda: None,
+    }
+    app = FastAPI()
+    app.include_router(create_factual_router(**services))
+    response = TestClient(app).post("/api/factual-knowledge/v1/claims/persist-reviewed", json={
+        "contract_version": 1,
+        "topic": "SQLite transactions",
+        "environment_name": "sqlite",
+        "environment_version": "3",
+        "version_specificity": "explicit_topic_version",
+        "sources": [{
+            "url": "https://sqlite.org/lang_transaction.html",
+            "content": "A sufficiently long source excerpt describing SQLite transaction behavior.",
+        }],
+        "claims": [{"claim": "SQLite transactions are atomic."}],
+        "task": {
+            "task_id": 17,
+            "worker_id": "worker-a",
+            "lease_epoch": 4,
+            "expected_task_type": "learning.generate",
+            "expected_payload": {"job_id": 9},
+        },
+    })
+    assert response.status_code == 409, response.text
+    assert guard_calls["count"] == 2
+    assert connection.execute("SELECT COUNT(*) FROM writes").fetchone()[0] == 0
+    connection.close()
+
+
+def test_remote_knowledge_task_context_validates_exact_task_runtime_lease(monkeypatch):
+    from knowledge.api import task_execution
+
+    request = task_execution.KnowledgeTaskExecutionRequest(
+        contract_version=1,
+        task_type="learning.generate",
+        task_id=17,
+        worker_id="worker-a",
+        lease_epoch=4,
+        payload={"job_id": 9},
+    )
+    context = task_execution.RemoteTaskContext(request)
+    monkeypatch.setattr(task_execution.task_runtime_client, "get_task", lambda _task_id: {
+        "status": "running",
+        "worker_id": "worker-a",
+        "lease_epoch": 4,
+        "task_type": "learning.generate",
+        "payload": {"job_id": 9},
+    })
+    assert context.assert_current(
+        expected_task_type="learning.generate",
+        expected_payload={"job_id": 9},
+    )["status"] == "running"
+
+    monkeypatch.setattr(task_execution.task_runtime_client, "get_task", lambda _task_id: {
+        "status": "running",
+        "worker_id": "worker-a",
+        "lease_epoch": 5,
+        "task_type": "learning.generate",
+        "payload": {"job_id": 9},
+    })
+    import pytest
+    with pytest.raises(task_execution.KnowledgeTaskInterrupted):
+        context.assert_current(
+            expected_task_type="learning.generate",
+            expected_payload={"job_id": 9},
+        )
