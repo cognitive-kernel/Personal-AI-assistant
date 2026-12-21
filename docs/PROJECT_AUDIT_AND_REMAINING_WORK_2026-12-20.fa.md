@@ -252,3 +252,86 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 - Independent Module Tests برای ۱۷ ماژول موفق است؛ این مورد Full Test Suite نیست.
 - Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نمی‌شوند.
 - Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.
+
+---
+
+## ممیزی اجرایی به‌روز — ۲۰۲۶-۱۲-۲۱، پس از پذیرش Programming
+
+این بخش وضعیت تمام snapshotهای قدیمی‌تر همین سند را برای وضعیت جاری supersede می‌کند. مبنا: شاخه `main` در commit `3a2de81b3154ef0a4ede46218661d78f0cf2deef`.
+
+### وضعیت ۱۷ ماژول بر اساس manifestهای فعلی main
+
+**ماژول‌هایی که `standalone = true` دارند (۹ از ۱۷):**
+- `cloud_quota`
+- `cloud_resources`
+- `experience`
+- `llm_runtime`
+- `platform_adapters`
+- `programming`
+- `quality`
+- `sandbox`
+- `task_runtime`
+
+**ماژول‌هایی که هنوز `standalone = false` هستند (۸ از ۱۷):**
+- `ai_learning`
+- `autonomous_engineering`
+- `chat`
+- `knowledge`
+- `learning`
+- `research`
+- `self_improvement`
+- `storage`
+
+تغییر وضعیت manifest فقط پس از تکمیل تمام معیارهای پذیرش همان ماژول مجاز است. این فهرست وضعیت manifest را گزارش می‌کند و جایگزین شواهد تست exact-SHA یا پذیرش عملیاتی میزبان نیست.
+
+### شواهد ممیزی ایستا روی SHA جاری main
+
+Artifact مربوط به Module Isolation Audit برای commit بالا این مقادیر را ثبت کرده است:
+- ۱٬۸۱۰ مسیر tracked و ۱٬۴۵۳ فایل source بررسی‌شده.
+- ۷٬۵۱۴ یال import، ۱۲۰ فراخوانی dynamic import و ۶۲۸ محل path-sensitive شناسایی‌شده.
+- صفر cross-module import edge، صفر legacy module-to-host edge و صفر boundary violation.
+- صفر database contract failure، صفر ownership manifest error و صفر dynamic-import boundary violation.
+- سه dynamic import بررسی‌شده در دو package؛ هیچ مورد تأییدنشده‌ای خارج از allowlist وجود ندارد.
+- تنها مانع audit gate در این اجرا یک مسیر مستندات بدون مالک بود: `Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md`.
+
+این مورد در شاخه `fix/module-audit-ownership-20261221` به‌عنوان مستندات سطح مخزن و با مالکیت `host` ثبت شد؛ فایل مستندات خارج از بسته اجرایی Programming قرار دارد و نباید به‌عنوان فایل متعلق به بسته مستقل آن شمرده شود. اجرای مجدد Module Isolation Audit روی head شاخه لازم است؛ تا سبز شدن آن، audit gate را موفق اعلام نکنید.
+
+### وضعیت CI در main
+
+- Workflow اصلی `tests.yml` مقدار `full=false` را تا پذیرش همه ماژول‌ها حفظ می‌کند. اجرای اخیر فقط تست‌های عمومی هدفمند، قراردادها و بررسی‌های محدود را اجرا می‌کند.
+- Full Test Suite ویندوز در اجرای اخیر `skipped` شده است؛ Full Test Suite اجرا نشده است.
+- Module Isolation Audit در مرحله تولید inventory به علت همان مسیر بدون مالک شکست خورد؛ تست قواعد audit و تست schema متعلق به Learning موفق شدند.
+- Independent Module Tests و Task Runtime standalone برای SHA جاری در حال اجرا بودند؛ نتیجه نهایی آن‌ها باید از همان SHA خوانده شود.
+- Autonomous Engineering workflow با event از نوع push، failure و صفر job گزارش شده است. علت ریشه‌ای هنوز از metadata قابل اثبات نیست و نباید حدس زده شود.
+
+### تفکیک کارهای انجام‌شده، در حال انجام و باقی‌مانده
+
+**انجام‌شده و در main ادغام‌شده**
+- ۹ ماژول با manifest مستقل: فهرست بالا.
+- پیاده‌سازی ساختار بسته، API/CLI، migration و قراردادهای بین‌ماژولی برای ماژول‌های پذیرفته‌شده، مطابق سوابق پذیرش هر ماژول.
+- Change-Based CI در workflow اصلی؛ اجرای Full Test Suite تا تحقق شرط ۱۷/۱۷ deferred می‌ماند.
+- ممیزی ایستای وابستگی‌ها روی SHA جاری؛ تمام معیارهای گزارش‌شده به‌جز مالکیت یک فایل مستندات بدون خطا بودند.
+
+**در حال انجام**
+- `ai_learning`: Host و legacy-schema cutover، browser/worker recovery و پذیرش امنیتی/عملیاتی.
+- `autonomous_engineering`: انتقال کامل orchestration و lifecycle از Host، recovery واقعی و تشخیص workflow صفر-job.
+- `chat`: تکمیل مالکیت conversation schema و حذف Host coupling.
+- `knowledge`: legacy data cutover، migration/rollback و task ownership.
+- `learning`: legacy schema cutover، fencing تمام handlerها و reviewer contract.
+- `research`: تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS.
+- `self_improvement`: جداسازی UI/Host و پذیرش Docker/consent.
+- `storage`: پذیرش عملیاتی backup/restore روی DBهای disposable، failure injection، retention/cleanup و cutover/rollback.
+
+**باقی‌مانده در سطح پروژه**
+1. بستن معیارهای استقلال هشت ماژول باقیمانده و ادغام تغییرات هرکدام در `main`.
+2. اجرای مجدد Module Isolation Audit پس از اصلاح ownership manifest و رفع هر مانع واقعی بعدی.
+3. بررسی مستقل امنیتی Issue #52 و ثبت reviewer، یافته‌ها و retest.
+4. تکمیل پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication در Issue #290.
+5. تشخیص علت Autonomous Engineering workflow با failure و صفر job بر اساس شواهد واقعی.
+6. بررسی Required Status Checks و branch protection از تنظیمات مدیریتی GitHub.
+7. اجرای Full Test Suite و Full Project Acceptance فقط پس از استقلال و ادغام هر ۱۷ ماژول.
+
+### قاعده گزارش پیشرفت
+
+در این snapshot پیشرفت استقلال ماژول‌ها **۹/۱۷** بر اساس manifestهای main است؛ نه تعداد PRها، نه تعداد تست‌ها و نه تعداد گزارش‌ها. ماژول جدید فقط وقتی به شمارنده اضافه می‌شود که manifest، تست‌های مستقل و قراردادهای وابسته، clean-install و پذیرش عملیاتی موردنیاز آن روی commit دقیق موفق باشند و تغییر در `main` ادغام شده باشد. Full Test Suite تا رسیدن به ۱۷/۱۷ اجرا نشود.
+
