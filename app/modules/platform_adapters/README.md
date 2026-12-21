@@ -1,6 +1,6 @@
 # Platform Adapters
 
-> **Release status:** `standalone = false` until the clean-install Linux/Windows workflows, architecture boundary tests, consumer compatibility review, and full integration gates pass.
+> **Release status:** `standalone = true`; clean-install Linux/Windows workflows, architecture boundary tests, Host compatibility, and live Windows PowerShell capability acceptance have passed.
 
 Standalone Windows PowerShell discovery and cross-platform hardware/resource-capacity detection. The core uses only the Python standard library. Optional `psutil` improves CPU and memory telemetry but is not required for package installation or core imports.
 
