@@ -1,6 +1,6 @@
 # Storage module
 
-> **Release status:** `standalone = false`. The package boundary and module-owned loopback API are implemented, but independence is not accepted until clean-install, import-boundary, migration, backup/restore, Windows, and integration checks pass on the final commit.
+> **Release status:** `standalone = true`. Linux/Windows clean-copy install and core smoke, module-owned migration/backup/restore, Host backup/restore routes, all-module database snapshots, retention/staging cleanup, and scheduler lifecycle/failure recovery have passed. Full-project acceptance remains deferred until all 17 modules are independent.
 
 Portable SQLite migration, verified backup/restore, and scheduling primitives. The core package uses only the Python standard library. The optional HTTP server is provided by the `server` extra.
 
