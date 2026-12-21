@@ -851,3 +851,52 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [ ] Full Test Suite کامل Windows هنوز اجرا نشده است.
 - [ ] Issue #52: بازبینی امنیتی مستقل مرز شبکه Ollama.
 - [ ] Issue #290: UI/accessibility، RTL/LTR، benchmark و human adjudication.
+
+
+---
+
+## وضعیت مرجع نهایی پروژه — ۲۰۲۶-۱۲-۲۱ / مبنای main برابر `635db1263769127eb002936e0a26b33e2167aa9a`
+
+این بخش آخرین وضعیت قابل اتکا است و تمام snapshotهای تاریخی بالاتر/پایین‌تر این سند را از نظر شمارش و وضعیت جاری جایگزین می‌کند.
+
+### استقلال ماژول‌ها
+
+**۱۷/۱۷ ماژول مستقل و در `main` ادغام شده‌اند.** هر ۱۷ فایل `app/modules/*/module.toml` مستقیماً از main بررسی شده و مقدار `standalone = true` دارد:
+
+`ai_learning`، `autonomous_engineering`، `chat`، `cloud_quota`، `cloud_resources`، `experience`، `knowledge`، `learning`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `research`، `sandbox`، `self_improvement`، `storage` و `task_runtime`.
+
+PRهای پذیرش نهایی #1099، #1100، #1104 و #1105 در main ادغام شده‌اند. هدف اصلی این پروژه ــ استقلال عملیاتی و ادغام همه ۱۷ ماژول ــ تکمیل شده است.
+
+### تست‌ها و شواهد
+
+- Full Project Acceptance Suite روی Linux پس از تکمیل ۱۷/۱۷ اجرا و موفق شد: **۲۵۶۷ passed، ۱۷ skipped، ۸ warnings، ۸۳ deselected**؛ مدت ۲۶۳٫۸۸ ثانیه.
+- Learning artifact verification، بررسی لینک‌های Markdown برای ۱۷۸ فایل، import-cycle boundary، lexical retrieval benchmark و fail-closed claim-to-test coverage benchmark موفق شدند.
+- تست‌های مستقل ماژول‌ها و Host integrationهای مرتبط در Linux/Windows برای پذیرش ماژول‌ها موفق شدند.
+- روی main فعلی، CI تست هدفمند، Module Isolation Audit، Task Runtime Standalone، CodeQL و Dependency Audit موفق‌اند.
+- **Full Test Suite کامل Windows هنوز اجرا نشده است**؛ اجرای اخیر آن را skipped کرده و تست‌های هدفمند Windows به‌جای آن اجرا شده‌اند. این مورد باید جداگانه تکمیل شود و نباید skipped را passed محسوب کرد.
+- اجرای workflow `.github/workflows/autonomous-codex-engineering.yml` روی main با conclusion برابر failure و فهرست صفر job ثبت شده است. علت ریشه‌ای از metadata موجود هنوز اثبات نشده؛ این مورد باز است و نباید با حدس به یک خطای کد نسبت داده شود.
+- Full Test Suite پس از رسیدن به ۱۷/۱۷ اجراپذیر شد؛ بنابراین اجرای Full Project Acceptance در این مرحله با قاعده کاربر مغایرت ندارد.
+
+### وضعیت کارها
+
+| وضعیت | موارد |
+|---|---|
+| انجام‌شده | استقلال و ادغام ۱۷/۱۷ ماژول؛ تست‌های هدفمند Linux/Windows؛ Full Project Acceptance در Linux؛ Module Isolation Audit؛ CodeQL؛ Dependency Audit؛ Change-Based CI |
+| در حال انجام | بررسی و رفع علت workflow اختصاصی Autonomous Engineering با failure/zero-job؛ اجرای Full Test Suite کامل Windows؛ بررسی و تعیین تکلیف PR باز #1089 برای انتقال legacy Chat audit؛ جایگزینی مستندات snapshot قدیمی با وضعیت نهایی |
+| باقی‌مانده | Issue #52: بازبینی مستقل امنیتی؛ Issue #290: پذیرش UI و دسترس‌پذیری، RTL/LTR، benchmark مدل نسخه‌دار و داوری انسانی؛ شواهد عملیاتی میزبان هدف، soak/load/recovery و تمرین staging restore/rollback؛ فعال‌سازی/راستی‌آزمایی Required Status Checks در تنظیمات مدیریتی GitHub |
+
+### PRهای باز در زمان ممیزی
+
+- #1089: تغییر کد برای انتقال migration داده‌های audit از Learning legacy به مالکیت Chat. این PR هنوز باز است و فایل migration پیشنهادی آن در main فعلی وجود ندارد؛ بنابراین باید diff و تست‌های آن بررسی و سپس یا اصلاح/ادغام شود یا با دلیل فنی بسته شود. این مورد را با استقلال manifest ماژول Chat اشتباه نگیرید.
+- #1098: PR مستندات با snapshot قدیمی ۱۳/۱۷؛ پس از ثبت این وضعیت مرجع باید با main همگام یا بسته شود تا شمارش منسوخ در PR باز باقی نماند.
+
+### سیاست تست از این نقطه به بعد
+
+1. تغییر یک ماژول: تست همان ماژول، clean-install و وابستگی‌های مستقیم.
+2. تغییر مشترک/قرارداد: تست مصرف‌کنندگان متأثر و contract/integration tests.
+3. تغییر دیتابیس: migration، schema compatibility/fingerprint، integrity، rollback و integration مرتبط.
+4. تغییر امنیتی: regression امنیتی مرز مربوط، به‌علاوه CodeQL/Dependency Audit در scope مرتبط.
+5. Full Test Suite فقط برای نقطه کنترل نهایی یا انتشار و پس از تحقق شرط ۱۷/۱۷ اجرا شود؛ این شرط اکنون محقق شده است.
+6. تست‌های مستقل فقط با fixture و منابع مستقل موازی شوند؛ تست‌های لازم از scope حذف نشوند.
+
+هیچ تغییر دیتابیسی در این مرحله انجام نشده است. دیتابیس پروژه در این ممیزی دست‌کاری نشده است. شمار پیشرفت از این پس بر اساس تعداد ماژول‌ها گزارش نمی‌شود؛ هدف ۱۷/۱۷ بسته شده و گزارش پیشرفت باید بر اساس gateهای سراسری محصول و شواهد exact-SHA باشد.
