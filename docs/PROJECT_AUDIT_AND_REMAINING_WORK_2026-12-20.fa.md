@@ -390,3 +390,54 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 3. اجرای تست‌های دقیقاً متناسب با diff و وابستگی‌های مستقیم؛ تست‌های DB و امنیتی در صورت تغییر آن حوزه.
 4. ادغام هر ماژول پس از سبز شدن کنترل‌های لازم و به‌روزرسانی شمارنده از روی manifestهای main.
 5. اجرای Full Test Suite فقط پس از رسیدن به ۱۷/۱۷ و ادغام همه ماژول‌ها.
+
+
+---
+
+## وضعیت اجرایی جاری — پس از ادغام Storage و Chat audit boundary / ۲۰۲۶-۱۲-۲۱
+
+مبنای بررسی: شاخه `main` در commit `50c04fea155ab8fc631f97358438b4a28dafccc8`.
+
+### شمارش مستقیم ۱۷ manifest
+
+**۱۱/۱۷ با `standalone = true` و پذیرش مستقل ثبت‌شده:**
+`cloud_quota`، `cloud_resources`، `experience`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `sandbox`، `self_improvement`، `storage`، `task_runtime`.
+
+**۶/۱۷ با `standalone = false` و استقلال تأییدنشده:**
+`ai_learning`، `autonomous_engineering`، `chat`، `knowledge`، `learning`، `research`.
+
+این شمارش از خواندن مستقیم تمام ۱۷ فایل manifest در main به دست آمده است؛ تعداد PRها یا تعداد تست‌ها معیار شمارش نیست.
+
+### تغییرات جدید ادغام‌شده
+
+- PR #1087 — Storage: پذیرش مستقل کامل شد؛ Linux/Windows و Host backup/restore acceptance موفق شدند؛ manifest در main برابر `standalone = true` است. Merge SHA: `f9f4ebec7ee39c77358ae3f2729e82bb1738b7ab`.
+- PR #1090 — Chat: انتقال export/import جدول legacy مربوط به `chat_research_runs` از مالکیت Host به API عمومی ماژول Chat انجام شد. تست‌های مستقل Chat در Linux/Windows، Host migration/contract، Windows Storage regressions، CodeQL، Dependency Audit و Module Isolation Audit موفق شدند. Merge SHA: `50c04fea155ab8fc631f97358438b4a28dafccc8`. این PR به‌تنهایی استقلال عملیاتی Chat را تأیید نمی‌کند؛ manifest همچنان false است.
+
+### وضعیت جاری Chat
+
+- PR #1091 باز است و پذیرش مستقل Chat را پیشنهاد می‌کند.
+- گیت‌های اضافه‌شده: clean-copy install و تست‌های مالکیتی Linux/Windows، تست مصرف‌کنندگان Host و مهاجرت/قراردادهای Chat روی Linux/Windows، Module Isolation Audit، Independent Module Tests، Dependency Audit و CodeQL.
+- تا سبز شدن تمام گیت‌ها و ادغام PR #1091، Chat در شمار مستقل‌ها وارد نمی‌شود؛ شمار فعلی همچنان ۱۱/۱۷ است.
+
+### کارهای باز شش ماژول
+
+| ماژول | موانع اصلی باقی‌مانده |
+|---|---|
+| `ai_learning` | Host و legacy-schema cutover، browser/worker recovery، پذیرش امنیتی و عملیاتی |
+| `autonomous_engineering` | انتقال orchestration و lifecycle از Host، recovery واقعی و تشخیص workflow failure با صفر job |
+| `chat` | تکمیل پذیرش مستقل و اثبات Host consumer/migration contracts؛ PR #1091 در حال اجرا |
+| `knowledge` | تکمیل legacy data cutover، migration/rollback و انتقال task ownership guard |
+| `learning` | legacy schema cutover، fencing تمام handlerها و reviewer contract |
+| `research` | تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS |
+
+### کارهای سطح پروژه
+
+1. تکمیل و ادغام شش ماژول بالا پس از تست‌های دامنه تغییر و پذیرش عملیاتی.
+2. تشخیص ریشه‌ای workflow Autonomous Engineering که failure با فهرست job خالی ثبت شده؛ علت هنوز اثبات نشده است.
+3. بررسی مستقل امنیتی Issue #52 و ثبت یافته‌ها و retest.
+4. تکمیل پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication در Issue #290.
+5. اجرای Full Test Suite و Full Project Acceptance فقط پس از استقلال و ادغام ۱۷/۱۷.
+
+### سیاست تست
+
+Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال عملیاتی و ادغام همه ۱۷ ماژول اجرا نخواهند شد. نتیجه `skipped` به‌معنای موفقیت نیست. برای هر PR فقط تست‌های ماژول، وابستگی‌های مستقیم، قراردادهای متأثر، migration/schema/integration یا security tests مرتبط اجرا می‌شوند.
