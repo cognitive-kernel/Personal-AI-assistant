@@ -766,3 +766,25 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [ ] ۷ ماژول مستقل نشده: ai_learning، autonomous_engineering، chat، knowledge، learning، research، storage.
 - [ ] workflow مربوط به Autonomous Engineering روی main با failure و بدون job قابل مشاهده است؛ علت ریشه‌ای هنوز اثبات نشده و نیازمند بررسی check-suite و metadata است.
 - [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ و ادغام همه ماژول‌ها deferred می‌مانند.
+
+
+---
+
+## وضعیت شمارش پس از ادغام Chat — ۲۰۲۶-۱۲-۲۱
+
+مبنای `main`: `10ae8e02f9615965a58dff4cec9765d7d4110c47`.
+
+**۱۲/۱۷ ماژول پذیرفته‌شده:** `cloud_quota`، `cloud_resources`، `experience`، `llm_runtime`، `platform_adapters`، `programming`، `quality`، `sandbox`، `self_improvement`، `storage`، `task_runtime` و `chat`.
+
+**۵ ماژول باقیمانده:** `ai_learning`، `autonomous_engineering`، `knowledge`، `learning` و `research`.
+
+- [x] PR #1091: پذیرش مستقل Chat؛ merge SHA: `10ae8e02f9615965a58dff4cec9765d7d4110c47`.
+- [ ] استقلال عملیاتی پنج ماژول باقیمانده و ادغام آن‌ها در main.
+- [ ] Full Test Suite و Full Project Acceptance فقط پس از ۱۷/۱۷.
+
+### موانع باقیمانده
+- `ai_learning`: Host/legacy-schema cutover و browser/worker recovery.
+- `autonomous_engineering`: Host orchestration/lifecycle cutover و recovery؛ علت workflow صفر-job هنوز اثبات نشده.
+- `knowledge`: legacy data cutover، task ownership و migration/rollback.
+- `learning`: legacy schema cutover، handler fencing و reviewer contract.
+- `research`: Host/peer integration و SSRF/DNS/redirect/proxy/TLS review.
