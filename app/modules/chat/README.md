@@ -1,6 +1,6 @@
 # Chat module
 
-> **Release status:** `standalone = false`. The module owns its HTTP service, UI assets, private databases, and versioned optional Learning client. Legacy conversation rows from the Host settings v4-v5 schema have a read-only, checksummed, idempotent import into the private store. Chat owns its legacy schema definitions and the versioned audit import contract, including the read-only transfer from the former Learning database; the Host schema registry only orchestrates the cross-database compatibility upgrade.
+> **Release status:** `standalone = true` after Linux/Windows clean-copy installation, module-owned tests, Host consumer integration, legacy migration and security-contract checks passed on the accepted commit. The module owns its HTTP service, UI assets, private databases, and versioned optional Learning client. Legacy conversation rows from the Host settings v4-v5 schema have a read-only, checksummed, idempotent import into the private store. Chat owns its legacy schema definitions and the versioned audit import contract, including the read-only transfer from the former Learning database; the Host schema registry only orchestrates the cross-database compatibility upgrade.
 
 This package owns conversation history, response feedback, and privacy-preserving research audit persistence. It uses only the Python standard library and can run independently.
 
