@@ -733,6 +733,6 @@
     "tests/test_ui_semantics.py": "host",
     "tests/test_usage_metrics.py": "host",
     "tests/test_web_sources.py": "host",
-    "Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md": "programming"
+    "Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md": "host"
   }
 }
