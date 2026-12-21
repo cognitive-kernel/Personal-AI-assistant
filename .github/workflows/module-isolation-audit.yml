@@ -7,12 +7,14 @@ concurrency:
 on:
   push:
     branches:
+      - main
       - refactor/independent-module-layout
     paths:
       - "app/**"
       - "tests/**"
       - "scripts/**"
       - "docs/architecture/**"
+      - "Module separation documentation/**"
       - ".github/workflows/module-isolation-audit.yml"
   pull_request:
     branches:
@@ -21,6 +23,7 @@ on:
       - "app/**"
       - "tests/**"
       - "scripts/**"
+      - "Module separation documentation/**"
       - ".github/workflows/module-isolation-audit.yml"
   workflow_dispatch:
 
