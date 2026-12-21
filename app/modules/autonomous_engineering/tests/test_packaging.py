@@ -99,3 +99,13 @@ def test_posix_broker_archive_builds_from_installed_package():
     assert "app/modules/autonomous_engineering/scripts/autonomous_state_broker_service_posix.py" in names
     assert "app/autonomous_engineering_state.py" not in names
     assert not any(name.startswith("app/host/") for name in names)
+
+
+def test_autonomous_engineering_manifest_declares_verified_standalone_contract():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert 'standalone = true' in manifest
+    assert 'standalone = false' not in manifest
+    assert 'external = ["pydantic>=2", "psutil>=5.9", "platformdirs>=4.3,<5.0"]' in manifest
+    assert 'owned = true' in manifest
+    assert 'contract = "module-task-execution"' in manifest
