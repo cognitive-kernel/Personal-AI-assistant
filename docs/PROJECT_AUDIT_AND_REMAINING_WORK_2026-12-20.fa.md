@@ -390,3 +390,28 @@ Workflow با نام `.github/workflows/autonomous-codex-engineering.yml` پس �
 3. اجرای تست‌های دقیقاً متناسب با diff و وابستگی‌های مستقیم؛ تست‌های DB و امنیتی در صورت تغییر آن حوزه.
 4. ادغام هر ماژول پس از سبز شدن کنترل‌های لازم و به‌روزرسانی شمارنده از روی manifestهای main.
 5. اجرای Full Test Suite فقط پس از رسیدن به ۱۷/۱۷ و ادغام همه ماژول‌ها.
+
+
+---
+
+## وضعیت اجرایی پس از پذیرش مستقل Chat — ۲۰۲۶-۱۲-۲۱
+
+مبنای وضعیت: `main` در commit `10ae8e02f9615965a58dff4cec9765d7d4110c47`.
+
+- [x] PR #1091 با موفقیت ادغام شد؛ Chat پس از تست‌های clean-install و isolated روی Linux/Windows و تست مصرف‌کنندگان Host و قراردادهای migration مستقل پذیرفته شد.
+- [x] `app/modules/chat/module.toml` در main برابر `standalone = true` است.
+- [x] تعداد ماژول‌های مستقل و ادغام‌شده: **۱۲/۱۷**.
+- [ ] پنج ماژول باقی‌مانده: `ai_learning`، `autonomous_engineering`، `knowledge`، `learning` و `research`.
+- [ ] Full Test Suite و Full Project Acceptance تا استقلال و ادغام هر ۱۷ ماژول اجرا نمی‌شوند.
+
+### موانع باقیمانده
+- `ai_learning`: تکمیل Host و legacy-schema cutover، browser/worker recovery و پذیرش امنیتی/عملیاتی.
+- `autonomous_engineering`: انتقال orchestration/lifecycle از Host، recovery واقعی و تعیین علت workflow failure با صفر job.
+- `knowledge`: تکمیل legacy data cutover، مالکیت task و migration/rollback مستقل.
+- `learning`: legacy schema cutover، fencing تمام handlerها و reviewer contract.
+- `research`: تکمیل Host/peer integration و بازبینی SSRF، DNS، redirect، proxy و TLS.
+
+### گیت‌های سطح پروژه
+- Issue #52: بازبینی امنیتی مستقل.
+- Issue #290: پذیرش UI، دسترس‌پذیری، RTL/LTR، benchmark و human adjudication.
+- تست هر PR بر اساس دامنه تغییر و وابستگی‌های مستقیم؛ تست DB و امنیت در صورت تغییر همان حوزه.
