@@ -270,7 +270,7 @@ def test_reviewed_claim_persistence_rolls_back_when_task_lease_expires_before_co
     from fastapi.testclient import TestClient
     from knowledge.api import factual_routes
 
-    connection = sqlite3.connect(":memory:")
+    connection = sqlite3.connect(":memory:", check_same_thread=False)
     connection.execute("CREATE TABLE writes (claim TEXT NOT NULL)")
     guard_calls = {"count": 0}
 
