@@ -5,12 +5,7 @@ from pathlib import Path
 
 import pytest
 
-
-SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "run_external_workers.py"
-SPEC = importlib.util.spec_from_file_location("run_external_workers", SCRIPT_PATH)
-assert SPEC is not None and SPEC.loader is not None
-service = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(service)
+from task_runtime.scripts import external_worker as service
 
 
 def test_external_service_composes_manifest_http_handlers_into_isolated_lanes(monkeypatch):
@@ -51,3 +46,13 @@ def test_external_service_rejects_non_loopback_bind_addresses(monkeypatch):
     monkeypatch.setattr(service, "start_worker_lanes", lambda _lanes: None)
     with pytest.raises(ValueError, match="loopback"):
         service.main()
+
+
+def test_legacy_script_exports_only_the_public_worker_entrypoint():
+    script = Path(__file__).resolve().parents[1] / "scripts" / "run_external_workers.py"
+    spec = importlib.util.spec_from_file_location("run_external_workers", script)
+    assert spec is not None and spec.loader is not None
+    wrapper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wrapper)
+    assert wrapper.main is service.main
+    assert not hasattr(wrapper, "build_worker_lanes")
