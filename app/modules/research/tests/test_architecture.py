@@ -1,0 +1,46 @@
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+
+MODULE_ROOT = Path(__file__).resolve().parents[1]
+FORBIDDEN_IMPORT_ROOTS = {
+    "app",
+    "autonomous_engineering",
+    "ai_learning",
+    "chat",
+    "cloud_quota",
+    "cloud_resources",
+    "experience",
+    "knowledge",
+    "learning",
+    "learning_module",
+    "llm_runtime",
+    "platform_adapters",
+    "programming",
+    "quality",
+    "sandbox",
+    "self_improvement",
+    "storage",
+    "task_runtime",
+}
+
+
+def test_research_runtime_has_no_host_or_sibling_module_imports():
+    violations = []
+    for path in MODULE_ROOT.rglob("*.py"):
+        if "tests" in path.relative_to(MODULE_ROOT).parts:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [node.module]
+            else:
+                continue
+            for name in names:
+                if name.split(".", 1)[0] in FORBIDDEN_IMPORT_ROOTS:
+                    violations.append(f"{path.relative_to(MODULE_ROOT)}: {name}")
+    assert not violations, "Forbidden Host/sibling imports:\n" + "\n".join(violations)
