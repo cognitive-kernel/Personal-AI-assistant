@@ -22,7 +22,6 @@ from app.factual_knowledge import (
     transition_lifecycle,
 )
 from app.modules.knowledge import schema as knowledge_schema
-from app.schema_registry import LEARNING_MIGRATIONS, MigrationRunner
 
 
 @pytest.fixture
@@ -284,7 +283,7 @@ def test_migration_seeds_existing_claims_as_revision_one():
     conn = sqlite3.connect(":memory:")
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        assert MigrationRunner(tuple(m for m in LEARNING_MIGRATIONS if m.version <= 16)).apply(conn) == 16
+        assert MigrationRunner(tuple(m for m in knowledge_schema.MIGRATIONS if m.version <= 2)).apply(conn) == 2
         old_id = conn.execute(
             """INSERT INTO factual_knowledge(
                    claim, normalized_claim, claim_hash, scope_json,
@@ -308,13 +307,13 @@ def test_migration_seeds_existing_claims_as_revision_one():
             ),
         ).lastrowid
         conn.commit()
-        assert MigrationRunner(tuple(m for m in LEARNING_MIGRATIONS if m.version <= 17)).apply(conn) == 17
+        assert MigrationRunner(tuple(m for m in knowledge_schema.MIGRATIONS if m.version <= 3)).apply(conn) == 3
         legacy_revision = conn.execute(
             "SELECT revision_number, claim FROM factual_claim_revisions WHERE knowledge_id=?",
             (old_id,),
         ).fetchall()
         assert legacy_revision == [(1, "Existing claim before revision migration")]
-        assert MigrationRunner(LEARNING_MIGRATIONS).apply(conn) == LEARNING_MIGRATIONS[-1].version
+        assert MigrationRunner(knowledge_schema.MIGRATIONS).apply(conn) == knowledge_schema.MIGRATIONS[-1].version
         revisions = list_claim_revisions(conn, old_id)
         assert len(revisions) == 1
         assert revisions[0]["revision_number"] == 1
