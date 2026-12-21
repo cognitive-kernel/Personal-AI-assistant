@@ -241,3 +241,21 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - [x] PR #1094 merged to main; merge SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
 - [ ] Knowledge remains `standalone = false`: legacy factual tables remain in Learning as rollback data; a versioned cleanup/cutover migration and rollback verification remain.
 - [ ] Module count remains ۱۲/۱۷; Full Test Suite remains deferred until all 17 modules are independent and merged.
+
+
+### 2026-12-21 — Chat standalone acceptance / PR #1091
+
+- Chat clean-install، تست‌های مستقل Linux/Windows و Host consumer/migration tests موفق شدند.
+- `app/modules/chat/module.toml` در main برابر `standalone = true` است.
+- PR #1091 ادغام شد؛ merge SHA: `10ae8e02f9615965a58dff4cec9765d7d4110c47`؛ شمارش به ۱۲/۱۷ رسید.
+
+### 2026-12-21 — Knowledge standalone acceptance / PR #1096
+
+- Learning legacy factual data به DB مالک Knowledge منتقل شد؛ row count پیش و پس از انتقال بررسی شد.
+- migration version 60 جداول factual قدیمی Learning را تنها پس از import موفق retire می‌کند؛ در شکست import، migration متوقف می‌شود و داده منبع برای retry حفظ می‌شود.
+- backup تأییدشده پیش از migration برای rollback نگهداری می‌شود.
+- تست‌های migration، retry/failure، Knowledge isolated، Learning/Host consumers، Module Isolation Audit، Dependency Audit، CodeQL، Windows storage regressions و dashboard smoke موفق شدند.
+- PR #1096 در main ادغام شد؛ merge SHA: `806455313c315a802eec1a32788edd71664a921f`.
+- `knowledge/module.toml` در main برابر `standalone = true` است؛ شمارش مستقیم manifestها: **۱۳/۱۷**.
+- چهار ماژول باقی‌مانده: ai_learning، autonomous_engineering، learning و research.
+- Full Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال/ادغام همه ۱۷ ماژول deferred باقی می‌مانند.
