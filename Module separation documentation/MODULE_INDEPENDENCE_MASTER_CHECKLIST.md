@@ -800,3 +800,22 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] PR #1094 در main ادغام شد؛ SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
 - [ ] `knowledge/module.toml` همچنان `standalone = false` است. legacy factual tables در Learning باقی‌اند و cleanup/cutover migration و اثبات rollback هنوز لازم است.
 - [ ] پیشرفت کل همچنان ۱۲/۱۷ است؛ Full Test Suite اجرا نشده است.
+
+
+## وضعیت اجرایی — ۲۰۲۶-۱۲-۲۱، پس از ادغام Knowledge
+
+**۱۳/۱۷ ماژول مستقل و ادغام‌شده در main.**
+
+| وضعیت | ماژول‌ها |
+|---|---|
+| پذیرفته‌شده در main | cloud_quota، cloud_resources، experience، llm_runtime، platform_adapters، programming، quality، sandbox، self_improvement، storage، task_runtime، chat، knowledge |
+| باقی‌مانده | ai_learning، autonomous_engineering، learning، research |
+
+- [x] Chat: PR #1091 ادغام شد؛ merge SHA: `10ae8e02f9615965a58dff4cec9765d7d4110c47`.
+- [x] Knowledge: PR #1096 ادغام شد؛ merge SHA: `806455313c315a802eec1a32788edd71664a921f`.
+- [x] Knowledge legacy factual data با row-count validation به DB مالک Knowledge منتقل شد؛ جداول قدیمی فقط پس از انتقال موفق retire شدند؛ backup و retry در مسیر شکست حفظ شد.
+- [ ] ai_learning: تکمیل Host/legacy schema cutover و browser/worker recovery.
+- [ ] autonomous_engineering: تکمیل Host orchestration/lifecycle و recovery؛ بررسی workflow صفر-job.
+- [ ] learning: تکمیل legacy schema cutover، fencing تمام handlerها و reviewer contract.
+- [ ] research: تکمیل Host/peer integration و بازبینی SSRF/DNS/redirect/proxy/TLS.
+- [ ] Full Test Suite و Full Project Acceptance تا ۱۷/۱۷ اجرا نشوند.
