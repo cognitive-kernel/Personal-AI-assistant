@@ -45,9 +45,7 @@ Learning با Knowledge reviewer، Sandbox، Task Runtime، Research و Experien
 - legacy schema fragments و source-index transfer قراردادهای versioned متعلق به package هستند؛ Host registry فقط برای upgrade از دیتابیس مشترک قدیمی آن‌ها را compose می‌کند.
 - Knowledge factual-data transfer، Sandbox/Task Runtime ports و Learning reviewer HTTP client در سطح module boundary تعریف شده‌اند.
 
-**محدودیت مهم:** Host legacy schema registry هنوز دو gate را fail می‌کند:
-1. تست canonical fingerprint تعداد 40 fingerprint یکتا می‌بیند، در حالی که assertion فعلی 38 را انتظار دارد.
-2. جدول `self_improvement_proposals` هنوز در schema قدیمی Learning ایجاد می‌شود؛ انتقال و حذف آن باید در migration مالکیت Self Improvement تکمیل شود. این مورد در محدوده runtime package مستقل Learning نیست، اما مانع پذیرش یکپارچه کل پروژه است.
+**اصلاح وضعیت ممیزی در ۲۰۲۶-۱۲-۲۱:** موارد ۴۰/۳۸ و باقی‌ماندن جدول‌های Self Improvement، گزارش‌های تاریخی هستند و نباید به‌عنوان blocker جاری تکرار شوند. تست فعلی `tests/test_schema_registry.py` چهل fingerprint متمایز برای migrationهای Learning از نسخه ۱ تا ۴۰ را بررسی می‌کند. در کد فعلی، cutover نسخه ۵۹ و تابع `apply_legacy_learning_schema_cutover` برای انتقال مالکیت و حذف جدول‌های legacy پس از تطبیق fingerprint تعریف شده‌اند. با این حال، اجرای پذیرش Host روی SHA جاری و بررسی انتقال داده/rollback همچنان باید جداگانه مستند شود.
 
 ## شواهد تست
 
@@ -57,20 +55,20 @@ Learning با Knowledge reviewer، Sandbox، Task Runtime، Research و Experien
 - Independent Module Tests: job `learning (isolated)` موفق در [run #48128039261](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128039261).
 - Learning Host composition and review integration job نیز موفق است.
 - Dependency Audit موفق در [run #48128038721](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038721).
-- Legacy schema registry Host-orchestration job شکست خورده و full project acceptance suite به علت آن skip شده است.
+- گزارش شکست قدیمی Host legacy schema registry با وضعیت کد فعلی منطبق نیست؛ این مورد از فهرست blockerهای جاری حذف شده است. Full Test Suite همچنان طبق سیاست پروژه تا استقلال کامل ۱۷ ماژول اجرا نمی‌شود.
 
 ## موارد باقی‌مانده
 
-- [ ] اصلاح و بازبینی legacy schema registry fingerprint baseline (38 در برابر 40).
-- [ ] تکمیل انتقال و حذف `self_improvement_proposals` از Learning legacy schema در Self Improvement ownership migration.
+- [ ] اجرای مجدد پذیرش هدفمند Host legacy schema registry روی SHA جاری، شامل fingerprint، backup، row preservation، migration و integrity.
+- [ ] تکمیل بررسی factual-data transfer/rollback و اثبات cutover روی دیتابیس disposable.
 - [ ] بازبینی legacy Learning factual-data transfer/rollback و Host task-ownership cutover.
 - [ ] بازبینی injected Sandbox/Task Runtime ports و lease/checkpoint fencing.
 - [ ] بازبینی Learning reviewer HTTP contract و Research/Experience integrations.
-- [ ] full-project integration پس از رفع blockerهای schema registry.
+- [ ] full-project integration فقط پس از پاس شدن معیار استقلال هر ۱۷ ماژول و ادغام آن‌ها در main؛ تا آن زمان Full Test Suite اجرا نشود.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
 - [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.
 
 ## محدودیت ادعا
 
-تست‌های مستقل Linux/Windows ثابت می‌کنند Learning package بدون Host قابل نصب، import، تست و ارزیابی است. موفقیت Learning Host composition نیز ثبت شده؛ اما legacy schema registry و migration مالکیت Self Improvement هنوز مانع پذیرش نهایی integration هستند.
+تست‌های مستقل Linux/Windows ثابت می‌کنند Learning package بدون Host قابل نصب، import، تست و ارزیابی است. موفقیت Host composition نیز در شواهد تاریخی ثبت شده است. موانع جاری این ماژول، factual-data transfer/rollback، task ownership و fencing، قرارداد reviewer و پذیرش واقعی Windows هستند؛ خطای قدیمی ۴۰/۳۸ blocker جاری محسوب نمی‌شود.

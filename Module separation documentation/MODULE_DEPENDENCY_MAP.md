@@ -118,7 +118,7 @@
 
 **شواهد Platform Adapters:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **62 تست** و core smoke/CLI tests موفق در [run #48116488488](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48116488488). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل Platform Adapters موفق است؛ job جداگانه Legacy schema registry Host orchestration در همان workflow شکست دارد و متعلق به Learning migration/schema ownership است. بازبینی consumerهای واقعی و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل Platform Adapters موفق است. گزارش قدیمی شکست Host legacy schema registry با کد فعلی هم‌خوان نیست: تست‌ها ۴۰ fingerprint متمایز را بررسی می‌کنند و cutover نسخه ۵۹ تعریف شده است. بازبینی consumerهای واقعی و integration graph کل مخزن هنوز تکمیل نشده است؛ پذیرش Host باید روی SHA جاری دوباره اثبات شود.
 
 
 ## یال‌های وابستگی ممیزی‌شده — LLM Runtime (PR #917)
@@ -139,7 +139,7 @@
 
 **شواهد LLM Runtime:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **100 تست** و core smoke test موفق در [run #48118556849](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48118556849). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل LLM Runtime موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل LLM Runtime موفق است. گزارش قدیمی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست‌های فعلی ۴۰ fingerprint و cutover نسخه ۵۹ را پوشش می‌دهند. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Sandbox (PR #918)
@@ -157,7 +157,7 @@
 
 **شواهد Sandbox:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **65 تست** و core smoke test موفق در [run #48120908075](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908075). Real Docker integration و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل Sandbox و real-Docker integration موفق‌اند؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل Sandbox و real-Docker integration موفق‌اند. گزارش قدیمی شکست Host legacy schema registry blocker جاری نیست؛ پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Cloud Resources (PR #919)
@@ -176,7 +176,7 @@
 
 **شواهد Cloud Resources:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **64 تست** و core smoke test موفق در [run #48122298073](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48122298073). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل Cloud Resources موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل Cloud Resources موفق است. گزارش قدیمی شکست Host legacy schema registry blocker جاری نیست؛ پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Cloud Quota (PR #920)
@@ -194,7 +194,7 @@
 
 **شواهد Cloud Quota:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **63 تست** و core smoke test موفق در [run #48124157002](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48124157002). Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل Cloud Quota موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل Cloud Quota موفق است. گزارش قدیمی شکست Host legacy schema registry blocker جاری نیست؛ پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود. بازبینی consumerهای بیرونی و integration graph کل مخزن هنوز تکمیل نشده است.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Knowledge (PR #921)
@@ -212,7 +212,7 @@
 
 **شواهد Knowledge:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **95 تست** و core smoke test موفق در [run #48125787143](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48125787143). Acceptance benchmark **10/10**؛ Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** job مستقل Knowledge موفق است؛ job جداگانه Legacy schema registry Host orchestration روی Learning migration fingerprint و ownership جدول Self Improvement شکست دارد. بازبینی کامل legacy transfer و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** job مستقل Knowledge موفق است. گزارش قدیمی شکست Host legacy schema registry blocker جاری نیست؛ تست‌های فعلی ۴۰ fingerprint و cutover نسخه ۵۹ را در سطح کد پوشش می‌دهند. بازبینی کامل legacy transfer و integration graph کل مخزن هنوز تکمیل نشده است.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Learning (PR #922)
@@ -227,11 +227,11 @@
 | `learning_module.services.verification` | Sandbox execution port | injected port | اجرای verification code | بله | injected callable; no Sandbox import |
 | `learning_module.services.verification` | Task Runtime lease/checkpoint ports | injected ports | task fencing و lifecycle | بله | primitive contract; no Task Runtime import |
 | `learning_module.infrastructure.database` | `LEARNING_MODULE_DB_PATH` | persistence | assessment، candidates، curriculum و learning state | بله | private SQLite schema v4 |
-| Host legacy migration registry | module-owned `learning_legacy_schema` fragments | migration compatibility | upgrade از shared Learning DB | مشروط/مجاز | legacy schema registry همچنان blocker؛ Self Improvement table transfer/drop باقی است |
+| Host legacy migration registry | module-owned `learning_legacy_schema` fragments | migration compatibility | upgrade از shared Learning DB | مشروط/مجاز | fingerprint baseline و cutover جدول‌های Self Improvement در کد فعلی تعریف شده‌اند؛ پذیرش Host روی SHA جاری و بررسی rollback باقی است |
 
 **شواهد Learning:** AST boundary test و clean-copy workflow؛ Linux و Windows هرکدام **282 تست** و core smoke test موفق در [run #48128038723](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48128038723). Learning Host composition/review integration، Independent Module Tests و Dependency Audit نیز موفق‌اند.
 
-**محدوده شواهد:** Host legacy schema registry هنوز 40 fingerprint یکتا در برابر انتظار 38 و جدول باقی‌مانده Self Improvement را گزارش می‌کند؛ migration ownership و integration graph کل مخزن هنوز تکمیل نشده است.
+**محدوده شواهد:** گزارش ۴۰/۳۸ و باقی‌ماندن جدول Self Improvement تاریخی است. تست فعلی ۴۰ حالت migration را بررسی می‌کند و cutover نسخه ۵۹ در Host schema registry پیاده‌سازی شده است؛ پذیرش Host روی SHA جاری، migration ownership و integration graph کل مخزن همچنان نیازمند شواهد مستقل هستند.
 
 
 ## یال‌های وابستگی ممیزی‌شده — Self Improvement (PR #971)

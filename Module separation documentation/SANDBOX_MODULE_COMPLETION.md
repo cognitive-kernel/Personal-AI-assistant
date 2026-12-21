@@ -58,8 +58,8 @@ Task Runtime مالک task queue، task state، lease و checkpoint است و Sa
 - Independent Module Tests: job `sandbox (isolated)` موفق با **65 passed** در [run #48120907969](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120907969).
 - Real Docker integration CI: موفق در [run #48120907989](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120907989)، با image رسمی Python که با digest ثابت pin شده است.
 - Dependency Audit موفق در [run #48120908003](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908003).
-- در همان Independent Module Tests، job جداگانه Legacy schema registry Host orchestration به دلیل Learning migration fingerprint و ownership جدول Self Improvement شکست خورده است؛ این شکست متعلق به Sandbox isolated job نیست.
-- Full-project tests هنوز به‌عنوان gate جداگانه در حال اجرا هستند.
+- گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Sandbox جداست.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
@@ -67,7 +67,7 @@ Task Runtime مالک task queue، task state، lease و checkpoint است و Sa
 - [ ] بررسی Task Runtime HTTP contract برای managed-task creation، lease/checkpoint و terminal cleanup در integration واقعی.
 - [ ] بررسی انتقال consent از Settings قدیمی و سازگاری migration.
 - [ ] بررسی security policy و loopback/bearer behavior در deployment واقعی.
-- [ ] full-project integration پس از رفع blockerهای Learning schema registry.
+- [ ] full-project integration فقط پس از استقلال و ادغام هر ۱۷ ماژول در main.
 - [ ] local Windows validation.
 - [ ] بازبینی نهایی diff و PR.
 - [ ] فقط پس از تکمیل معیارها، تصمیم درباره تغییر `standalone=false`.

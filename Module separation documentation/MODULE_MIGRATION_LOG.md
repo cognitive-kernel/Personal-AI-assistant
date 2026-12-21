@@ -116,3 +116,14 @@
 - Dedicated clean-copy Linux/Windows workflow added and smoke probes corrected to use Research public APIs and actual migration table.
 - CI: [run #48249873741](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48249873741), pending at documentation time.
 - Research remains in progress; no Linux/Windows pass is claimed yet.
+
+
+### 2026-12-21 — اصلاح وضعیت گزارش قدیمی Host legacy schema registry
+
+گزارش‌های تاریخی این دفتر دربارهٔ «۴۰ fingerprint در برابر ۳۸» و باقی‌ماندن جدول‌های `self_improvement_proposals`/`self_improvement_events` نباید به‌عنوان blocker جاری استفاده شوند. وضعیت کد فعلی در `main`:
+- `tests/test_schema_registry.py` چهل fingerprint متمایز برای migrationهای Learning نسخهٔ ۱ تا ۴۰ را assert می‌کند.
+- `app/host/schema_registry.py` مسیر پذیرش fingerprint نسخهٔ ۵۹ پس از Self Improvement cutover را تعریف می‌کند.
+- `app/modules/self_improvement/infrastructure/repository.py` تابع حذف جدول‌های legacy متعلق به Self Improvement را ارائه می‌دهد.
+- این شواهد کد و fixture هستند؛ جایگزین اجرای تست هدفمند Host schema registry روی SHA جاری و بررسی rollback روی دیتابیس disposable نیستند.
+
+Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژول در `main` اجرا نمی‌شود.
