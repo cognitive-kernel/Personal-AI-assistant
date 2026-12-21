@@ -36,12 +36,12 @@ def test_platform_adapters_install_without_host_and_initialize_private_database(
     assert database.is_file()
 
 
-def test_platform_adapters_manifest_keeps_standalone_disabled_until_all_gates_pass():
+def test_platform_adapters_manifest_declares_standalone_after_all_acceptance_gates_pass():
     root = Path(__file__).resolve().parents[1]
     manifest = (root / "module.toml").read_text(encoding="utf-8")
     pyproject = (root / "pyproject.toml").read_text(encoding="utf-8")
-    assert "standalone = false" in manifest
-    assert "standalone = true" not in manifest
+    assert "standalone = true" in manifest
+    assert "standalone = false" not in manifest
     assert "external = []" in manifest
     assert "schema_version = 0" in manifest
     assert "[optional_dependencies.psutil]" in manifest
