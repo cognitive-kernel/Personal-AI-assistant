@@ -181,3 +181,17 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - Real OS process crash/restart, checkpoint recovery and fencing tests passed on Linux/Windows.
 - Independent Module Tests for all 17 modules, Module Isolation Audit, Dependency Audit and CodeQL passed; Full Test Suite remained deferred.
 - Manifest was set to standalone = true; Windows service registration and deployment automation remain deployment-level follow-up, not a package dependency.
+
+
+### 2026-12-21 — Task Runtime / PR #1081
+
+- PR #1081 با merge SHA 328275f4a571952cc68b239c7c8642fd4413a361 در main ادغام شد.
+- Host lifecycle, external mode, direct consumer contracts, process recovery and Linux/Windows acceptance passed.
+- شمار ماژول‌های مستقل و ادغام‌شده پس از این merge برابر ۷/۱۷ است.
+
+### 2026-12-21 — Programming / PR #1083
+
+- Programming Linux/Windows clean install, package tests and core smoke passed.
+- Host task handler, route registration and active LLM Runtime HTTP integration passed.
+- Task Runtime and optional Learning HTTP contracts passed; generated code is never executed by this module.
+- Manifest was set to standalone = true; merge is pending.
