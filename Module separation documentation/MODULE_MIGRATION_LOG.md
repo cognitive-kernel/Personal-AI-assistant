@@ -220,3 +220,13 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - `self_improvement/module.toml` در main برابر `standalone = true` است؛ شمارش مستقیم manifestها پس از merge برابر **۱۰/۱۷** است.
 - Full Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال/ادغام همه ۱۷ ماژول deferred باقی می‌مانند.
 - در push مربوط به main، workflow خودکار Autonomous Engineering با failure و بدون job قابل مشاهده گزارش شد؛ علت ریشه‌ای هنوز تعیین نشده است.
+
+
+### 2026-12-21 — Chat standalone acceptance / PR #1091
+
+- [x] پذیرش مستقل Chat پس از موفقیت تست‌های clean-install و isolated در Linux و Windows و تست مصرف‌کنندگان Host/migration انجام شد.
+- [x] `app/modules/chat/module.toml` در main برابر `standalone = true` است.
+- [x] PR #1091 با merge SHA `10ae8e02f9615965a58dff4cec9765d7d4110c47` ادغام شد.
+- [x] شمار ماژول‌های مستقل و ادغام‌شده به **۱۲/۱۷** رسید.
+- [ ] پنج ماژول باقیمانده: ai_learning، autonomous_engineering، knowledge، learning و research.
+- [ ] Full Test Suite اجرا نشد و تا ۱۷/۱۷ deferred می‌ماند.
