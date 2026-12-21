@@ -15,7 +15,6 @@ from .history import (
 from .audit import (
     get_research_run_metadata,
     import_research_audit_export,
-    import_legacy_research_audit_database,
     memory_references,
     record_research_run,
     review_model_provenance,
@@ -25,6 +24,7 @@ from .audit import (
     source_metadata,
 )
 from .feedback import set_message_feedback
+from .infrastructure.database import import_legacy_research_audit_database
 
 __all__ = [
     "configure",
