@@ -282,3 +282,64 @@ def import_research_audit_export(export_path: str) -> int:
         if integrity is None or integrity[0] != "ok":
             raise RuntimeError("Chat audit database integrity validation failed.")
     return len(normalized)
+
+
+def import_legacy_research_audit_database(source_path: str) -> int:
+    """Transfer the former Learning-owned audit table into Chat's private store.
+
+    The legacy database is opened read-only. Chat owns the source schema contract,
+    export shape, destination import, and validation; the Host only invokes this
+    public migration entrypoint during its compatibility upgrade.
+    """
+    import tempfile
+
+    source_file = Path(source_path).expanduser().resolve(strict=True)
+    if not source_file.is_file():
+        raise ValueError("Legacy Learning database must be a regular file.")
+    uri = source_file.as_uri() + "?mode=ro"
+    export_path = None
+    try:
+        with sqlite3.connect(uri, uri=True, timeout=10) as source:
+            source.row_factory = sqlite3.Row
+            source.execute("PRAGMA query_only=ON")
+            source.execute("BEGIN")
+            exists = source.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chat_research_runs'"
+            ).fetchone()
+            if exists is None:
+                return 0
+            columns = tuple(
+                str(row[1]) for row in source.execute("PRAGMA table_info(chat_research_runs)")
+            )
+            expected_columns = (
+                "id", "query_sha256", "answer_sha256", "route", "source_count",
+                "sources_json", "review_status", "review_summary_json",
+                "memory_refs_json", "duration_ms", "created_at",
+            )
+            if columns != expected_columns:
+                raise ValueError("Legacy Chat research audit schema is not recognized; no data was changed.")
+            records = [dict(row) for row in source.execute(
+                "SELECT " + ",".join('"' + column + '"' for column in expected_columns)
+                + " FROM chat_research_runs ORDER BY rowid"
+            )]
+            sequence_row = source.execute(
+                "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
+            ).fetchone()
+            sequence = int(sequence_row[0]) if sequence_row is not None else 0
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", suffix=".json", delete=False
+        ) as export:
+            export_path = Path(export.name)
+            json.dump({
+                "format": "chat-research-audit-export",
+                "version": 1,
+                "records": records,
+                "sequence": sequence,
+            }, export, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        imported = import_research_audit_export(str(export_path))
+        if imported != len(records):
+            raise RuntimeError("Legacy Chat research audit row-count validation failed.")
+        return imported
+    finally:
+        if export_path is not None:
+            export_path.unlink(missing_ok=True)
