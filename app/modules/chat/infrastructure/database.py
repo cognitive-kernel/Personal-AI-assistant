@@ -5,7 +5,7 @@ import hashlib
 import json
 import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -302,7 +302,7 @@ def import_legacy_research_audit_database(source_path: str) -> int:
     uri = source_file.as_uri() + "?mode=ro"
     export_path = None
     try:
-        with sqlite3.connect(uri, uri=True, timeout=10) as source:
+        with closing(sqlite3.connect(uri, uri=True, timeout=10)) as source:
             source.row_factory = sqlite3.Row
             source.execute("PRAGMA query_only=ON")
             source.execute("BEGIN")
