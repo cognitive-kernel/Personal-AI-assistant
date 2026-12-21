@@ -217,3 +217,14 @@ Skip شدن Full Suite باید صریحاً skipped گزارش شود، نه pa
 
 **باقی‌مانده:** Host cutover و حذف couplingها؛ مالکیت کامل schema/migration و lifecycle؛ پذیرش واقعی Windows/Docker/provider؛ بازیابی چندworker و failure injection؛ بررسی مستقل امنیتی #52؛ پذیرش محصول و ارزیابی انسانی #290؛ بررسی علت workflow صفر-job در Autonomous Engineering؛ سپس Full Test Suite و Full Project Acceptance فقط در gate نهایی.
 
+
+
+## به‌روزرسانی اجرایی — ۲۰۲۶-۱۲-۲۱
+
+این بخش وضعیت قبلی ۰/۱۷ را supersede می‌کند:
+
+- در main ادغام‌شده: Platform Adapters (#1075)، Cloud Quota (#1076)، Cloud Resources (#1077)، Quality (#1078)، Experience (#1079)؛ مجموع ۵/۱۷.
+- در حال انجام: Sandbox (#1080)؛ تست‌های Host و clean-install Linux/Windows موفق، پذیرش Real Docker روی SHA جاری در حال اجرا.
+- باقی‌مانده: ۱۱ ماژول دیگر؛ اولویت با استقلال عملیاتی و ادغام مرحله‌ای است.
+- Full Test Suite و Full Project Acceptance اجرا نشده‌اند و تا استقلال/ادغام ۱۷/۱۷ اجرا نمی‌شوند.
+- Autonomous Engineering workflow با failure و jobs خالی همچنان مورد باز است؛ علت قطعی هنوز مشخص نشده است.
