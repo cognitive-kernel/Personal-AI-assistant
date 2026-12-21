@@ -8,8 +8,8 @@
 - Distribution: `portable-experience`
 - Import package: `experience`
 - Python: `>=3.10`
-- وضعیت تست مستقل: Linux موفق؛ Windows ناموفق در یک تست Docker runner
-- وضعیت انتشار: `standalone=false`
+- وضعیت تست مستقل: Linux و Windows موفق؛ Host composition و peer integration نیز پذیرفته شده‌اند.
+- وضعیت انتشار: `standalone=true` پس از پذیرش PR #1079.
 
 ## ممیزی اولیه
 
@@ -103,3 +103,14 @@ Dedicated workflow: `.github/workflows/experience-standalone.yml`؛ آخرین �
 - نتیجه: شرط تست مستقل دو سیستم‌عامل برای Experience پاس شد.
 - محدودیت: این نتیجه به معنی تأیید کامل Host composition، migration ownership یا full-project acceptance نیست؛ موارد یکپارچه‌سازی باز همچنان باید جداگانه بررسی شوند.
 - `standalone=false` تا تکمیل acceptance gates حفظ می‌شود؛ هیچ merge به `main` انجام نشده.
+
+
+## پذیرش نهایی — ۲۰۲۶-۱۲-۲۱ / PR #1079
+
+- Dedicated clean-install و تست‌های مالکیتی Experience روی Linux و Windows موفق شدند؛ core smoke با schema v7 و بدون Host/optional dependencies موفق بود.
+- Host integration tests برای routeها، lifecycle، Task Runtime lease/checkpoint، Research source revalidation، Learning relationship، Sandbox consent/harness، feedback و UI موفق شدند.
+- Dependency Audit موفق؛ Full Test Suite عمداً skipped باقی ماند.
+- خطای تاریخی WinError 193 در mock subprocess از قبل با fake process مستقل از سیستم‌عامل رفع شده بود؛ اجرای فعلی Windows موفق است.
+- Host adapter از طریق configure_host_ports سرویس‌های محلی را به ports تزریق می‌کند؛ بسته مستقل همچنان HTTP clients و Docker adapter خود را دارد و هیچ Host/sibling import در package ندارد.
+- پس از موفقیت این گیت‌ها، app/modules/experience/module.toml به standalone = true تغییر کرد.
+- Full-project acceptance و local target-host validation همچنان تا تکمیل همه ۱۷ ماژول deferred هستند.
