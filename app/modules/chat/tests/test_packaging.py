@@ -65,13 +65,20 @@ def test_chat_module_builds_and_runs_without_host_package(tmp_path):
     assert (installed_package / "assets" / "ui" / "chat-conversations.css").is_file()
 
 
-def test_chat_manifest_keeps_standalone_disabled_until_all_gates_pass():
+def test_chat_manifest_declares_verified_standalone_contract():
     root = Path(__file__).resolve().parents[1]
     manifest = (root / "module.toml").read_text(encoding="utf-8")
-    assert "standalone = false" in manifest
-    assert "standalone = true" not in manifest
+    assert "standalone = true" in manifest
+    assert "standalone = false" not in manifest
     assert "external = []" in manifest
+    assert 'entrypoint = "chat.api.app:create_app"' in manifest
+    assert "[database]" in manifest
+    assert "owned = true" in manifest
+    assert "audit_schema_migrations = \"checksummed\"" in manifest
+    assert "settings_schema_migrations = \"checksummed\"" in manifest
     assert "[dependencies.learning]" in manifest
+    assert "optional = true" in manifest
     assert "protocol = \"http\"" in manifest
     assert "fallback = \"no_op_without_crash_when_disabled_or_unavailable\"" in manifest
     assert "remote_authentication = \"required_bearer_token_env:CHAT_API_TOKEN\"" in manifest
+    assert 'ownership = "chat"' in manifest
