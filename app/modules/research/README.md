@@ -1,5 +1,7 @@
 # Research sources module
 
+**Release status: `standalone = true`.** The package has passed clean-install and isolated tests on Linux/Windows, Host route/task integration, and source-network security regressions. All peer interactions use module-owned versioned HTTP clients; Research does not require Host or sibling-module imports.
+
 Portable Research package with HTTPS-only public source discovery, private-address rejection, redirect validation, DNS-pinned transport, bounded planning and task contracts, checksummed plan-run history, module-owned Chat and Task Runtime HTTP clients, and an independently runnable FastAPI API.
 
 ## Install
