@@ -692,10 +692,6 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 int(probe.execute("SELECT COUNT(*) FROM model_usage_events").fetchone()[0])
                 if pending_learning_upgrade and "model_usage_events" in table_names else 0
             )
-            chat_audit_count = (
-                int(probe.execute("SELECT COUNT(*) FROM chat_research_runs").fetchone()[0])
-                if pending_learning_upgrade and "chat_research_runs" in table_names else 0
-            )
             embedding_cache_count = (
                 int(probe.execute("SELECT COUNT(*) FROM learning_experience_embeddings").fetchone()[0])
                 if pending_learning_upgrade and "learning_experience_embeddings" in table_names else 0
@@ -759,22 +755,6 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
             }, llm_usage_metrics.import_usage_export)
             if imported_usage != usage_count:
                 raise RuntimeError("Learning-to-LLM Runtime usage transfer failed validation.")
-
-        if chat_audit_count:
-            chat_columns = (
-                "id","query_sha256","answer_sha256","route","source_count","sources_json",
-                "review_status","review_summary_json","memory_refs_json","duration_ms","created_at",
-            )
-            chat_rows, chat_sequence = _read_legacy_table_export(
-                target, "chat_research_runs", chat_columns
-            )
-            from app.modules.chat import import_research_audit_export
-            imported_chat_audit = _import_legacy_module_export(target.parent, {
-                "format": "chat-research-audit-export", "version": 1,
-                "records": chat_rows, "sequence": chat_sequence,
-            }, import_research_audit_export)
-            if imported_chat_audit != chat_audit_count:
-                raise RuntimeError("Learning-to-Chat audit transfer failed validation.")
 
         if embedding_cache_count:
             embedding_columns = (
@@ -1000,6 +980,11 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                         ).fetchone()
                         current_version = int(row[0] or 0)
             if current_version < retirement_version:
+                # Chat owns its legacy audit transfer and imports from the Learning DB read-only
+                # before its version-51 migration retires the shared table.
+                from app.modules.chat import migrate_legacy_learning_audit
+                migrate_legacy_learning_audit(target)
+
                 with closing(sqlite3.connect(str(target), timeout=10)) as connection:
                     connection.execute("PRAGMA foreign_keys = ON")
                     connection.execute("PRAGMA busy_timeout = 10000")
