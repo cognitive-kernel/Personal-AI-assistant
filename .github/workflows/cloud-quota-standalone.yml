@@ -4,6 +4,16 @@ on:
   pull_request:
     paths:
       - "app/modules/cloud_quota/**"
+      - "app/host/adapters/cloud_resource_routes.py"
+      - "app/kaggle_quota.py"
+      - "app/kaggle_quota_client.py"
+      - "app/oci_quota.py"
+      - "app/oci_quota_client.py"
+      - "tests/test_kaggle_quota.py"
+      - "tests/test_kaggle_quota_client.py"
+      - "tests/test_oci_quota.py"
+      - "tests/test_cloud_resource_routes.py"
+      - "tests/test_cloud_resources.py"
       - ".github/workflows/cloud-quota-standalone.yml"
   push:
     branches:
@@ -11,6 +21,16 @@ on:
       - module/cloud-quota-ci-mainline
     paths:
       - "app/modules/cloud_quota/**"
+      - "app/host/adapters/cloud_resource_routes.py"
+      - "app/kaggle_quota.py"
+      - "app/kaggle_quota_client.py"
+      - "app/oci_quota.py"
+      - "app/oci_quota_client.py"
+      - "tests/test_kaggle_quota.py"
+      - "tests/test_kaggle_quota_client.py"
+      - "tests/test_oci_quota.py"
+      - "tests/test_cloud_resource_routes.py"
+      - "tests/test_cloud_resources.py"
       - ".github/workflows/cloud-quota-standalone.yml"
   workflow_dispatch:
 
@@ -127,3 +147,23 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Cloud Quota core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+  cloud-quota-host-integration:
+    name: Cloud Quota Host consumers and migration integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify legacy Kaggle and OCI Host compatibility facades
+        run: python -m pytest -q tests/test_kaggle_quota.py tests/test_kaggle_quota_client.py tests/test_oci_quota.py
+      - name: Verify Host quota routes and consent contracts
+        run: python -m pytest -q tests/test_cloud_resource_routes.py -k "kaggle_quota or oci_quota"
+      - name: Verify legacy quota data migrates into the Cloud Quota-owned database
+        run: python -m pytest -q tests/test_cloud_resources.py -k provider_consent_and_quota_rows_move_to_cloud_quota_database
