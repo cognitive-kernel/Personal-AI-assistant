@@ -517,3 +517,12 @@ def test_windows_gpu_telemetry_falls_back_to_another_available_powershell(monkey
     assert calls == ["broken-pwsh.exe", "powershell.exe"]
     assert len(devices) == 1
     assert devices[0]["vendor"] == "Intel"
+
+
+def test_host_compatibility_aliases_resolve_to_platform_adapters_public_modules():
+    import app.windows_powershell as host_powershell
+    from app.modules.platform_adapters import hardware as module_hardware
+    from app.modules.platform_adapters import windows_powershell as module_powershell
+
+    assert hardware is module_hardware
+    assert host_powershell is module_powershell
