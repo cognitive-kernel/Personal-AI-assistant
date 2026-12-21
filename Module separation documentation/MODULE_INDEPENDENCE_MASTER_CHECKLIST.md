@@ -642,7 +642,7 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] PR #1071: تست‌های قرارداد HTTP در Task Runtime برای checkpoint/worker identity، retry statusها، permanent failure و fail-closed response validation؛ تست Task Runtime روی Linux/Windows و consumerهای مستقیم موفق.
 - [x] PR #1072: محدودسازی triggerهای Browser E2E به تغییرات Host/API/UI و تست مرورگر؛ تست‌های ماژولی همچنان توسط workflowهای مستقل خود اجرا می‌شوند.
 - [x] CI هدفمند PR #1072: Browser E2E، CodeQL، Dependency Audit، dashboard smoke و تست‌های عمومی مرتبط موفق.
-- [x] استقلال عملیاتی Platform Adapters پس از clean install، تست Linux/Windows، Host alias contract و PowerShell واقعی تأیید شد: **۲/۱۷**.
+- [x] استقلال عملیاتی Platform Adapters پس از clean install، تست Linux/Windows، Host alias contract و PowerShell واقعی تأیید شد: **۳/۱۷**.
 - [ ] استقلال ۱۶ ماژول دیگر، پذیرش عملیاتی، امنیت مستقل #52 و پذیرش محصول #290 همچنان باز هستند.
 - [ ] Full Test Suite و Full Project Acceptance تا استقلال کامل همه ماژول‌ها و ادغام آن‌ها در `main` اجرا نشوند.
 
@@ -665,3 +665,13 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - [x] نصب و تست مستقل Linux/Windows و core smoke بدون Host موفق.
 - [x] `app/modules/cloud_quota/module.toml`: پس از پذیرش همه گیت‌های این ماژول، `standalone = true` شد.
 - [ ] ۱۵ ماژول دیگر باقی‌اند؛ Full Test Suite اجرا نمی‌شود.
+
+
+## پیشرفت اجرایی — Cloud Resources
+
+- [x] نصب و تست مستقل Linux/Windows و core smoke بدون Host موفق.
+- [x] Host composition، discovery lifecycle، Task Runtime lease/checkpoint و schema migration تست شدند.
+- [x] Host API routes و قراردادهای quota تست شدند.
+- [x] قراردادهای HTTP با Task Runtime، Research و Cloud Quota در تست‌های ماژول و consumerهای مستقیم موفق شدند.
+- [x] `app/modules/cloud_resources/module.toml`: پس از پذیرش گیت‌ها، `standalone = true` شد.
+- [ ] ۱۴ ماژول دیگر باقی‌اند؛ Full Test Suite اجرا نمی‌شود.

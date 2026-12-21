@@ -4,6 +4,13 @@ on:
   pull_request:
     paths:
       - "app/modules/cloud_resources/**"
+      - "app/host/adapters/cloud_resources.py"
+      - "app/host/adapters/cloud_resource_routes.py"
+      - "app/cloud_resources.py"
+      - "app/cloud_resource_routes.py"
+      - "app/main.py"
+      - "tests/test_cloud_resources.py"
+      - "tests/test_cloud_resource_routes.py"
       - ".github/workflows/cloud-resources-standalone.yml"
   push:
     branches:
@@ -11,6 +18,13 @@ on:
       - "module/cloud-resources-*"
     paths:
       - "app/modules/cloud_resources/**"
+      - "app/host/adapters/cloud_resources.py"
+      - "app/host/adapters/cloud_resource_routes.py"
+      - "app/cloud_resources.py"
+      - "app/cloud_resource_routes.py"
+      - "app/main.py"
+      - "tests/test_cloud_resources.py"
+      - "tests/test_cloud_resource_routes.py"
       - ".github/workflows/cloud-resources-standalone.yml"
   workflow_dispatch:
 
@@ -130,3 +144,21 @@ jobs:
               assert importlib.util.find_spec(optional) is None, optional
           print("Cloud Resources core clean-install smoke test passed on Windows.")
           '@ | python -I -S -
+
+  cloud-resources-host-integration:
+    name: Cloud Resources Host composition, routes and migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify Host composition, discovery lifecycle, lease ownership and migrations
+        run: python -m pytest -q tests/test_cloud_resources.py
+      - name: Verify Host Cloud Resources and quota route contracts
+        run: python -m pytest -q tests/test_cloud_resource_routes.py
