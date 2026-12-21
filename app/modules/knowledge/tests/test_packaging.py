@@ -85,3 +85,17 @@ def test_http_extra_exposes_host_free_route_factories(tmp_path):
         capture_output=True,
         text=True,
     )
+
+
+def test_knowledge_manifest_declares_verified_standalone_ownership():
+    root = Path(__file__).resolve().parents[1]
+    manifest = (root / "module.toml").read_text(encoding="utf-8")
+    assert 'standalone = true' in manifest
+    assert 'standalone = false' not in manifest
+    assert 'external = []' in manifest
+    assert 'owned = true' in manifest
+    assert 'remaining_host_maintenance_callbacks = []' in manifest
+    assert 'transport = "http"' in manifest
+    assert 'knowledge-factual-legacy-learning-cutover' in (
+        root / "api" / "learning_legacy_schema.py"
+    ).read_text(encoding="utf-8")

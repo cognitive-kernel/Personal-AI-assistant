@@ -412,7 +412,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -e ".[dev]"
       - name: Test versioned legacy schema ownership and migrations
-        run: python -m pytest -q tests/test_schema_registry.py
+        run: python -m pytest -q tests/test_schema_registry.py tests/test_knowledge_legacy_cutover.py
 
 # Each selected module is installed and tested in a separate runner/job.
   module-tests:

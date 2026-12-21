@@ -1,6 +1,8 @@
 # Knowledge module
 
-> **Release status:** `standalone = false` in `module.toml`. An isolated package-install test does not establish full module independence; keep this flag false until ownership, import boundaries, optional-dependency behavior, migrations, clean-project installation, and full CI acceptance all pass.
+**Release status: `standalone = true`.**
+
+The module has passed isolated Linux/Windows installation, Host consumer and migration integration, and the Knowledge-owned legacy factual-data cutover. The Host schema registry performs only the one-time compatibility migration; Knowledge runtime does not open or depend on the Learning database.
 
 Portable, independently installable Knowledge domain package. The package owns factual-claim policy and persistence, evidence and test records, immutable claim revisions, review/lifecycle audit history, source freshness history, source-attributed HTML indexing, semantic-review contracts, and the private SQLite schema. It does not import Host, Learning, Research, Storage, or another application module.
 
@@ -45,7 +47,9 @@ The factual claim/evidence/test/revision domain is copied from Learning into Kno
 - is idempotent and rolls back on identifier conflicts;
 - never modifies or deletes the legacy factual rows.
 
-Knowledge's factual-verification and source-index routes, Host verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written through the versioned Knowledge HTTP API. For task-originated writes, Learning forwards the task ID, worker identity, lease epoch, expected task type, and expected payload. Knowledge validates that lease through its Task Runtime client and holds the Knowledge-owned SQLite write transaction open through the final ownership check; if the lease is lost, the Knowledge transaction rolls back. Learning no longer holds a Learning-database transaction as a proxy guard for a separate Knowledge-database commit. The legacy factual tables remain in Learning as a rollback source, and the Host schema registry still coordinates the one-time compatibility transfer; removing that legacy startup dependency and completing the reviewed cleanup/rollback boundary remain prerequisites for standalone acceptance.
+Knowledge's factual-verification and source-index routes, Host verification workers, source-freshness handlers, Chat retrieval, and the Learning claim writer now use the Knowledge repository. Learning evidence is committed in Learning first; factual claims are then written through the versioned Knowledge HTTP API. For task-originated writes, Learning forwards task ID, worker identity, lease epoch, expected task type, and expected payload. Knowledge validates that lease through its Task Runtime client and holds its private SQLite write transaction open through the final ownership check; lease loss rolls back the Knowledge transaction. Learning no longer uses a Learning-database transaction as a proxy guard for a separate Knowledge commit.
+
+The Host schema registry coordinates the one-time legacy transfer only: it exports factual data from the old Learning schema, Knowledge validates/imports it, and migration version 60 retires the legacy factual tables only after the row-count-validated transfer succeeds. A verified pre-migration backup is retained for rollback. Failed imports leave the legacy tables intact for retry. This is a compatibility migration, not a runtime dependency; the Knowledge package does not import Host, Learning, Research, or Storage.
 
 ## Host integration ports
 

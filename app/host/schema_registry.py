@@ -61,8 +61,6 @@ _MODULE_EXPORTED_LEGACY_TABLES = frozenset((
     "self_improvement_events",
 ))
 
-_KNOWLEDGE_FACTUAL_TRANSFERRED: set[tuple[str, str]] = set()
-
 
 SETTINGS_MIGRATIONS = tuple(
     Migration(version, name, statements)
@@ -972,10 +970,8 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
 
     try:
         if migration_list == LEARNING_MIGRATIONS:
-            # Version 59 retires the legacy Self-improvement tables. Copy their
-            # rows into the owning module after version 58 is validated, then let
-            # the registered migration remove the legacy tables atomically.
-            retirement_version = migration_list[-1].version
+            self_improvement_cutover_version = _LEARNING_SELF_IMPROVEMENT_CUTOVER_VERSION
+            factual_cutover_version = migration_list[-1].version
             current_version = 0
             if target.is_file():
                 with closing(sqlite3.connect(
@@ -989,15 +985,72 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                             "SELECT MAX(version) FROM schema_migrations"
                         ).fetchone()
                         current_version = int(row[0] or 0)
-            if current_version < retirement_version:
+                    elif schema_fingerprint(probe) == fingerprint_for_learning_post_self_improvement_cutover():
+                        # Preserve the reviewed no-history adoption path for the exact v59 schema.
+                        current_version = self_improvement_cutover_version
+
+            if current_version < self_improvement_cutover_version:
+                with closing(sqlite3.connect(str(target), timeout=10)) as connection:
+                    connection.execute("PRAGMA foreign_keys = ON")
+                    connection.execute("PRAGMA busy_timeout = 10000")
+                    initialize_connection(connection, migration_list[:-2])
+
+                from app.modules.self_improvement import migrate_legacy_learning_store
+                migrate_legacy_learning_store(target)
                 with closing(sqlite3.connect(str(target), timeout=10)) as connection:
                     connection.execute("PRAGMA foreign_keys = ON")
                     connection.execute("PRAGMA busy_timeout = 10000")
                     initialize_connection(connection, migration_list[:-1])
 
-                from app.modules.self_improvement import migrate_legacy_learning_store
-                migrate_legacy_learning_store(target)
+            if current_version < factual_cutover_version:
+                factual_domain_tables = (
+                    "factual_knowledge", "factual_evidence", "factual_tests",
+                    "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
+                    "factual_knowledge_review_events", "factual_knowledge_manual_reviews",
+                    "factual_source_checks", "factual_oracle_reviews",
+                )
+                with closing(sqlite3.connect(
+                    target.resolve().as_uri() + "?mode=ro", uri=True
+                )) as probe:
+                    probe_tables = {
+                        str(row[0]) for row in probe.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table'"
+                        )
+                    }
+                    present_tables = set(factual_domain_tables) & probe_tables
+                    if present_tables and present_tables != set(factual_domain_tables):
+                        partial_counts = {
+                            table: int(probe.execute(
+                                f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
+                            ).fetchone()[0])
+                            for table in present_tables
+                        }
+                        if any(partial_counts.values()):
+                            raise RuntimeError(
+                                "Learning factual-domain legacy schema is incomplete and contains data; "
+                                "refusing to retire it."
+                            )
+                    if set(factual_domain_tables) <= probe_tables:
+                        factual_domain_counts = {
+                            table: int(probe.execute(
+                                f"SELECT COUNT(*) FROM {_quote_identifier(table)}"
+                            ).fetchone()[0])
+                            for table in factual_domain_tables
+                        }
+                    else:
+                        factual_domain_counts = {}
 
+                if factual_domain_counts and any(factual_domain_counts.values()):
+                    from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
+                    imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
+                    if imported_factual != factual_domain_counts:
+                        raise RuntimeError(
+                            "Learning-to-Knowledge factual-domain transfer failed row-count validation."
+                        )
+
+            # The migration retires the source tables only after the Knowledge
+            # owner has confirmed the complete copy. A failed transfer leaves
+            # the legacy source intact for a safe retry.
             with closing(sqlite3.connect(str(target), timeout=10)) as connection:
                 connection.execute("PRAGMA foreign_keys = ON")
                 connection.execute("PRAGMA busy_timeout = 10000")
@@ -1008,40 +1061,6 @@ def initialize_database_file(path: str | Path, migrations: Iterable[Migration]) 
                 connection.execute("PRAGMA busy_timeout = 10000")
                 initialized_version = initialize_connection(connection, migration_list)
 
-        if migration_list == LEARNING_MIGRATIONS:
-            factual_domain_tables = (
-                "factual_knowledge", "factual_evidence", "factual_tests",
-                "knowledge_relations", "factual_review_cache", "factual_claim_revisions",
-                "factual_knowledge_review_events", "factual_knowledge_manual_reviews",
-                "factual_source_checks", "factual_oracle_reviews",
-            )
-            with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as probe:
-                probe_tables = {
-                    str(row[0]) for row in probe.execute(
-                        "SELECT name FROM sqlite_master WHERE type='table'"
-                    )
-                }
-                if set(factual_domain_tables) <= probe_tables:
-                    factual_domain_counts = {
-                        table: int(probe.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0])
-                        for table in factual_domain_tables
-                    }
-                else:
-                    factual_domain_counts = {}
-            if factual_domain_counts and any(factual_domain_counts.values()):
-                from app.modules.knowledge import database as knowledge_database
-                transfer_key = (
-                    str(target.resolve()),
-                    str(knowledge_database.database_path()),
-                )
-                if transfer_key not in _KNOWLEDGE_FACTUAL_TRANSFERRED:
-                    from app.modules.knowledge import factual_knowledge as knowledge_factual_knowledge
-                    imported_factual = knowledge_factual_knowledge.import_legacy_learning_store(str(target))
-                    if imported_factual != factual_domain_counts:
-                        raise RuntimeError(
-                            "Learning-to-Knowledge factual-domain transfer failed row-count validation."
-                        )
-                    _KNOWLEDGE_FACTUAL_TRANSFERRED.add(transfer_key)
         return initialized_version
     except UntrackedSchemaError as exc:
         details = [
