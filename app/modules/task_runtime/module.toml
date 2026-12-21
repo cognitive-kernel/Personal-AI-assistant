@@ -4,7 +4,7 @@ version = "0.1.0"
 api_version = 1
 python = ">=3.10"
 entrypoint = "task_runtime"
-standalone = false
+standalone = true
 package = "portable-task-runtime-contracts"
 
 [dependencies]
@@ -74,4 +74,4 @@ fallback = "retry_when_module_endpoint_is_unavailable_and_fail_closed_on_invalid
 composition_root = "app.main"
 remaining_in_process_task_families = []
 remaining_host_maintenance_callbacks = []
-completion_requirement = "Keep standalone=false until Host lifecycle ownership, cross-process recovery, operational acceptance, and all integration gates are verified."
+completion_requirement = "Host composition uses the module-owned public lifecycle API; cross-process recovery and Linux/Windows operational acceptance are verified. Embedded mode remains a backwards-compatible deployment choice; external mode is independently runnable and supervised."
