@@ -259,3 +259,19 @@ Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژ�
 - `knowledge/module.toml` در main برابر `standalone = true` است؛ شمارش مستقیم manifestها: **۱۳/۱۷**.
 - چهار ماژول باقی‌مانده: ai_learning، autonomous_engineering، learning و research.
 - Full Test Suite و Full Project Acceptance اجرا نشدند و تا استقلال/ادغام همه ۱۷ ماژول deferred باقی می‌مانند.
+
+
+### 2026-12-21 — AI Learning standalone acceptance / PR #1099
+
+- AI Learning core clean-install، ۲۲۵ تست module-owned و core smoke بدون Host/optional dependencies در Linux و Windows موفق شدند.
+- Host consumer tests برای dashboard route، persisted queue recovery و reset confirmation در Linux و Windows موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL و تست‌های هدفمند Task Runtime consumer موفق شدند.
+- PR #1099 در main ادغام شد؛ merge SHA: `91637a37ae8938de068149307a6cfdbb8650b144`; `standalone=true`.
+
+### 2026-12-21 — Learning standalone acceptance / PR #1100
+
+- Learning clean-install و تست‌های module-owned در Linux و Windows موفق شدند.
+- Learning Host composition/review integration و Legacy schema registry Host orchestration موفق شدند.
+- Module Isolation Audit، Dependency Audit، CodeQL و تست‌های هدفمند repository موفق شدند؛ Full Test Suite و Full Project Acceptance skipped باقی ماندند.
+- PR #1100 در main ادغام شد؛ merge SHA: `1a88a3ee55370972c4161842e16d62a04ff15825`; `learning/module.toml` برابر `standalone=true` شد.
+- شمارش مستقیم manifestها: **۱۵/۱۷**؛ فقط autonomous_engineering و research باقی مانده‌اند.
