@@ -127,3 +127,10 @@
 - این شواهد کد و fixture هستند؛ جایگزین اجرای تست هدفمند Host schema registry روی SHA جاری و بررسی rollback روی دیتابیس disposable نیستند.
 
 Full Test Suite همچنان تا استقلال و ادغام هر ۱۷ ماژول در `main` اجرا نمی‌شود.
+
+
+## ۲۰۲۶-۱۲-۲۱ — Platform Adapters
+
+- PR #1075 پذیرش عملیاتی ماژول را تکمیل کرد: تست مستقل Linux/Windows، نصب clean خارج از Host، CLI، PowerShell واقعی Windows و compatibility aliasهای Host.
+- پس از موفقیت این گیت‌ها، manifest ماژول به `standalone = true` تغییر یافت.
+- این وضعیت فقط برای Platform Adapters است؛ Full Test Suite همچنان تا استقلال و ادغام ۱۷/۱۷ اجرا نمی‌شود.
