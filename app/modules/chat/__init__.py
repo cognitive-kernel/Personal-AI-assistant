@@ -15,6 +15,7 @@ from .history import (
 from .audit import (
     get_research_run_metadata,
     import_research_audit_export,
+    import_legacy_research_audit_database,
     memory_references,
     record_research_run,
     review_model_provenance,
@@ -38,6 +39,7 @@ __all__ = [
     "list_conversations",
     "list_messages",
     "import_research_audit_export",
+    "import_legacy_research_audit_database",
     "get_research_run_metadata",
     "record_research_run",
     "set_message_feedback",
