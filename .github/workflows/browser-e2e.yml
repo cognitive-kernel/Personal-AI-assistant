@@ -6,11 +6,11 @@ env:
 
 on:
   pull_request:
+    # Browser E2E is for Host/API/UI changes; module implementation/tests use isolated module CI.
     paths:
       - "app/main.py"
       - "app/host/adapters/**"
       - "app/modules/**/api/**"
-      - "app/modules/**"
       - "app/modules/**/assets/**"
       - "app/modules/**/templates/**"
       - "app/static/**"
@@ -22,7 +22,6 @@ on:
       - "app/main.py"
       - "app/host/adapters/**"
       - "app/modules/**/api/**"
-      - "app/modules/**"
       - "app/modules/**/assets/**"
       - "app/modules/**/templates/**"
       - "app/static/**"
