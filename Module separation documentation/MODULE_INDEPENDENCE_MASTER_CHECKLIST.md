@@ -788,3 +788,15 @@ Issue #769 پس از تطبیق legacy PRها با main در PR #1028، با sta
 - `knowledge`: legacy data cutover، task ownership و migration/rollback.
 - `learning`: legacy schema cutover، handler fencing و reviewer contract.
 - `research`: Host/peer integration و SSRF/DNS/redirect/proxy/TLS review.
+
+
+---
+
+## Knowledge — به‌روزرسانی مالکیت نوشتن factual claims / PR #1094
+
+- [x] Learning task identity را از طریق قرارداد HTTP نسخه‌دار به Knowledge ارسال می‌کند.
+- [x] Knowledge تراکنش خصوصی خود را تا بررسی نهایی Task Runtime lease باز نگه می‌دارد؛ lease نامعتبر موجب rollback می‌شود.
+- [x] تست‌های clean-install و module-owned در Linux/Windows، Learning Host integration، Legacy schema registry Host orchestration، Module Isolation Audit، dashboard smoke، Dependency Audit و CodeQL موفق شدند.
+- [x] PR #1094 در main ادغام شد؛ SHA: `5819bf13ff2d13e47942002447f94cf5935015fb`.
+- [ ] `knowledge/module.toml` همچنان `standalone = false` است. legacy factual tables در Learning باقی‌اند و cleanup/cutover migration و اثبات rollback هنوز لازم است.
+- [ ] پیشرفت کل همچنان ۱۲/۱۷ است؛ Full Test Suite اجرا نشده است.
