@@ -68,3 +68,54 @@ def test_research_audit_rejects_unknown_fields():
         headers={"X-Contract-Version": "1"}, json=payload,
     )
     assert response.status_code == 422
+
+
+def test_chat_module_owns_legacy_learning_audit_transfer(tmp_path, monkeypatch):
+    import sqlite3
+    from chat import import_legacy_research_audit_database
+    from chat.infrastructure import database
+
+    source = tmp_path / "legacy-learning.sqlite3"
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    with sqlite3.connect(source) as connection:
+        connection.execute("""CREATE TABLE chat_research_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            query_sha256 TEXT NOT NULL, answer_sha256 TEXT NOT NULL, route TEXT NOT NULL,
+            source_count INTEGER NOT NULL, sources_json TEXT NOT NULL,
+            review_status TEXT NOT NULL, review_summary_json TEXT,
+            memory_refs_json TEXT NOT NULL, duration_ms INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        connection.execute(
+            """INSERT INTO chat_research_runs VALUES
+            (8, ?, ?, 'technical_research', 0, '[]', 'no_sources', '{}', '[]', 10, '2026-01-03T10:00:00Z')""",
+            ("a" * 64, "b" * 64),
+        )
+        connection.execute("UPDATE sqlite_sequence SET seq=12 WHERE name='chat_research_runs'")
+
+    assert import_legacy_research_audit_database(str(source)) == 1
+    assert import_legacy_research_audit_database(str(source)) == 1
+    with database.connection() as connection:
+        row = connection.execute(
+            "SELECT id,query_sha256,answer_sha256 FROM chat_research_runs"
+        ).fetchone()
+        sequence = connection.execute(
+            "SELECT seq FROM sqlite_sequence WHERE name='chat_research_runs'"
+        ).fetchone()[0]
+    assert tuple(row) == (8, "a" * 64, "b" * 64)
+    assert sequence == 12
+    with sqlite3.connect(source) as connection:
+        assert connection.execute("SELECT id FROM chat_research_runs").fetchall() == [(8,)]
+
+
+def test_chat_module_rejects_unknown_legacy_audit_schema_without_writing(tmp_path, monkeypatch):
+    import sqlite3
+    from chat import import_legacy_research_audit_database
+
+    source = tmp_path / "unknown-learning.sqlite3"
+    monkeypatch.setenv("CHAT_MODULE_AUDIT_DB_PATH", str(tmp_path / "chat-audit.sqlite3"))
+    with sqlite3.connect(source) as connection:
+        connection.execute("CREATE TABLE chat_research_runs(id INTEGER PRIMARY KEY, private TEXT)")
+    with pytest.raises(ValueError, match="schema is not recognized"):
+        import_legacy_research_audit_database(str(source))
+    assert not (tmp_path / "chat-audit.sqlite3").exists()
