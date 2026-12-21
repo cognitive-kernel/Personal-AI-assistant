@@ -1,67 +1,65 @@
 # وضعیت اجرایی پروژه Personal-AI-assistant — ۲۰۲۶-۱۲-۲۱
 
-مبنای این snapshot: شاخه `main`، commit `505698a27e541babecc965cd2e7a32a1dd7e9a1c`.
+مبنای این گزارش: شاخه `main`، commit `5589576a8ceed6c81ceb5def25ffcc6ae9e63031`. وضعیت مخزن و CI در همین ممیزی مجدداً از GitHub بررسی شده است.
 
 ## نتیجه هدف اصلی
 
-**استقلال عملیاتی ۱۷ از ۱۷ ماژول تکمیل و در main ادغام شده است.** هر ۱۷ فایل `app/modules/<module>/module.toml` در main مقدار `standalone = true` دارند. این مقدار برای هر ۱۷ ماژول مستقیماً از فایل‌های جاری بررسی شده است:
+**استقلال عملیاتی ۱۷ از ۱۷ ماژول تکمیل و در `main` ادغام شده است.** هر ۱۷ فایل `app/modules/<module>/module.toml` در commit جاری مقدار `standalone = true` دارند و این مقدار برای تک‌تک فایل‌ها مستقیماً بررسی شد:
 
 `ai_learning`, `autonomous_engineering`, `chat`, `cloud_quota`, `cloud_resources`, `experience`, `knowledge`, `learning`, `llm_runtime`, `platform_adapters`, `programming`, `quality`, `research`, `sandbox`, `self_improvement`, `storage`, `task_runtime`.
-
-هدف استقلال و ادغام ماژول‌ها دیگر backlog نیست؛ تمرکز بعدی روی پذیرش سراسری محصول و شواهد عملیاتی است.
 
 ## انجام‌شده
 
 - [x] استقلال و ادغام ۱۷/۱۷ ماژول در `main`.
-- [x] تست‌های مستقل ماژول‌ها و Host compositionهای مرتبط.
-- [x] Full Project Acceptance Suite روی Linux در commit `705d853f73dde6f3dd5d84441dc6bb88b9d8f88e`: **۲۵۶۷ passed، ۱۷ skipped، ۸۳ deselected، ۸ warnings**؛ زمان اجرا ۴۰۲٫۹۶ ثانیه.
-- [x] Learning artifact verification، اعتبارسنجی لینک‌های ۱۷۹ فایل Markdown، import-cycle boundary و benchmarkهای ساختاری پذیرش.
-- [x] CodeQL و Dependency Audit در اعتبارسنجی PR #1111 موفق شدند.
-- [x] اصلاح سیاست CI از طریق PR #1111 و ادغام در main با commit `505698a27e541babecc965cd2e7a32a1dd7e9a1c`.
-- [x] PR #1089 بسته شد؛ قابلیت انتقال legacy audit در پیاده‌سازی فعلی main از قبل وجود داشت و نسخه تکراری پیشنهادی PR ادغام نشد.
-- [x] در زمان این snapshot هیچ PR بازی در مخزن مشاهده نشد.
+- [x] تست‌های مستقل ماژول‌ها و Host compositionهای مرتبط؛ run پس از ادغام `50794614676` موفق بود.
+- [x] اصلاح سیاست CI برای اجرای Change-Based در تغییرات عادی و انتقال Full Suite به اجرای دستی؛ PR #1111 ادغام شده است.
+- [x] مستندسازی snapshot وضعیت پروژه؛ PR #1112 ادغام شده است.
+- [x] تست‌های پس از آخرین ادغام روی commit جاری:
+  - Tests: run `50795786579` — موفق.
+  - Dependency Audit: run `50795786784` — موفق.
+  - Task Runtime Standalone: run `50795787058` — موفق؛ تست‌های Linux، Windows و قراردادهای Host/مصرف‌کنندگان مستقیم موفق شدند.
+  - CodeQL: run `50795786470` — موفق.
+- [x] در آخرین بررسی، هیچ PR بازی در مخزن وجود نداشت.
 
-## وضعیت درحال‌انجام
+## درحال‌انجام / نیازمند بررسی
 
-- [ ] CI پس از ادغام PR #1111 روی commit جاری main هنوز در حال اجراست؛ runهای مرتبط:
-  - Independent Module Tests: `50794614676`
-  - Task Runtime Standalone: `50794614675`
-  - CodeQL: `50794614708`
-  - Dependency Audit: `50794614710`
-- [ ] بررسی ریشه‌ای workflow مربوط به Autonomous Engineering؛ runهای push روی main با `failure` و **صفر job** ثبت شده‌اند. metadata موجود علت دقیق را مشخص نمی‌کند؛ تا اثبات علت، این مورد حل‌شده محسوب نمی‌شود.
-- [ ] اجرای Full Test Suite کامل Windows در نقطه کنترل نهایی. در PR #1111 این job عمداً skipped بود؛ تست‌های هدفمند Windows جایگزین Full Suite نیستند.
+- [ ] Autonomous Engineering: run `50795783687` با وضعیت failure و بدون هیچ job گزارش شده است. فایل workflow بررسی شد، اما چون GitHub هیچ job یا log قابل‌دسترسی برای این run برنگرداند، علت ریشه‌ای هنوز اثبات نشده است. تا یافتن شواهد، تغییر حدسی در workflow انجام نمی‌شود.
+- [ ] Full Test Suite ویندوز و Full Project Acceptance روی commit نهایی جاری هنوز اجرا نشده‌اند. اجرای آن‌ها اکنون از نظر ترتیب پروژه مجاز است، چون ۱۷ ماژول مستقل و ادغام شده‌اند؛ اما اجرای workflowهای دستی از اتصال فعلی GitHub در دسترس نیست.
+- [ ] Full Project Acceptance روی commit قبلی `705d853f73dde6f3dd5d84441dc6bb88b9d8f88e` موفق شده بود: ۲۵۶۷ passed، ۱۷ skipped، ۸۳ deselected و ۸ warnings. این نتیجه، اجرای Full Windows Suite یا اجرای روی commit جاری محسوب نمی‌شود.
 
 ## باقی‌مانده‌های سطح محصول و انتشار
 
 ### امنیت — Issue #52
-نیازمند بازبینی مستقل امنیتی با ثبت reviewer، commit بررسی‌شده، یافته‌ها، شدت، اصلاحات و retest است. محدوده شامل loopback Ollama، IPv4/IPv6، DNS rebinding، redirect/proxy، Origin/Host، SSRF، TLS، حدود پاسخ/timeout، sandbox و redaction اسرار است. CodeQL و تست خودکار جای reviewer مستقل را نمی‌گیرند.
+- [ ] بازبینی مستقل امنیتی با ثبت هویت reviewer، commit بررسی‌شده، یافته‌ها و شدت، اصلاحات و retest.
+- [ ] بررسی کامل مرز loopback Ollama، IPv4/IPv6، DNS rebinding، redirect/proxy، Origin/Host، SSRF، TLS، محدودیت پاسخ و timeout، sandbox و redaction اسرار.
+- CodeQL موفقیت‌آمیز است، اما جایگزین بازبینی مستقل نیست و به‌تنهایی به معنی صفر بودن alertها نیست.
 
 ### پذیرش محصول، UI و عملیات — Issue #290
-- [ ] اجرای Browser E2E کامل برای مسیرهای اصلی، حالت‌های خطا، responsive و RTL/LTR.
-- [ ] بازبینی دستی accessibility: صفحه‌خوان، کنتراست، focus و پیمایش کامل با صفحه‌کلید.
+- [ ] تکمیل Browser E2E مسیرهای اصلی، حالت‌های خطا، responsive و RTL/LTR.
+- [ ] بازبینی دستی accessibility شامل صفحه‌خوان، کنتراست، focus و پیمایش کامل با صفحه‌کلید.
 - [ ] اجرای benchmark زنده فارسی/انگلیسی با model digest و تنظیمات ثابت و داوری انسانی.
 - [ ] آزمون روی Windows target host: baseline، بار/soak، crash/restart و بازیابی چندفرایندی.
-- [ ] تمرین backup، staging restore و rollback روی محیط هدف.
-- [ ] تطبیق نهایی feature-to-test و ثبت شواهد release gate.
+- [ ] تمرین backup، staging restore و rollback در محیط هدف.
+- [ ] ممیزی نهایی قراردادهای API و تطبیق feature-to-test همراه با شواهد پذیرش.
 
 ### کنترل‌های مخزن
-- [ ] فعال‌سازی branch protection و Required Status Checks برای `main`. در بررسی فعلی GitHub، `main.protected=false` گزارش شد؛ دسترسی مدیریتی لازم برای تغییر آن باید از تنظیمات مخزن اعمال شود.
-- [ ] رفع وضعیت failure/zero-job در Autonomous Engineering و اثبات اجرای workflow با jobهای واقعی.
+- [ ] فعال‌سازی branch protection و Required Status Checks برای `main`. آخرین وضعیت ثبت‌شده در مستندات `main.protected=false` است؛ این ممیزی امکان تغییر تنظیمات مدیریتی را ندارد.
+- [ ] رفع و اثبات اجرای موفق Autonomous Engineering با jobهای واقعی.
 
-## سیاست CI و تست
+## سیاست تست
 
-- تغییر یک ماژول: تست همان ماژول و وابستگی‌های مستقیم.
-- تغییر مشترک یا قرارداد: تست مصرف‌کنندگان متأثر و قراردادهای ارتباطی.
-- تغییر دیتابیس: migration، schema compatibility/fingerprint، integrity، rollback و integration مرتبط.
-- تغییر امنیتی: regressionهای مرز امنیتی، CodeQL و Dependency Audit مرتبط.
-- نقطه کنترل نهایی/انتشار: Full Test Suite و Full Project Acceptance.
-- تست‌های مستقل در صورت استقلال fixture و منابع موازی اجرا می‌شوند.
-- `skipped` به معنی `passed` نیست و تست لازم از scope حذف نمی‌شود.
+- تغییر ماژول: تست همان ماژول و وابستگی‌های مستقیم.
+- تغییر مشترک/قراردادی: تست مصرف‌کنندگان متأثر و قراردادهای ارتباطی.
+- تغییر دیتابیس: Migration، سازگاری Schema/Fingerprint، حفظ داده، rollback و integration مرتبط.
+- تغییر امنیتی: regressionهای مرز امنیتی و اسکن‌های مرتبط.
+- Full Test Suite و Full Project Acceptance فقط در نقطه کنترل نهایی/انتشار، پس از تکمیل استقلال ماژول‌ها.
+- تست‌های مستقل در صورت جدایی fixture و منابع، موازی اجرا می‌شوند.
+- `skipped` هرگز `passed` محسوب نمی‌شود.
 
 ## دیتابیس
 
-در این دور هیچ تغییری در دیتابیس انجام نشده است.
+در این ممیزی هیچ تغییری در دیتابیس انجام نشد.
 
-## معیار تکمیل پروژه
+## نتیجه
 
-هدف ۱۷/۱۷ ماژول بسته شده است؛ اما پروژه در سطح محصول/انتشار هنوز کامل اعلام نمی‌شود تا گیت‌های امنیت مستقل، Windows target-host، live-model/human evaluation، accessibility و backup/restore/rollback با شواهد واقعی بسته شوند.
+هدف اصلی استقلال ۱۷/۱۷ ماژول بسته شده است. پروژه هنوز برای اعلام تکمیل محصول/انتشار آماده نیست؛ گیت‌های مستقل امنیت، پذیرش UI و دسترس‌پذیری، ارزیابی زنده مدل، عملیات Windows target host، backup/restore/rollback، Full Suite روی commit نهایی و خطای Autonomous Engineering باقی‌اند.
