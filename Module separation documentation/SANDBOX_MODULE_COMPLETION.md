@@ -59,7 +59,7 @@ Task Runtime مالک task queue، task state، lease و checkpoint است و Sa
 - Real Docker integration CI: موفق در [run #48120907989](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120907989)، با image رسمی Python که با digest ثابت pin شده است.
 - Dependency Audit موفق در [run #48120908003](https://github.com/cognitive-kernel/Personal-AI-assistant/actions/runs/48120908003).
 - گزارش تاریخی شکست Host legacy schema registry دیگر blocker جاری مستندشده نیست؛ تست فعلی ۴۰ fingerprint متمایز را بررسی می‌کند و cutover نسخه ۵۹ تعریف شده است. پذیرش Host روی SHA جاری همچنان باید جداگانه تأیید شود؛ این موضوع از نتیجه job مستقل Sandbox جداست.
-- Full-project tests هنوز به‌عنوان gate جداگانه در حال اجرا هستند.
+- Full Test Suite طبق سیاست استقلال ۱۷ ماژول deferred است؛ وضعیت skipped به معنی passed نیست.
 
 ## موارد باقی‌مانده
 
