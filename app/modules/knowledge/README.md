@@ -1,6 +1,6 @@
 # Knowledge module
 
-<badge color="success">`standalone = true`</badge>
+**Release status: `standalone = true`.**
 
 The module has passed isolated Linux/Windows installation, Host consumer and migration integration, and the Knowledge-owned legacy factual-data cutover. The Host schema registry performs only the one-time compatibility migration; Knowledge runtime does not open or depend on the Learning database.
 
