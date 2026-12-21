@@ -4,12 +4,22 @@ on:
   pull_request:
     paths:
       - "app/modules/programming/**"
+      - "app/host/adapters/programming*.py"
+      - "app/programming*.py"
+      - "app/main.py"
+      - "tests/test_programming*.py"
+      - "tests/test_main_startup.py"
       - ".github/workflows/programming-standalone.yml"
   push:
     branches:
       - integration/programming-standalone
     paths:
       - "app/modules/programming/**"
+      - "app/host/adapters/programming*.py"
+      - "app/programming*.py"
+      - "app/main.py"
+      - "tests/test_programming*.py"
+      - "tests/test_main_startup.py"
       - ".github/workflows/programming-standalone.yml"
   workflow_dispatch:
 
@@ -112,3 +122,19 @@ jobs:
           assert not any(name == "app" or name.startswith("app.") for name in sys.modules)
           print("Programming core clean-install smoke test passed on Windows.")
           '@ | python -I -
+
+  programming-host-integration:
+    name: Programming Host task and LLM Runtime integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install focused Host test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Verify Programming Host task handler and live LLM Runtime HTTP contract
+        run: python -m pytest -q tests/test_programming_tasks.py tests/test_programming_llm_runtime_http.py tests/test_main_startup.py

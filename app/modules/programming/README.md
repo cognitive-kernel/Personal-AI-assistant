@@ -1,5 +1,7 @@
 # Programming module
 
+> **Release status:** `standalone = true`; clean-install Linux/Windows, module-owned CLI/API/DB, Task Runtime and LLM Runtime HTTP contracts, optional Learning HTTP behavior, and Host task/router integration have passed.
+
 Portable programming-assistance contracts, orchestration and HTTP API. The package validates bounded untrusted instructions, calls LLM Runtime through its module-owned versioned HTTP client, persists only redacted run metadata, and never executes generated code.
 
 ## Install
@@ -31,7 +33,7 @@ Set `PROGRAMMING_LLM_API_BASE_URL` to the versioned LLM Runtime service (default
 printf '{"instruction":"Explain this function","context":"def f(): pass"}' | programming-assist
 ```
 
-The command returns structured JSON. A temporarily unavailable LLM Runtime produces a retryable error response and exit code 75; invalid input or configuration produces a non-retryable error. The module never executes generated code.
+The command returns structured JSON. A temporarily unavailable LLM Runtime produces a retryable error response and exit code 75; invalid input or configuration produces a non-retryable error. The module never executes generated code. Code execution is intentionally outside this module; if introduced later, it must be delegated through the independent Sandbox contract rather than added to Programming.
 
 ## Tests
 
