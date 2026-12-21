@@ -1,0 +1,65 @@
+name: Knowledge and Learning factual HTTP contracts
+
+on:
+  pull_request:
+    paths:
+      - "app/modules/knowledge/**"
+      - "app/modules/learning/**"
+      - "tests/module_http_adapters.py"
+      - "tests/test_factual_knowledge.py"
+      - "tests/test_factual_knowledge_retrieval.py"
+      - "tests/test_learning_claim_review.py"
+      - "tests/test_learning_factual_api_e2e.py"
+      - "tests/test_learning_factual_api_integration.py"
+      - "tests/test_learning_factual_integration.py"
+      - "tests/test_knowledge_legacy_cutover.py"
+      - "tests/test_schema_registry.py"
+      - ".github/workflows/knowledge-learning-factual-contracts.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "app/modules/knowledge/**"
+      - "app/modules/learning/**"
+      - "tests/module_http_adapters.py"
+      - "tests/test_factual_knowledge.py"
+      - "tests/test_factual_knowledge_retrieval.py"
+      - "tests/test_learning_claim_review.py"
+      - "tests/test_learning_factual_api_e2e.py"
+      - "tests/test_learning_factual_api_integration.py"
+      - "tests/test_learning_factual_integration.py"
+      - "tests/test_knowledge_legacy_cutover.py"
+      - "tests/test_schema_registry.py"
+      - ".github/workflows/knowledge-learning-factual-contracts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  factual-http-contracts:
+    name: Knowledge/Learning factual contracts (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install repository test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Test Knowledge schema, migration cutover and Learning HTTP contract
+        run: >-
+          python -m pytest -q
+          tests/test_factual_knowledge.py
+          tests/test_factual_knowledge_retrieval.py
+          tests/test_learning_claim_review.py
+          tests/test_learning_factual_api_e2e.py
+          tests/test_learning_factual_api_integration.py
+          tests/test_learning_factual_integration.py
+          tests/test_knowledge_legacy_cutover.py
+          tests/test_schema_registry.py
