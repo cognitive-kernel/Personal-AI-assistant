@@ -46,6 +46,9 @@ def upstream_request_url(upstream_base_url: str, request_target: str) -> str:
     request = urlsplit(request_target)
     if request.scheme or request.netloc or not request.path.startswith("/"):
         raise ValueError("The provider proxy accepts only origin-relative API paths.")
+    normalized_path = request.path.removeprefix("/v1")
+    if normalized_path not in {"/responses", "/chat/completions", "/models"}:
+        raise ValueError("The provider proxy blocks API paths outside model inference and model discovery.")
     if not upstream.scheme == "https" or not upstream.hostname:
         raise ValueError("The upstream provider must use HTTPS.")
     upstream_prefix = upstream.path.rstrip("/") or "/v1"
@@ -88,9 +91,8 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
                     name: value
                     for name, value in self.headers.items()
                     if name.casefold() not in _HOP_HEADERS
-                    and name.casefold() not in {"authorization", "api-key", "content-length"}
+                    and name.casefold() not in {"authorization", "api-key", "x-api-key", "content-length"}
                 }
-                headers["Authorization"] = "Bearer " + api_key
                 request = urllib.request.Request(
                     target,
                     data=body,
@@ -109,7 +111,7 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
                 except urllib.error.HTTPError as error_response:
                     response = error_response
                 with response:
-                    self.send_response(response.status)
+                    self.send_response(getattr(response, "status", getattr(response, "code", 200)))
                     for name, value in response.headers.items():
                         lowered = name.casefold()
                         if lowered in {
