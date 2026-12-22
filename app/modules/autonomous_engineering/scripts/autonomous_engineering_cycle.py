@@ -116,6 +116,7 @@ CHECKPOINT_SCRIPT = Path(__file__).resolve().with_name("autonomous_engineering_c
 ALLOWED = ("",)
 RUNTIME_FILES = {".agent-request.json", ".agent-github-state.json", ".agent-progress.json"}
 PROTECTED = {
+    ".agent-*",
     ".github/workflows/**",
     ".github/CODEOWNERS",
     "scripts/autonomous_engineering_cycle.py",
@@ -153,6 +154,9 @@ PROTECTED = {
     "**/.netrc",
     "**/id_rsa*",
     "**/id_ed25519*",
+    "**/.npmrc",
+    "**/.pypirc",
+    "**/.netrc",
 }
 MARKERS = re.compile(r"(?im)^\s*(?:[-*]\s*)?(?:`{1,3}\s*)?(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)(?:\s*`{1,3})?[.!]?\s*$")
 CYCLE_LIMIT = WORKFLOW_LEASE_SECONDS
