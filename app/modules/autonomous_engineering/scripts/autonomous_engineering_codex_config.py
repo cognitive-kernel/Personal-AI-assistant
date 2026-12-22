@@ -164,6 +164,11 @@ def codex_arguments(model: str, report: str) -> list[str]:
         f"model_providers.{provider}.request_max_retries=0",
     ]
     if os.name == "nt":
+        config_overrides.extend([
+            "sandbox_workspace_write.exclude_slash_tmp=true",
+            f"windows.sandbox={json.dumps(backend)}",
+        ])
+    if provider_config["requires_auth"]:
         config_overrides.append(f'windows.sandbox="{backend}"')
     if provider_config["requires_auth"]:
         config_overrides.append(
