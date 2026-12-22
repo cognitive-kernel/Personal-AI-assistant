@@ -24,6 +24,10 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "Provision an unprivileged workspace identity" in workflow
     assert "AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent" in workflow
     assert "Restore trusted runner ownership of the workspace" in workflow
+    assert "Restore trusted Git metadata before reviewing the agent workspace" in workflow
+    assert 'BASE_SHA: ${{ github.sha }}' in workflow
+    assert "git -c core.hooksPath=/dev/null commit" in workflow
+    assert 'git -c core.hooksPath=/dev/null push' in workflow
 
 
 def test_cloud_codex_process_never_receives_the_github_publication_token():
