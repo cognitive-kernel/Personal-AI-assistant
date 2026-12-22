@@ -37,6 +37,8 @@ def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert '".github/workflows/autonomous-engineering-cloud.yml"' in workflow
     assert "app/modules/autonomous_engineering/infrastructure/state" in workflow
+    assert "app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py" in workflow
+    assert "app/modules/autonomous_engineering/api/host_adapter.py" in workflow
     assert "TASK_COMPLETE" in workflow
     assert '{"run_full_suite":true}' in workflow
     assert "gh workflow run tests.yml" in workflow
