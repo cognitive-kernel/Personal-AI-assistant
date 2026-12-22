@@ -16,6 +16,11 @@ except ImportError:  # Direct execution from this module's scripts directory.
 
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
+
+
+def _is_windows_runtime() -> bool:
+    """Isolate platform detection so tests do not mutate pathlib global state."""
+    return os.name == "nt"
 CODEX_SMOKE_TIMEOUT_SECONDS = 300
 CODEX_TASK_TIMEOUT_SECONDS = 1800
 
@@ -128,7 +133,7 @@ def codex_arguments(model: str, report: str) -> list[str]:
     provider = str(provider_config["provider"])
     # Windows sandbox configuration is optional and is never required on Linux.
     backend = os.getenv("CODEX_WINDOWS_SANDBOX_BACKEND", "mxc").strip().casefold()
-    if os.name == "nt" and backend not in {"mxc", "elevated", "unelevated"}:
+    if _is_windows_runtime() and backend not in {"mxc", "elevated", "unelevated"}:
         raise ValueError("CODEX_WINDOWS_SANDBOX_BACKEND must be 'mxc', 'elevated', or 'unelevated'.")
     reasoning_effort = os.getenv("CODEX_MODEL_REASONING_EFFORT", "").strip().casefold()
     if reasoning_effort and reasoning_effort not in {"low", "medium", "high"}:
@@ -153,6 +158,8 @@ def codex_arguments(model: str, report: str) -> list[str]:
     # /tmp special root onto a drive-root path and create an unsupported split
     # writable-root set for exec_command. Exclude that unintended root while
     # preserving the workspace and the normal per-user temp directory.
+    # Default local profile: model_provider="ollama-local" and
+    # model_providers.ollama-local.base_url=http://127.0.0.1:11434/v1/.
     config_overrides = [
         f"model_catalog_json={json.dumps(str(catalog_path))}",
         f'model_providers.{provider}.name="{provider}"',
@@ -166,7 +173,7 @@ def codex_arguments(model: str, report: str) -> list[str]:
         f"model_providers.{provider}.stream_max_retries=0",
         f"model_providers.{provider}.request_max_retries=0",
     ]
-    if os.name == "nt":
+    if _is_windows_runtime():
         config_overrides.extend([
             "sandbox_workspace_write.exclude_slash_tmp=true",
             f"windows.sandbox={json.dumps(backend)}",
