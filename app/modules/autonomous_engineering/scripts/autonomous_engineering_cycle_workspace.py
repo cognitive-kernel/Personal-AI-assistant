@@ -156,6 +156,7 @@ _PROTECTED_ROOT_DIRECTORIES = {
 _PROTECTED_DIRECTORY_NAMES = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".cache", "cache",
+    "build", "dist", "coverage", ".coverage",
     "logs", "backups", "uploads", "artifacts", "tmp", "temp", "secrets",
     "credentials",
 }
