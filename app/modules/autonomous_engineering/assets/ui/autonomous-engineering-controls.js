@@ -234,8 +234,8 @@
       setMessage("ابتدا متن وظیفهٔ ابری را وارد کنید.", "error");
       return;
     }
-    if (task.length > 4000 || task.includes(String.fromCharCode(0))) {
-      setMessage("متن وظیفهٔ ابری باید حداکثر ۴۰۰۰ نویسه و بدون کاراکتر نامعتبر باشد.", "error");
+    if (task.length > 20000 || task.includes(String.fromCharCode(0))) {
+      setMessage("متن وظیفهٔ ابری باید حداکثر ۲۰۰۰۰ نویسه و بدون کاراکتر نامعتبر باشد.", "error");
       return;
     }
     cloudTaskButton.disabled = true;
