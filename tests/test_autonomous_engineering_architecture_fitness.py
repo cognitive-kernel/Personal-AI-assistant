@@ -673,7 +673,12 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
     facade_tree = ast.parse(facade, filename=str(facade_path))
     routes_tree = ast.parse(routes_source, filename=str(routes_path))
 
-    assert "_implementation.configure_router()" in host_bootstrap
+    assert "_implementation.configure_host_composition(" in host_bootstrap
+    assert "_implementation._setup_broker" not in host_bootstrap
+    assert "_implementation._broker_setup_error" not in host_bootstrap
+    assert "_implementation.configure_status_ports(" not in host_bootstrap
+    assert "status_ports={" in host_bootstrap
+    assert "def configure_host_composition(" in facade
     assert "sys.modules[__name__] = _implementation" in host_bootstrap
     facade_calls = [
         node for node in ast.walk(facade_tree) if isinstance(node, ast.Call)
