@@ -160,7 +160,7 @@ jobs:
           changed = git_paths("diff", "--name-only", "-z", "HEAD")
           changed |= git_paths("ls-files", "--others", "--exclude-standard", "-z")
           from pathlib import PurePosixPath
-          protected_prefixes = (".github/workflows/",)
+          protected_prefixes = ()
           protected_files = {
               ".github/CODEOWNERS", ".agent-request.json", ".agent-github-state.json",
               ".agent-progress.json", ".env", ".env.local",
@@ -169,6 +169,18 @@ jobs:
               "app/modules/autonomous_engineering/infrastructure/broker_setup.py",
           }
           protected_globs = (
+              ".github/workflows/autonomous-engineering-cloud.yml",
+              ".github/workflows/autonomous-codex-engineering.yml",
+              ".github/workflows/autonomous-engineering-standalone.yml",
+              ".github/workflows/tests.yml",
+              ".github/workflows/independent-module-tests.yml",
+              ".github/workflows/dependency-audit.yml",
+              ".github/workflows/browser-e2e.yml",
+              ".github/workflows/*deploy*",
+              ".github/workflows/*release*",
+              ".github/workflows/*publish*",
+              ".github/workflows/*security*",
+              ".github/workflows/*production*",
               "scripts/autonomous_engineering_*.py",
               "scripts/AutonomousStateBroker*.psm1",
               "scripts/AutonomousWindows*.psm1",
