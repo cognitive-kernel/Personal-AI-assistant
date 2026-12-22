@@ -51,18 +51,20 @@ The installed package owns the engineering task lifecycle, workspace execution, 
 A task may change any tracked product code or project configuration required by the user's request, including tests, documentation, scripts, packaging/build manifests, dependency declarations, and lockfiles. Each such change must be justified and validated. Workflow definitions, repository security/branch rules, secrets, release/deployment controls, trusted controller code, agent queue/checkpoint controls, real databases, and user data remain protected from task self-modification. Changes to those control-plane boundaries require a separate owner-authored review.
 
 
-## Model provider and execution portability
+## Model providers and cloud execution
 
-Codex model routing is provider-neutral. The default remains the optional local Ollama adapter; a hosted runner can select an OpenAI-compatible provider without probing local Ollama or runner hardware.
+The local Windows/Ollama workflow remains available as an optional execution mode. A separate GitHub-hosted workflow, .github/workflows/autonomous-engineering-cloud.yml, runs on ephemeral Ubuntu runners and does not require the user's machine, OS account, group, GPU, local Ollama service, or persistent self-hosted runner.
 
-Configure these variables in the trusted execution environment:
+The cloud workflow accepts a single engineering instruction in Persian or another language, inspects the checked-out repository, edits product source/configuration/tests/documentation, runs the project test suite, creates an isolated branch, and opens a review-only pull request. The workflow token is withheld from the Codex process; only the trusted publication step receives GitHub write permissions. Protected workflow/controller/security paths are rejected before publication. The task is not treated as merged or deployed; a repository owner reviews and merges the PR.
 
-- AUTONOMOUS_ENGINEERING_PROVIDER: provider ID; defaults to ollama-local.
-- AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: required for remote providers; remote endpoints must use HTTPS.
-- AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: responses (default) or chat, according to the provider API.
-- AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV: name of the environment variable containing the API key; defaults to OPENAI_API_KEY. Inject the secret through the runner secret manager; never commit its value.
-- AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: positive context-window size verified for the selected model.
+Provider configuration for cloud execution is stored in GitHub repository settings:
 
-The provider adapter validates endpoint syntax, rejects credentials embedded in URLs, requires HTTPS for remote endpoints, and restricts Ollama to loopback. Windows-only sandbox settings are applied only on Windows.
+- Repository Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: API key for the selected hosted model provider.
+- Repository variable AUTONOMOUS_ENGINEERING_MODEL: model identifier; can also be supplied as a workflow input.
+- Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: optional HTTPS OpenAI-compatible API base URL; defaults to https://api.openai.com/v1.
+- Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: responses or chat; defaults to responses.
+- Repository variable AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: context window supported by the selected model; the workflow input can override it.
 
-Execution limitation: this provider abstraction does not yet switch the production workflow from its current self-hosted Windows runner. Hosted execution still requires a separately reviewed controller/workflow and durable state backend. The existing trusted workflow and state-owner boundary are not silently replaced by this change.
+The provider adapter validates remote HTTPS endpoints, rejects embedded credentials, and references the API key only by environment-variable name. The API key value is injected from Actions Secrets and is never written to the repository or Codex arguments. Any OpenAI-compatible service that implements the selected Responses or Chat Completions protocol can be configured; model capability and context limits remain provider-dependent.
+
+The standalone package owns provider-neutral Codex configuration and validation. The GitHub workflow is a thin trusted controller adapter for hosted execution. The existing Ollama-based self-hosted workflow remains unchanged as the optional local mode.
