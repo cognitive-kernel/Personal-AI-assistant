@@ -164,7 +164,12 @@ jobs:
           protected_files = {
               ".github/CODEOWNERS", ".agent-request.json", ".agent-github-state.json",
               ".agent-progress.json", ".env", ".env.local",
+              "app/modules/autonomous_engineering/api/host_adapter.py",
+              "app/modules/autonomous_engineering/api/routes.py",
+              "app/modules/autonomous_engineering/domain/contracts.py",
               "app/modules/autonomous_engineering/domain/task_owner.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_provider_config.py",
               "app/modules/autonomous_engineering/infrastructure/database.py",
               "app/modules/autonomous_engineering/infrastructure/broker_setup.py",
           }
