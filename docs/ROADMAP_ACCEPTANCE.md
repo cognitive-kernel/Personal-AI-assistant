@@ -11,7 +11,6 @@
 - No database or application-code changes were made in this documentation refresh.
 
 See [the authoritative Persian project status](PROJECT_STATUS_FINAL_2026-12-21.fa.md) for completed, in-progress, and remaining work plus the Change-Based Testing policy. Historical sections below are retained as engineering history, not current status.
-See [the authoritative Persian project status](PROJECT_STATUS_FINAL_2026-12-21.fa.md) for completed, in-progress, and remaining work plus the Change-Based Testing policy. Historical sections below are retained as engineering history, not current status.
 
 ---
 
