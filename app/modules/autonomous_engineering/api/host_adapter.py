@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+from pathlib import Path
 import platform
 import re
 import shutil
@@ -244,7 +245,17 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
         inputs["model"] = model
 
     repository = _repository()
-    dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    dispatch_token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
+    if dispatch_token_file:
+        try:
+            dispatch_token = Path(dispatch_token_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="فایل توکن GitHub برای اجرای ابری قابل خواندن نیست.",
+            ) from exc
+    else:
+        dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
     if dispatch_token:
         endpoint = (
             f"https://api.github.com/repos/{repository}/actions/workflows/"
