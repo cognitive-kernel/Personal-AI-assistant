@@ -144,8 +144,17 @@ def test_task_marker_classifies_empty_report_missing_marker_and_nonterminal_mark
     assert cycle.task_marker(report) == "TASK_BLOCKED"
 
 
-def test_validate_paths_accepts_only_reviewable_project_paths():
-    cycle.validate_paths(["app/example.py", "tests/test_example.py", "docs/example.md", "scripts/example.py"])
+def test_validate_paths_accepts_project_source_tests_and_root_configuration():
+    cycle.validate_paths([
+        "app/example.py",
+        "tests/test_example.py",
+        "docs/example.md",
+        "scripts/example.py",
+        "pyproject.toml",
+        "requirements-dev.txt",
+        "package-lock.json",
+        ".env.example",
+    ])
 
 
 @pytest.mark.parametrize(
@@ -153,15 +162,64 @@ def test_validate_paths_accepts_only_reviewable_project_paths():
     [
         "../outside.py",
         ".github/workflows/autonomous-codex-engineering.yml",
+        ".github/workflows/tests.yml",
+        ".github/CODEOWNERS",
         "scripts/autonomous_engineering_cycle.py",
+        "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle.py",
+        "app/modules/autonomous_engineering/scripts/autonomous_engineering_pull_requests.py",
+        "app/modules/autonomous_engineering/infrastructure/state.py",
         "secrets/token.txt",
+        ".env",
+        "app/.env.production",
+        "data/learning.db",
+        "data/modules/chat.sqlite3",
+        "logs/agent.log",
+        "uploads/user-file.txt",
         "app/../outside.py",
         "app\\outside.py",
+        "C:/outside.py",
     ],
 )
-def test_validate_paths_rejects_protected_traversal_and_non_allowlisted_paths(path: str):
+def test_validate_paths_rejects_control_plane_data_secrets_and_traversal(path: str):
     with pytest.raises(RuntimeError):
         cycle.validate_paths([path])
+
+
+def test_prepare_commit_stages_all_validated_project_paths_as_literal_pathspecs():
+    from scripts import autonomous_engineering_cycle_workspace as workspace
+
+    paths = ["pyproject.toml", "tests/test_workflow_contract.py"]
+    commands = []
+    validated = []
+
+    def checked(command):
+        commands.append(command)
+        if "--name-only" in command:
+            return "\\0".join(paths) + "\\0"
+        if "--numstat" in command:
+            return "\\0".join(f"1\\t0\\t{path}" for path in paths) + "\\0"
+        if command[:3] == ["git", "rev-parse", "HEAD"]:
+            return "candidate-sha"
+        return ""
+
+    def validate(candidate_paths):
+        validated.append(list(candidate_paths))
+
+    result = workspace.prepare_commit(
+        7,
+        checked=checked,
+        changed_paths=lambda: paths,
+        validate_paths=validate,
+    )
+
+    assert result == "candidate-sha"
+    add_command = next(command for command in commands if command[:2] == ["git", "add"])
+    assert add_command == [
+        "git", "add", "-A", "--",
+        ":(literal)pyproject.toml",
+        ":(literal)tests/test_workflow_contract.py",
+    ]
+    assert validated == [paths, paths]
 
 
 def test_failed_local_and_github_checks_stop_at_retry_budget_and_preserve_task(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, shared_state_tmp_path: Path):
