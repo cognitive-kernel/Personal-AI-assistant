@@ -15,8 +15,12 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "self-hosted" not in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER: openai-compatible" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV: AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY" in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}" in workflow
+    secret_binding = workflow.index("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}")
+    codex_step = workflow.index("Analyze and implement the requested task")
+    review_step = workflow.index("Verify the task report")
+    assert codex_step < secret_binding < review_step
     assert "persist-credentials: false" in workflow
+    assert "autonomous_engineering_cloud_runtime.py" in workflow
 
 
 def test_cloud_codex_process_never_receives_the_github_publication_token():
