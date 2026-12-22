@@ -214,7 +214,7 @@ def validate_paths(paths: list[str], *, root: Path, allowed: tuple[str, ...], pr
         ):
             invalid.append(value)
     if invalid:
-        raise RuntimeError("Task changed protected, unsafe, or out-of-repository paths: " + repr(invalid))
+        raise RuntimeError("Task changed protected or non-allowlisted paths (including unsafe or out-of-repository paths): " + repr(invalid))
 
 
 def prepare_commit(task_index: int, *, checked, changed_paths, validate_paths) -> str:
