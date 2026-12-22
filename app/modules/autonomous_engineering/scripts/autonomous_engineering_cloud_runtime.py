@@ -90,6 +90,15 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
             if length < 0 or length > MAX_REQUEST_BYTES:
                 self._respond_error(413, b"Provider request exceeds the configured size limit.")
                 return
+            if self.command not in {"GET", "POST"}:
+                self._respond_error(405, b"Provider proxy method is not allowed.")
+                return
+            request_path = urlsplit(self.path).path
+            if (request_path == "/v1/models" and self.command != "GET") or (
+                request_path in {"/v1/responses", "/v1/chat/completions"} and self.command != "POST"
+            ):
+                self._respond_error(405, b"Provider proxy method is not allowed for this endpoint.")
+                return
             body = self.rfile.read(length) if length else None
             try:
                 target = upstream_request_url(upstream_base_url, self.path)
@@ -97,7 +106,11 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
                     name: value
                     for name, value in self.headers.items()
                     if name.casefold() not in _HOP_HEADERS
-                    and name.casefold() not in {"authorization", "api-key", "x-api-key", "content-length"}
+                    and name.casefold() != "content-length"
+                    and not any(
+                        marker in name.casefold()
+                        for marker in ("authorization", "api-key", "token", "secret", "credential")
+                    )
                 }
                 request = urllib.request.Request(
                     target,
@@ -143,8 +156,12 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
 
         do_GET = _forward
         do_POST = _forward
-        do_DELETE = _forward
-        do_OPTIONS = _forward
+
+        def do_DELETE(self) -> None:
+            self._respond_error(405, b"Provider proxy does not permit DELETE requests.")
+
+        def do_OPTIONS(self) -> None:
+            self._respond_error(405, b"Provider proxy does not permit OPTIONS requests.")
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), ProviderProxyHandler)
     server.daemon_threads = True
