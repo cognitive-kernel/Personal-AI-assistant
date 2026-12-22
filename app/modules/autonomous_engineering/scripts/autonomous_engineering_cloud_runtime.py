@@ -32,11 +32,13 @@ def build_codex_environment(
     """Return a child environment without any provider or GitHub credentials."""
     child = dict(source)
     api_key = child.pop("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY", "")
-    for name in (
-        "OPENAI_API_KEY", "CODEX_API_KEY", "GH_TOKEN", "GITHUB_TOKEN",
-        "ACTIONS_RUNTIME_TOKEN", "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
-    ):
-        child.pop(name, None)
+    for name in tuple(child):
+        upper = name.upper()
+        if (
+            any(marker in upper for marker in ("TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "API_KEY"))
+            or upper.startswith(("GITHUB_", "ACTIONS_", "GH_"))
+        ):
+            child.pop(name, None)
     child["AUTONOMOUS_ENGINEERING_PROVIDER"] = "cloud-proxy"
     child["AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL"] = local_proxy_url.rstrip("/") + "/v1"
     child["AUTONOMOUS_ENGINEERING_PROVIDER_LOCAL_PROXY"] = "true"
@@ -175,6 +177,17 @@ def main() -> int:
             f"http://{host}:{port}",
         )
         child_env["AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API"] = str(upstream_config["wire_api"])
+        agent_user = os.environ.get("AUTONOMOUS_ENGINEERING_AGENT_USER", "autonomous-agent").strip()
+        agent_home = os.environ.get("AUTONOMOUS_ENGINEERING_AGENT_HOME", "").strip()
+        if not agent_user or not agent_home or not Path(agent_home).is_dir():
+            raise SystemExit("The isolated cloud-agent user and home directory must be provisioned by the trusted workflow.")
+        if os.name != "posix" or not shutil.which("runuser"):
+            raise SystemExit("Cloud task execution requires the isolated POSIX runuser boundary.")
+        child_env["HOME"] = agent_home
+        child_env["USER"] = agent_user
+        child_env["LOGNAME"] = agent_user
+        child_env["TMPDIR"] = "/tmp"
+        child_env["TEMP"] = "/tmp"
         progress_script = ROOT / "app" / "modules" / "autonomous_engineering" / "scripts" / "autonomous_engineering_progress.py"
         command = [
             sys.executable, str(progress_script), "codex",
@@ -185,7 +198,8 @@ def main() -> int:
             "--report", args.report,
             "--timeout-seconds", str(args.timeout_seconds),
         ]
-        return subprocess.run(command, cwd=ROOT, env=child_env, check=False).returncode
+        isolated_command = ["runuser", "--preserve-environment", "--user", agent_user, "--", *command]
+        return subprocess.run(isolated_command, cwd=ROOT, env=child_env, check=False).returncode
     finally:
         server.shutdown()
         server.server_close()
