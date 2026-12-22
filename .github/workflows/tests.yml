@@ -158,6 +158,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
+      - name: Validate Autonomous Engineering workflow safety and change-scope contract
+        run: python -m pytest -q tests/test_workflow_contract.py
       - name: Validate API route and identifier contracts
         run: python -m pytest -q tests/test_api_contract_inventory.py
       - name: Test Ollama context selection, model metadata, and Codex provider config
