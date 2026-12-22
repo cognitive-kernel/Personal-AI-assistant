@@ -55,3 +55,61 @@ def test_proxy_binds_only_to_loopback():
         assert server.server_address[0] == "127.0.0.1"
     finally:
         server.server_close()
+
+
+def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch):
+    import http.client
+    import threading
+
+    from engineering_module.scripts import autonomous_engineering_cloud_runtime as runtime
+
+    captured = {}
+
+    class FakeResponse:
+        status = 200
+        headers = {"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}
+
+        def __init__(self):
+            self._chunks = [b"data: {", b"\\"ok\\":true}\\n\\n", b""]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def read(self, _size=-1):
+            return self._chunks.pop(0)
+
+    class FakeOpener:
+        def open(self, request, timeout):
+            captured["url"] = request.full_url
+            captured["authorization"] = request.get_header("Authorization")
+            captured["body"] = request.data
+            captured["timeout"] = timeout
+            return FakeResponse()
+
+    monkeypatch.setattr(runtime.urllib.request, "build_opener", lambda *_args: FakeOpener())
+    server = runtime.create_proxy_server("https://provider.example.test/v1", "provider-secret")
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        connection = http.client.HTTPConnection(*server.server_address, timeout=5)
+        connection.request(
+            "POST",
+            "/v1/responses",
+            body=b'{"stream":true}',
+            headers={"Content-Type": "application/json"},
+        )
+        response = connection.getresponse()
+        body = response.read()
+        connection.close()
+        assert response.status == 200
+        assert body == b'data: {"ok":true}\n\n'
+        assert captured["url"] == "https://provider.example.test/v1/responses"
+        assert captured["authorization"] == "Bearer provider-secret"
+        assert captured["body"] == b'{"stream":true}'
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
