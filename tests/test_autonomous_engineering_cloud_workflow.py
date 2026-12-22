@@ -41,3 +41,19 @@ def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
     assert "gh workflow run tests.yml" in workflow
     assert "gh workflow run independent-module-tests.yml" in workflow
     assert "gh workflow run dependency-audit.yml" in workflow
+
+
+def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
+    html = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    controls = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
+    routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
+    adapter = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
+    contracts = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py").read_text(encoding="utf-8")
+
+    assert 'id="send-cloud-task"' in html
+    assert "Runnerهای GitHub" in html
+    assert 'request("cloud/dispatch"' in controls
+    assert '@router.post("/cloud/dispatch", status_code=202)' in routes
+    assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
+    assert "class CloudTaskRequest" in contracts
+    assert "max_length=4000" in contracts
