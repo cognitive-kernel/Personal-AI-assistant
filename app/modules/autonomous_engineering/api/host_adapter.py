@@ -235,6 +235,13 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
     if not task or len(task) > 20000 or "\x00" in task:
         raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۲۰۰۰۰ نویسهٔ معتبر باشد.")
 
+    model = payload.model.strip()
+    if model and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}", model):
+        raise HTTPException(status_code=422, detail="شناسهٔ مدل ابری معتبر نیست.")
+    inputs = {"task": task}
+    if model:
+        inputs["model"] = model
+
     repository = _repository()
     dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
     if dispatch_token:
@@ -245,7 +252,7 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
         request = urllib.request.Request(
             endpoint,
             data=json.dumps(
-                {"ref": "main", "inputs": {"task": task}},
+                {"ref": "main", "inputs": inputs},
                 ensure_ascii=False,
             ).encode("utf-8"),
             headers={
@@ -287,7 +294,7 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
         ]
         result = _run(
             command, timeout=30,
-            input_text=json.dumps({"task": task}, ensure_ascii=False),
+            input_text=json.dumps(inputs, ensure_ascii=False),
         )
         if not result or result.returncode != 0:
             detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
