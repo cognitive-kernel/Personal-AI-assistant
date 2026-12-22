@@ -17,6 +17,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ..contracts import (
     CancelRequest,
     ClearEngineeringQueueRequest,
+    CloudTaskRequest,
     CORRELATION_ID_PATTERN,
     EngineeringSettings,
     ManualTaskRequest,
@@ -159,6 +160,12 @@ def build_autonomous_engineering_router(
         )
 
     exports["dispatch_autonomous_engineering"] = dispatch_autonomous_engineering
+
+    @router.post("/cloud/dispatch", status_code=202)
+    def dispatch_autonomous_engineering_cloud(payload: CloudTaskRequest) -> dict[str, Any]:
+        return resolve_dependency("_dispatch_cloud_task")(payload)
+
+    exports["dispatch_autonomous_engineering_cloud"] = dispatch_autonomous_engineering_cloud
 
     @router.post("/tasks/clear", status_code=202)
     def clear_autonomous_engineering_queue(
