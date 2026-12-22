@@ -170,6 +170,11 @@ jobs:
               "app/modules/autonomous_engineering/domain/task_owner.py",
               "app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py",
               "app/modules/autonomous_engineering/scripts/autonomous_engineering_provider_config.py",
+              "app/modules/autonomous_engineering/tests/test_autonomous_engineering_cloud_runtime.py",
+              "app/modules/autonomous_engineering/tests/test_autonomous_engineering_provider_config.py",
+              "app/modules/autonomous_engineering/tests/test_autonomous_engineering_codex_config.py",
+              "tests/test_autonomous_engineering_cloud_workflow.py",
+              "tests/test_workflow_contract.py",
               "app/modules/autonomous_engineering/infrastructure/database.py",
               "app/modules/autonomous_engineering/infrastructure/broker_setup.py",
           }
