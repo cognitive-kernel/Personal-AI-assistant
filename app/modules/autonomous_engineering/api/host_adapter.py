@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+import json
 import logging
+import os
 import platform
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.request  # compatibility alias used by existing diagnostics tests
 import uuid
 from typing import Any
