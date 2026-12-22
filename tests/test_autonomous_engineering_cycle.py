@@ -195,6 +195,26 @@ def test_validate_paths_rejects_control_plane_data_secrets_and_traversal(path: s
         cycle.validate_paths([path])
 
 
+def test_validate_paths_rejects_symlink_parent_to_protected_path(tmp_path: Path):
+    from scripts import autonomous_engineering_cycle_workspace as workspace
+
+    protected_directory = tmp_path / ".github" / "workflows"
+    protected_directory.mkdir(parents=True)
+    alias = tmp_path / "ordinary"
+    try:
+        alias.symlink_to(protected_directory, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"Directory symlinks are unavailable in this environment: {exc}")
+
+    with pytest.raises(RuntimeError):
+        workspace.validate_paths(
+            ["ordinary/tests.yml"],
+            root=tmp_path,
+            allowed=("",),
+            protected={".github/workflows/**"},
+        )
+
+
 def test_prepare_commit_stages_all_validated_project_paths_as_literal_pathspecs():
     from scripts import autonomous_engineering_cycle_workspace as workspace
 
