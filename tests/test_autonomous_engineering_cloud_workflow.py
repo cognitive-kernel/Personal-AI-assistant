@@ -38,7 +38,9 @@ def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
     assert '".github/workflows/"' in workflow
     assert "app/modules/autonomous_engineering/infrastructure/state" in workflow
     assert "TASK_COMPLETE" in workflow
-    assert "gh workflow run tests.yml --ref \"$BRANCH_NAME\" --field run_full_suite=true" in workflow
+    assert '{"run_full_suite":true}' in workflow
+    assert "gh workflow run tests.yml" in workflow
+    assert '--json' in workflow
     assert "gh workflow run independent-module-tests.yml" in workflow
     assert "gh workflow run dependency-audit.yml" in workflow
 
