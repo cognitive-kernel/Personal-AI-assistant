@@ -107,16 +107,26 @@ def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch
             "POST",
             "/v1/responses",
             body=b'{"stream":true}',
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "X-Api-Key": "caller-key-must-not-forward",
+                "X-Auth-Token": "caller-token-must-not-forward",
+            },
         )
         response = connection.getresponse()
         body = response.read()
-        connection.close()
         assert response.status == 200
+        connection.request("DELETE", "/v1/responses")
+        rejected = connection.getresponse()
+        assert rejected.status == 405
+        rejected.read()
+        connection.close()
         assert body == b'data: {"ok":true}\n\n'
         assert captured["url"] == "https://provider.example.test/v1/responses"
         assert captured["authorization"] == "Bearer provider-secret"
         assert captured["body"] == b'{"stream":true}'
+        assert "X-api-key" not in captured
+        assert "X-auth-token" not in captured
     finally:
         server.shutdown()
         server.server_close()
