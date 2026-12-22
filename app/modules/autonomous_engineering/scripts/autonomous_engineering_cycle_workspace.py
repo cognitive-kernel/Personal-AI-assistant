@@ -189,18 +189,28 @@ def _is_protected_path(value: str, protected: set[str]) -> bool:
     return False
 
 
+def _has_symlink_component(root: Path, relative_path: Path) -> bool:
+    current = root
+    for part in relative_path.parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
 def validate_paths(paths: list[str], *, root: Path, allowed: tuple[str, ...], protected: set[str]) -> None:
     invalid = []
     root_resolved = root.resolve()
     for value in paths:
         path = Path(value)
+        candidate = root_resolved / path
         if (
             not value or value.startswith("/") or PureWindowsPath(value).is_absolute()
             or "\\" in value or ":" in value
             or any(part in {"", ".", "..", ".git"} for part in value.split("/"))
             or not value.startswith(allowed) or _is_protected_path(value, protected)
-            or path.is_symlink()
-            or not (root / path).resolve().is_relative_to(root_resolved)
+            or _has_symlink_component(root_resolved, path)
+            or not candidate.resolve().is_relative_to(root_resolved)
         ):
             invalid.append(value)
     if invalid:
