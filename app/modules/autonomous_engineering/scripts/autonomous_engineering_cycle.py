@@ -110,15 +110,36 @@ except ImportError:  # Direct execution from this module's scripts directory.
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
 CHECKPOINT_SCRIPT = Path(__file__).resolve().with_name("autonomous_engineering_checkpoint.py")
-ALLOWED = ("app/", "tests/", "docs/", "scripts/")
+# All repository files are eligible by default; the workspace validator rejects
+# runtime data, secrets, generated artifacts, deployment controls, and the trusted
+# Autonomous Engineering control plane before any file can be staged.
+ALLOWED = ("",)
 RUNTIME_FILES = {".agent-request.json", ".agent-github-state.json", ".agent-progress.json"}
 PROTECTED = {
-    ".github/workflows/autonomous-codex-engineering.yml",
+    ".github/workflows/**",
+    ".github/CODEOWNERS",
     "scripts/autonomous_engineering_cycle.py",
     "scripts/autonomous_engineering_cycle_workspace.py",
     "scripts/autonomous_engineering_progress.py",
     "scripts/autonomous_engineering_checkpoint.py",
     "scripts/autonomous_engineering_pending_task.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle*.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_progress.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_checkpoint.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_pending_task.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_github.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_pull_requests.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_pending_pr_*.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_codex_config.py",
+    "app/modules/autonomous_engineering/scripts/autonomous_engineering_command_runner.py",
+    "app/modules/autonomous_engineering/domain/task_owner.py",
+    "app/modules/autonomous_engineering/infrastructure/state*.py",
+    "app/modules/autonomous_engineering/infrastructure/native_*.py",
+    "app/modules/autonomous_engineering/infrastructure/database.py",
+    "app/modules/autonomous_engineering/infrastructure/execution_lock.py",
+    "app/modules/autonomous_engineering/scripts/windows/AutonomousStateBroker*.psm1",
+    "app/modules/autonomous_engineering/scripts/windows/AutonomousStateBrokerService.cs",
+    "app/modules/autonomous_engineering/scripts/windows/ensure_autonomous_state_broker.ps1",
     "app/modules/autonomous_engineering/scripts/windows/persist_autonomous_manual_task.ps1",
 }
 MARKERS = re.compile(r"(?im)^\s*(?:[-*]\s*)?(?:`{1,3}\s*)?(TASK_COMPLETE|QUEUE_EMPTY|TASK_BLOCKED|TASK_CONTINUE)(?:\s*`{1,3})?[.!]?\s*$")
