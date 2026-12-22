@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "Engineering instruction in Persian or any supported language (maximum 4000 characters)"
+        description: "Engineering instruction in Persian or any supported language (maximum 20000 characters)"
         required: true
         type: string
       model:
@@ -86,8 +86,8 @@ jobs:
           wire_api = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", "")
           context = os.environ.get("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH", "")
 
-          if not task.strip() or len(task) > 4000 or "\x00" in task:
-              raise SystemExit("Task must contain 1-4000 non-NUL characters.")
+          if not task.strip() or len(task) > 20000 or "\x00" in task:
+              raise SystemExit("Task must contain 1-20000 non-NUL characters.")
           if not model or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}", model):
               raise SystemExit("Set a valid model ID through the workflow input or AUTONOMOUS_ENGINEERING_MODEL.")
           parsed = urlsplit(base_url)
