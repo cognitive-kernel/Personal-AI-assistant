@@ -254,6 +254,11 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
                 status_code=503,
                 detail="فایل توکن GitHub برای اجرای ابری قابل خواندن نیست.",
             ) from exc
+        if not dispatch_token:
+            raise HTTPException(
+                status_code=503,
+                detail="فایل توکن GitHub برای اجرای ابری خالی است.",
+            )
     else:
         dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
     if dispatch_token:
