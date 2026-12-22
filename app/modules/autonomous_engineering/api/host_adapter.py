@@ -18,6 +18,7 @@ from fastapi.routing import APIRoute
 from ..contracts import (
     CancelRequest,
     ClearEngineeringQueueRequest,
+    CloudTaskRequest,
     CODEX_CONTEXT_VARIANT_PATTERN as _CODEX_CONTEXT_VARIANT_PATTERN,
     CORRELATION_ID_PATTERN as _CORRELATION_ID_PATTERN,
     EngineeringSettings,
@@ -116,6 +117,7 @@ def _storage_and_pending_work_status() -> dict[str, Any]:
 
 _DEFAULT_REPOSITORY = "cognitive-kernel/Personal-AI-assistant"
 _WORKFLOW = "autonomous-codex-engineering.yml"
+_CLOUD_WORKFLOW = "autonomous-engineering-cloud.yml"
 _DEFAULT_INTERVAL_HOURS = 24
 _ALLOWED_INTERVAL_HOURS = {1, 2, 4, 6, 12, 24}
 def _is_codex_context_variant(model: str) -> bool:
@@ -222,6 +224,32 @@ def _dispatch_with_admission(payload: ManualTaskRequest | None, *, correlation_i
 
 def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
     return _control.set_pause(gh, paused, _run=_run, _repository=_repository)
+
+
+def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
+    """Dispatch one Persian or multilingual task to a hosted GitHub runner."""
+    task = payload.task.strip()
+    if not task or len(task) > 4000 or "\x00" in task:
+        raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۴۰۰۰ نویسهٔ معتبر باشد.")
+    gh = _authenticated_gh()
+    command = [
+        gh, "workflow", "run", _CLOUD_WORKFLOW,
+        "--repo", _repository(),
+        "--ref", "main",
+        "--field", f"task={task}",
+    ]
+    result = _run(command, timeout=30)
+    if not result or result.returncode != 0:
+        detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
+        if result and result.stderr:
+            detail += " " + _sanitize_workflow_log(result.stderr[:1200])
+        raise HTTPException(status_code=502, detail=detail)
+    return {
+        "accepted": True,
+        "workflow": _CLOUD_WORKFLOW,
+        "execution": "github-hosted",
+        "message": "وظیفه به Runner ابری GitHub ارسال شد؛ برای مشاهدهٔ اجرا و Pull Request به Actions → Autonomous Engineering Cloud مراجعه کنید.",
+    }
 
 
 def _dispatch_autonomous_engineering_locked(
