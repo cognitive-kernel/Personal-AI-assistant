@@ -930,7 +930,9 @@ jobs:
 
           Protected control-plane paths are immutable to the Codex task: .github/workflows/,
           .github/CODEOWNERS, .agent-request.json, .agent-github-state.json, .agent-progress.json,
-          the root scripts/autonomous_engineering_* controller shims, and the package-owned
+          scripts/autonomous_engineering_cycle.py, scripts/autonomous_engineering_cycle_workspace.py,
+          scripts/autonomous_engineering_progress.py, scripts/autonomous_engineering_checkpoint.py,
+          scripts/autonomous_engineering_pending_task.py, and the package-owned
           app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle*.py,
           autonomous_engineering_progress.py, autonomous_engineering_checkpoint.py,
           autonomous_engineering_pending_task.py, autonomous_engineering_github.py,
@@ -941,9 +943,9 @@ jobs:
           app/modules/autonomous_engineering/infrastructure/native_*.py,
           app/modules/autonomous_engineering/infrastructure/database.py,
           and the Windows State Broker service/ACL provisioning scripts. Credentials, secrets,
-          real databases, user data, release/deployment controls, generated artifacts, logs, and
-          temporary files are also protected. Changes to control-plane/security/publication code
-          require a separate owner-authored change and review.
+          .env files other than .env.example, real databases, user data, release/deployment controls,
+          generated artifacts, logs, and temporary files are also protected. Changes to
+          control-plane/security/publication code require a separate owner-authored change and review.
 
           At the end of this single task, the final report MUST end with exactly one machine-readable marker:
           TASK_COMPLETE when the selected task and its required tests/documentation are complete;
