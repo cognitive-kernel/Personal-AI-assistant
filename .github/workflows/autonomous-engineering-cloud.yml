@@ -36,6 +36,7 @@ jobs:
       actions: write
     env:
       GH_REPO: ${{ github.repository }}
+      BASE_SHA: ${{ github.sha }}
       TASK_INPUT: ${{ inputs.task }}
       MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || '' }}
       CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
@@ -156,6 +157,32 @@ jobs:
         run: |
           sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
 
+      - name: Restore trusted Git metadata before reviewing the agent workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d .git && test ! -L .git
+          test ! -L .git/config
+          actual_head="$(git rev-parse HEAD)"
+          if [[ "$actual_head" != "$BASE_SHA" ]]; then
+            echo "The agent changed the checked-out base commit; refusing publication." >&2
+            exit 1
+          fi
+          rm -rf .git/hooks
+          install -d -m 755 .git/hooks
+          cat > .git/config <<EOF
+          [core]
+            repositoryformatversion = 0
+            filemode = true
+            bare = false
+            logallrefupdates = true
+          [remote "origin"]
+            url = https://github.com/$GH_REPO.git
+            fetch = +refs/heads/*:refs/remotes/origin/*
+          EOF
+          rm -f .git/objects/info/alternates .git/info/grafts
+          git read-tree "$BASE_SHA"
+
       - name: Verify the task report and enforce protected-path boundaries
         id: review
         env:
@@ -177,7 +204,7 @@ jobs:
               result = subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE)
               return {item.decode("utf-8", "surrogateescape") for item in result.stdout.split(b"\0") if item}
 
-          changed = git_paths("diff", "--name-only", "-z", "HEAD")
+          changed = git_paths("diff", "--name-only", "-z", os.environ["BASE_SHA"])
           changed |= git_paths("ls-files", "--others", "--exclude-standard", "-z")
           from pathlib import PurePosixPath
           protected_prefixes = ()
@@ -263,6 +290,22 @@ jobs:
           BRANCH_NAME: autonomous-engineering/cloud-${{ github.run_id }}
         run: |
           set -euo pipefail
+          test -d .git && test ! -L .git
+          test ! -L .git/config
+          rm -rf .git/hooks
+          install -d -m 755 .git/hooks
+          cat > .git/config <<EOF
+          [core]
+            repositoryformatversion = 0
+            filemode = true
+            bare = false
+            logallrefupdates = true
+          [remote "origin"]
+            url = https://github.com/$GH_REPO.git
+            fetch = +refs/heads/*:refs/remotes/origin/*
+          EOF
+          rm -f .git/objects/info/alternates .git/info/grafts
+          git read-tree "$BASE_SHA"
           git switch -c "$BRANCH_NAME"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -272,7 +315,7 @@ jobs:
             echo "No changes are available to publish." >&2
             exit 1
           fi
-          git commit -m "Autonomous Engineering: cloud task $GITHUB_RUN_ID"
+          git -c core.hooksPath=/dev/null commit -m "Autonomous Engineering: cloud task $GITHUB_RUN_ID"
           echo "branch=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
@@ -285,8 +328,8 @@ jobs:
           TEST_OUTCOME: ${{ steps.tests.outcome }}
         run: |
           set -euo pipefail
-          gh auth setup-git
-          git push --set-upstream origin "$BRANCH_NAME"
+          gh auth setup-git --hostname github.com
+          git -c core.hooksPath=/dev/null push --set-upstream "https://github.com/$GH_REPO.git" "$BRANCH_NAME"
           body="$RUNNER_TEMP/autonomous-engineering-pr-body.md"
           {
             echo "## Autonomous Engineering cloud task"
