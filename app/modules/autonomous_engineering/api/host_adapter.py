@@ -349,6 +349,35 @@ _setup_broker = None
 _broker_setup_error = None
 
 
+def configure_host_composition(
+    *,
+    setup_broker,
+    broker_setup_error: type[BaseException],
+    status_ports: dict[str, Any],
+):
+    """Compose Host-owned providers through the module's public integration API.
+
+    The Host may supply infrastructure and status adapters, but must not mutate
+    private module globals or depend on the module's internal implementation.
+    """
+    global _setup_broker, _broker_setup_error
+    if not callable(setup_broker):
+        raise TypeError("setup_broker must be callable.")
+    if not isinstance(broker_setup_error, type) or not issubclass(
+        broker_setup_error, BaseException
+    ):
+        raise TypeError("broker_setup_error must be an exception type.")
+    if not isinstance(status_ports, dict):
+        raise TypeError("status_ports must be a mapping of named callables.")
+    if any(not isinstance(name, str) or not callable(port) for name, port in status_ports.items()):
+        raise TypeError("Every Host status port must have a string name and callable provider.")
+
+    configure_status_ports(**status_ports)
+    _setup_broker = setup_broker
+    _broker_setup_error = broker_setup_error
+    return configure_router()
+
+
 def configure_router():
     """Mount the module API with Host-owned capabilities injected at composition time."""
     global router, _ROUTE_HANDLER_EXPORTS

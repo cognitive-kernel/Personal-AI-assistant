@@ -673,7 +673,12 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
     facade_tree = ast.parse(facade, filename=str(facade_path))
     routes_tree = ast.parse(routes_source, filename=str(routes_path))
 
-    assert "_implementation.configure_router()" in host_bootstrap
+    assert "_implementation.configure_host_composition(" in host_bootstrap
+    assert "_implementation._setup_broker" not in host_bootstrap
+    assert "_implementation._broker_setup_error" not in host_bootstrap
+    assert "_implementation.configure_status_ports(" not in host_bootstrap
+    assert "status_ports={" in host_bootstrap
+    assert "def configure_host_composition(" in facade
     assert "sys.modules[__name__] = _implementation" in host_bootstrap
     facade_calls = [
         node for node in ast.walk(facade_tree) if isinstance(node, ast.Call)
@@ -746,3 +751,55 @@ def test_facade_composes_and_exports_the_complete_route_table_without_reverse_im
         if isinstance(node, ast.ImportFrom) and node.module:
             assert node.module != "app.autonomous_engineering"
             assert not node.module.endswith(".autonomous_engineering")
+
+
+
+def test_host_composition_uses_only_the_public_module_integration_boundary(monkeypatch):
+    from app.modules.autonomous_engineering.api import host_adapter
+
+    calls = []
+    expected_router = object()
+
+    class BrokerSetupError(RuntimeError):
+        pass
+
+    setup_broker = lambda: {"ready": True}
+    status_ports = {"codex_status": lambda: {"available": True}}
+    monkeypatch.setattr(host_adapter, "_setup_broker", None)
+    monkeypatch.setattr(host_adapter, "_broker_setup_error", None)
+    monkeypatch.setattr(
+        host_adapter,
+        "configure_status_ports",
+        lambda **ports: calls.append(("status_ports", ports)),
+    )
+    monkeypatch.setattr(host_adapter, "configure_router", lambda: expected_router)
+
+    result = host_adapter.configure_host_composition(
+        setup_broker=setup_broker,
+        broker_setup_error=BrokerSetupError,
+        status_ports=status_ports,
+    )
+
+    assert result is expected_router
+    assert host_adapter._setup_broker is setup_broker
+    assert host_adapter._broker_setup_error is BrokerSetupError
+    assert calls == [("status_ports", status_ports)]
+
+    with pytest.raises(TypeError, match="setup_broker must be callable"):
+        host_adapter.configure_host_composition(
+            setup_broker=None,
+            broker_setup_error=BrokerSetupError,
+            status_ports=status_ports,
+        )
+    with pytest.raises(TypeError, match="broker_setup_error must be an exception type"):
+        host_adapter.configure_host_composition(
+            setup_broker=setup_broker,
+            broker_setup_error=object,
+            status_ports=status_ports,
+        )
+    with pytest.raises(TypeError, match="status_ports must be a mapping"):
+        host_adapter.configure_host_composition(
+            setup_broker=setup_broker,
+            broker_setup_error=BrokerSetupError,
+            status_ports=None,
+        )

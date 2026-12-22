@@ -563,7 +563,11 @@ def test_autonomous_engineering_host_router_is_a_thin_module_bootstrap():
         isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
         for node in tree.body
     )
-    assert "_implementation.configure_router()" in wrapper
+    assert "_implementation.configure_host_composition(" in wrapper
+    assert "_implementation._setup_broker" not in wrapper
+    assert "_implementation._broker_setup_error" not in wrapper
+    assert "_implementation.configure_status_ports(" not in wrapper
+    assert "status_ports={" in wrapper
     assert "app.modules.autonomous_engineering.api" in wrapper
     assert "from .security import require_loopback_client" in module
     assert "loopback_dependency=require_loopback_client" in module

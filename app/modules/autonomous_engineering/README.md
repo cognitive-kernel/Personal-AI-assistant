@@ -28,7 +28,7 @@ The package owns its SQLite path through `AUTONOMOUS_ENGINEERING_DB_PATH` (defau
 
 ## Optional HTTP API
 
-Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.build_autonomous_engineering_router`. The route factory receives a dependency resolver, authentication, status providers, and broker-setup ports explicitly; the package does not import the Host facade or broker implementation.
+Install `python -m pip install '.[http]'` to use `engineering_module.api.routes.build_autonomous_engineering_router`. The route factory receives a dependency resolver, authentication, status providers, and broker-setup ports explicitly; the package does not import the Host facade or broker implementation. The Host bootstrap supplies its broker and diagnostic providers through `engineering_module.api.host_adapter.configure_host_composition`; it must not mutate private module globals.
 
 ## Tests
 
