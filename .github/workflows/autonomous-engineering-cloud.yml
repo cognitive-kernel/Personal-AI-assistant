@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: autonomous-engineering-cloud-${{ github.repository }}
+  group: autonomous-local-engineering-${{ github.repository }}
   cancel-in-progress: false
 
 jobs:
