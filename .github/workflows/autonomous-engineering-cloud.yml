@@ -43,6 +43,9 @@ jobs:
       AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL || 'https://api.openai.com/v1' }}
       AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API || 'responses' }}
       AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
+      AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent
+      AUTONOMOUS_ENGINEERING_AGENT_HOME: /tmp/autonomous-engineering-agent-home-${{ github.run_id }}
+      AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-${{ github.run_id }}
 
     steps:
       - name: Check out the selected base branch without exposing a write token
@@ -117,10 +120,22 @@ jobs:
 
           Begin by checking the repository status and reading the relevant project guidance. Then inspect and implement the requested task.
           """
-          target = Path(os.environ["RUNNER_TEMP"]) / "autonomous-engineering-cloud-prompt.md"
+          target = Path("/tmp") / f"autonomous-engineering-cloud-prompt-{os.environ['GITHUB_RUN_ID']}.md"
           target.write_text(prompt, encoding="utf-8")
+          target.chmod(0o644)
           print(f"Prepared a multilingual engineering prompt ({len(task)} user characters).")
           PY
+
+      - name: Provision an unprivileged workspace identity for the coding agent
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo useradd --system --user-group --create-home \
+            --home-dir "$AUTONOMOUS_ENGINEERING_AGENT_HOME" \
+            --shell /usr/sbin/nologin "$AUTONOMOUS_ENGINEERING_AGENT_USER"
+          sudo install -d -o "$AUTONOMOUS_ENGINEERING_AGENT_USER" -g "$AUTONOMOUS_ENGINEERING_AGENT_USER" -m 700 "$AUTONOMOUS_ENGINEERING_PROGRESS_DIR"
+          sudo chown -R "$AUTONOMOUS_ENGINEERING_AGENT_USER:$AUTONOMOUS_ENGINEERING_AGENT_USER" "$GITHUB_WORKSPACE"
+          sudo chmod 755 "$GITHUB_WORKSPACE"
 
       - name: Analyze and implement the requested task with the selected cloud model
         id: codex
@@ -132,14 +147,20 @@ jobs:
             --run-id "$GITHUB_RUN_ID" \
             --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --model "$MODEL" \
-            --prompt "$RUNNER_TEMP/autonomous-engineering-cloud-prompt.md" \
-            --report "$RUNNER_TEMP/autonomous-engineering-cloud-report.md" \
+            --prompt "/tmp/autonomous-engineering-cloud-prompt-$GITHUB_RUN_ID.md" \
+            --report "/tmp/autonomous-engineering-cloud-report-$GITHUB_RUN_ID.md" \
             --timeout-seconds 4800
+
+      - name: Restore trusted runner ownership of the workspace
+        if: always()
+        shell: bash
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" "$GITHUB_WORKSPACE"
 
       - name: Verify the task report and enforce protected-path boundaries
         id: review
         env:
-          REPORT_PATH: ${{ runner.temp }}/autonomous-engineering-cloud-report.md
+          REPORT_PATH: /tmp/autonomous-engineering-cloud-report-${{ github.run_id }}.md
         run: |
           python - <<'PY'
           import os
