@@ -163,19 +163,43 @@ jobs:
 
           changed = git_paths("diff", "--name-only", "-z", "HEAD")
           changed |= git_paths("ls-files", "--others", "--exclude-standard", "-z")
-          protected_prefixes = (
-              ".github/workflows/",
-              "app/modules/autonomous_engineering/scripts/",
-              "app/modules/autonomous_engineering/infrastructure/",
-          )
+          from pathlib import PurePosixPath
+          protected_prefixes = (".github/workflows/",)
           protected_files = {
               ".github/CODEOWNERS", ".agent-request.json", ".agent-github-state.json",
               ".agent-progress.json", ".env", ".env.local",
+              "app/modules/autonomous_engineering/domain/task_owner.py",
+              "app/modules/autonomous_engineering/infrastructure/database.py",
+              "app/modules/autonomous_engineering/infrastructure/broker_setup.py",
           }
+          protected_globs = (
+              "scripts/autonomous_engineering_*.py",
+              "scripts/AutonomousStateBroker*.psm1",
+              "scripts/AutonomousWindows*.psm1",
+              "scripts/ensure_autonomous_state_broker*",
+              "scripts/configure_autonomous_engineering_progress.ps1",
+              "scripts/provision_autonomous_runner.ps1",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_checkpoint*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_progress.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_pending_task*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_pending_pr*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_github.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_pull_requests.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_codex_*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_command_runner.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_pr_*.py",
+              "app/modules/autonomous_engineering/scripts/autonomous_engineering_retry_policy.py",
+              "app/modules/autonomous_engineering/infrastructure/state*.py",
+              "app/modules/autonomous_engineering/infrastructure/native_*.py",
+              "app/modules/autonomous_engineering/scripts/windows/*.ps1",
+              "app/modules/autonomous_engineering/scripts/windows/*.psm1",
+          )
           forbidden = sorted(
               path for path in changed
               if path.startswith(protected_prefixes)
               or path in protected_files
+              or any(PurePosixPath(path).match(pattern) for pattern in protected_globs)
               or Path(path).name.startswith(".env")
               or Path(path).suffix.casefold() in {".pem", ".key", ".p12", ".pfx"}
           )
