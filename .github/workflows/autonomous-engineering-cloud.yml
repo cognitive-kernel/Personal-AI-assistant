@@ -40,8 +40,6 @@ jobs:
       MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || '' }}
       CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
       AUTONOMOUS_ENGINEERING_PROVIDER: openai-compatible
-      AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV: AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY
-      AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
       AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL || 'https://api.openai.com/v1' }}
       AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API || 'responses' }}
       AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
@@ -84,7 +82,6 @@ jobs:
 
           task = os.environ.get("TASK_INPUT", "")
           model = os.environ.get("MODEL", "").strip()
-          api_key = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY", "")
           base_url = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL", "")
           wire_api = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", "")
           context = os.environ.get("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH", "")
@@ -93,8 +90,6 @@ jobs:
               raise SystemExit("Task must contain 1-4000 non-NUL characters.")
           if not model or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}", model):
               raise SystemExit("Set a valid model ID through the workflow input or AUTONOMOUS_ENGINEERING_MODEL.")
-          if not api_key:
-              raise SystemExit("Add the provider API key as the repository Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY.")
           parsed = urlsplit(base_url)
           if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
               raise SystemExit("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL must be an HTTPS URL without embedded credentials, query, or fragment.")
@@ -131,8 +126,9 @@ jobs:
         id: codex
         env:
           AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-${{ github.run_id }}
+          AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
         run: |
-          python app/modules/autonomous_engineering/scripts/autonomous_engineering_progress.py codex \
+          python app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py \
             --run-id "$GITHUB_RUN_ID" \
             --run-attempt "$GITHUB_RUN_ATTEMPT" \
             --model "$MODEL" \
