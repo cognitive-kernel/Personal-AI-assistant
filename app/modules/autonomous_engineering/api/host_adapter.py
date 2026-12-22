@@ -228,30 +228,77 @@ def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
 
 
 def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
-    """Dispatch one Persian or multilingual task to a hosted GitHub runner."""
+    """Dispatch a multilingual task using an app token or the existing GitHub CLI."""
     task = payload.task.strip()
     if not task or len(task) > 4000 or "\x00" in task:
         raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۴۰۰۰ نویسهٔ معتبر باشد.")
-    gh = _authenticated_gh()
-    command = [
-        gh, "workflow", "run", _CLOUD_WORKFLOW,
-        "--repo", _repository(),
-        "--ref", "main",
-        "--json",
-    ]
-    result = _run(
-        command, timeout=30,
-        input_text=json.dumps({"task": task}, ensure_ascii=False),
-    )
-    if not result or result.returncode != 0:
-        detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
-        if result and result.stderr:
-            detail += " " + _sanitize_workflow_log(result.stderr[:1200])
-        raise HTTPException(status_code=502, detail=detail)
+
+    repository = _repository()
+    dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    if dispatch_token:
+        endpoint = (
+            f"https://api.github.com/repos/{repository}/actions/workflows/"
+            f"{_CLOUD_WORKFLOW}/dispatches"
+        )
+        request = urllib.request.Request(
+            endpoint,
+            data=json.dumps(
+                {"ref": "main", "inputs": {"task": task}},
+                ensure_ascii=False,
+            ).encode("utf-8"),
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {dispatch_token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+                "User-Agent": "Personal-AI-Assistant-Autonomous-Engineering",
+            },
+            method="POST",
+        )
+        try:
+            opener = urllib.request.build_opener(_NoRedirectHandler())
+            with opener.open(request, timeout=30) as response:
+                if response.status not in {200, 201, 204}:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="GitHub درخواست اجرای ابری را نپذیرفت.",
+                    )
+        except urllib.error.HTTPError as exc:
+            detail = _sanitize_workflow_log(exc.read(1200).decode("utf-8", "replace"))
+            raise HTTPException(
+                status_code=502,
+                detail="ارسال وظیفه به Workflow ابری GitHub ناموفق بود. " + detail,
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="ارتباط با GitHub برای شروع اجرای ابری برقرار نشد.",
+            ) from exc
+        dispatch_method = "github-app-token"
+    else:
+        gh = _authenticated_gh()
+        command = [
+            gh, "workflow", "run", _CLOUD_WORKFLOW,
+            "--repo", repository,
+            "--ref", "main",
+            "--json",
+        ]
+        result = _run(
+            command, timeout=30,
+            input_text=json.dumps({"task": task}, ensure_ascii=False),
+        )
+        if not result or result.returncode != 0:
+            detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
+            if result and result.stderr:
+                detail += " " + _sanitize_workflow_log(result.stderr[:1200])
+            raise HTTPException(status_code=502, detail=detail)
+        dispatch_method = "github-cli"
+
     return {
         "accepted": True,
         "workflow": _CLOUD_WORKFLOW,
         "execution": "github-hosted",
+        "dispatch_method": dispatch_method,
         "message": "وظیفه به Runner ابری GitHub ارسال شد؛ برای مشاهدهٔ اجرا و Pull Request به Actions → Autonomous Engineering Cloud مراجعه کنید.",
     }
 
