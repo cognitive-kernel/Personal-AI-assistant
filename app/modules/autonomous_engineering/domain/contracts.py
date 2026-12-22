@@ -45,7 +45,7 @@ class ManualTaskRequest(BaseModel):
 
 
 class CloudTaskRequest(BaseModel):
-    task: StrictStr = Field(min_length=1, max_length=4000)
+    task: StrictStr = Field(min_length=1, max_length=20000)
 
 
 class ClearEngineeringQueueRequest(BaseModel):
