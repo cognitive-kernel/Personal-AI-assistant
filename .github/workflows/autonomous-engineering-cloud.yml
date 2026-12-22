@@ -140,7 +140,6 @@ jobs:
       - name: Analyze and implement the requested task with the selected cloud model
         id: codex
         env:
-          AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-${{ github.run_id }}
           AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
         run: |
           python app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py \
