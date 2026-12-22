@@ -77,12 +77,12 @@ def _verified_codex_context_window() -> int:
     except ValueError:
         raise ValueError("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH must be an integer.") from None
     if context_window <= 0:
-        raise ValueError("Codex context window must be a positive integer selected by the verified Ollama preflight.")
+        raise ValueError("Codex context window must be a positive integer selected for the configured provider model.")
     return context_window
 
 
 def write_codex_model_catalog(model: str, context_window: int | None = None) -> Path:
-    """Provide Codex metadata using the exact context selected and verified by Ollama."""
+    """Provide Codex metadata using the exact context selected and verified for the configured provider."""
     if context_window is None:
         context_window = _verified_codex_context_window()
     if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window <= 0:
@@ -120,7 +120,10 @@ def write_codex_model_catalog(model: str, context_window: int | None = None) -> 
 
 
 def codex_arguments(model: str, report: str) -> list[str]:
-    from .autonomous_engineering_provider_config import resolve_provider_environment
+    try:
+        from .autonomous_engineering_provider_config import resolve_provider_environment
+    except ImportError:
+        from autonomous_engineering_provider_config import resolve_provider_environment
     provider_config = resolve_provider_environment()
     provider = str(provider_config["provider"])
     # Windows sandbox configuration is optional and is never required on Linux.
@@ -168,8 +171,6 @@ def codex_arguments(model: str, report: str) -> list[str]:
             "sandbox_workspace_write.exclude_slash_tmp=true",
             f"windows.sandbox={json.dumps(backend)}",
         ])
-    if provider_config["requires_auth"]:
-        config_overrides.append(f'windows.sandbox="{backend}"')
     if provider_config["requires_auth"]:
         config_overrides.append(
             f"model_providers.{provider}.env_key={json.dumps(str(provider_config['api_key_env']))}"
