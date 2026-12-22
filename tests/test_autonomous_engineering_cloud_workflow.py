@@ -56,8 +56,10 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     contracts = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py").read_text(encoding="utf-8")
 
     assert 'id="send-cloud-task"' in html
+    assert 'id="cloud-model"' in html
     assert "Runnerهای GitHub" in html
     assert 'request("cloud/dispatch"' in controls
+    assert "JSON.stringify({task, model})" in controls
     assert '@router.post("/cloud/dispatch", status_code=202)' in routes
     assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
     assert '"--json"' in adapter
