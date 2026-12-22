@@ -60,7 +60,7 @@ The cloud workflow accepts a single engineering instruction in Persian or anothe
 Provider configuration for cloud execution is stored in GitHub repository settings:
 
 - Repository Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: API key for the selected hosted model provider.
-- Repository variable AUTONOMOUS_ENGINEERING_MODEL: model identifier; can also be supplied as a workflow input.
+- Repository variable AUTONOMOUS_ENGINEERING_MODEL: default model identifier; the dashboard cloud-task form and workflow dispatch can override it per task.
 - Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: optional HTTPS OpenAI-compatible API base URL; defaults to https://api.openai.com/v1.
 - Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: responses or chat; defaults to responses.
 - Repository variable AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: context window supported by the selected model; the workflow input can override it.
