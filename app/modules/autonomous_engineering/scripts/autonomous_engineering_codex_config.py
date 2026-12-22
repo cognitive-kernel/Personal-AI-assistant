@@ -157,7 +157,7 @@ def codex_arguments(model: str, report: str) -> list[str]:
         f"model_catalog_json={json.dumps(str(catalog_path))}",
         f'model_providers.{provider}.name="{provider}"',
         f"model_providers.{provider}.base_url={json.dumps(str(provider_config['base_url']))}",
-        f'model_providers.{provider}.wire_api="{provider_config["wire_api"]}"',
+        f"model_providers.{provider}.wire_api={json.dumps(str(provider_config['wire_api']))}",
         f"model_providers.{provider}.requires_openai_auth={str(provider_config['requires_auth']).lower()}",
         # Keep the smoke probe strict and fast. Production task streams may need a
         # longer first-token window on a local 20B model; controller-level retries
