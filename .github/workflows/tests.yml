@@ -103,12 +103,34 @@ jobs:
               "autonomous_engineering", "platform_adapters", "storage",
               "task_runtime", "sandbox", "llm_runtime",
           }
-          # Ordinary pushes and PRs remain change-based. The complete Windows
-          # suite is enabled only by an explicit workflow_dispatch checkpoint.
-          full = event == "workflow_dispatch" and os.environ.get("RUN_FULL_TEST_SUITE") == "true"
+          # The full Windows suite is normally an explicit final-acceptance checkpoint.
+          # Changes to the trusted Autonomous Engineering controller/workflow are the
+          # exception: they must pass the complete suite before their control-plane PR can merge.
+          autonomous_control_plane_change = any(
+              path in {
+                  ".github/workflows/autonomous-codex-engineering.yml",
+                  ".github/workflows/tests.yml",
+              }
+              or path.startswith((
+                  "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle",
+                  "app/modules/autonomous_engineering/scripts/windows/",
+                  "app/modules/autonomous_engineering/infrastructure/state",
+                  "app/modules/autonomous_engineering/infrastructure/native_",
+                  "scripts/autonomous_engineering_",
+                  "scripts/AutonomousStateBroker",
+                  "scripts/AutonomousWindows",
+                  "scripts/ensure_autonomous_state_broker",
+                  "scripts/configure_autonomous_engineering_progress",
+                  "scripts/provision_autonomous_runner",
+              ))
+              for path in changed
+          )
+          full = (
+              event == "workflow_dispatch" and os.environ.get("RUN_FULL_TEST_SUITE") == "true"
+          ) or autonomous_control_plane_change
           if full:
               windows = True
-              reason = "explicit final acceptance checkpoint; complete Windows test suite requested"
+              reason = "Autonomous Engineering control-plane change or explicit final acceptance; complete Windows test suite requested"
           elif docs_only:
               windows = False
               reason = "documentation-only change; focused repository checks remain enabled"
