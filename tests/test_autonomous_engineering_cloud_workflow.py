@@ -21,6 +21,9 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert codex_step < secret_binding < review_step
     assert "persist-credentials: false" in workflow
     assert "autonomous_engineering_cloud_runtime.py" in workflow
+    assert "Provision an unprivileged workspace identity" in workflow
+    assert "AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent" in workflow
+    assert "Restore trusted runner ownership of the workspace" in workflow
 
 
 def test_cloud_codex_process_never_receives_the_github_publication_token():
