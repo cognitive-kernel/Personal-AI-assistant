@@ -171,6 +171,7 @@ def test_validate_paths_accepts_project_source_tests_and_root_configuration():
         "app/modules/autonomous_engineering/scripts/windows/AutonomousWindowsIdentity.psm1",
         "secrets/token.txt",
         "config/secrets.json",
+        ".agent-progress.json",
         "app/.npmrc",
         "app/.env",
         ".env",
