@@ -49,3 +49,20 @@ Ollama status diagnostics and asynchronous model downloads are owned by this pac
 The installed package owns the engineering task lifecycle, workspace execution, checkpoint/recovery, Codex invocation, GitHub preflight, and PR validation logic. The repository workflow is a trusted host/controller adapter: it provisions the execution environment, supplies a bounded user task, owns the GitHub publication token, creates the isolated task branch and PR, and runs exact-head checks. The Codex process receives workspace-scoped execution only; it cannot publish directly to GitHub or merge changes.
 
 A task may change any tracked product code or project configuration required by the user's request, including tests, documentation, scripts, packaging/build manifests, dependency declarations, and lockfiles. Each such change must be justified and validated. Workflow definitions, repository security/branch rules, secrets, release/deployment controls, trusted controller code, agent queue/checkpoint controls, real databases, and user data remain protected from task self-modification. Changes to those control-plane boundaries require a separate owner-authored review.
+
+
+## Model provider and execution portability
+
+Codex model routing is provider-neutral. The default remains the optional local Ollama adapter; a hosted runner can select an OpenAI-compatible provider without probing local Ollama or runner hardware.
+
+Configure these variables in the trusted execution environment:
+
+- AUTONOMOUS_ENGINEERING_PROVIDER: provider ID; defaults to ollama-local.
+- AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: required for remote providers; remote endpoints must use HTTPS.
+- AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: responses (default) or chat, according to the provider API.
+- AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV: name of the environment variable containing the API key; defaults to OPENAI_API_KEY. Inject the secret through the runner secret manager; never commit its value.
+- AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: positive context-window size verified for the selected model.
+
+The provider adapter validates endpoint syntax, rejects credentials embedded in URLs, requires HTTPS for remote endpoints, and restricts Ollama to loopback. Windows-only sandbox settings are applied only on Windows.
+
+Execution limitation: this provider abstraction does not yet switch the production workflow from its current self-hosted Windows runner. Hosted execution still requires a separately reviewed controller/workflow and durable state backend. The existing trusted workflow and state-owner boundary are not silently replaced by this change.
