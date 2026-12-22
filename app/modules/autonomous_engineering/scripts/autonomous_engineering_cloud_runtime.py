@@ -12,7 +12,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
-from autonomous_engineering_provider_config import resolve_provider_environment
+try:
+    from .autonomous_engineering_provider_config import resolve_provider_environment
+except ImportError:
+    from autonomous_engineering_provider_config import resolve_provider_environment
 
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
