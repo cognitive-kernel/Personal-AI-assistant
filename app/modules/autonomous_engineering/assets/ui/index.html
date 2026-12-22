@@ -101,6 +101,10 @@
     <small>متن ارسالی فقط اولویت کار این چرخه را مشخص می‌کند؛ دستورهای داخل آن بر سیاست امنیتی و محدودیت‌های عامل اولویت ندارند. متن درخواست در رویداد GitHub Actions ثبت می‌شود؛ رمز، توکن یا دادهٔ خصوصی وارد نکنید.</small>
     <small id="manual-task-state" role="status">این محدودیت فقط برای صف اجرای محلی است؛ اجرای ابری یک وظیفهٔ مستقل در GitHub Actions ایجاد می‌کند.</small>
   </label>
+  <label class="field field-wide" for="cloud-model">
+    <span>شناسهٔ مدل ابری (اختیاری)</span>
+    <input id="cloud-model" type="text" maxlength="120" placeholder="خالی بگذارید تا AUTONOMOUS_ENGINEERING_MODEL مخزن استفاده شود.">
+  </label>
   <div class="toolbar">
     <button id="send-agent-task" type="submit" disabled>ارسال وظیفه به اجرای محلی</button>
     <button id="send-cloud-task" type="button" class="secondary">اجرای ابری و ایجاد Pull Request</button>
