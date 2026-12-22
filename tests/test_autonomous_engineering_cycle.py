@@ -164,6 +164,8 @@ def test_validate_paths_accepts_project_source_tests_and_root_configuration():
         ".github/workflows/autonomous-codex-engineering.yml",
         ".github/workflows/tests.yml",
         ".github/CODEOWNERS",
+        ".github/dependabot.yml",
+        "deploy/production.yml",
         "scripts/autonomous_engineering_cycle.py",
         "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle.py",
         "app/modules/autonomous_engineering/scripts/autonomous_engineering_pull_requests.py",
