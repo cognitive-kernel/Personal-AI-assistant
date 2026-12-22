@@ -1,7 +1,6 @@
-"""Local diagnostics and explicit controls for the Ollama-backed GitHub engineering agent."""
+"""Host adapters for local and GitHub-hosted Autonomous Engineering execution."""
 from __future__ import annotations
 
-import json
 import json
 import logging
 import os
