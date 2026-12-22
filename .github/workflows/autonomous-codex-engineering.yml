@@ -929,12 +929,21 @@ jobs:
           relevant tests plus dependency/security audits. Do not perform unrelated bulk upgrades.
 
           Protected control-plane paths are immutable to the Codex task: .github/workflows/,
-          .agent-request.json, .agent-github-state.json, .agent-progress.json,
-          scripts/autonomous_engineering_cycle.py, scripts/autonomous_engineering_progress.py,
-          scripts/autonomous_engineering_checkpoint.py, and any credential, secret, real database,
-          user-data, release, or deployment artifact. Changes to protected workflow/security/
-          publication controls require a separate owner-authored change and review. Do not add
-          generated artifacts, local databases, logs, credentials, or temporary files.
+          .github/CODEOWNERS, .agent-request.json, .agent-github-state.json, .agent-progress.json,
+          the root scripts/autonomous_engineering_* controller shims, and the package-owned
+          app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle*.py,
+          autonomous_engineering_progress.py, autonomous_engineering_checkpoint.py,
+          autonomous_engineering_pending_task.py, autonomous_engineering_github.py,
+          autonomous_engineering_pull_requests.py, autonomous_engineering_pending_pr_*.py,
+          autonomous_engineering_codex_config.py, autonomous_engineering_command_runner.py,
+          app/modules/autonomous_engineering/domain/task_owner.py,
+          app/modules/autonomous_engineering/infrastructure/state*.py,
+          app/modules/autonomous_engineering/infrastructure/native_*.py,
+          app/modules/autonomous_engineering/infrastructure/database.py,
+          and the Windows State Broker service/ACL provisioning scripts. Credentials, secrets,
+          real databases, user data, release/deployment controls, generated artifacts, logs, and
+          temporary files are also protected. Changes to control-plane/security/publication code
+          require a separate owner-authored change and review.
 
           At the end of this single task, the final report MUST end with exactly one machine-readable marker:
           TASK_COMPLETE when the selected task and its required tests/documentation are complete;
