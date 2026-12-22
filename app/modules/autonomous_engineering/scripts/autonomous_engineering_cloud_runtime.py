@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -36,7 +37,7 @@ def build_codex_environment(
         upper = name.upper()
         if (
             any(marker in upper for marker in ("TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "API_KEY"))
-            or upper.startswith(("GITHUB_", "ACTIONS_", "GH_"))
+            or upper.startswith(("GITHUB_", "ACTIONS_", "GH_", "RUNNER_"))
         ):
             child.pop(name, None)
     child["AUTONOMOUS_ENGINEERING_PROVIDER"] = "cloud-proxy"
