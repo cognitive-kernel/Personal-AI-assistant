@@ -19,6 +19,10 @@ def test_codex_child_environment_never_receives_provider_or_github_credentials()
         "GITHUB_TOKEN": "github-token-secret",
         "OPENAI_API_KEY": "another-secret",
         "ACTIONS_RUNTIME_TOKEN": "runtime-secret",
+        "ACTIONS_ID_TOKEN_REQUEST_URL": "https://token-endpoint.example",
+        "CUSTOM_SERVICE_SECRET": "custom-secret",
+        "CUSTOM_SERVICE_TOKEN": "custom-token",
+        "RUNNER_TEMP": "/runner/temp",
         "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH": "32768",
     }, "http://127.0.0.1:43123")
     assert key == "provider-secret"
@@ -27,6 +31,10 @@ def test_codex_child_environment_never_receives_provider_or_github_credentials()
     assert "GH_TOKEN" not in child
     assert "GITHUB_TOKEN" not in child
     assert "ACTIONS_RUNTIME_TOKEN" not in child
+    assert "ACTIONS_ID_TOKEN_REQUEST_URL" not in child
+    assert "CUSTOM_SERVICE_SECRET" not in child
+    assert "CUSTOM_SERVICE_TOKEN" not in child
+    assert "RUNNER_TEMP" not in child
     assert child["AUTONOMOUS_ENGINEERING_PROVIDER"] == "cloud-proxy"
     assert child["AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL"] == "http://127.0.0.1:43123/v1"
     assert child["AUTONOMOUS_ENGINEERING_PROVIDER_LOCAL_PROXY"] == "true"
