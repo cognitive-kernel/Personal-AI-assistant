@@ -8,6 +8,7 @@
   const settingsForm = $("agent-settings-form");
   const taskForm = $("agent-task-form");
   const taskButton = $("send-agent-task");
+  const cloudTaskButton = $("send-cloud-task");
   const clearQueueButton = $("clear-agent-queue");
   const dispatchButton = $("dispatch-agent");
   const cancelButton = $("cancel-agent");
@@ -224,6 +225,32 @@
     } finally {
       status.setDispatchSubmitting(false);
       status.syncDispatchControls();
+    }
+  });
+  cloudTaskButton.addEventListener("click", async () => {
+    if (cloudTaskButton.disabled) return;
+    const task = $("manual-task").value.trim();
+    if (!task) {
+      setMessage("ابتدا متن وظیفهٔ ابری را وارد کنید.", "error");
+      return;
+    }
+    if (task.length > 4000 || task.includes(String.fromCharCode(0))) {
+      setMessage("متن وظیفهٔ ابری باید حداکثر ۴۰۰۰ نویسه و بدون کاراکتر نامعتبر باشد.", "error");
+      return;
+    }
+    cloudTaskButton.disabled = true;
+    setMessage("در حال ارسال دستور به Runner ابری GitHub؛ این اجرا به Ollama محلی وابسته نیست…");
+    try {
+      const result = await request("cloud/dispatch", {
+        method: "POST",
+        body: JSON.stringify({task})
+      });
+      $("manual-task").value = "";
+      setMessage(result.message || "وظیفه به اجرای ابری ارسال شد.", "success");
+    } catch (error) {
+      setMessage(error.message || "ارسال وظیفه به اجرای ابری ناموفق بود.", "error");
+    } finally {
+      cloudTaskButton.disabled = false;
     }
   });
   clearQueueButton.addEventListener("click", async () => {
