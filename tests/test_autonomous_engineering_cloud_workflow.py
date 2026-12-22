@@ -23,6 +23,8 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "autonomous_engineering_cloud_runtime.py" in workflow
     assert "Provision an unprivileged workspace identity" in workflow
     assert "AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-${{ github.run_id }}" not in workflow
     assert "Restore trusted runner ownership of the workspace" in workflow
     assert "Restore trusted Git metadata before reviewing the agent workspace" in workflow
     assert 'BASE_SHA: ${{ github.sha }}' in workflow
