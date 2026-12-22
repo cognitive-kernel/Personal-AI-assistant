@@ -157,8 +157,8 @@ _PROTECTED_DIRECTORY_NAMES = {
     ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
     ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".cache", "cache",
     "build", "dist", "coverage", ".coverage",
-    "logs", "backups", "uploads", "artifacts", "tmp", "temp", "secrets",
-    "credentials",
+    "logs", "backups", "uploads", "artifacts", "tmp", "temp", "data",
+    "secrets", "credentials",
 }
 _PROTECTED_FILE_SUFFIXES = {
     ".sqlite", ".sqlite3", ".db", ".log", ".pem", ".key", ".p12", ".pfx", ".kdbx",
