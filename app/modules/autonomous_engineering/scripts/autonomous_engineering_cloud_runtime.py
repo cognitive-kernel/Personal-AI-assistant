@@ -6,11 +6,11 @@ import os
 import subprocess
 import sys
 import threading
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
-
-import httpx
 
 from autonomous_engineering_provider_config import resolve_provider_environment
 
@@ -91,26 +91,43 @@ def create_proxy_server(upstream_base_url: str, api_key: str) -> ThreadingHTTPSe
                     and name.casefold() not in {"authorization", "api-key", "content-length"}
                 }
                 headers["Authorization"] = "Bearer " + api_key
-                timeout = httpx.Timeout(None, connect=20.0)
-                with httpx.Client(timeout=timeout, follow_redirects=False) as client:
-                    with client.stream(self.command, target, headers=headers, content=body) as response:
-                        self.send_response(response.status_code)
-                        for name, value in response.headers.multi_items():
-                            lowered = name.casefold()
-                            if lowered in {
-                                "content-type", "content-length", "content-encoding",
-                                "cache-control", "retry-after", "x-request-id",
-                                "openai-processing-ms", "openai-version",
-                            }:
-                                self.send_header(name, value)
-                        self.send_header("Connection", "close")
-                        self.end_headers()
-                        for chunk in response.iter_raw():
-                            if chunk:
-                                self.wfile.write(chunk)
-                                self.wfile.flush()
+                request = urllib.request.Request(
+                    target,
+                    data=body,
+                    headers={**headers, "Authorization": "Bearer " + api_key, "Connection": "close"},
+                    method=self.command,
+                )
+                class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+                    def redirect_request(self, *_args: object, **_kwargs: object):
+                        return None
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler(),
+                    NoRedirectHandler(),
+                )
+                try:
+                    response = opener.open(request, timeout=600)
+                except urllib.error.HTTPError as error_response:
+                    response = error_response
+                with response:
+                    self.send_response(response.status)
+                    for name, value in response.headers.items():
+                        lowered = name.casefold()
+                        if lowered in {
+                            "content-type", "content-length", "content-encoding",
+                            "cache-control", "retry-after", "x-request-id",
+                            "openai-processing-ms", "openai-version",
+                        }:
+                            self.send_header(name, value)
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    while True:
+                        chunk = response.read(64 * 1024)
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
                 self.close_connection = True
-            except (httpx.HTTPError, OSError, ValueError):
+            except (urllib.error.URLError, OSError, ValueError):
                 try:
                     self._respond_error(502, b"Configured model provider is temporarily unavailable.")
                 except OSError:
