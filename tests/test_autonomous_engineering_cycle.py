@@ -201,7 +201,7 @@ def test_prepare_commit_stages_all_validated_project_paths_as_literal_pathspecs(
         if "--name-only" in command:
             return "\0".join(paths) + "\0"
         if "--numstat" in command:
-            return "\\0".join(f"1\t0\t{path}" for path in paths) + "\\0"
+            return "\0".join(f"1\t0\t{path}" for path in paths) + "\0"
         if command[:3] == ["git", "rev-parse", "HEAD"]:
             return "candidate-sha"
         return ""
