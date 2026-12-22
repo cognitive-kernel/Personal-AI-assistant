@@ -59,6 +59,8 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert '@router.post("/cloud/dispatch", status_code=202)' in routes
     assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
     assert '"--json"' in adapter
+    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN" in adapter
+    assert "actions/workflows/" in adapter
     assert 'input_text=json.dumps({"task": task}, ensure_ascii=False)' in adapter
     assert "class CloudTaskRequest" in contracts
     assert "max_length=4000" in contracts
