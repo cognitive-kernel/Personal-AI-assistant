@@ -1,6 +1,7 @@
 """Local diagnostics and explicit controls for the Ollama-backed GitHub engineering agent."""
 from __future__ import annotations
 
+import json
 import logging
 import platform
 import shutil
@@ -236,9 +237,12 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
         gh, "workflow", "run", _CLOUD_WORKFLOW,
         "--repo", _repository(),
         "--ref", "main",
-        "--field", f"task={task}",
+        "--json",
     ]
-    result = _run(command, timeout=30)
+    result = _run(
+        command, timeout=30,
+        input_text=json.dumps({"task": task}, ensure_ascii=False),
+    )
     if not result or result.returncode != 0:
         detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
         if result and result.stderr:
