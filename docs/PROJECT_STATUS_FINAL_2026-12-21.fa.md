@@ -23,7 +23,7 @@
 
 ## درحال‌انجام / نیازمند بررسی
 
-- [ ] Autonomous Engineering: run `50806739064` با وضعیت failure و بدون هیچ job گزارش شده است. API اجرای Workflow نیز `event=push`، `conclusion=failure` و `jobs=[]` را تأیید می‌کند؛ علت ریشه‌ای از داده‌های قابل‌دسترسی اثبات نشده است. فایل workflow بررسی شد، اما چون GitHub هیچ job یا log قابل‌دسترسی برای این run برنگرداند، علت ریشه‌ای هنوز اثبات نشده است. تا یافتن شواهد، تغییر حدسی در workflow انجام نمی‌شود.
+- [ ] Autonomous Engineering: run `50806739064` با وضعیت failure و بدون هیچ job گزارش شده است. API اجرای Workflow نیز `event=push`، `conclusion=failure` و `jobs=[]` را تأیید می‌کند؛ علت ریشه‌ای از داده‌های قابل‌دسترسی اثبات نشده است؛ GitHub هیچ job یا log قابل‌دسترسی برای این run برنگرداند. تا یافتن شواهد، تغییر حدسی در workflow انجام نمی‌شود.
 - [ ] Full Test Suite ویندوز و Full Project Acceptance روی commit نهایی جاری هنوز اجرا نشده‌اند. اجرای آن‌ها اکنون از نظر ترتیب پروژه مجاز است، چون ۱۷ ماژول مستقل و ادغام شده‌اند؛ اما اجرای workflow دستی از ابزارهای GitHub متصل در این نشست در دسترس نیست؛ بنابراین Full Suite اجرا یا موفق اعلام نشده است.
 - [ ] Full Project Acceptance روی commit قبلی `705d853f73dde6f3dd5d84441dc6bb88b9d8f88e` موفق شده بود: ۲۵۶۷ passed، ۱۷ skipped، ۸۳ deselected و ۸ warnings. این نتیجه، اجرای Full Windows Suite یا اجرای روی commit جاری محسوب نمی‌شود.
 
