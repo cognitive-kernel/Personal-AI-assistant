@@ -70,7 +70,7 @@ def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch
         headers = {"Content-Type": "text/event-stream", "Cache-Control": "no-cache"}
 
         def __init__(self):
-            self._chunks = [b"data: {", b"\\"ok\\":true}\\n\\n", b""]
+            self._chunks = [b"data: {", b'"ok":true}\n\n', b""]
 
         def __enter__(self):
             return self
