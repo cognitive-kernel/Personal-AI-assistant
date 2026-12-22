@@ -16,7 +16,7 @@ on:
         description: "Verified context window for the selected model"
         required: false
         type: string
-        default: "32768"
+        default: ""
 
 permissions:
   contents: read
@@ -262,7 +262,7 @@ jobs:
             --head "$BRANCH_NAME" \
             --title "Autonomous Engineering cloud task $GITHUB_RUN_ID" \
             --body-file "$body"
-          gh workflow run tests.yml --ref "$BRANCH_NAME" --field run_full_test_suite=true
+          gh workflow run tests.yml --ref "$BRANCH_NAME" --field run_full_suite=true
           gh workflow run independent-module-tests.yml --ref "$BRANCH_NAME" --field run_full_acceptance=true
           gh workflow run dependency-audit.yml --ref "$BRANCH_NAME"
           echo "Published branch $BRANCH_NAME and dispatched project acceptance workflows."
