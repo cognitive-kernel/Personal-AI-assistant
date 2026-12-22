@@ -930,7 +930,8 @@ jobs:
 
           Protected control-plane paths are immutable to the Codex task: .github/workflows/,
           .github/CODEOWNERS, .agent-request.json, .agent-github-state.json, .agent-progress.json,
-          scripts/autonomous_engineering_*.py, scripts/autonomous_pending_task_lifecycle.py,
+          scripts/autonomous_engineering_*.py (including scripts/autonomous_engineering_checkpoint.py),
+          scripts/autonomous_pending_task_lifecycle.py,
           scripts/autonomous_state_broker_service_posix.py, scripts/ensure_autonomous_state_broker_posix.py,
           scripts/AutonomousStateBroker*.psm1, scripts/AutonomousStateBrokerService.csproj,
           scripts/AutonomousWindowsIdentity.psm1, scripts/AutonomousWindowsPaths.psm1,
