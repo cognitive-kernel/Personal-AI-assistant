@@ -241,9 +241,10 @@
     cloudTaskButton.disabled = true;
     setMessage("در حال ارسال دستور به Runner ابری GitHub؛ این اجرا به Ollama محلی وابسته نیست…");
     try {
+      const model = $("cloud-model").value.trim();
       const result = await request("cloud/dispatch", {
         method: "POST",
-        body: JSON.stringify({task})
+        body: JSON.stringify({task, model})
       });
       $("manual-task").value = "";
       setMessage(result.message || "وظیفه به اجرای ابری ارسال شد.", "success");
