@@ -91,7 +91,7 @@ def write_codex_model_catalog(model: str, context_window: int | None = None) -> 
     if context_window is None:
         context_window = _verified_codex_context_window()
     if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window <= 0:
-        raise ValueError("Codex context window must be a positive integer selected by the verified Ollama preflight.")
+        raise ValueError("Codex context window must be a positive integer selected for the configured provider model.")
     safe_model = re.sub(r"[^A-Za-z0-9_.-]", "_", model)
     catalog_path = Path(tempfile.gettempdir()) / f"codex-model-catalog-{os.getpid()}-{safe_model}.json"
     catalog = {
@@ -144,7 +144,7 @@ def codex_arguments(model: str, report: str) -> list[str]:
     is_smoke = Path(report).name.startswith("codex-sandbox-")
     model_family = model.rsplit("/", 1)[-1].partition(":")[0].casefold()
     if is_smoke and not reasoning_effort and model_family == "qwen3":
-        # Qwen3 enables thinking when the Ollama Responses request omits effort.
+        # Qwen3 enables thinking when a Responses request omits effort.
         # The short smoke checks one tool round trip, so send think=false via
         # Responses' effort=none without changing the engineering task profile.
         reasoning_effort = "none"
