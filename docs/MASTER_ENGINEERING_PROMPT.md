@@ -345,6 +345,15 @@ For each workstream:
 13. Verify the resulting commit on `main` and post-merge CI.
 14. Update the engineering log and acceptance ledger.
 
+### 7.1 Autonomous Engineering change scope and Git publication boundary
+
+The Autonomous Engineering agent may implement a user-requested change anywhere in the tracked product repository when the change is necessary to satisfy the task. This includes application/module code, tests, documentation, scripts, project and module manifests, packaging/build configuration, dependency declarations, and lockfiles. Configuration or dependency changes must be narrowly justified, preserve supported platforms, include appropriate regression coverage, and pass the relevant dependency/security audit. Do not perform unrelated bulk upgrades.
+
+The following remain protected control-plane or owner-data boundaries: GitHub Actions workflows, branch-protection and repository security settings, secrets/credentials, release/deployment controls, the trusted workflow controller, durable agent request/queue/checkpoint control files, real databases, and user data. A task that requires changing one of these protected areas must stop at a precise blocker and request a separate owner-authored change; it must not weaken its own sandbox, permissions, publication rules, or acceptance gates.
+
+The Codex execution process receives no GitHub publication token and must not commit, push, create PRs, or merge. The trusted controller creates an isolated branch from the verified current `main`, commits the reviewed candidate, opens one PR, runs required checks against that exact head SHA, and leaves the PR open for owner review. Never write directly to `main`, force-push, merge automatically, or mark work accepted before the owner merge and exact merge-SHA verification.
+
+
 Do not combine unrelated fixes. Do not merge a PR with failing required automated checks, unresolved blocking review comments, unknown conflicts, or an unverified head SHA. User-local/manual tests and human acceptance are tracked separately and must not stall independent engineering or routine code delivery unless repository branch protection explicitly makes a named check mandatory.
 
 ## 8. Documentation requirements
