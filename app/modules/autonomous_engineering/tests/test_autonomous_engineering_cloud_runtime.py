@@ -93,6 +93,7 @@ def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch
         def open(self, request, timeout):
             captured["url"] = request.full_url
             captured["authorization"] = request.get_header("Authorization")
+            captured["headers"] = dict(request.header_items())
             captured["body"] = request.data
             captured["timeout"] = timeout
             return FakeResponse()
@@ -125,8 +126,8 @@ def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch
         assert captured["url"] == "https://provider.example.test/v1/responses"
         assert captured["authorization"] == "Bearer provider-secret"
         assert captured["body"] == b'{"stream":true}'
-        assert "X-api-key" not in captured
-        assert "X-auth-token" not in captured
+        assert "X-api-key" not in captured["headers"]
+        assert "X-auth-token" not in captured["headers"]
     finally:
         server.shutdown()
         server.server_close()
