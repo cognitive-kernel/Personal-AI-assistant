@@ -232,8 +232,8 @@ def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
 def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
     """Dispatch a multilingual task using an app token or the existing GitHub CLI."""
     task = payload.task.strip()
-    if not task or len(task) > 4000 or "\x00" in task:
-        raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۴۰۰۰ نویسهٔ معتبر باشد.")
+    if not task or len(task) > 20000 or "\x00" in task:
+        raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۲۰۰۰۰ نویسهٔ معتبر باشد.")
 
     repository = _repository()
     dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
