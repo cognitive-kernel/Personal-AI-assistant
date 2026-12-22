@@ -43,6 +43,7 @@ def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
     assert '--json' in workflow
     assert "gh workflow run independent-module-tests.yml" in workflow
     assert "gh workflow run dependency-audit.yml" in workflow
+    assert "gh workflow run browser-e2e.yml" in workflow
 
 
 def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
