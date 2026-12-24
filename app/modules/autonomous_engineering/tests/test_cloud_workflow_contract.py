@@ -8,9 +8,9 @@ import pytest
 def _repository_root() -> Path:
     test_path = Path(__file__).resolve()
     for candidate in test_path.parents:
-        if (candidate / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").is_file():
+        if (candidate / "app" / "modules" / "autonomous_engineering").is_dir():
             return candidate
-    pytest.skip("Host dashboard files are not included in the standalone module test package.")
+    pytest.skip("Autonomous Engineering package root could not be located.", allow_module_level=True)
 
 
 ROOT = _repository_root()
@@ -75,6 +75,12 @@ def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
 
 
 def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
+    required_host_files = (
+        ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html",
+        ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js",
+    )
+    if not all(path.is_file() for path in required_host_files):
+        pytest.skip("Dashboard assets are not included in the standalone module test package.")
     html = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
     controls = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
     routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
