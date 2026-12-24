@@ -142,6 +142,38 @@ def _run(
         input_text=input_text, run_process=subprocess.run,
     )
 
+
+def _cloud_settings_run(
+    command: list[str],
+    timeout: int = 8,
+    *,
+    input_text: str | None = None,
+) -> subprocess.CompletedProcess[str] | None:
+    """Run GitHub CLI with an app installation token when configured, without user login state."""
+    token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
+    if token_file:
+        try:
+            token = Path(token_file).read_text(encoding="utf-8").strip()
+        except OSError:
+            return None
+    if not token:
+        return _run(command, timeout=timeout, input_text=input_text)
+    environment = os.environ.copy()
+    environment["GH_TOKEN"] = token
+    try:
+        return subprocess.run(
+            command,
+            timeout=timeout,
+            capture_output=True,
+            text=True,
+            input=input_text,
+            env=environment,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
 # Service implementations live in a separate module; wrappers preserve the public API and test seams.
 from ..application import ollama_status as _services
 
