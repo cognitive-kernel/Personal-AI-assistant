@@ -43,3 +43,9 @@ The PowerShell state-owner module and manual-task persistence entrypoint live in
 ## Ollama integration
 
 Ollama status diagnostics and asynchronous model downloads are owned by this package under `application/`. The module's local metadata adapter lives under `adapters/`; it does not import LLM Runtime. The Host adapter injects the configured, loopback-validated Ollama endpoint provider. Standalone consumers can use the module's own loopback-only `OLLAMA_BASE_URL` default or provide an endpoint provider through the Host boundary.
+
+## Project-wide engineering and Git delivery boundary
+
+The installed package owns the engineering task lifecycle, workspace execution, checkpoint/recovery, Codex invocation, GitHub preflight, and PR validation logic. The repository workflow is a trusted host/controller adapter: it provisions the execution environment, supplies a bounded user task, owns the GitHub publication token, creates the isolated task branch and PR, and runs exact-head checks. The Codex process receives workspace-scoped execution only; it cannot publish directly to GitHub or merge changes.
+
+A task may change any tracked product code or project configuration required by the user's request, including tests, documentation, scripts, packaging/build manifests, dependency declarations, and lockfiles. Each such change must be justified and validated. Workflow definitions, repository security/branch rules, secrets, release/deployment controls, trusted controller code, agent queue/checkpoint controls, real databases, and user data remain protected from task self-modification. Changes to those control-plane boundaries require a separate owner-authored review.

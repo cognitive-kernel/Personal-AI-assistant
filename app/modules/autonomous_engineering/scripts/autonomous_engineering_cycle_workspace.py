@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
 from enum import Enum
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 def snapshot(run_id: str, attempt: str, *, checked, python_executable: str) -> None:
@@ -149,25 +150,80 @@ def changed_paths(*, checked, runtime_files) -> list[str]:
     return sorted({p.replace("\\", "/") for p in all_paths if p and p.replace("\\", "/") not in runtime_files})
 
 
+_PROTECTED_ROOT_DIRECTORIES = {
+    "data", "storage", "uploads", "backups", "logs", "artifacts", "tmp", "temp",
+}
+_PROTECTED_DIRECTORY_NAMES = {
+    ".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
+    ".mypy_cache", ".ruff_cache", ".tox", ".nox", ".cache", "cache",
+    "build", "dist", "coverage", ".coverage",
+    "logs", "backups", "uploads", "artifacts", "tmp", "temp", "data",
+    "secrets", "credentials",
+}
+_PROTECTED_FILE_SUFFIXES = {
+    ".sqlite", ".sqlite3", ".db", ".log", ".pem", ".key", ".p12", ".pfx", ".kdbx",
+}
+
+
+def _is_protected_path(value: str, protected: set[str]) -> bool:
+    if value in protected or any(fnmatch.fnmatchcase(value, pattern) for pattern in protected):
+        return True
+
+    path = Path(value)
+    parts = tuple(part.casefold() for part in path.parts)
+    if not parts or parts[0] in _PROTECTED_ROOT_DIRECTORIES:
+        return True
+    if any(part in _PROTECTED_DIRECTORY_NAMES for part in parts):
+        return True
+
+    name = path.name.casefold()
+    if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
+        return True
+    if path.suffix.casefold() in _PROTECTED_FILE_SUFFIXES:
+        return True
+    if name.endswith((
+        ".db-wal", ".db-shm", ".sqlite-wal", ".sqlite-shm",
+        ".sqlite3-wal", ".sqlite3-shm",
+    )):
+        return True
+    return False
+
+
+def _has_symlink_component(root: Path, relative_path: Path) -> bool:
+    current = root
+    for part in relative_path.parts:
+        current = current / part
+        if current.is_symlink():
+            return True
+    return False
+
+
 def validate_paths(paths: list[str], *, root: Path, allowed: tuple[str, ...], protected: set[str]) -> None:
     invalid = []
+    root_resolved = root.resolve()
     for value in paths:
         path = Path(value)
+        candidate = root_resolved / path
         if (
-            value.startswith("/") or "\\" in value
+            not value or value.startswith("/") or PureWindowsPath(value).is_absolute()
+            or "\\" in value or ":" in value
             or any(part in {"", ".", "..", ".git"} for part in value.split("/"))
-            or not value.startswith(allowed) or value in protected
-            or path.is_symlink()
-            or not (root / path).resolve().is_relative_to(root.resolve())
+            or not value.startswith(allowed) or _is_protected_path(value, protected)
+            or _has_symlink_component(root_resolved, path)
+            or not candidate.resolve().is_relative_to(root_resolved)
         ):
             invalid.append(value)
     if invalid:
-        raise RuntimeError("Task changed protected or non-allowlisted paths: " + repr(invalid))
+        raise RuntimeError("Task changed protected or non-allowlisted paths (including unsafe or out-of-repository paths): " + repr(invalid))
 
 
 def prepare_commit(task_index: int, *, checked, changed_paths, validate_paths) -> str:
-    validate_paths(changed_paths())
-    checked(["git", "add", "-A", "--", "app", "tests", "docs", "scripts"])
+    candidate_paths = changed_paths()
+    validate_paths(candidate_paths)
+    if not candidate_paths:
+        raise RuntimeError("Task reported completion but produced no reviewable changes.")
+    literal_pathspecs = [f":(literal){value}" for value in candidate_paths]
+    checked(["git", "add", "-A", "--", *literal_pathspecs])
     staged = checked(["git", "diff", "--cached", "--no-renames", "--name-only", "-z"]).split("\0")
     staged = [p.replace("\\", "/") for p in staged if p]
     validate_paths(staged)

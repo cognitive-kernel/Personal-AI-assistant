@@ -103,12 +103,34 @@ jobs:
               "autonomous_engineering", "platform_adapters", "storage",
               "task_runtime", "sandbox", "llm_runtime",
           }
-          # Ordinary pushes and PRs remain change-based. The complete Windows
-          # suite is enabled only by an explicit workflow_dispatch checkpoint.
-          full = event == "workflow_dispatch" and os.environ.get("RUN_FULL_TEST_SUITE") == "true"
+          # Complete cross-platform suites are normally an explicit final-acceptance checkpoint.
+          # Changes to the trusted Autonomous Engineering controller/workflow are the
+          # exception: they must pass both complete suites before their control-plane PR can merge.
+          autonomous_control_plane_change = any(
+              path in {
+                  ".github/workflows/autonomous-codex-engineering.yml",
+                  ".github/workflows/tests.yml",
+              }
+              or path.startswith((
+                  "app/modules/autonomous_engineering/scripts/autonomous_engineering_cycle",
+                  "app/modules/autonomous_engineering/scripts/windows/",
+                  "app/modules/autonomous_engineering/infrastructure/state",
+                  "app/modules/autonomous_engineering/infrastructure/native_",
+                  "scripts/autonomous_engineering_",
+                  "scripts/AutonomousStateBroker",
+                  "scripts/AutonomousWindows",
+                  "scripts/ensure_autonomous_state_broker",
+                  "scripts/configure_autonomous_engineering_progress",
+                  "scripts/provision_autonomous_runner",
+              ))
+              for path in changed
+          )
+          full = (
+              event == "workflow_dispatch" and os.environ.get("RUN_FULL_TEST_SUITE") == "true"
+          ) or autonomous_control_plane_change
           if full:
               windows = True
-              reason = "explicit final acceptance checkpoint; complete Windows test suite requested"
+              reason = "Autonomous Engineering control-plane change or explicit final acceptance; complete Linux and Windows test suites requested"
           elif docs_only:
               windows = False
               reason = "documentation-only change; focused repository checks remain enabled"
@@ -158,6 +180,10 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -e ".[dev]"
+      - name: Validate Autonomous Engineering workflow safety and change-scope contract
+        run: python -m pytest -q tests/test_workflow_contract.py
+      - name: Test project-wide autonomous Git path and staging boundaries
+        run: python -m pytest -q tests/test_autonomous_engineering_cycle.py -k "validate_paths or prepare_commit"
       - name: Validate API route and identifier contracts
         run: python -m pytest -q tests/test_api_contract_inventory.py
       - name: Test Ollama context selection, model metadata, and Codex provider config
@@ -193,6 +219,24 @@ jobs:
         run: python scripts/run_knowledge_acceptance_eval.py
       - name: Test change-based module dependency scope
         run: python -m pytest -q scripts/module_migration/tests/test_dependency_scope.py
+
+  linux-full-suite:
+    if: needs.scope.outputs.full == 'true'
+    needs: scope
+    name: Full test suite (Linux)
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install project and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run complete test suite on Linux
+        run: python -m pytest -vv --durations=25 -o faulthandler_timeout=60
 
   windows-full-suite:
     if: needs.scope.outputs.full == 'true'
