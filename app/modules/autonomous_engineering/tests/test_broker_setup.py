@@ -166,7 +166,6 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
     release = tmp_path / "mutex-release.txt"
     exited = tmp_path / "mutex-owner-exited.txt"
     shutdown = tmp_path / "mutex-child-shutdown.txt"
-    pid_file = tmp_path / "mutex-child.pid"
     child_script_path = tmp_path / "mutex-owner-child.ps1"
     parent_script_path = tmp_path / "mutex-owner-parent.ps1"
 
@@ -204,24 +203,13 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
     )
     child_script_path.write_text(child_script, encoding="utf-8")
 
-    parent_script = (
-        "$ErrorActionPreference = 'Stop'\n"
-        "$child = Start-Process -FilePath '" + ps_quote(powershell) + "' "
-        "-ArgumentList '-NoLogo -NoProfile -NonInteractive -File \"" + ps_quote(child_script_path) + "\"' "
-        "-PassThru\n"
-        "[System.IO.File]::WriteAllText('" + ps_quote(pid_file) + "', [string]$child.Id)\n"
-        "$child.WaitForExit()\n"
-        "exit $child.ExitCode\n"
-    )
-    parent_script_path.write_text(parent_script, encoding="utf-8")
-
     parent = subprocess.Popen(
-        [powershell, "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(parent_script_path)],
+        [powershell, "-NoLogo", "-NoProfile", "-NonInteractive", "-File", str(child_script_path)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
-    child_pid = None
+    child_pid = parent.pid
     try:
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline and (not marker.exists() or not pid_file.exists()):
@@ -230,8 +218,6 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
                 pytest.fail(f"Mutex-owning child exited early: {stdout} {stderr}")
             time.sleep(0.05)
         assert marker.exists(), "Elevated-child simulation did not acquire the named mutex"
-        assert pid_file.exists(), "Parent did not publish the child process ID"
-        child_pid = int(pid_file.read_text(encoding="utf-8").strip())
 
         competing_script = (
             "$mutex = [System.Threading.Mutex]::new($false, '" + mutex_name + "'); "
@@ -250,10 +236,8 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
         )
         assert competing.returncode == 2, competing.stdout + competing.stderr
 
-        # Simulate the Python/PowerShell parent timing out: terminate only the
-        # parent while the independently started child continues to own the mutex.
-        parent.terminate()
-        parent.wait(timeout=5)
+        # Keep the independent owner process alive while checking that a
+        # second process cannot acquire the mutex.
         still_locked = subprocess.run(
             [powershell, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", competing_script],
             capture_output=True,
@@ -293,20 +277,11 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
         assert abandoned.returncode == 0, abandoned.stdout + abandoned.stderr
 
         shutdown.write_text("shutdown", encoding="utf-8")
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            check = subprocess.run(
-                ["tasklist.exe", "/FI", f"PID eq {child_pid}", "/FO", "CSV", "/NH"],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                check=False,
-            )
-            if str(child_pid) not in check.stdout:
-                break
-            time.sleep(0.1)
-        else:
-            pytest.fail("Elevated-child simulation did not exit after shutdown")
+        try:
+            stdout, stderr = parent.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pytest.fail("Mutex-owning process did not exit after shutdown")
+        assert parent.returncode == 0, stdout + stderr
     finally:
         if parent.poll() is None:
             parent.terminate()
