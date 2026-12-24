@@ -103,3 +103,16 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert 'model: StrictStr = Field(default="", max_length=120)' in contracts
     assert "max_length=20000" in contracts
     assert 'inputs["model"] = model' in adapter
+
+
+def test_dashboard_describes_cloud_execution_as_primary_and_ollama_as_optional():
+    html_path = ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html"
+    html = html_path.read_text(encoding="utf-8")
+
+    assert "پیش‌نیازهای اجرای محلی اختیاری (فقط حالت Ollama)" in html
+    assert "برای اجرای ابری، نصب Ollama" in html
+    assert "مسیر اصلی، اجرای ابری است" in html
+    assert "Runner موقت Ubuntu" in html
+    assert "Ollama و مدل محلی فقط گزینهٔ جایگزین و اختیاری هستند" in html
+    assert "خاموش‌شدن رایانهٔ کاربر، توقف Ollama، نبود GPU یا قطع اینترنت محلی، اجرای ابری را متوقف نمی‌کند." in html
+    assert "Codex با حالت OSS و مدل انتخاب‌شدهٔ Ollama روی رایانهٔ شما اجرا می‌شود" not in html
