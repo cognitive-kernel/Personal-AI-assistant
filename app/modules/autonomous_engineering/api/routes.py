@@ -18,6 +18,7 @@ from ..contracts import (
     CancelRequest,
     ClearEngineeringQueueRequest,
     CloudTaskRequest,
+    CloudProviderSettings,
     CORRELATION_ID_PATTERN,
     EngineeringSettings,
     ManualTaskRequest,
@@ -144,6 +145,32 @@ def build_autonomous_engineering_router(
         )
 
     exports["save_autonomous_engineering_settings"] = save_autonomous_engineering_settings
+
+
+    @router.get("/cloud/provider-settings")
+    def get_autonomous_engineering_cloud_provider_settings() -> dict[str, Any]:
+        return resolve_dependency("_settings_backend").get_cloud_provider_settings(
+            which=resolve_dependency("shutil").which,
+            run_command=resolve_dependency("_run"),
+            repository=resolve_dependency("_repository")(),
+        )
+
+    exports["get_autonomous_engineering_cloud_provider_settings"] = get_autonomous_engineering_cloud_provider_settings
+
+    @router.post("/cloud/provider-settings", status_code=200)
+    def save_autonomous_engineering_cloud_provider_settings(
+        payload: CloudProviderSettings,
+    ) -> dict[str, Any]:
+        return resolve_dependency("_settings_backend").save_cloud_provider_settings(
+            payload,
+            which=resolve_dependency("shutil").which,
+            run_command=resolve_dependency("_run"),
+            save_repository_variables=resolve_dependency("_save_repository_variables"),
+            repository=resolve_dependency("_repository")(),
+        )
+
+    exports["save_autonomous_engineering_cloud_provider_settings"] = save_autonomous_engineering_cloud_provider_settings
+
 
     @router.post("/dispatch", status_code=202)
     def dispatch_autonomous_engineering(
