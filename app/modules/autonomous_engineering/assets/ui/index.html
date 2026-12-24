@@ -10,6 +10,7 @@
 <script src="/static/autonomous-engineering/autonomous-engineering-runs.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-status.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-controls.js" defer></script>
+<script src="/static/autonomous-engineering/autonomous-engineering-provider.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-progress.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering.js" defer></script>
 </head>
@@ -89,6 +90,44 @@
     <button id="save-agent-settings" type="submit">ذخیرهٔ تنظیمات</button>
   </div>
   <p id="model-pull-status" class="hint" role="status" aria-live="polite">دانلود مدل فقط پس از انتخاب و تأیید شما آغاز می‌شود و به سرویس فعال Ollama نیاز دارد.</p>
+</form>
+<form id="cloud-provider-settings-form" class="settings-form">
+  <div class="section-heading">
+    <div><p class="eyebrow">CLOUD MODEL PROVIDER</p><h3>تنظیمات مستقل اجرای ابری</h3></div>
+    <span id="cloud-provider-key-status" class="hint" role="status">وضعیت کلید API هنوز بررسی نشده است.</span>
+  </div>
+  <div class="settings-grid">
+    <label class="field field-wide">
+      <span>نشانی API سازگار با OpenAI</span>
+      <input id="cloud-provider-base-url" type="url" maxlength="500" required placeholder="https://api.openai.com/v1">
+      <small>هر سرویس ابری سازگار با API استاندارد OpenAI قابل استفاده است؛ نشانی باید HTTPS باشد.</small>
+    </label>
+    <label class="field">
+      <span>نوع API</span>
+      <select id="cloud-provider-wire-api">
+        <option value="responses">Responses API</option>
+        <option value="chat">Chat Completions API</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>شناسهٔ مدل ابری</span>
+      <input id="cloud-provider-model" maxlength="120" required placeholder="شناسهٔ مدل">
+    </label>
+    <label class="field">
+      <span>حداکثر Context مدل</span>
+      <input id="cloud-provider-context-length" type="number" min="4096" max="1048576" step="1" value="32768" required>
+    </label>
+    <label class="field field-wide">
+      <span>کلید API (برای تغییر یا اولین تنظیم)</span>
+      <input id="cloud-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="کلید API؛ برای حفظ کلید فعلی خالی بگذارید">
+      <small>کلید فقط به GitHub Secret با نام AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY ارسال می‌شود و مقدار آن در برنامه، دیتابیس یا پاسخ API ذخیره/نمایش داده نمی‌شود.</small>
+    </label>
+  </div>
+  <div class="toolbar">
+    <button id="save-cloud-provider-settings" type="submit">ذخیرهٔ تنظیمات اجرای ابری</button>
+    <button id="reload-cloud-provider-settings" type="button" class="secondary">بازخوانی تنظیمات</button>
+  </div>
+  <p id="cloud-provider-settings-status" class="hint" role="status" aria-live="polite">اجرای ابری مستقل از Ollama و مدل محلی است. برای ذخیرهٔ تنظیمات، GitHub CLI میزبان باید به مخزن دسترسی داشته باشد.</p>
 </form>
 <form id="agent-task-form" class="settings-form">
   <div class="section-heading">
