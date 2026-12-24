@@ -157,7 +157,7 @@ def test_broker_setup_lock_excludes_a_second_process(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows named-mutex ownership is platform-specific")
 def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path):
-    powershell = shutil.which("powershell") or shutil.which("pwsh")
+    powershell = shutil.which("pwsh") or shutil.which("powershell")
     if not powershell:
         pytest.skip("A supported PowerShell host is unavailable")
 
