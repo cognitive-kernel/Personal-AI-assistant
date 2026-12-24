@@ -40,6 +40,14 @@ class EngineeringSettings(BaseModel):
     execution_mode: StrictStr = "continuous"
 
 
+class CloudProviderSettings(BaseModel):
+    base_url: StrictStr = Field(min_length=1, max_length=500)
+    wire_api: StrictStr = Field(min_length=1, max_length=20)
+    model: StrictStr = Field(min_length=1, max_length=120)
+    context_length: StrictStr = Field(min_length=1, max_length=12)
+    api_key: StrictStr = Field(default="", max_length=4096)
+
+
 class ManualTaskRequest(BaseModel):
     task: StrictStr = Field(default="", max_length=2000)
 
