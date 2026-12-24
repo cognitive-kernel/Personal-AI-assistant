@@ -116,6 +116,9 @@ def test_runner_python_delivery_verifies_the_package_on_both_sides():
     assert len(bytes.fromhex(manifest["sha256"])) == 32
     assert "runs-on: ubuntu-latest" in package_workflow
     assert "sha256sum --check" in package_workflow
+    assert "manifest=app/modules/autonomous_engineering/scripts/windows/engineering_runner_python.json" in package_workflow
+    assert r'Join-Path $Root "app\modules\autonomous_engineering\scripts\windows\engineering_runner_python.json"' in windows
+    assert "manifest=scripts/engineering_runner_python.json" not in package_workflow
     assert "steps.archive.outcome == 'success'" in package_workflow
     assert "steps.runner-python.outputs.cached == 'false'" in workflow
     assert "needs.prepare-python.outputs.available == 'true'" in workflow
