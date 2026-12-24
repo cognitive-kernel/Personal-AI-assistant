@@ -171,7 +171,7 @@ try {
         if (-not $PSBoundParameters.ContainsKey("RunnerToolCache") -or (Get-UvTarget) -ne "x86_64-pc-windows-msvc") {
             throw "The Engineering Runner Python package requires an x64 Windows Runner tool cache."
         }
-        $RunnerPackage = Get-Content -LiteralPath (Join-Path $Root "scripts\engineering_runner_python.json") -Raw |
+        $RunnerPackage = Get-Content -LiteralPath (Join-Path $Root "app\modules\autonomous_engineering\scripts\windows\engineering_runner_python.json") -Raw |
             ConvertFrom-Json
         $RunnerPythonRoot = Join-Path $ManagedRuntimeRoot ("runner-python-" + $RunnerPackage.sha256.Substring(0, 16))
         $RunnerPython = Join-Path $RunnerPythonRoot "python.exe"
