@@ -1,15 +1,14 @@
-# Current authoritative snapshot — 2026-12-21 (re-audited)
+# Current authoritative snapshot — 2026-12-22 (re-audited)
 
-- Current `main`: `5589576a8ceed6c81ceb5def25ffcc6ae9e63031`.
-- All 17 module manifests were re-read on this commit; all are `standalone = true`. The module-independence objective is complete.
-- No open PRs were returned by the repository's live PR search.
-- Post-merge runs on this commit: Tests `50795786579`, Dependency Audit `50795786784`, Task Runtime Standalone `50795787058`, and CodeQL `50795786470` all completed successfully.
-- Autonomous Engineering run `50795783687` failed with zero reported jobs. The workflow file was inspected, but no job/log evidence was available to establish root cause; this remains unresolved and no speculative change was made.
-- Full Project Acceptance previously passed on `705d853f73dde6f3dd5d84441dc6bb88b9d8f88e` (2,567 passed, 17 skipped, 83 deselected, 8 warnings). This is not a full Windows suite and not evidence for the current commit.
-- Full Windows Test Suite and Full Project Acceptance on the current final commit remain outstanding; the GitHub connection used for this work does not expose workflow dispatch.
+- Current `main`: `95cf7269cc25b0b7a2ce2a0ffe036aa61b291151` (the latest commit changes documentation only).
+- All 17 module manifests were re-read on the current main; all are `standalone = true`. The module-independence objective is complete and all 17 modules are merged into main.
+- No open PRs were returned by the live repository search.
+- Current-main push CI: Tests `50806741609`, Dependency Audit `50806741580`, Task Runtime Standalone `50806741588`, and CodeQL `50806741525` all completed successfully.
+- Autonomous Engineering run `50806739064` failed with `jobs=[]`; the run API confirms a push event and failure, but available evidence does not establish the root cause. No speculative workflow change was made.
+- Full Test Suite / Full Project Acceptance have not been run on the current main. They remain reserved for the final project acceptance gate; skipped checks are not counted as passed.
 - Issues [#52](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/52) (independent security review) and [#290](https://github.com/cognitive-kernel/Personal-AI-assistant/issues/290) (product/UI/operations acceptance) remain open.
-- Main branch protection/required checks remain an administrative gate; latest recorded state is `main.protected=false`.
-- No database changes were made in this audit.
+- The current branch API reports `main.protected=false`; required status checks are not enforced.
+- No database or application-code changes were made in this documentation refresh.
 
 See [the authoritative Persian project status](PROJECT_STATUS_FINAL_2026-12-21.fa.md) for completed, in-progress, and remaining work plus the Change-Based Testing policy. Historical sections below are retained as engineering history, not current status.
 
