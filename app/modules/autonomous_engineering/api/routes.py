@@ -151,7 +151,7 @@ def build_autonomous_engineering_router(
     def get_autonomous_engineering_cloud_provider_settings() -> dict[str, Any]:
         return resolve_dependency("_settings_backend").get_cloud_provider_settings(
             which=resolve_dependency("shutil").which,
-            run_command=resolve_dependency("_run"),
+            run_command=resolve_dependency("_cloud_settings_run"),
             repository=resolve_dependency("_repository")(),
         )
 
@@ -164,7 +164,7 @@ def build_autonomous_engineering_router(
         return resolve_dependency("_settings_backend").save_cloud_provider_settings(
             payload,
             which=resolve_dependency("shutil").which,
-            run_command=resolve_dependency("_run"),
+            run_command=resolve_dependency("_cloud_settings_run"),
             save_repository_variables=resolve_dependency("_save_repository_variables"),
             repository=resolve_dependency("_repository")(),
         )
