@@ -10,6 +10,7 @@
 <script src="/static/autonomous-engineering/autonomous-engineering-runs.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-status.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-controls.js" defer></script>
+<script src="/static/autonomous-engineering/autonomous-engineering-provider.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-progress.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering.js" defer></script>
 </head>
@@ -21,9 +22,9 @@
 </nav>
 <main id="main-content" tabindex="-1">
 <header class="hero">
-<p class="eyebrow">LOCAL-FIRST · OLLAMA · GITHUB ACTIONS</p>
+<p class="eyebrow">CLOUD-FIRST · PROVIDER-NEUTRAL · OLLAMA OPTIONAL</p>
 <h1>عامل مهندسی خودکار</h1>
-<p>عامل کدنویسی محلی که با روشن‌بودن رایانه، اینترنت و سرویس Runner به‌صورت پیوسته یا زمان‌بندی‌شده روی مخزن GitHub کار می‌کند؛ هر وظیفه را آزمایش می‌کند، برای بازبینی مالک Pull Request می‌سازد و پس از ادغام دستی، کنترل‌های پس از ادغام را اجرا می‌کند.</p>
+<p>عامل مهندسی مستقل با اجرای ابری روی Runnerهای GitHub؛ دستورهای فارسی را تحلیل می‌کند، کد و فایل‌های مخزن را اصلاح می‌کند، آزمون‌ها را اجرا می‌کند و برای بازبینی مالک Pull Request می‌سازد. اجرای ابری به رایانه، حساب کاربری، گروه، GPU یا Ollama محلی وابسته نیست؛ Ollama فقط گزینهٔ اجرای محلی است.</p>
 <div class="hero-actions">
 <button id="refresh-agent" type="button">بازخوانی وضعیت</button>
 <span id="manual-refresh-feedback" class="hint" role="status"></span>
@@ -90,6 +91,44 @@
   </div>
   <p id="model-pull-status" class="hint" role="status" aria-live="polite">دانلود مدل فقط پس از انتخاب و تأیید شما آغاز می‌شود و به سرویس فعال Ollama نیاز دارد.</p>
 </form>
+<form id="cloud-provider-settings-form" class="settings-form">
+  <div class="section-heading">
+    <div><p class="eyebrow">CLOUD MODEL PROVIDER</p><h3>تنظیمات مستقل اجرای ابری</h3></div>
+    <span id="cloud-provider-key-status" class="hint" role="status">وضعیت کلید API هنوز بررسی نشده است.</span>
+  </div>
+  <div class="settings-grid">
+    <label class="field field-wide">
+      <span>نشانی API سازگار با OpenAI</span>
+      <input id="cloud-provider-base-url" type="url" maxlength="500" required placeholder="https://api.openai.com/v1">
+      <small>هر سرویس ابری سازگار با API استاندارد OpenAI قابل استفاده است؛ نشانی باید HTTPS باشد.</small>
+    </label>
+    <label class="field">
+      <span>نوع API</span>
+      <select id="cloud-provider-wire-api">
+        <option value="responses">Responses API</option>
+        <option value="chat">Chat Completions API</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>شناسهٔ مدل ابری</span>
+      <input id="cloud-provider-model" maxlength="120" required placeholder="شناسهٔ مدل">
+    </label>
+    <label class="field">
+      <span>حداکثر Context مدل</span>
+      <input id="cloud-provider-context-length" type="number" min="4096" max="1048576" step="1" value="32768" required>
+    </label>
+    <label class="field field-wide">
+      <span>کلید API (برای تغییر یا اولین تنظیم)</span>
+      <input id="cloud-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="کلید API؛ برای حفظ کلید فعلی خالی بگذارید">
+      <small>کلید فقط به GitHub Secret با نام AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY ارسال می‌شود و مقدار آن در برنامه، دیتابیس یا پاسخ API ذخیره/نمایش داده نمی‌شود.</small>
+    </label>
+  </div>
+  <div class="toolbar">
+    <button id="save-cloud-provider-settings" type="submit">ذخیرهٔ تنظیمات اجرای ابری</button>
+    <button id="reload-cloud-provider-settings" type="button" class="secondary">بازخوانی تنظیمات</button>
+  </div>
+  <p id="cloud-provider-settings-status" class="hint" role="status" aria-live="polite">اجرای ابری مستقل از Ollama و مدل محلی است. برای ذخیرهٔ تنظیمات، GitHub CLI میزبان باید به مخزن دسترسی داشته باشد.</p>
+</form>
 <form id="agent-task-form" class="settings-form">
   <div class="section-heading">
     <div><p class="eyebrow">DIRECT TASK</p><h3>ارسال وظیفه به عامل</h3></div>
@@ -110,7 +149,7 @@
     <button id="send-cloud-task" type="button" class="secondary">اجرای ابری و ایجاد Pull Request</button>
     <button id="clear-agent-queue" type="button" class="danger-button" disabled>حذف همهٔ کارهای قبلی از صف</button>
   </div>
-  <p class="hint">اجرای ابری روی Runnerهای GitHub انجام می‌شود و به Ollama، حساب ویندوزی یا سخت‌افزار این سیستم نیاز ندارد. برای آن باید Secret با نام AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY در مخزن GitHub ثبت شده باشد؛ مدل را می‌توانید در فیلد بالا وارد کنید یا از متغیر AUTONOMOUS_ENGINEERING_MODEL مخزن استفاده کنید. ارسال از این داشبورد می‌تواند با توکن چرخشی GitHub App از طریق AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE یا توکن ثابت AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN انجام شود؛ در نبود آن از احراز هویت GitHub CLI میزبان استفاده می‌شود. خود اجرای کد روی Runner ابری GitHub انجام می‌شود.</p>
+  <p class="hint">اجرای ابری روی Runnerهای GitHub انجام می‌شود و به Ollama، حساب ویندوزی یا سخت‌افزار این سیستم نیاز ندارد. ابتدا نشانی سرویس، نوع API، مدل و کلید را در بخش «تنظیمات مستقل اجرای ابری» همین صفحه ذخیره کنید؛ کلید فقط در GitHub Secrets نگهداری می‌شود. مدل این وظیفه را می‌توانید در فیلد بالا موقتاً جایگزین کنید. ارسال از این داشبورد می‌تواند با توکن چرخشی GitHub App از طریق AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE یا توکن ثابت AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN انجام شود؛ در نبود آن از احراز هویت GitHub CLI میزبان استفاده می‌شود. خود اجرای کد روی Runner ابری GitHub انجام می‌شود.</p>
 </form>
 <div class="toolbar">
 <button id="dispatch-agent" type="button" disabled>اجرای یک چرخهٔ خودکار از صف مهندسی</button>
@@ -118,7 +157,7 @@
 <button id="resume-agent" type="button" class="secondary" disabled>ادامه از آخرین وضعیت</button>
 <button id="cancel-agent" type="button" class="secondary" disabled>لغو اضطراری اجرای فعال</button>
 </div>
-<p class="hint">اجرای محلی به Ollama، مدل و Runner تنظیم‌شده نیاز دارد و چرخهٔ پیوسته را حفظ می‌کند. اجرای ابری یک وظیفهٔ مستقل روی Runnerهای GitHub اجرا می‌کند، کد و آزمون‌ها را بررسی و اصلاح می‌کند و برای بازبینی مالک Pull Request می‌سازد؛ ادغام و استقرار خودکار انجام نمی‌شود. هر اجرای ابری در شاخهٔ مستقل قرار می‌گیرد؛ اگر چند وظیفه یک فایل را تغییر دهند، تعارض احتمالی هنگام بازبینی و ادغام باید حل شود.</p>
+<p class="hint">اجرای محلی اختیاری است و به Ollama و Runner محلی نیاز دارد. مسیر اصلی اجرای ابری یک وظیفهٔ مستقل روی Runnerهای GitHub اجرا می‌کند، کد و آزمون‌ها را بررسی و اصلاح می‌کند و برای بازبینی مالک Pull Request می‌سازد؛ ادغام و استقرار خودکار انجام نمی‌شود. هر اجرای ابری در شاخهٔ مستقل قرار می‌گیرد؛ اگر چند وظیفه یک فایل را تغییر دهند، تعارض احتمالی هنگام بازبینی و ادغام باید حل شود.</p>
 <div class="run-admin-toolbar">
   <button id="refresh-runs" type="button" class="secondary">به‌روزرسانی سوابق اجرا</button>
   <button id="delete-completed-runs" type="button" class="danger-button">حذف همهٔ سوابق اجراهای پایان‌یافته</button>
@@ -177,7 +216,7 @@
 
 <section aria-labelledby="setup-title">
 <p class="eyebrow">ONE-TIME SETUP</p>
-<h2 id="setup-title">پیش‌نیازها و راه‌اندازی محیط فعلی</h2>
+<h2 id="setup-title">پیش‌نیازهای اجرای محلی اختیاری</h2>
 <ol class="setup-list">
 <li><strong>سرویس Ollama را نصب و اجرا کنید.</strong><p>دانلود و نصب خود Ollama هنوز به راه‌اندازی سیستم‌عامل میزبان نیاز دارد. پس از فعال‌شدن سرویس، مدل انتخابی را از بخش تنظیمات همین صفحه دریافت کنید؛ وضعیت و درصد دانلود در UI نمایش داده می‌شود.</p></li>
 <li><strong>GitHub CLI را نصب و احراز هویت کنید.</strong><p>Runner از Python 3.11 و Node.js 22 در کش محلی خودش استفاده می‌کند. برای راه‌اندازی اولیهٔ Python، بستهٔ بررسی‌شده از خروجی همان Workflow دریافت می‌شود. GitHub CLI باید برای حساب برنامه احراز هویت شده باشد:</p><code>gh auth login --web</code></li>
