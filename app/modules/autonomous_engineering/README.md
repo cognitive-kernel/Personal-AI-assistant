@@ -57,7 +57,9 @@ The local Windows/Ollama workflow remains available as an optional execution mod
 
 The cloud workflow accepts a single engineering instruction in Persian or another language, inspects the checked-out repository, edits product source/configuration/tests/documentation, runs the project test suite, creates an isolated branch, and opens a review-only pull request. The workflow token is withheld from the Codex process; only the trusted publication step receives GitHub write permissions. Protected workflow/controller/security paths are rejected before publication. The task is not treated as merged or deployed; a repository owner reviews and merges the PR.
 
-Provider configuration for cloud execution is stored in GitHub repository settings:
+Provider configuration for cloud execution can now be managed from the Persian Autonomous Engineering dashboard through the dedicated cloud-provider settings form. The module stores endpoint, protocol, model, and context length as GitHub repository Actions variables; it writes the API key directly to the GitHub Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY using standard input. The API never reads or returns the secret value; it reports only whether the secret exists. Saving these settings requires the application host's authenticated GitHub CLI to have repository Actions-variable/secret permissions. The cloud task itself still runs on GitHub-hosted runners and does not use the local user, group, GPU, or Ollama.
+
+For direct repository administration or recovery, the corresponding GitHub settings remain:
 
 - Repository Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: API key for the selected hosted model provider.
 - Repository variable AUTONOMOUS_ENGINEERING_MODEL: default model identifier; the dashboard cloud-task form and workflow dispatch can override it per task.
