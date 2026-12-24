@@ -212,7 +212,7 @@ def test_named_mutex_excludes_other_process_and_reports_abandoned_owner(tmp_path
     child_pid = parent.pid
     try:
         deadline = time.monotonic() + 20
-        while time.monotonic() < deadline and (not marker.exists() or not pid_file.exists()):
+        while time.monotonic() < deadline and not marker.exists():
             if parent.poll() is not None:
                 stdout, stderr = parent.communicate(timeout=2)
                 pytest.fail(f"Mutex-owning child exited early: {stdout} {stderr}")
