@@ -7,6 +7,7 @@
     ".github/workflows/ai-learning-standalone.yml": "host",
     ".github/workflows/autonomous-codex-engineering.yml": "host",
     ".github/workflows/autonomous-codex-recovery.yml": "host",
+    ".github/workflows/autonomous-engineering-cloud.yml": "host",
     ".github/workflows/autonomous-engineering-standalone.yml": "host",
     ".github/workflows/browser-e2e.yml": "host",
     ".github/workflows/chat-standalone.yml": "host",
@@ -18,6 +19,7 @@
     ".github/workflows/engineering-runner-python-package.yml": "host",
     ".github/workflows/experience-standalone.yml": "host",
     ".github/workflows/independent-module-tests.yml": "host",
+    ".github/workflows/knowledge-learning-factual-contracts.yml": "host",
     ".github/workflows/knowledge-standalone.yml": "host",
     ".github/workflows/learning-standalone.yml": "host",
     ".github/workflows/llm-runtime-standalone.yml": "host",
@@ -413,6 +415,7 @@
     "docs/PROJECT_STATUS_ADDENDUM_2026-12-19_PR1048.fa.md": "host",
     "docs/PROJECT_STATUS_ADDENDUM_2026-12-20_PR1053.fa.md": "host",
     "docs/PROJECT_STATUS_COMPREHENSIVE_2026-12-20.fa.md": "host",
+    "docs/PROJECT_STATUS_FINAL_2026-12-21.fa.md": "host",
     "docs/PROJECT_STATUS.md": "host",
     "docs/ROADMAP_ACCEPTANCE.md": "host",
     "docs/security/EXTERNAL_REVIEWER_NETWORK_BOUNDARY.md": "host",
@@ -448,10 +451,12 @@
     "Module separation documentation/MODULE_MIGRATION_LOG.md": "host",
     "Module separation documentation/PLATFORM_ADAPTERS_MODULE_COMPLETION.md": "host",
     "Module separation documentation/PR_INTEGRATION_REGISTER.md": "host",
+    "Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md": "host",
     "Module separation documentation/QUALITY_MODULE_COMPLETION.md": "host",
     "Module separation documentation/README.md": "host",
     "Module separation documentation/RESEARCH_MODULE_STATUS.md": "host",
     "Module separation documentation/SANDBOX_MODULE_COMPLETION.md": "host",
+    "Module separation documentation/SELF_IMPROVEMENT_MODULE_COMPLETION.md": "host",
     "Module separation documentation/TASK_RUNTIME_MODULE_COMPLETION.md": "host",
     "pyproject.toml": "host",
     "README.md": "host",
@@ -732,10 +737,6 @@
     "tests/test_ui_contrast.py": "host",
     "tests/test_ui_semantics.py": "host",
     "tests/test_usage_metrics.py": "host",
-    "tests/test_web_sources.py": "host",
-    "Module separation documentation/PROGRAMMING_MODULE_COMPLETION.md": "host",
-    "Module separation documentation/SELF_IMPROVEMENT_MODULE_COMPLETION.md": "host",
-    ".github/workflows/knowledge-learning-factual-contracts.yml": "host",
-    "docs/PROJECT_STATUS_FINAL_2026-12-21.fa.md": "host"
+    "tests/test_web_sources.py": "host"
   }
 }

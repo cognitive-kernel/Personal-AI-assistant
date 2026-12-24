@@ -1,0 +1,105 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+
+def _repository_root() -> Path:
+    test_path = Path(__file__).resolve()
+    for candidate in test_path.parents:
+        if (candidate / "app" / "modules" / "autonomous_engineering").is_dir():
+            return candidate
+    pytest.skip("Autonomous Engineering package root could not be located.", allow_module_level=True)
+
+
+ROOT = _repository_root()
+WORKFLOW = ROOT / ".github" / "workflows" / "autonomous-engineering-cloud.yml"
+
+
+def _workflow_text() -> str:
+    if not WORKFLOW.is_file():
+        pytest.skip("GitHub-hosted workflow is validated only in the full repository checkout.")
+    return WORKFLOW.read_text(encoding="utf-8")
+
+
+def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
+    workflow = _workflow_text()
+    assert "workflow_dispatch:" in workflow
+    assert "Engineering instruction in Persian or any supported language" in workflow
+    assert "runs-on: ubuntu-latest" in workflow
+    assert "self-hosted" not in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER: openai-compatible" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV" not in workflow
+    secret_binding = workflow.index("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}")
+    codex_step = workflow.index("Analyze and implement the requested task")
+    review_step = workflow.index("Verify the task report")
+    assert codex_step < secret_binding < review_step
+    assert "persist-credentials: false" in workflow
+    assert "autonomous_engineering_cloud_runtime.py" in workflow
+    assert "Provision an unprivileged workspace identity" in workflow
+    assert "AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-${{ github.run_id }}" not in workflow
+    assert "Restore trusted runner ownership of the workspace" in workflow
+    assert "Restore trusted Git metadata before reviewing the agent workspace" in workflow
+    assert 'BASE_SHA: ${{ github.sha }}' in workflow
+    assert "git -c core.hooksPath=/dev/null commit" in workflow
+    assert 'git -c core.hooksPath=/dev/null push' in workflow
+
+
+def test_cloud_codex_process_never_receives_the_github_publication_token():
+    workflow = _workflow_text()
+    codex_step = workflow.index("Analyze and implement the requested task")
+    publish_step = workflow.index("Push the candidate and open a review-only pull request")
+    token_binding = workflow.index("GH_TOKEN: ${{ github.token }}")
+    assert codex_step < publish_step < token_binding
+    assert "gh pr create" in workflow
+    assert "git push --set-upstream origin" in workflow
+
+
+def test_cloud_workflow_protects_controller_and_dispatches_acceptance_checks():
+    workflow = _workflow_text()
+    assert '".github/workflows/autonomous-engineering-cloud.yml"' in workflow
+    assert "app/modules/autonomous_engineering/infrastructure/state" in workflow
+    assert "app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py" in workflow
+    assert "app/modules/autonomous_engineering/api/host_adapter.py" in workflow
+    assert "app/modules/autonomous_engineering/tests/test_cloud_workflow_contract.py" in workflow
+    assert "TASK_COMPLETE" in workflow
+    assert '{"run_full_suite":true}' in workflow
+    assert "gh workflow run tests.yml" in workflow
+    assert '--json' in workflow
+    assert "gh workflow run independent-module-tests.yml" in workflow
+    assert "gh workflow run dependency-audit.yml" in workflow
+    assert "gh workflow run browser-e2e.yml" in workflow
+
+
+def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
+    required_host_files = (
+        ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html",
+        ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js",
+    )
+    if not all(path.is_file() for path in required_host_files):
+        pytest.skip("Dashboard assets are not included in the standalone module test package.")
+    html = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "index.html").read_text(encoding="utf-8")
+    controls = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
+    routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
+    adapter = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
+    contracts = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py").read_text(encoding="utf-8")
+
+    assert 'id="send-cloud-task"' in html
+    assert 'id="cloud-model"' in html
+    assert "Runnerهای GitHub" in html
+    assert 'request("cloud/dispatch"' in controls
+    assert "JSON.stringify({task, model})" in controls
+    assert '@router.post("/cloud/dispatch", status_code=202)' in routes
+    assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
+    assert '"--json"' in adapter
+    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN" in adapter
+    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE" in adapter
+    assert "actions/workflows/" in adapter
+    assert 'input_text=json.dumps(inputs, ensure_ascii=False)' in adapter
+    assert "class CloudTaskRequest" in contracts
+    assert 'model: StrictStr = Field(default="", max_length=120)' in contracts
+    assert "max_length=20000" in contracts
+    assert 'inputs["model"] = model' in adapter

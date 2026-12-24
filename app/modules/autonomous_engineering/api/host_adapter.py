@@ -1,11 +1,16 @@
-"""Local diagnostics and explicit controls for the Ollama-backed GitHub engineering agent."""
+"""Host adapters for local and GitHub-hosted Autonomous Engineering execution."""
 from __future__ import annotations
 
+import json
 import logging
+import os
+from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.request  # compatibility alias used by existing diagnostics tests
 import uuid
 from typing import Any
@@ -18,6 +23,7 @@ from fastapi.routing import APIRoute
 from ..contracts import (
     CancelRequest,
     ClearEngineeringQueueRequest,
+    CloudTaskRequest,
     CODEX_CONTEXT_VARIANT_PATTERN as _CODEX_CONTEXT_VARIANT_PATTERN,
     CORRELATION_ID_PATTERN as _CORRELATION_ID_PATTERN,
     EngineeringSettings,
@@ -116,6 +122,7 @@ def _storage_and_pending_work_status() -> dict[str, Any]:
 
 _DEFAULT_REPOSITORY = "cognitive-kernel/Personal-AI-assistant"
 _WORKFLOW = "autonomous-codex-engineering.yml"
+_CLOUD_WORKFLOW = "autonomous-engineering-cloud.yml"
 _DEFAULT_INTERVAL_HOURS = 24
 _ALLOWED_INTERVAL_HOURS = {1, 2, 4, 6, 12, 24}
 def _is_codex_context_variant(model: str) -> bool:
@@ -222,6 +229,104 @@ def _dispatch_with_admission(payload: ManualTaskRequest | None, *, correlation_i
 
 def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
     return _control.set_pause(gh, paused, _run=_run, _repository=_repository)
+
+
+def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
+    """Dispatch a multilingual task using an app token or the existing GitHub CLI."""
+    task = payload.task.strip()
+    if not task or len(task) > 20000 or "\x00" in task:
+        raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۲۰۰۰۰ نویسهٔ معتبر باشد.")
+
+    model = payload.model.strip()
+    if model and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}", model):
+        raise HTTPException(status_code=422, detail="شناسهٔ مدل ابری معتبر نیست.")
+    inputs = {"task": task}
+    if model:
+        inputs["model"] = model
+
+    repository = _repository()
+    dispatch_token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
+    if dispatch_token_file:
+        try:
+            dispatch_token = Path(dispatch_token_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="فایل توکن GitHub برای اجرای ابری قابل خواندن نیست.",
+            ) from exc
+        if not dispatch_token:
+            raise HTTPException(
+                status_code=503,
+                detail="فایل توکن GitHub برای اجرای ابری خالی است.",
+            )
+    else:
+        dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    if dispatch_token:
+        endpoint = (
+            f"https://api.github.com/repos/{repository}/actions/workflows/"
+            f"{_CLOUD_WORKFLOW}/dispatches"
+        )
+        request = urllib.request.Request(
+            endpoint,
+            data=json.dumps(
+                {"ref": "main", "inputs": inputs},
+                ensure_ascii=False,
+            ).encode("utf-8"),
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {dispatch_token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "Content-Type": "application/json",
+                "User-Agent": "Personal-AI-Assistant-Autonomous-Engineering",
+            },
+            method="POST",
+        )
+        try:
+            opener = urllib.request.build_opener(_NoRedirectHandler())
+            with opener.open(request, timeout=30) as response:
+                if response.status not in {200, 201, 204}:
+                    raise HTTPException(
+                        status_code=502,
+                        detail="GitHub درخواست اجرای ابری را نپذیرفت.",
+                    )
+        except urllib.error.HTTPError as exc:
+            detail = _sanitize_workflow_log(exc.read(1200).decode("utf-8", "replace"))
+            raise HTTPException(
+                status_code=502,
+                detail="ارسال وظیفه به Workflow ابری GitHub ناموفق بود. " + detail,
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise HTTPException(
+                status_code=502,
+                detail="ارتباط با GitHub برای شروع اجرای ابری برقرار نشد.",
+            ) from exc
+        dispatch_method = "github-app-token"
+    else:
+        gh = _authenticated_gh()
+        command = [
+            gh, "workflow", "run", _CLOUD_WORKFLOW,
+            "--repo", repository,
+            "--ref", "main",
+            "--json",
+        ]
+        result = _run(
+            command, timeout=30,
+            input_text=json.dumps(inputs, ensure_ascii=False),
+        )
+        if not result or result.returncode != 0:
+            detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
+            if result and result.stderr:
+                detail += " " + _sanitize_workflow_log(result.stderr[:1200])
+            raise HTTPException(status_code=502, detail=detail)
+        dispatch_method = "github-cli"
+
+    return {
+        "accepted": True,
+        "workflow": _CLOUD_WORKFLOW,
+        "execution": "github-hosted",
+        "dispatch_method": dispatch_method,
+        "message": "وظیفه به Runner ابری GitHub ارسال شد؛ برای مشاهدهٔ اجرا و Pull Request به Actions → Autonomous Engineering Cloud مراجعه کنید.",
+    }
 
 
 def _dispatch_autonomous_engineering_locked(

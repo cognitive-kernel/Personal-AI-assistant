@@ -18,6 +18,8 @@ on:
       - "tests/test_autonomous_engineering_host_recovery_policy.py"
       - "tests/test_autonomous_engineering_checkpoint_recovery.py"
       - ".github/workflows/autonomous-engineering-standalone.yml"
+      - ".github/workflows/autonomous-engineering-cloud.yml"
+      - "tests/test_autonomous_engineering_cloud_workflow.py"
   push:
     branches:
       - main

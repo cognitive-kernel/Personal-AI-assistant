@@ -49,3 +49,22 @@ Ollama status diagnostics and asynchronous model downloads are owned by this pac
 The installed package owns the engineering task lifecycle, workspace execution, checkpoint/recovery, Codex invocation, GitHub preflight, and PR validation logic. The repository workflow is a trusted host/controller adapter: it provisions the execution environment, supplies a bounded user task, owns the GitHub publication token, creates the isolated task branch and PR, and runs exact-head checks. The Codex process receives workspace-scoped execution only; it cannot publish directly to GitHub or merge changes.
 
 A task may change any tracked product code or project configuration required by the user's request, including tests, documentation, scripts, packaging/build manifests, dependency declarations, and lockfiles. Each such change must be justified and validated. Workflow definitions, repository security/branch rules, secrets, release/deployment controls, trusted controller code, agent queue/checkpoint controls, real databases, and user data remain protected from task self-modification. Changes to those control-plane boundaries require a separate owner-authored review.
+
+
+## Model providers and cloud execution
+
+The local Windows/Ollama workflow remains available as an optional execution mode. A separate GitHub-hosted workflow, .github/workflows/autonomous-engineering-cloud.yml, runs on ephemeral Ubuntu runners and does not require the user's machine, OS account, group, GPU, local Ollama service, or persistent self-hosted runner.
+
+The cloud workflow accepts a single engineering instruction in Persian or another language, inspects the checked-out repository, edits product source/configuration/tests/documentation, runs the project test suite, creates an isolated branch, and opens a review-only pull request. The workflow token is withheld from the Codex process; only the trusted publication step receives GitHub write permissions. Protected workflow/controller/security paths are rejected before publication. The task is not treated as merged or deployed; a repository owner reviews and merges the PR.
+
+Provider configuration for cloud execution is stored in GitHub repository settings:
+
+- Repository Actions secret AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: API key for the selected hosted model provider.
+- Repository variable AUTONOMOUS_ENGINEERING_MODEL: default model identifier; the dashboard cloud-task form and workflow dispatch can override it per task.
+- Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: optional HTTPS OpenAI-compatible API base URL; defaults to https://api.openai.com/v1.
+- Repository variable AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: responses or chat; defaults to responses.
+- Repository variable AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: context window supported by the selected model; the workflow input can override it.
+
+The provider adapter validates remote HTTPS endpoints, rejects embedded credentials, and references the API key only by environment-variable name. The API key value is injected from Actions Secrets only into a loopback streaming proxy. The proxy adds the Authorization header upstream; the Codex process and its shell/tool subprocesses receive a sanitized environment without provider or GitHub credentials. The key is never written to the repository, Codex configuration, command arguments, or tool environment. The cloud workflow runs the coding process as a dedicated unprivileged OS identity, removes GitHub/Actions/runner and secret-like environment variables, and keeps the provider proxy in the separate trusted workflow process. Before review and publication, the controller restores trusted Git metadata and disables repository hooks so agent-controlled Git configuration cannot execute during token-bearing publication. Any OpenAI-compatible service that implements the selected Responses or Chat Completions protocol can be configured; model capability and context limits remain provider-dependent.
+
+The standalone package owns provider-neutral Codex configuration and validation. The GitHub workflow is a thin trusted controller adapter for hosted execution. The existing Ollama-based self-hosted workflow remains unchanged as the optional local mode.

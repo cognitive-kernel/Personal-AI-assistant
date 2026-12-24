@@ -63,3 +63,23 @@ def test_codex_runner_rejects_invalid_timeout_override():
     for invalid in (0, -1, True, "600"):
         with pytest.raises(ValueError, match="positive integer"):
             config.codex_command("codex", ["exec"], timeout_seconds=invalid)
+
+
+def test_remote_provider_builds_codex_config_without_windows_or_local_ollama(monkeypatch, tmp_path):
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH", "32768")
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROVIDER", "hosted")
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL", "https://llm.example.test/v1")
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV", "HOSTED_LLM_TOKEN")
+    monkeypatch.setenv("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", "responses")
+    monkeypatch.delenv("CODEX_MODEL_REASONING_EFFORT", raising=False)
+    monkeypatch.setattr(config.tempfile, "gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr(config, "_is_windows_runtime", lambda: False)
+
+    arguments = config.codex_arguments("model-x", str(tmp_path / "report.md"))
+    overrides = _overrides(arguments)
+
+    assert 'model_provider="hosted"' in arguments
+    assert 'model_providers.hosted.base_url="https://llm.example.test/v1/"' in overrides
+    assert 'model_providers.hosted.env_key="HOSTED_LLM_TOKEN"' in overrides
+    assert not any("ollama-local" in value for value in overrides)
+    assert not any("windows.sandbox" in value for value in overrides)

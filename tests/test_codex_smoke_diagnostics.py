@@ -133,7 +133,11 @@ def test_codex_diagnostic_uses_bounded_reasoning_effort_without_changing_default
         arguments[i + 1] for i, value in enumerate(arguments[:-1]) if value == "-c"
     ]
     assert 'model_reasoning_effort="low"' in overrides
-    assert "sandbox_workspace_write.exclude_slash_tmp=true" in overrides
+    from scripts import autonomous_engineering_codex_config as config
+    if config._is_windows_runtime():
+        assert "sandbox_workspace_write.exclude_slash_tmp=true" in overrides
+    else:
+        assert "sandbox_workspace_write.exclude_slash_tmp=true" not in overrides
     assert any(value.startswith("model_catalog_json=") for value in overrides)
     assert not any(value.startswith("model_providers.ollama.") for value in overrides)
 
@@ -145,7 +149,10 @@ def test_codex_diagnostic_uses_bounded_reasoning_effort_without_changing_default
         if value == "-c"
     ]
     assert not any(value.startswith("model_reasoning_effort=") for value in default_overrides)
-    assert "sandbox_workspace_write.exclude_slash_tmp=true" in default_overrides
+    if config._is_windows_runtime():
+        assert "sandbox_workspace_write.exclude_slash_tmp=true" in default_overrides
+    else:
+        assert "sandbox_workspace_write.exclude_slash_tmp=true" not in default_overrides
     assert any(value.startswith("model_catalog_json=") for value in default_overrides)
     assert not any(value.startswith("model_providers.ollama.") for value in default_overrides)
 
@@ -400,6 +407,7 @@ def test_codex_arguments_accepts_restricted_token_unelevated_backend(monkeypatch
 
     monkeypatch.setenv("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH", "16384")
     monkeypatch.setenv("CODEX_WINDOWS_SANDBOX_BACKEND", "unelevated")
+    monkeypatch.setattr(config, "_is_windows_runtime", lambda: True)
     arguments = config.codex_arguments("gpt-oss:20b-codex-ctx16384", "report.md")
     overrides = [
         arguments[index + 1]

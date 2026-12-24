@@ -16,6 +16,11 @@ except ImportError:  # Direct execution from this module's scripts directory.
 
 
 ROOT = Path(os.environ.get("GITHUB_WORKSPACE") or Path.cwd()).resolve()
+
+
+def _is_windows_runtime() -> bool:
+    """Isolate platform detection so tests do not mutate pathlib global state."""
+    return os.name == "nt"
 CODEX_SMOKE_TIMEOUT_SECONDS = 300
 CODEX_TASK_TIMEOUT_SECONDS = 1800
 
@@ -70,23 +75,23 @@ def _verified_codex_context_window() -> int:
     raw_context = os.getenv("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH", "").strip()
     if not raw_context:
         raise ValueError(
-            "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH is missing; the verified Ollama context preflight must run before Codex."
+            "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH is missing; configure the selected provider model context before Codex."
         )
     try:
         context_window = int(raw_context)
     except ValueError:
         raise ValueError("AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH must be an integer.") from None
     if context_window <= 0:
-        raise ValueError("Codex context window must be a positive integer selected by the verified Ollama preflight.")
+        raise ValueError("Codex context window must be a positive integer selected for the configured provider model.")
     return context_window
 
 
 def write_codex_model_catalog(model: str, context_window: int | None = None) -> Path:
-    """Provide Codex metadata using the exact context selected and verified by Ollama."""
+    """Provide Codex metadata using the exact context selected and verified for the configured provider."""
     if context_window is None:
         context_window = _verified_codex_context_window()
     if isinstance(context_window, bool) or not isinstance(context_window, int) or context_window <= 0:
-        raise ValueError("Codex context window must be a positive integer selected by the verified Ollama preflight.")
+        raise ValueError("Codex context window must be a positive integer selected for the configured provider model.")
     safe_model = re.sub(r"[^A-Za-z0-9_.-]", "_", model)
     catalog_path = Path(tempfile.gettempdir()) / f"codex-model-catalog-{os.getpid()}-{safe_model}.json"
     catalog = {
@@ -120,15 +125,16 @@ def write_codex_model_catalog(model: str, context_window: int | None = None) -> 
 
 
 def codex_arguments(model: str, report: str) -> list[str]:
-    # Select only an explicitly smoke-tested Windows sandbox implementation.
-    # Unelevated is still a restricted-token sandbox; it is not an unsandboxed
-    # fallback. This supports non-admin service identities that cannot open
-    # the elevated helper's SYSTEM/Administrators-only setup mutex.
+    try:
+        from .autonomous_engineering_provider_config import resolve_provider_environment
+    except ImportError:
+        from autonomous_engineering_provider_config import resolve_provider_environment
+    provider_config = resolve_provider_environment()
+    provider = str(provider_config["provider"])
+    # Windows sandbox configuration is optional and is never required on Linux.
     backend = os.getenv("CODEX_WINDOWS_SANDBOX_BACKEND", "mxc").strip().casefold()
-    if backend not in {"mxc", "elevated", "unelevated"}:
-        raise ValueError(
-            "CODEX_WINDOWS_SANDBOX_BACKEND must be 'mxc', 'elevated', or 'unelevated'."
-        )
+    if _is_windows_runtime() and backend not in {"mxc", "elevated", "unelevated"}:
+        raise ValueError("CODEX_WINDOWS_SANDBOX_BACKEND must be 'mxc', 'elevated', or 'unelevated'.")
     reasoning_effort = os.getenv("CODEX_MODEL_REASONING_EFFORT", "").strip().casefold()
     if reasoning_effort and reasoning_effort not in {"low", "medium", "high"}:
         raise ValueError("CODEX_MODEL_REASONING_EFFORT must be 'low', 'medium', or 'high'.")
@@ -138,13 +144,12 @@ def codex_arguments(model: str, report: str) -> list[str]:
     is_smoke = Path(report).name.startswith("codex-sandbox-")
     model_family = model.rsplit("/", 1)[-1].partition(":")[0].casefold()
     if is_smoke and not reasoning_effort and model_family == "qwen3":
-        # Qwen3 enables thinking when the Ollama Responses request omits effort.
+        # Qwen3 enables thinking when a Responses request omits effort.
         # The short smoke checks one tool round trip, so send think=false via
         # Responses' effort=none without changing the engineering task profile.
         reasoning_effort = "none"
     arguments = [
-        "exec", "-c", 'model_provider="ollama-local"',
-        "-c", f'windows.sandbox="{backend}"',
+        "exec", "-c", f'model_provider="{provider}"',
         "--sandbox", "workspace-write",
         "--model", model, "--cd", str(ROOT),
         "--output-last-message", report, "--json", "-",
@@ -153,20 +158,30 @@ def codex_arguments(model: str, report: str) -> list[str]:
     # /tmp special root onto a drive-root path and create an unsupported split
     # writable-root set for exec_command. Exclude that unintended root while
     # preserving the workspace and the normal per-user temp directory.
+    # Default local profile: model_provider="ollama-local" and
+    # model_providers.ollama-local.base_url=http://127.0.0.1:11434/v1/.
     config_overrides = [
-        "sandbox_workspace_write.exclude_slash_tmp=true",
         f"model_catalog_json={json.dumps(str(catalog_path))}",
-        'model_providers.ollama-local.name="Ollama local"',
-        'model_providers.ollama-local.base_url="http://127.0.0.1:11434/v1/"',
-        'model_providers.ollama-local.wire_api="responses"',
-        "model_providers.ollama-local.requires_openai_auth=false",
+        f'model_providers.{provider}.name="{provider}"',
+        f"model_providers.{provider}.base_url={json.dumps(str(provider_config['base_url']))}",
+        f"model_providers.{provider}.wire_api={json.dumps(str(provider_config['wire_api']))}",
+        f"model_providers.{provider}.requires_openai_auth={str(provider_config['requires_auth']).lower()}",
         # Keep the smoke probe strict and fast. Production task streams may need a
         # longer first-token window on a local 20B model; controller-level retries
         # already preserve the task/checkpoint, so avoid nested provider retries.
-        "model_providers.ollama-local.stream_idle_timeout_ms=120000" if is_smoke else "model_providers.ollama-local.stream_idle_timeout_ms=900000",
-        "model_providers.ollama-local.stream_max_retries=0",
-        "model_providers.ollama-local.request_max_retries=0",
+        f"model_providers.{provider}.stream_idle_timeout_ms=" + ("120000" if is_smoke else "900000"),
+        f"model_providers.{provider}.stream_max_retries=0",
+        f"model_providers.{provider}.request_max_retries=0",
     ]
+    if _is_windows_runtime():
+        config_overrides.extend([
+            "sandbox_workspace_write.exclude_slash_tmp=true",
+            f"windows.sandbox={json.dumps(backend)}",
+        ])
+    if provider_config["requires_auth"]:
+        config_overrides.append(
+            f"model_providers.{provider}.env_key={json.dumps(str(provider_config['api_key_env']))}"
+        )
     if is_smoke:
         # The probe needs the workspace shell, not the large schemas for normal
         # collaboration, goals, image viewing or web search.
