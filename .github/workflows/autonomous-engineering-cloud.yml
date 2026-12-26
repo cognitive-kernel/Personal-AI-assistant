@@ -108,6 +108,8 @@ jobs:
           echo "Runner-local Ollama model ready (context $CONTEXT_LENGTH)."
       - name: Validate provider configuration and prepare the multilingual task prompt
         shell: bash
+        env:
+          AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
         run: |
           set -euo pipefail
           python - <<'PY'
