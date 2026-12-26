@@ -69,6 +69,26 @@ def build_local_codex_environment(
     return child
 
 
+def build_isolated_agent_command(
+    agent_user: str,
+    command: list[str],
+    environment: dict[str, str],
+) -> list[str]:
+    """Build a sudo user-switch command with an explicit, credential-filtered environment."""
+    if not agent_user or any(character.isspace() for character in agent_user):
+        raise SystemExit("The isolated cloud-agent user name is invalid.")
+    sudo_path = shutil.which("sudo")
+    env_path = shutil.which("env")
+    if not sudo_path or not env_path:
+        raise SystemExit("Cloud task execution requires sudo and env for the isolated POSIX user boundary.")
+    assignments: list[str] = []
+    for name, value in sorted(environment.items()):
+        if not name or "=" in name or "\\x00" in name or "\\x00" in value:
+            raise SystemExit("The isolated cloud-agent environment contains an invalid entry.")
+        assignments.append(f"{name}={value}")
+    return [sudo_path, "--user", agent_user, "--", env_path, "-i", *assignments, *command]
+
+
 def verify_local_ollama_model(base_url: str, model: str) -> None:
     """Fail closed unless the requested model is available on loopback Ollama."""
     parsed = urlsplit(base_url)
@@ -247,8 +267,8 @@ def main() -> int:
         agent_home = os.environ.get("AUTONOMOUS_ENGINEERING_AGENT_HOME", "").strip()
         if not agent_user or not agent_home or not Path(agent_home).is_dir():
             raise SystemExit("The isolated cloud-agent user and home directory must be provisioned by the trusted workflow.")
-        if os.name != "posix" or not shutil.which("runuser"):
-            raise SystemExit("Cloud task execution requires the isolated POSIX runuser boundary.")
+        if os.name != "posix":
+            raise SystemExit("Cloud task execution requires an isolated POSIX user boundary.")
         child_env["HOME"] = agent_home
         child_env["USER"] = agent_user
         child_env["LOGNAME"] = agent_user
@@ -264,8 +284,10 @@ def main() -> int:
             "--report", args.report,
             "--timeout-seconds", str(args.timeout_seconds),
         ]
-        isolated_command = ["runuser", "--preserve-environment", "--user", agent_user, "--", *command]
-        return subprocess.run(isolated_command, cwd=ROOT, env=child_env, check=False).returncode
+        isolated_command = build_isolated_agent_command(agent_user, command, child_env)
+        # sudo performs the user switch; env -i receives only the explicitly
+        # filtered child environment. The sudo process itself gets no secrets.
+        return subprocess.run(isolated_command, cwd=ROOT, env={}, check=False).returncode
     finally:
         if server is not None:
             server.shutdown()

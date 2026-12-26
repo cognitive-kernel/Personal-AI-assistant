@@ -5,6 +5,7 @@ import pytest
 from engineering_module.scripts.autonomous_engineering_cloud_runtime import (
     build_codex_environment,
     build_local_codex_environment,
+    build_isolated_agent_command,
     create_proxy_server,
     upstream_request_url,
 )
@@ -164,3 +165,42 @@ def test_local_ollama_model_verification_rejects_non_loopback_endpoint():
 
     with pytest.raises(SystemExit, match="loopback"):
         verify_local_ollama_model("https://provider.example.test/v1", "qwen2.5-coder:7b")
+
+
+
+def test_isolated_agent_command_uses_sudo_and_an_explicit_clean_environment(monkeypatch):
+    from engineering_module.scripts import autonomous_engineering_cloud_runtime as runtime
+
+    monkeypatch.setattr(
+        runtime.shutil,
+        "which",
+        lambda name: { "sudo": "/usr/bin/sudo", "env": "/usr/bin/env" }.get(name),
+    )
+    command = runtime.build_isolated_agent_command(
+        "autonomous-agent",
+        ["/usr/bin/python3", "agent.py", "--task", "repair"],
+        {
+            "HOME": "/tmp/agent-home",
+            "PATH": "/usr/bin:/bin",
+            "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH": "32768",
+        },
+    )
+
+    assert command[:6] == [
+        "/usr/bin/sudo", "--user", "autonomous-agent", "--",
+        "/usr/bin/env", "-i",
+    ]
+    assert "HOME=/tmp/agent-home" in command
+    assert "PATH=/usr/bin:/bin" in command
+    assert "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH=32768" in command
+    assert command[-4:] == [
+        "/usr/bin/python3", "agent.py", "--task", "repair",
+    ][-5:]
+
+
+def test_isolated_agent_command_rejects_missing_sudo(monkeypatch):
+    from engineering_module.scripts import autonomous_engineering_cloud_runtime as runtime
+
+    monkeypatch.setattr(runtime.shutil, "which", lambda _name: None)
+    with pytest.raises(SystemExit, match="sudo and env"):
+        runtime.build_isolated_agent_command("autonomous-agent", ["python"], {})
