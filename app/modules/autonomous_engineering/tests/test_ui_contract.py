@@ -27,3 +27,11 @@ def test_autonomous_engineering_ui_navigates_only_back_to_the_host():
     assert '<a href="/">بازگشت به فرم اصلی</a>' in nav
     assert "/ai-learning" not in nav
     assert "/page/" not in nav
+
+
+def test_local_queue_blocker_copy_does_not_claim_to_disable_cloud_dispatch():
+    status = (ROOT / "assets" / "ui" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
+
+    assert '"صف اجرای محلی مسدود است"' in status
+    assert '"وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل از این صف و checkpointهای محلی است."' in status
+    assert '"وظیفهٔ جدید مسدود است"' not in status
