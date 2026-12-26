@@ -193,7 +193,7 @@ def test_isolated_agent_command_uses_sudo_and_an_explicit_clean_environment(monk
     assert "HOME=/tmp/agent-home" in command
     assert "PATH=/usr/bin:/bin" in command
     assert "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH=32768" in command
-    assert command[-5:] == [
+    assert command[-4:] == [
         "/usr/bin/python3", "agent.py", "--task", "repair",
     ][-5:]
 
