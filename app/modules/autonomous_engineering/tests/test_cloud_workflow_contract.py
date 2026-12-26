@@ -102,8 +102,6 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert 'request("cloud/dispatch"' in controls
     assert "JSON.stringify({task, model})" in controls
     assert '@router.post("/cloud/dispatch", status_code=202)' in routes
-    assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
-    assert '"--json"' in adapter
     assert "_github_app_auth.get_installation_token()" in adapter
     assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN" in auth
     assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE" in auth
@@ -111,7 +109,10 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert "AUTONOMOUS_ENGINEERING_GITHUB_INSTALLATION_ID" in auth
     assert "AUTONOMOUS_ENGINEERING_GITHUB_APP_PRIVATE_KEY_FILE" in auth
     assert "actions/workflows/" in adapter
-    assert 'input_text=json.dumps(inputs, ensure_ascii=False)' in adapter
+    dispatch = adapter.split("def _dispatch_cloud_task", 1)[1].split("def _dispatch_autonomous_engineering_locked", 1)[0]
+    assert "_github_app_auth.get_installation_token()" in dispatch
+    assert "ورود شخصی GitHub CLI برای اجرای ابری پذیرفته نمی‌شود" in dispatch
+    assert "_authenticated_gh()" not in dispatch
     assert "class CloudTaskRequest" in contracts
     assert 'model: StrictStr = Field(default="", max_length=120)' in contracts
     assert "max_length=20000" in contracts
