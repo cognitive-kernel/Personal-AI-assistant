@@ -29,19 +29,23 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "Engineering instruction in Persian or any supported language" in workflow
     assert "runs-on: ubuntu-latest" in workflow
     assert "self-hosted" not in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local" in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER || 'ollama-local' }}" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL || 'http://127.0.0.1:11434/v1/' }}" in workflow
     assert 'parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}' in workflow
     assert 'parsed.scheme == "https" and bool(parsed.hostname)' in workflow
     assert "HTTP on a loopback host" in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat" in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY" not in workflow
-    assert "Provision free local model inference on the ephemeral GitHub runner" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API || 'chat' }}" in workflow
+    assert workflow.count("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}") == 2
+    assert "Provision local Ollama inference only when selected" in workflow
+    assert "if: env.AUTONOMOUS_ENGINEERING_PROVIDER == 'ollama-local'" in workflow
+    assert "maximum_context = 1048576" in workflow
+    assert "Remote providers require an HTTPS endpoint and a GitHub Actions API-key secret." in workflow
     assert "ollama pull \"$MODEL\"" in workflow
     assert "OLLAMA_VERSION=0.15.0" in workflow
     assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL" in workflow
     assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH" in workflow
-    assert "CONTEXT_LENGTH > 32768" in workflow
+    assert "AUTONOMOUS_ENGINEERING_MODEL" in workflow
+    assert "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH" in workflow
     assert "OLLAMA_NO_CLOUD=1" in workflow
     codex_step = workflow.index("Analyze and implement the requested task")
     review_step = workflow.index("Verify the task report")
@@ -105,6 +109,13 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert "actions/workflows/autonomous-codex-engineering.yml" not in html
     assert 'id="send-cloud-task"' in html
     assert 'id="cloud-model"' in html
+    assert 'id="cloud-provider-form"' in html
+    assert 'id="cloud-provider-api-key"' in html
+    assert "autonomous-engineering-cloud-provider.js" in html
+    provider_ui = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-cloud-provider.js").read_text(encoding="utf-8")
+    assert 'request("cloud/provider-settings")' in provider_ui
+    assert 'request("cloud/provider-settings", {' in provider_ui
+    assert "api_key: $(\"cloud-provider-api-key\").value" in provider_ui
     assert "Runnerهای GitHub" in html
     assert 'request("cloud/dispatch"' in controls
     assert "JSON.stringify({task, model})" in controls
