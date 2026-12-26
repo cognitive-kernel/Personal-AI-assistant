@@ -35,6 +35,10 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY" not in workflow
     assert "Provision free local model inference on the ephemeral GitHub runner" in workflow
     assert "ollama pull \"$MODEL\"" in workflow
+    assert "OLLAMA_VERSION=0.15.0" in workflow
+    assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL" in workflow
+    assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH" in workflow
+    assert "CONTEXT_LENGTH > 32768" in workflow
     assert "OLLAMA_NO_CLOUD=1" in workflow
     codex_step = workflow.index("Analyze and implement the requested task")
     review_step = workflow.index("Verify the task report")
