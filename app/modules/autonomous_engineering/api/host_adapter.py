@@ -158,7 +158,15 @@ def _cloud_settings_run(
         # are configured but invalid or unavailable.
         return None
     if not token:
-        return _run(command, timeout=timeout, input_text=input_text)
+        # Cloud settings must use a machine-owned GitHub App identity. Falling
+        # back to the host's interactive gh login would bind automation to a
+        # particular user account and make unattended operation unreliable.
+        return subprocess.CompletedProcess(
+            command,
+            1,
+            "",
+            "GitHub App machine identity is not configured.",
+        )
     environment = os.environ.copy()
     environment["GH_TOKEN"] = token
     try:
