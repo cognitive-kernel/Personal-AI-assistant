@@ -125,9 +125,6 @@ def get_installation_token() -> str | None:
     """
     global _CACHED_TOKEN, _CACHED_EXPIRY
 
-    token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
-    if token:
-        return token
     token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
     if token_file:
         try:
@@ -136,6 +133,9 @@ def get_installation_token() -> str | None:
             raise GitHubAppAuthError("Configured GitHub installation-token file cannot be read.") from exc
         if not token:
             raise GitHubAppAuthError("Configured GitHub installation-token file is empty.")
+        return token
+    token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    if token:
         return token
 
     credentials = _configured_app_credentials()
