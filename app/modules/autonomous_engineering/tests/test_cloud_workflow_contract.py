@@ -49,6 +49,8 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "persist-credentials: false" in workflow
     assert "autonomous_engineering_cloud_runtime.py" in workflow
     assert "Provision an unprivileged workspace identity" in workflow
+    assert 'sudo chmod -R u+rwX "$GITHUB_WORKSPACE"' in workflow
+    assert 'sudo --user "$AUTONOMOUS_ENGINEERING_AGENT_USER" -- test -r' in workflow
     assert "AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-${{ github.run_id }}" not in workflow
