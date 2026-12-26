@@ -10,6 +10,7 @@
 <script src="/static/autonomous-engineering/autonomous-engineering-runs.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-status.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-controls.js" defer></script>
+<script src="/static/autonomous-engineering/autonomous-engineering-cloud-provider.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering-progress.js" defer></script>
 <script src="/static/autonomous-engineering/autonomous-engineering.js" defer></script>
 </head>
@@ -92,6 +93,41 @@
   <p id="model-pull-status" class="hint" role="status" aria-live="polite">دانلود مدل فقط پس از انتخاب و تأیید شما آغاز می‌شود و به سرویس فعال Ollama نیاز دارد.</p>
 </form>
 
+<form id="cloud-provider-form" class="settings-form">
+  <div class="section-heading">
+    <div><p class="eyebrow">CLOUD MODEL PROVIDER</p><h3>تأمین‌کنندهٔ مدل اجرای ابری</h3></div>
+    <span class="hint">اختیاری؛ در صورت عدم تنظیم، Ollama رایگان روی Runner ابری استفاده می‌شود.</span>
+  </div>
+  <div class="settings-grid">
+    <label class="field field-wide">
+      <span>نشانی API سازگار با OpenAI</span>
+      <input id="cloud-provider-base-url" type="url" maxlength="500" required value="https://api.openai.com/v1" placeholder="https://api.openai.com/v1">
+      <small>فقط HTTPS؛ سرویس باید از APIهای Responses یا Chat Completions پشتیبانی کند.</small>
+    </label>
+    <label class="field">
+      <span>نوع API</span>
+      <select id="cloud-provider-wire-api"><option value="responses">Responses API</option><option value="chat">Chat Completions</option></select>
+    </label>
+    <label class="field">
+      <span>شناسهٔ مدل</span>
+      <input id="cloud-provider-model" type="text" maxlength="120" required placeholder="نام مدل در سرویس‌دهنده">
+    </label>
+    <label class="field">
+      <span>حداکثر Context مدل</span>
+      <input id="cloud-provider-context" type="number" min="4096" max="1048576" step="1" value="32768" required>
+    </label>
+    <label class="field field-wide">
+      <span>کلید API</span>
+      <input id="cloud-provider-api-key" type="password" maxlength="4096" autocomplete="new-password" placeholder="برای حفظ کلید قبلی خالی بگذارید">
+      <small>کلید فقط در GitHub Secrets ذخیره می‌شود و به فرایند عامل یا کد پروژه تحویل داده نمی‌شود.</small>
+    </label>
+  </div>
+  <div class="toolbar">
+    <button id="save-cloud-provider" type="submit" class="secondary">ذخیرهٔ تنظیمات تأمین‌کنندهٔ ابری</button>
+    <span id="cloud-provider-state" class="hint" role="status" aria-live="polite">در حال دریافت تنظیمات…</span>
+  </div>
+</form>
+
 <form id="agent-task-form" class="settings-form">
   <div class="section-heading">
     <div><p class="eyebrow">DIRECT TASK</p><h3>ارسال وظیفه به عامل</h3></div>
@@ -104,7 +140,7 @@
     <small id="manual-task-state" role="status">این محدودیت فقط برای صف اجرای محلی است؛ اجرای ابری یک وظیفهٔ مستقل در GitHub Actions ایجاد می‌کند.</small>
   </label>
   <label class="field field-wide" for="cloud-model">
-    <span>شناسهٔ مدل Ollama روی Runner ابری (اختیاری)</span>
+    <span>شناسهٔ مدل Ollama روی Runner ابری (فقط حالت رایگان محلی)</span>
     <input id="cloud-model" type="text" maxlength="120" placeholder="qwen2.5-coder:7b">
   </label>
   <div class="toolbar">
