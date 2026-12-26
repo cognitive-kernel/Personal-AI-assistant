@@ -169,7 +169,12 @@ jobs:
             --shell /usr/sbin/nologin "$AUTONOMOUS_ENGINEERING_AGENT_USER"
           sudo install -d -o "$AUTONOMOUS_ENGINEERING_AGENT_USER" -g "$AUTONOMOUS_ENGINEERING_AGENT_USER" -m 700 "$AUTONOMOUS_ENGINEERING_PROGRESS_DIR"
           sudo chown -R "$AUTONOMOUS_ENGINEERING_AGENT_USER:$AUTONOMOUS_ENGINEERING_AGENT_USER" "$GITHUB_WORKSPACE"
+          # Preserve agent ownership while ensuring it can traverse directories and
+          # read the checked-out Python entrypoints (including progress telemetry).
+          sudo chmod -R u+rwX "$GITHUB_WORKSPACE"
           sudo chmod 755 "$GITHUB_WORKSPACE"
+          sudo --user "$AUTONOMOUS_ENGINEERING_AGENT_USER" -- test -r \
+            "$GITHUB_WORKSPACE/app/modules/autonomous_engineering/scripts/autonomous_engineering_progress.py"
 
       - name: Analyze and implement the requested task with the selected local open-weight model
         id: codex
