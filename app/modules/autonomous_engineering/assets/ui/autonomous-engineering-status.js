@@ -355,10 +355,10 @@
       }
       const blockerSummary = [...blockerKeys].map(key => blockerLabels[key]).filter(Boolean).join("، ");
       $("manual-task-state").textContent = lastPendingWork.blocked
-        ? "وظیفهٔ جدید مسدود است" +
+        ? "صف اجرای محلی مسدود است" +
           (blockerSummary ? "؛ علت ثبت‌شده: " + blockerSummary : "؛ علت دقیق از سرویس وضعیت قابل تشخیص نیست") +
-          ". ارسال وظیفهٔ جدید غیرفعال است. اجرای بدون متن برای ادامه یا تطبیق همان کار قبلی است."
-        : "وظیفهٔ جدید فقط وقتی پذیرفته می‌شود که هیچ task، PR یا checkpoint قبلی باقی نمانده باشد.";
+          ". ارسال وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل از این صف و checkpointهای محلی است."
+        : "وظیفهٔ جدید در صف محلی فقط وقتی پذیرفته می‌شود که هیچ task، PR یا checkpoint قبلی باقی نمانده باشد. ارسال ابری مستقل است.";
       if (checkpoint && checkpoint.available === true) {
         dispatchButton.textContent = checkpoint.verified === true
           ? "ادامهٔ وظیفهٔ ذخیره‌شده"
