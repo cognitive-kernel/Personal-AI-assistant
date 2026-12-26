@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+from fastapi import HTTPException
+
 from engineering_module.api import host_adapter
 
 
@@ -34,3 +37,19 @@ def test_cloud_settings_commands_fall_back_to_existing_cli_auth(monkeypatch):
     monkeypatch.setattr(host_adapter, "_run", lambda *args, **kwargs: expected)
 
     assert host_adapter._cloud_settings_run(["gh", "variable", "list"]) is expected
+
+
+def test_cloud_task_dispatch_rejects_missing_app_identity_without_human_cli_fallback(monkeypatch):
+    monkeypatch.setattr(host_adapter, "_repository", lambda: "cognitive-kernel/Personal-AI-assistant")
+    monkeypatch.setattr(host_adapter._github_app_auth, "get_installation_token", lambda: None)
+    monkeypatch.setattr(
+        host_adapter,
+        "_authenticated_gh",
+        lambda: pytest.fail("cloud dispatch must never use a human GitHub CLI session"),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        host_adapter._dispatch_cloud_task(SimpleNamespace(task="یک تغییر آزمایشی", model=""))
+
+    assert error.value.status_code == 503
+    assert "GitHub App" in error.value.detail
