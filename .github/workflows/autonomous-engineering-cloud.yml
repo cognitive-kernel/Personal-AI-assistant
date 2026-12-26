@@ -38,12 +38,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BASE_SHA: ${{ github.sha }}
       TASK_INPUT: ${{ inputs.task }}
-      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
-      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
-      AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local
-      AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/
-      AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat
-      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
+      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
+      AUTONOMOUS_ENGINEERING_PROVIDER: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER || 'ollama-local' }}
+      AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL || 'http://127.0.0.1:11434/v1/' }}
+      AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API || 'chat' }}
+      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
       AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent
       AUTONOMOUS_ENGINEERING_AGENT_HOME: /tmp/autonomous-engineering-agent-home-${{ github.run_id }}
       AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-${{ github.run_id }}
@@ -74,11 +74,12 @@ jobs:
           npm install --global "@openai/codex@0.167.0"
           codex --version
 
-      - name: Provision free local model inference on the ephemeral GitHub runner
+      - name: Provision local Ollama inference only when selected
+        if: env.AUTONOMOUS_ENGINEERING_PROVIDER == 'ollama-local'
         shell: bash
         env:
-          MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
-          CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
+          MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+          CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
         run: |
           set -euo pipefail
           if [[ ! "$MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$ ]]; then
@@ -104,7 +105,7 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null
           ollama pull "$MODEL"
-          echo "Local open-weight model ready: $MODEL (context $CONTEXT_LENGTH)."
+          echo "Runner-local Ollama model ready (context $CONTEXT_LENGTH)."
       - name: Validate provider configuration and prepare the multilingual task prompt
         shell: bash
         run: |
@@ -130,14 +131,28 @@ jobs:
           is_secure_https = parsed.scheme == "https" and bool(parsed.hostname)
           if not (is_loopback_http or is_secure_https) or parsed.username or parsed.password or parsed.query or parsed.fragment:
               raise SystemExit("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL must use HTTPS, or HTTP on a loopback host, without embedded credentials, query, or fragment.")
+          provider = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER", "ollama-local").strip().casefold()
+          api_key = os.environ.get("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY", "")
           if wire_api not in {"responses", "chat"}:
               raise SystemExit("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API must be responses or chat.")
+          if provider == "ollama-local":
+              if not is_loopback_http:
+                  raise SystemExit("Ollama must use the runner's loopback endpoint.")
+              if api_key:
+                  raise SystemExit("Do not configure a remote API key for runner-local Ollama.")
+              maximum_context = 32768
+          else:
+              if not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", provider):
+                  raise SystemExit("The cloud model provider identifier is invalid.")
+              if not is_secure_https or not api_key:
+                  raise SystemExit("Remote providers require an HTTPS endpoint and a GitHub Actions API-key secret.")
+              maximum_context = 1048576
           try:
               context_size = int(context)
           except ValueError:
               raise SystemExit("Context length must be a positive integer.") from None
-          if context_size < 4096 or context_size > 32768:
-              raise SystemExit("Runner-local Ollama context must be between 4096 and 32768 tokens.")
+          if context_size < 4096 or context_size > maximum_context:
+              raise SystemExit(f"Context length must be between 4096 and {maximum_context} tokens for this provider.")
 
           prompt = """You are the repository's Autonomous Engineering agent running in an ephemeral GitHub-hosted Linux workspace.
 
@@ -176,8 +191,10 @@ jobs:
           sudo --user "$AUTONOMOUS_ENGINEERING_AGENT_USER" -- test -r \
             "$GITHUB_WORKSPACE/app/modules/autonomous_engineering/scripts/autonomous_engineering_progress.py"
 
-      - name: Analyze and implement the requested task with the selected local open-weight model
+      - name: Analyze and implement the requested task with the selected model provider
         id: codex
+        env:
+          AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
         run: |
           python app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py \
             --run-id "$GITHUB_RUN_ID" \
