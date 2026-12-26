@@ -38,12 +38,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BASE_SHA: ${{ github.sha }}
       TASK_INPUT: ${{ inputs.task }}
-      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || 'qwen2.5-coder:7b' }}
-      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
+      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
       AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local
       AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/
       AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat
-      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
+      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
       AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent
       AUTONOMOUS_ENGINEERING_AGENT_HOME: /tmp/autonomous-engineering-agent-home-${{ github.run_id }}
       AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-${{ github.run_id }}
@@ -77,11 +77,19 @@ jobs:
       - name: Provision free local model inference on the ephemeral GitHub runner
         shell: bash
         env:
-          MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || 'qwen2.5-coder:7b' }}
-          CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
+          MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+          CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
         run: |
           set -euo pipefail
-          curl -fsSL https://ollama.com/install.sh | sh
+          if [[ ! "$MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$ ]]; then
+            echo "Invalid Ollama model identifier." >&2
+            exit 1
+          fi
+          if [[ ! "$CONTEXT_LENGTH" =~ ^[0-9]+$ ]] || (( 10#$CONTEXT_LENGTH < 4096 || 10#$CONTEXT_LENGTH > 32768 )); then
+            echo "Runner-local Ollama context must be between 4096 and 32768 tokens." >&2
+            exit 1
+          fi
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.15.0 sh
           sudo systemctl stop ollama 2>/dev/null || true
           export OLLAMA_HOST=127.0.0.1:11434
           export OLLAMA_CONTEXT_LENGTH="$CONTEXT_LENGTH"
@@ -126,8 +134,8 @@ jobs:
               context_size = int(context)
           except ValueError:
               raise SystemExit("Context length must be a positive integer.") from None
-          if context_size <= 0:
-              raise SystemExit("Context length must be a positive integer.")
+          if context_size < 4096 or context_size > 32768:
+              raise SystemExit("Runner-local Ollama context must be between 4096 and 32768 tokens.")
 
           prompt = """You are the repository's Autonomous Engineering agent running in an ephemeral GitHub-hosted Linux workspace.
 
