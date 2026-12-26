@@ -67,6 +67,7 @@ def test_save_cloud_provider_settings_writes_variables_and_secret_without_echoin
     secret_command = next(command for command, _ in github.commands if "secret" in command)
     assert "test-secret-value" not in secret_command
     assert saved[0][1] == (
+        ("AUTONOMOUS_ENGINEERING_PROVIDER", "openai-compatible"),
         ("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL", "https://api.example.test/v1"),
         ("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", "responses"),
         ("AUTONOMOUS_ENGINEERING_MODEL", "model-x"),
