@@ -33,5 +33,6 @@ def test_local_queue_blocker_copy_does_not_claim_to_disable_cloud_dispatch():
     status = (ROOT / "assets" / "ui" / "autonomous-engineering-status.js").read_text(encoding="utf-8")
 
     assert '"صف اجرای محلی مسدود است"' in status
-    assert '"وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل از این صف و checkpointهای محلی است."' in status
+    assert '"وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل' not in status
+    assert 'ارسال وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل از این صف و checkpointهای محلی است.' in status
     assert '"وظیفهٔ جدید مسدود است"' not in status
