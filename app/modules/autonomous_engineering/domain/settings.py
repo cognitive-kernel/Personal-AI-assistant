@@ -129,7 +129,7 @@ def get_cloud_provider_settings(
         gh, repository=repository, run_command=run_command
     )
     return {
-        "provider": "openai-compatible",
+        "provider": variables.get("AUTONOMOUS_ENGINEERING_PROVIDER", "ollama-local"),
         "base_url": variables.get("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL", "https://api.openai.com/v1"),
         "wire_api": variables.get("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", "responses"),
         "model": variables.get("AUTONOMOUS_ENGINEERING_MODEL", ""),
