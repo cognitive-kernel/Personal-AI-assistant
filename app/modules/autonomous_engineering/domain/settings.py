@@ -192,6 +192,7 @@ def save_cloud_provider_settings(
     save_repository_variables(
         gh,
         (
+            ("AUTONOMOUS_ENGINEERING_PROVIDER", "openai-compatible"),
             ("AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL", base_url.rstrip("/")),
             ("AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API", wire_api),
             ("AUTONOMOUS_ENGINEERING_MODEL", model),
