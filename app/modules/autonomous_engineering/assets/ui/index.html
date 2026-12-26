@@ -35,9 +35,10 @@
 
 <section aria-labelledby="agent-status-title">
 <div class="section-heading">
-<div><p class="eyebrow">LIVE READINESS</p><h2 id="agent-status-title">وضعیت اجزای عامل</h2></div>
+<div><p class="eyebrow">LOCAL OPTIONAL READINESS</p><h2 id="agent-status-title">وضعیت اجرای محلی اختیاری</h2></div>
 <span id="agent-readiness" class="status-pill status-unknown">در حال بررسی</span>
 </div>
+<p class="notice">این بخش فقط وضعیت اجرای محلی را نشان می‌دهد. آماده‌نبودن Ollama، Runner محلی، Broker یا Checkpoint، ارسال وظیفه از مسیر ابری را مسدود نمی‌کند.</p>
 <div class="status-grid">
 <article class="status-card"><span class="status-label">سرویس Ollama</span><strong id="ollama-state">—</strong><p id="ollama-detail">اتصال محلی بررسی نشده است.</p></article>
 <article class="status-card"><span class="status-label">مدل کدنویسی</span><strong id="model-state">—</strong><p id="model-detail">مدل ذخیره‌شده، سقف Context و قابلیت tools هنوز بررسی نشده‌اند.</p></article>
@@ -111,7 +112,7 @@
     <button id="send-cloud-task" type="button" class="secondary">اجرای ابری و ایجاد Pull Request</button>
     <button id="clear-agent-queue" type="button" class="danger-button" disabled>حذف همهٔ کارهای قبلی از صف</button>
   </div>
-  <p class="hint">اجرای ابری روی Runner موقت Ubuntu در GitHub انجام می‌شود. در هر اجرا Ollama و مدل متن‌باز انتخاب‌شده (پیش‌فرض qwen2.5-coder:7b) روی همان Runner نصب و اجرا می‌شوند؛ API Key، اشتراک پولی، GPU یا Ollama روی رایانهٔ کاربر لازم نیست. چون مخزن عمومی است، Runner استاندارد GitHub-hosted رایگان است؛ محدودیت آن توان CPU/RAM و زمان اجراست و پاسخ‌دهی مدل ممکن است کند باشد. برای ارسال وظیفه از داشبورد، GitHub CLI میزبان باید احراز هویت شده باشد یا GitHub App installation token تنظیم شود. پس از شروع، Workflow با GITHUB_TOKEN کوتاه‌عمر خودش Branch و Pull Request می‌سازد.</p>
+  <p class="hint">اجرای ابری روی Runner موقت Ubuntu در GitHub انجام می‌شود و Ollama و مدل متن‌باز (پیش‌فرض qwen2.5-coder:7b) همان‌جا اجرا می‌شوند. این مسیر به Ollama، Runner، Broker، Checkpoint یا Codex CLI محلی وابسته نیست و از GitHub App installation token به‌عنوان هویت ماشینی استفاده می‌کند؛ ورود شخصی GitHub CLI برای اجرای ابری لازم نیست. پس از شروع، Workflow با GITHUB_TOKEN کوتاه‌عمر خودش Branch و Pull Request می‌سازد. چون مخزن عمومی است، Runner استاندارد GitHub-hosted رایگان است؛ محدودیت آن توان CPU/RAM و زمان اجراست و پاسخ‌دهی مدل ممکن است کند باشد.</p>
 </form>
 <div class="toolbar">
 <button id="dispatch-agent" type="button" disabled>اجرای یک چرخهٔ خودکار از صف مهندسی</button>
