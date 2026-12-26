@@ -31,6 +31,9 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "self-hosted" not in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/" in workflow
+    assert 'parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost", "::1"}' in workflow
+    assert 'parsed.scheme == "https" and bool(parsed.hostname)' in workflow
+    assert "HTTP on a loopback host" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat" in workflow
     assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY" not in workflow
     assert "Provision free local model inference on the ephemeral GitHub runner" in workflow
