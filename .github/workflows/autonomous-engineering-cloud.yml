@@ -140,8 +140,6 @@ jobs:
           if provider == "ollama-local":
               if not is_loopback_http:
                   raise SystemExit("Ollama must use the runner's loopback endpoint.")
-              if api_key:
-                  raise SystemExit("Do not configure a remote API key for runner-local Ollama.")
               maximum_context = 32768
           else:
               if not re.fullmatch(r"[a-z][a-z0-9_-]{0,47}", provider):
