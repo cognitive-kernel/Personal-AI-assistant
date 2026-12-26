@@ -29,12 +29,20 @@ def test_cloud_engineering_uses_hosted_runner_and_accepts_persian_tasks():
     assert "Engineering instruction in Persian or any supported language" in workflow
     assert "runs-on: ubuntu-latest" in workflow
     assert "self-hosted" not in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER: openai-compatible" in workflow
-    assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV" not in workflow
-    secret_binding = workflow.index("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}")
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat" in workflow
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY" not in workflow
+    assert "Provision free local model inference on the ephemeral GitHub runner" in workflow
+    assert "ollama pull \"$MODEL\"" in workflow
+    assert "OLLAMA_VERSION=0.15.0" in workflow
+    assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL" in workflow
+    assert "AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH" in workflow
+    assert "CONTEXT_LENGTH > 32768" in workflow
+    assert "OLLAMA_NO_CLOUD=1" in workflow
     codex_step = workflow.index("Analyze and implement the requested task")
     review_step = workflow.index("Verify the task report")
-    assert codex_step < secret_binding < review_step
+    assert codex_step < review_step
     assert "persist-credentials: false" in workflow
     assert "autonomous_engineering_cloud_runtime.py" in workflow
     assert "Provision an unprivileged workspace identity" in workflow
@@ -110,9 +118,9 @@ def test_dashboard_describes_cloud_execution_as_primary_and_ollama_as_optional()
     html = html_path.read_text(encoding="utf-8")
 
     assert "پیش‌نیازهای اجرای محلی اختیاری (فقط حالت Ollama)" in html
-    assert "برای اجرای ابری، نصب Ollama" in html
+    assert "برای اجرای ابری، Ollama روی Runner موقت GitHub نصب می‌شود" in html
     assert "مسیر اصلی، اجرای ابری است" in html
     assert "Runner موقت Ubuntu" in html
-    assert "Ollama و مدل محلی فقط گزینهٔ جایگزین و اختیاری هستند" in html
-    assert "خاموش‌شدن رایانهٔ کاربر، توقف Ollama، نبود GPU یا قطع اینترنت محلی، اجرای ابری را متوقف نمی‌کند." in html
+    assert "مدل متن‌باز Ollama روی Runner ابری اجرا می‌شود و به API Key نیاز ندارد" in html
+    assert "خاموش‌شدن رایانهٔ کاربر، توقف Ollama محلی یا نبود GPU، اجرای ابری را متوقف نمی‌کند." in html
     assert "Codex با حالت OSS و مدل انتخاب‌شدهٔ Ollama روی رایانهٔ شما اجرا می‌شود" not in html

@@ -38,12 +38,12 @@ jobs:
       GH_REPO: ${{ github.repository }}
       BASE_SHA: ${{ github.sha }}
       TASK_INPUT: ${{ inputs.task }}
-      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_MODEL || '' }}
-      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
-      AUTONOMOUS_ENGINEERING_PROVIDER: openai-compatible
-      AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL || 'https://api.openai.com/v1' }}
-      AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: ${{ vars.AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API || 'responses' }}
-      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH || '32768' }}
+      MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+      CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
+      AUTONOMOUS_ENGINEERING_PROVIDER: ollama-local
+      AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL: http://127.0.0.1:11434/v1/
+      AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API: chat
+      AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
       AUTONOMOUS_ENGINEERING_AGENT_USER: autonomous-agent
       AUTONOMOUS_ENGINEERING_AGENT_HOME: /tmp/autonomous-engineering-agent-home-${{ github.run_id }}
       AUTONOMOUS_ENGINEERING_PROGRESS_DIR: /tmp/autonomous-engineering-progress-${{ github.run_id }}
@@ -74,6 +74,37 @@ jobs:
           npm install --global "@openai/codex@0.167.0"
           codex --version
 
+      - name: Provision free local model inference on the ephemeral GitHub runner
+        shell: bash
+        env:
+          MODEL: ${{ inputs.model || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_MODEL || 'qwen2.5-coder:7b' }}
+          CONTEXT_LENGTH: ${{ inputs.context_length || vars.AUTONOMOUS_ENGINEERING_CLOUD_OLLAMA_CONTEXT_LENGTH || '32768' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$MODEL" =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$ ]]; then
+            echo "Invalid Ollama model identifier." >&2
+            exit 1
+          fi
+          if [[ ! "$CONTEXT_LENGTH" =~ ^[0-9]+$ ]] || (( 10#$CONTEXT_LENGTH < 4096 || 10#$CONTEXT_LENGTH > 32768 )); then
+            echo "Runner-local Ollama context must be between 4096 and 32768 tokens." >&2
+            exit 1
+          fi
+          curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.15.0 sh
+          sudo systemctl stop ollama 2>/dev/null || true
+          export OLLAMA_HOST=127.0.0.1:11434
+          export OLLAMA_CONTEXT_LENGTH="$CONTEXT_LENGTH"
+          export OLLAMA_NUM_PARALLEL=1
+          export OLLAMA_NO_CLOUD=1
+          nohup env OLLAMA_HOST="$OLLAMA_HOST" OLLAMA_CONTEXT_LENGTH="$OLLAMA_CONTEXT_LENGTH" OLLAMA_NUM_PARALLEL=1 OLLAMA_NO_CLOUD=1 ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+              break
+            fi
+            sleep 2
+          done
+          curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull "$MODEL"
+          echo "Local open-weight model ready: $MODEL (context $CONTEXT_LENGTH)."
       - name: Validate provider configuration and prepare the multilingual task prompt
         shell: bash
         run: |
@@ -103,8 +134,8 @@ jobs:
               context_size = int(context)
           except ValueError:
               raise SystemExit("Context length must be a positive integer.") from None
-          if context_size <= 0:
-              raise SystemExit("Context length must be a positive integer.")
+          if context_size < 4096 or context_size > 32768:
+              raise SystemExit("Runner-local Ollama context must be between 4096 and 32768 tokens.")
 
           prompt = """You are the repository's Autonomous Engineering agent running in an ephemeral GitHub-hosted Linux workspace.
 
@@ -138,10 +169,8 @@ jobs:
           sudo chown -R "$AUTONOMOUS_ENGINEERING_AGENT_USER:$AUTONOMOUS_ENGINEERING_AGENT_USER" "$GITHUB_WORKSPACE"
           sudo chmod 755 "$GITHUB_WORKSPACE"
 
-      - name: Analyze and implement the requested task with the selected cloud model
+      - name: Analyze and implement the requested task with the selected local open-weight model
         id: codex
-        env:
-          AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY: ${{ secrets.AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY }}
         run: |
           python app/modules/autonomous_engineering/scripts/autonomous_engineering_cloud_runtime.py \
             --run-id "$GITHUB_RUN_ID" \
