@@ -4,6 +4,7 @@ import pytest
 
 from engineering_module.scripts.autonomous_engineering_cloud_runtime import (
     build_codex_environment,
+    build_local_codex_environment,
     create_proxy_server,
     upstream_request_url,
 )
@@ -132,3 +133,34 @@ def test_loopback_proxy_injects_provider_secret_and_streams_response(monkeypatch
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
+
+
+def test_local_codex_environment_uses_runner_ollama_without_any_credentials():
+    child = build_local_codex_environment({
+        "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY": "must-not-leak",
+        "AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV": "OPENAI_API_KEY",
+        "AUTONOMOUS_ENGINEERING_PROVIDER": "openai-compatible",
+        "AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL": "https://provider.example.test/v1",
+        "GITHUB_TOKEN": "github-secret",
+        "GH_TOKEN": "github-secret",
+        "ACTIONS_RUNTIME_TOKEN": "runtime-secret",
+        "OPENAI_API_KEY": "other-secret",
+        "OLLAMA_HOST": "127.0.0.1:11434",
+        "AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH": "32768",
+    }, "http://127.0.0.1:11434/v1/", "chat")
+
+    assert child["AUTONOMOUS_ENGINEERING_PROVIDER"] == "ollama-local"
+    assert child["AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL"] == "http://127.0.0.1:11434/v1/"
+    assert child["AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API"] == "chat"
+    assert child["OLLAMA_HOST"] == "127.0.0.1:11434"
+    assert child["AUTONOMOUS_ENGINEERING_CONTEXT_LENGTH"] == "32768"
+    assert not any("TOKEN" in key or "API_KEY" in key for key in child)
+    assert "AUTONOMOUS_ENGINEERING_PROVIDER_LOCAL_PROXY" not in child
+
+
+def test_local_ollama_model_verification_rejects_non_loopback_endpoint():
+    from engineering_module.scripts.autonomous_engineering_cloud_runtime import verify_local_ollama_model
+
+    with pytest.raises(SystemExit, match="loopback"):
+        verify_local_ollama_model("https://provider.example.test/v1", "qwen2.5-coder:7b")

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -45,6 +46,47 @@ def build_codex_environment(
     child["AUTONOMOUS_ENGINEERING_PROVIDER_LOCAL_PROXY"] = "true"
     child.pop("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV", None)
     return child, api_key
+
+
+
+def build_local_codex_environment(
+    source: dict[str, str], base_url: str, wire_api: str,
+) -> dict[str, str]:
+    """Run Codex against runner-local Ollama without provider credentials."""
+    child = dict(source)
+    for name in tuple(child):
+        upper = name.upper()
+        if (
+            any(marker in upper for marker in ("TOKEN", "SECRET", "PASSWORD", "CREDENTIAL", "API_KEY"))
+            or upper.startswith(("GITHUB_", "ACTIONS_", "GH_", "RUNNER_"))
+        ):
+            child.pop(name, None)
+    child["AUTONOMOUS_ENGINEERING_PROVIDER"] = "ollama-local"
+    child["AUTONOMOUS_ENGINEERING_PROVIDER_BASE_URL"] = base_url
+    child["AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API"] = wire_api
+    child.pop("AUTONOMOUS_ENGINEERING_PROVIDER_LOCAL_PROXY", None)
+    child.pop("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY_ENV", None)
+    return child
+
+
+def verify_local_ollama_model(base_url: str, model: str) -> None:
+    """Fail closed unless the requested model is available on loopback Ollama."""
+    parsed = urlsplit(base_url)
+    if parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}:
+        raise SystemExit("Cloud local inference must use the loopback Ollama endpoint.")
+    endpoint = urlunsplit((parsed.scheme, parsed.netloc, "/api/tags", "", ""))
+    try:
+        with urllib.request.urlopen(endpoint, timeout=10) as response:
+            payload = json.loads(response.read(2_000_000).decode("utf-8"))
+    except (urllib.error.URLError, OSError, ValueError, json.JSONDecodeError) as exc:
+        raise SystemExit("The GitHub runner's local Ollama service is not ready.") from exc
+    available = {
+        str(item.get("name", "")).strip()
+        for item in payload.get("models", [])
+        if isinstance(item, dict)
+    }
+    if model not in available:
+        raise SystemExit(f"The selected Ollama model is not installed on this runner: {model}")
 
 
 def upstream_request_url(upstream_base_url: str, request_target: str) -> str:
@@ -179,22 +221,28 @@ def main() -> int:
     args = parser.parse_args()
 
     upstream_config = resolve_provider_environment(os.environ)
-    if not upstream_config["requires_auth"]:
-        raise SystemExit("Cloud execution requires an authenticated remote OpenAI-compatible provider.")
-    api_key = os.environ.pop("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY", "")
-    if not api_key:
-        raise SystemExit("The provider API key is missing from the repository Actions secret.")
-
-    server = create_proxy_server(str(upstream_config["base_url"]), api_key)
-    thread = threading.Thread(target=server.serve_forever, name="autonomous-provider-proxy", daemon=True)
-    thread.start()
-    try:
+    server = None
+    thread = None
+    if upstream_config["requires_auth"]:
+        api_key = os.environ.pop("AUTONOMOUS_ENGINEERING_PROVIDER_API_KEY", "")
+        if not api_key:
+            raise SystemExit("The configured remote provider API key is missing from GitHub Actions Secrets.")
+        server = create_proxy_server(str(upstream_config["base_url"]), api_key)
+        thread = threading.Thread(target=server.serve_forever, name="autonomous-provider-proxy", daemon=True)
+        thread.start()
         host, port = server.server_address
-        child_env, _ = build_codex_environment(
+        child_env, _ = build_codex_environment(os.environ, f"http://{host}:{port}")
+    else:
+        if upstream_config["provider"] != "ollama-local":
+            raise SystemExit("Unauthenticated cloud execution is supported only through runner-local Ollama.")
+        verify_local_ollama_model(str(upstream_config["base_url"]), args.model)
+        child_env = build_local_codex_environment(
             os.environ,
-            f"http://{host}:{port}",
+            str(upstream_config["base_url"]),
+            str(upstream_config["wire_api"]),
         )
-        child_env["AUTONOMOUS_ENGINEERING_PROVIDER_WIRE_API"] = str(upstream_config["wire_api"])
+
+    try:
         agent_user = os.environ.get("AUTONOMOUS_ENGINEERING_AGENT_USER", "autonomous-agent").strip()
         agent_home = os.environ.get("AUTONOMOUS_ENGINEERING_AGENT_HOME", "").strip()
         if not agent_user or not agent_home or not Path(agent_home).is_dir():
@@ -219,9 +267,11 @@ def main() -> int:
         isolated_command = ["runuser", "--preserve-environment", "--user", agent_user, "--", *command]
         return subprocess.run(isolated_command, cwd=ROOT, env=child_env, check=False).returncode
     finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(timeout=5)
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+        if thread is not None:
+            thread.join(timeout=5)
 
 
 if __name__ == "__main__":
