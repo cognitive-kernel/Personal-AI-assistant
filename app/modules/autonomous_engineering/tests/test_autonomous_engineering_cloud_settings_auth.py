@@ -30,13 +30,21 @@ def test_cloud_settings_commands_use_service_installation_token_file(monkeypatch
     assert "installation-token" not in captured["command"]
 
 
-def test_cloud_settings_commands_fall_back_to_existing_cli_auth(monkeypatch):
+def test_cloud_settings_commands_fail_closed_without_machine_identity(monkeypatch):
     monkeypatch.delenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", raising=False)
     monkeypatch.delenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", raising=False)
-    expected = SimpleNamespace(returncode=0)
-    monkeypatch.setattr(host_adapter, "_run", lambda *args, **kwargs: expected)
+    monkeypatch.setattr(host_adapter._github_app_auth, "get_installation_token", lambda: None)
+    monkeypatch.setattr(
+        host_adapter,
+        "_run",
+        lambda *args, **kwargs: pytest.fail("cloud settings must never use a human GitHub CLI session"),
+    )
 
-    assert host_adapter._cloud_settings_run(["gh", "variable", "list"]) is expected
+    result = host_adapter._cloud_settings_run(["gh", "variable", "list"])
+
+    assert result is not None
+    assert result.returncode != 0
+    assert "machine identity" in result.stderr.lower()
 
 
 def test_cloud_task_dispatch_rejects_missing_app_identity_without_human_cli_fallback(monkeypatch):
