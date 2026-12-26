@@ -101,6 +101,8 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     auth = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "github_app_auth.py").read_text(encoding="utf-8")
     contracts = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py").read_text(encoding="utf-8")
 
+    assert 'href="https://github.com/cognitive-kernel/Personal-AI-assistant/actions/workflows/autonomous-engineering-cloud.yml"' in html
+    assert "actions/workflows/autonomous-codex-engineering.yml" not in html
     assert 'id="send-cloud-task"' in html
     assert 'id="cloud-model"' in html
     assert "Runnerهای GitHub" in html
