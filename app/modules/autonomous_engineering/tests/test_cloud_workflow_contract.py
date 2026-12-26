@@ -93,6 +93,7 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     controls = (ROOT / "app" / "modules" / "autonomous_engineering" / "assets" / "ui" / "autonomous-engineering-controls.js").read_text(encoding="utf-8")
     routes = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "routes.py").read_text(encoding="utf-8")
     adapter = (ROOT / "app" / "modules" / "autonomous_engineering" / "api" / "host_adapter.py").read_text(encoding="utf-8")
+    auth = (ROOT / "app" / "modules" / "autonomous_engineering" / "infrastructure" / "github_app_auth.py").read_text(encoding="utf-8")
     contracts = (ROOT / "app" / "modules" / "autonomous_engineering" / "domain" / "contracts.py").read_text(encoding="utf-8")
 
     assert 'id="send-cloud-task"' in html
@@ -103,8 +104,12 @@ def test_dashboard_cloud_button_dispatches_without_local_runner_readiness():
     assert '@router.post("/cloud/dispatch", status_code=202)' in routes
     assert 'gh, "workflow", "run", _CLOUD_WORKFLOW' in adapter
     assert '"--json"' in adapter
-    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN" in adapter
-    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE" in adapter
+    assert "_github_app_auth.get_installation_token()" in adapter
+    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN" in auth
+    assert "AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE" in auth
+    assert "AUTONOMOUS_ENGINEERING_GITHUB_APP_ID" in auth
+    assert "AUTONOMOUS_ENGINEERING_GITHUB_INSTALLATION_ID" in auth
+    assert "AUTONOMOUS_ENGINEERING_GITHUB_APP_PRIVATE_KEY_FILE" in auth
     assert "actions/workflows/" in adapter
     assert 'input_text=json.dumps(inputs, ensure_ascii=False)' in adapter
     assert "class CloudTaskRequest" in contracts

@@ -49,6 +49,7 @@ from ..infrastructure.checkpoint_lock import checkpoint_store_lock
 from ..infrastructure.execution_lock import repository_execution_lock
 from ..application.model_pull import get_model_pull, start_model_pull
 from ..infrastructure import native_config as _native_config
+from ..infrastructure import github_app_auth as _github_app_auth
 from . import migration_service as _migration_service
 from ..application import status_adapters as _ollama_adapter
 from ..application import status_adapters as _status_adapters
@@ -150,13 +151,12 @@ def _cloud_settings_run(
     input_text: str | None = None,
 ) -> subprocess.CompletedProcess[str] | None:
     """Run GitHub CLI with an app installation token when configured, without user login state."""
-    token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
-    token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
-    if token_file:
-        try:
-            token = Path(token_file).read_text(encoding="utf-8").strip()
-        except OSError:
-            return None
+    try:
+        token = _github_app_auth.get_installation_token()
+    except _github_app_auth.GitHubAppAuthError:
+        # Do not silently fall back to a human gh login when App credentials
+        # are configured but invalid or unavailable.
+        return None
     if not token:
         return _run(command, timeout=timeout, input_text=input_text)
     environment = os.environ.copy()
@@ -277,22 +277,13 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
         inputs["model"] = model
 
     repository = _repository()
-    dispatch_token_file = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE", "").strip()
-    if dispatch_token_file:
-        try:
-            dispatch_token = Path(dispatch_token_file).read_text(encoding="utf-8").strip()
-        except OSError as exc:
-            raise HTTPException(
-                status_code=503,
-                detail="فایل توکن GitHub برای اجرای ابری قابل خواندن نیست.",
-            ) from exc
-        if not dispatch_token:
-            raise HTTPException(
-                status_code=503,
-                detail="فایل توکن GitHub برای اجرای ابری خالی است.",
-            )
-    else:
-        dispatch_token = os.getenv("AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN", "").strip()
+    try:
+        dispatch_token = _github_app_auth.get_installation_token()
+    except _github_app_auth.GitHubAppAuthError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="احراز هویت GitHub App برای اجرای ابری آماده نیست: " + str(exc),
+        ) from exc
     if dispatch_token:
         endpoint = (
             f"https://api.github.com/repos/{repository}/actions/workflows/"
