@@ -264,7 +264,7 @@ def _set_autonomous_engineering_pause(gh: str, paused: bool) -> bool:
 
 
 def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
-    """Dispatch a multilingual task using an app token or the existing GitHub CLI."""
+    """Dispatch cloud work only with a machine-owned GitHub App installation token."""
     task = payload.task.strip()
     if not task or len(task) > 20000 or "\x00" in task:
         raise HTTPException(status_code=422, detail="متن وظیفهٔ ابری باید بین ۱ تا ۲۰۰۰۰ نویسهٔ معتبر باشد.")
@@ -325,23 +325,14 @@ def _dispatch_cloud_task(payload: CloudTaskRequest) -> dict[str, Any]:
             ) from exc
         dispatch_method = "github-app-token"
     else:
-        gh = _authenticated_gh()
-        command = [
-            gh, "workflow", "run", _CLOUD_WORKFLOW,
-            "--repo", repository,
-            "--ref", "main",
-            "--json",
-        ]
-        result = _run(
-            command, timeout=30,
-            input_text=json.dumps(inputs, ensure_ascii=False),
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "اجرای ابری مستقل به GitHub App نیاز دارد؛ App ID، "
+                "Installation ID و مسیر کلید خصوصی را تنظیم کنید. "
+                "ورود شخصی GitHub CLI برای اجرای ابری پذیرفته نمی‌شود."
+            ),
         )
-        if not result or result.returncode != 0:
-            detail = "ارسال وظیفه به Workflow ابری GitHub ناموفق بود؛ احراز هویت و دسترسی Actions را بررسی کنید."
-            if result and result.stderr:
-                detail += " " + _sanitize_workflow_log(result.stderr[:1200])
-            raise HTTPException(status_code=502, detail=detail)
-        dispatch_method = "github-cli"
 
     return {
         "accepted": True,

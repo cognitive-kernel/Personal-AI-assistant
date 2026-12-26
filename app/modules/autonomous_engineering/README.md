@@ -59,13 +59,13 @@ The repository is public, so standard GitHub-hosted runner compute for this work
 
 The cloud workflow accepts a single engineering instruction in Persian or another language, inspects the checked-out repository, edits product source/configuration/tests/documentation, runs the project test suite, creates an isolated branch, and opens a review-only pull request. The workflow's short-lived `GITHUB_TOKEN` is withheld from the coding process; only the trusted publication step receives GitHub write permissions. Protected workflow/controller/security paths are rejected before publication. The task is not treated as merged or deployed; a repository owner reviews and merges the PR.
 
-The local dashboard dispatch supports GitHub App authentication without a human `gh auth` session. Configure these host environment variables:
+Cloud dispatch uses a machine-owned GitHub App installation identity only; it never falls back to a human `gh auth` session. Local Ollama, the local Runner, the Broker, local checkpoints, and a logged-in desktop user are not prerequisites for cloud execution. Configure these host environment variables:
 
 - `AUTONOMOUS_ENGINEERING_GITHUB_APP_ID`: GitHub App ID.
 - `AUTONOMOUS_ENGINEERING_GITHUB_INSTALLATION_ID`: installation ID for the repository owner.
 - `AUTONOMOUS_ENGINEERING_GITHUB_APP_PRIVATE_KEY_FILE`: absolute path to the downloaded PEM private key, stored outside the repository.
 
-The host signs a short-lived JWT, requests an installation token from GitHub, caches it in memory, and refreshes it before expiry. The private key, JWT, and installation token are never written to the repository or persisted by this provider. Existing `AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE` and `AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN` overrides remain supported; if no App credentials or explicit token are configured, the legacy authenticated GitHub CLI fallback remains available. When App credentials are partially configured or invalid, authentication fails closed instead of silently falling back to a human CLI session.
+The host signs a short-lived JWT, requests an installation token from GitHub, caches it in memory, and refreshes it before expiry. The private key, JWT, and installation token are never written to the repository or persisted by this provider. Existing `AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN_FILE` and `AUTONOMOUS_ENGINEERING_DISPATCH_TOKEN` overrides remain supported for machine-managed deployments. If neither an explicit token nor complete App credentials are configured, cloud dispatch fails closed with HTTP 503; a human GitHub CLI login is never used as a fallback. Partially configured or invalid App credentials also fail closed.
 
 The App installation must include the target repository and have Actions write permission to dispatch the workflow. The GitHub-hosted workflow uses its own short-lived `GITHUB_TOKEN` to create the branch and pull request; no personal token or API key is stored in the repository.
 
