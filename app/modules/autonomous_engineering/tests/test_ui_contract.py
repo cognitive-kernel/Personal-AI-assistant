@@ -36,3 +36,5 @@ def test_local_queue_blocker_copy_does_not_claim_to_disable_cloud_dispatch():
     assert '"وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل' not in status
     assert 'ارسال وظیفهٔ محلی غیرفعال است؛ اجرای ابری مستقل از این صف و checkpointهای محلی است.' in status
     assert '"وظیفهٔ جدید مسدود است"' not in status
+    assert '"صف مهندسی متوقف است؛ برای ادامه از آخرین وضعیت"' not in status
+    assert '"صف اجرای محلی/زمان‌بندی‌شده متوقف است؛ ارسال وظیفهٔ ابری مستقل است.' in status
